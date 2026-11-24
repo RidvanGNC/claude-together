@@ -19,10 +19,13 @@ namespace ClaudeTogether
         public Func<int, bool> CabinBroken;   // is the cabin whose door is on this tile column out of service
         public Func<Prop, double> ChairPull;   // how far a kitchen chair is pulled out from its table (0 pushed in, 1 pulled out)
         public int CuesLeft = 3;        // cues still in the rack on the wall
-        public bool LiftOpen;           // somebody is getting in or out of the elevator on this floor
+        public double LiftProgress;     // how far the elevator door is open on this floor, 0 shut to 1 open
+        public bool Serving;            // lunch is being served in the canteen
+        public int CleanTrays, DirtyTrays;
         public Sky Sky;                 // the weather outside (from the optional online feature; clear when it is off)
         public Func<string, bool> CoolerEmpty;   // the jug of the water cooler with this key is empty
         public Func<int, bool> CabinBusy;        // somebody is in the toilet cabin whose door is on this tile column (or on the way there)
+        public double CatFood = 1, CatWater = 1, CatDirt;   // the cat's bowls (1 full) and litter box (1 very dirty)
     }
 
     /// <summary>
@@ -95,7 +98,12 @@ namespace ClaudeTogether
                 {
                     case PropKind.Window: Glass(p, pr, px, py, f); break;
                     case PropKind.Bin: BinLid(p, px, py, "bin:" + pr.X + "," + pr.Y, f); break;
-                    case PropKind.Elevator: if (f.LiftOpen) FloorArt.ElevatorOpen(p, px, py); break;
+                    case PropKind.ServingBar: FloorArt.ServingBarLive(p, px, py, pr.W * 16, f.CleanTrays, f.Serving, f.Ms); break;
+                    case PropKind.TrayCart: FloorArt.TrayCartLive(p, px, py, f.DirtyTrays); break;
+                    case PropKind.CatFood: CatBowl(p, px, py, f.CatFood, true); break;
+                    case PropKind.CatWater: CatBowl(p, px, py, f.CatWater, false); break;
+                    case PropKind.CatLitter: CatLitterLive(p, px, py, f.CatDirt); break;
+                    case PropKind.Elevator: if (f.LiftProgress > 0.01) FloorArt.ElevatorDoors(p, px, py, f.LiftProgress); break;
                     case PropKind.Clock: Clock(p, px, py, f); break;
                     case PropKind.Arcade: Arcade(p, pr.Variant, px, py, f); break;
                     case PropKind.NeonSign: Neon(p, px, py, pr.W * 16, f); break;
@@ -121,6 +129,44 @@ namespace ClaudeTogether
                 }
             }
             for (int i = 0; i < l.Doors.Count && i < f.Doors.Length; i++) DoorAt(p, l, l.Doors[i], f.Doors[i].Progress, f);
+        }
+
+        // ---------- the cat's things ----------
+
+        /// <summary>What is in a bowl: kibble or water, filling the bowl while it is full and sinking as the cat eats and drinks.</summary>
+        static void CatBowl(Px p, int px, int py, double level, bool food)
+        {
+            if (level < 0.02) return;
+            int w = level > 0.75 ? 10 : (level > 0.5 ? 8 : (level > 0.25 ? 6 : 4));
+            int h = level > 0.5 ? 5 : 3;
+            int x0 = px + 8 - w / 2, y0 = py + 6 + (6 - h) / 2 + 1;
+            if (food)
+            {
+                p.E(x0, y0, w, h, 0x9A5F2C);
+                p.E(x0, y0 - 1, w, h, 0xC28440);
+                for (int i = 0; i < w; i += 2) p.P(x0 + i + 1, y0 + (i % 4 == 0 ? 0 : 1), 0xE0A862);
+                p.P(x0 + w / 2, y0 - 1, 0xE9BE80);
+            }
+            else
+            {
+                p.E(x0, y0, w, h, 0x5BA3CC);
+                p.E(x0, y0 - 1, w, h, 0x9ADBF2);
+                p.P(x0 + 1, y0 - 1, 0xFFFFFF);
+                p.P(x0 + w - 2, y0, 0xDDF6FF);
+            }
+        }
+
+        /// <summary>The litter box: dark clumps appear as the cat uses it, until the cleaner has cleaned it.</summary>
+        static void CatLitterLive(Px p, int px, int py, double dirt)
+        {
+            int n = (int)Math.Round(Math.Max(0.0, Math.Min(1.0, dirt)) * 9);
+            int[][] at = { new[] { 4, 8 }, new[] { 9, 9 }, new[] { 6, 11 }, new[] { 11, 8 }, new[] { 3, 11 }, new[] { 8, 7 }, new[] { 12, 11 }, new[] { 5, 9 }, new[] { 10, 11 } };
+            for (int i = 0; i < n; i++)
+            {
+                p.R(px + 1 + at[i][0], py + at[i][1], 2, 1, 0x7B5B2E);
+                p.P(px + 1 + at[i][0], py + at[i][1] - 1, 0x9A7840);
+            }
+            if (n >= 7) { p.P(px + 6, py + 4, 0x9BD36B); p.P(px + 9, py + 3, 0x9BD36B); p.P(px + 7, py + 2, 0xB7E88A); }     // it smells
         }
 
         // ---------- the weather in the windows ----------
@@ -267,7 +313,7 @@ namespace ClaudeTogether
             if (d.Kind == DoorKind.Main)
             {
                 int w = d.Len * 16;
-                int leaf = (int)Math.Round((w / 2 - 2) * (1.0 - 0.8 * open));
+                int leaf = (int)Math.Round((w / 2 - 1) * (1.0 - 0.8 * open));        // shut, the leaves meet in the middle: no gap
                 p.R(x, y, w, 16, 0x5A3B1F);
                 Street(p, x + 1, y + 1, w - 2, 14, f);                       // the way out: the street, seen through the open door
                 for (int i = 0; i < 2; i++)
@@ -286,7 +332,7 @@ namespace ClaudeTogether
             else if (d.Kind == DoorKind.Room)
             {
                 int w = d.Len * 16;                                           // a door in the wall face: two wooden leaves that slide apart
-                int leaf = (int)Math.Round((w / 2 - 2) * (1.0 - 0.85 * open));
+                int leaf = (int)Math.Round((w / 2 - 1) * (1.0 - 0.85 * open));
                 p.R(x, y + 1, w, 15, 0x5A3B1F);
                 p.R(x + 1, y + 2, w - 2, 13, 0x2A2F3A);                       // what is beyond: dark
                 for (int i = 0; i < 2; i++)
@@ -345,13 +391,17 @@ namespace ClaudeTogether
                     for (int i = 22; i < 28; i += 2) p.R(lx + 2, cy + i, leaf - 4, 1, 0x8A6542);
                 }
             }
-            // the handle: green when the cabin is free, red when somebody is in it (or on the way)
+            // the light beside the door, on the wall: green when the cabin is free, red when somebody is in it (or on the way)
             if (d.Kind == DoorKind.Cabin && f.CabinBusy != null)
             {
                 int cx2 = X(d.X - 1), cy2 = Y(d.Y - 2);
                 bool busy = f.CabinBusy(d.X);
-                p.R(cx2 + 19, cy2 + 25, 3, 4, 0x1B1B1B);
-                p.R(cx2 + 20, cy2 + 26, 1, 2, busy ? 0xE04444 : 0x58D07A);
+                int lamp = busy ? 0xE04444 : 0x58D07A;
+                p.R(cx2 + 12, cy2 + 20, 4, 8, 0x5E6876);
+                p.R(cx2 + 13, cy2 + 21, 2, 6, 0x1B1F26);
+                p.R(cx2 + 13, cy2 + 22, 2, 2, lamp);
+                p.R(cx2 + 13, cy2 + 25, 2, 1, busy ? 0x5A1F1F : 0x1F4A2E);
+                p.RA(cx2 + 10, cy2 + 19, 8, 10, lamp, 40);
             }
         }
 
@@ -606,6 +656,12 @@ namespace ClaudeTogether
                 p.R(px + 5, py - 4, 6, 1, 0xCAD6DE);
                 p.R(px + 6, py + 1, 4, 3, 0xCAD6DE);
                 p.R(px + 5, py + 3, 6, 1, 0x8A929C);
+                if (f.Active.IsOn(key, f.Ms))                       // pressed: nothing comes out, only air bubbles up through the empty jug
+                {
+                    int eb = (int)(f.Ms / 110);
+                    for (int i = 0; i < 3; i++) p.P(px + 6 + (i * 2 + eb / 4) % 4, py - 2 - (eb + i * 3) % 7, 0xFFFFFF);
+                    p.P(px + 8, py + 4 + eb % 2, 0xBFD6EE);
+                }
                 return;
             }
             if (!f.Active.IsOn(key, f.Ms)) return;

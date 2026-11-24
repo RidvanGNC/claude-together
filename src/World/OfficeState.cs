@@ -288,7 +288,8 @@ namespace ClaudeTogether
         {
             TileRect r = new TileRect(it.X, it.Y, k.Wid(it.Rot), k.Hei(it.Rot));
             if (k.OnWall) return r.Overlaps(FloorPlan.ElevatorWall) || r.Overlaps(FloorPlan.PhoneWall);
-            return k.Blocks && (r.Overlaps(FloorPlan.ElevatorFront) || r.Overlaps(FloorPlan.PhoneFront));
+            if (k.Blocks && r.Overlaps(FloorPlan.CatCorner)) return true;            // the cat's corner (a rug may lie under it)
+            return k.Blocks && (r.Overlaps(FloorPlan.ElevatorFront) || r.Overlaps(FloorPlan.PhoneFront) || r.Overlaps(FloorPlan.CatFront));
         }
 
         public static DecorKind Find(PropKind kind, int variant)

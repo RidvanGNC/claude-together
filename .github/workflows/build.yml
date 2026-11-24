@@ -1,4 +1,4 @@
-# Builds, tests and packages Claude Together.
+# Builds, tests and packages My Little Agent Universe.
 #   push / pull request : build both exes, run the core tests, build and smoke-test the MSI
 #   push to main with a version that has no tag yet:
 #                         the same, then create the tag v<version> and a GitHub Release with the MSI
@@ -138,7 +138,7 @@ jobs:
           # Windows Installer writes the folder with a trailing backslash.
           $userPath = [Environment]::GetEnvironmentVariable('Path', 'User') -split ';' | ForEach-Object { $_.TrimEnd('\') }
           if ($userPath -notcontains $dir) { throw "User PATH does not contain $dir" }
-          $lnk = Join-Path ([Environment]::GetFolderPath('Programs')) 'Claude Together.lnk'
+          $lnk = Join-Path ([Environment]::GetFolderPath('Programs')) 'My Little Agent Universe.lnk'
           if (-not (Test-Path $lnk)) { throw "Start Menu shortcut missing: $lnk" }
           Write-Host "Installed to $dir"
 
@@ -162,7 +162,7 @@ jobs:
 
           $link = Get-Item (Join-Path $env:USERPROFILE '.claude-work\projects')
           if ($link.LinkType -ne 'Junction') { throw "projects is not a junction (LinkType '$($link.LinkType)')" }
-          # A Claude started without Claude Together uses ~/.claude, which must share the store too
+          # A Claude started without My Little Agent Universe uses ~/.claude, which must share the store too
           $default = Get-Item (Join-Path $env:USERPROFILE '.claude\projects')
           if ($default.LinkType -ne 'Junction' -or $default.Target -notmatch '\.claude-shared\\projects') { throw "the default .claude\projects is not linked to the shared folder (LinkType '$($default.LinkType)', Target '$($default.Target)')" }
 
@@ -230,7 +230,7 @@ jobs:
         run: |
           $env:CLAUDE_TOGETHER_LANG = 'en'
           $dir = Join-Path $env:LOCALAPPDATA 'Programs\ClaudeTogether'
-          $lnk = Join-Path ([Environment]::GetFolderPath('Programs')) 'Claude Together.lnk'
+          $lnk = Join-Path ([Environment]::GetFolderPath('Programs')) 'My Little Agent Universe.lnk'
           function Test-UserPath { ([Environment]::GetEnvironmentVariable('Path', 'User') -split ';' | ForEach-Object { $_.TrimEnd('\') }) -contains $dir }
           # The raw registry value, without empty entries: %VAR% entries must come back unexpanded.
           function Get-RawUserPath { @((Get-Item 'HKCU:\Environment').GetValue('Path', '', 'DoNotExpandEnvironmentNames') -split ';' | Where-Object { $_ }) -join ';' }
@@ -303,5 +303,5 @@ jobs:
           gh release create "$tag" dist/* \
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
-            --title "Claude Together $VERSION" \
+            --title "My Little Agent Universe $VERSION" \
             --generate-notes

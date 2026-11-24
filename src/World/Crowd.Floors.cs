@@ -50,8 +50,19 @@ namespace ClaudeTogether
                         for (int i = 0; i < pr.W; i++)
                             list.Add(Make("tea", "tea", pr.X + i, below, pr.X + i + 0.5, below + 0.45, Facing.Up, Pose.Tea, 12, 16));
                         break;
-                    case PropKind.Stool:               // sit by a little table with the glass
-                        list.Add(Make("stool", "stool", pr.X, pr.Y, pr.X + 0.5 + (pr.Variant == 0 ? 0.0 : 0.0), pr.Y + 0.95, pr.Variant == 0 ? Facing.Right : Facing.Left, Pose.Sit, 20, 34));
+                    case PropKind.Stool:               // sit by a little table with the glass; variants 2 and 3 are the canteen's, north and south of its long tables
+                        if (pr.Variant >= 2) list.Add(Make("dine", "dine", pr.X, pr.Y, pr.X + 0.5, pr.Y + (pr.Variant == 2 ? 0.95 : 1.19), pr.Variant == 2 ? Facing.Down : Facing.Up, Pose.Sit, 28, 40));
+                        else list.Add(Make("stool", "stool", pr.X, pr.Y, pr.X + 0.5, pr.Y + 0.95, pr.Variant == 0 ? Facing.Right : Facing.Left, Pose.Sit, 20, 34));
+                        break;
+                    case PropKind.ServingBar:          // take a tray at the left end, then have it filled along the bar
+                        list.Add(Make("tray", "tray", pr.X, below, pr.X + 0.5, below + 0.45, Facing.Up, Pose.Stand, 1.5, 1.5));
+                        for (int i = 1; i < pr.W; i++) list.Add(Make("serve", "serve", pr.X + i, below, pr.X + i + 0.5, below + 0.45, Facing.Up, Pose.Stand, 3.5, 3.5));
+                        break;
+                    case PropKind.TrayCart:            // where the dirty trays go
+                        list.Add(Make("trayback", "trayback", pr.X + 1, pr.Y, pr.X + 1.45, pr.Y + 0.5, Facing.Left, Pose.Stand, 1.5, 1.5));
+                        break;
+                    case PropKind.Bookshelf:           // the shelf of the prayer room
+                        list.Add(Make("shelf", "shelf", pr.X, below, pr.X + pr.W / 2.0, below + 0.45, Facing.Up, Pose.Read, 9, 13));
                         break;
                     case PropKind.Cooler:              // the water cooler of the tea house
                         {
@@ -124,48 +135,76 @@ namespace ClaudeTogether
         Spot LiftOn(int level) { return level >= 0 && level < 2 ? lifts[level] : null; }
         public bool HasUpper { get { return upperLayout != null; } }
 
-        /// <summary>True while the elevator door on a floor stands open for somebody getting in or out.</summary>
+        /// <summary>True while the elevator door on a floor stands open for somebody stepping in or out.</summary>
         public bool LiftOpen(int level)
         {
-            foreach (Npc n in Npcs) if (n.Level == level && n.LiftDoorLeft > 0 && (!n.Riding)) return true;
+            foreach (Npc n in Npcs) if (n.Level == level && n.Riding && (n.LiftStage == 1 || n.LiftStage == 3)) return true;
             return false;
         }
 
         // ---------- the elevator ----------
 
+        /// <summary>
+        /// The worker is at the elevator: the door opens (the worker waits for it), the worker steps in, the door shuts, the ride (out of sight),
+        /// the door opens on the other floor, the worker steps out and walks on. Each opening takes a moment, so nobody walks through a shut door.
+        /// </summary>
         void BeginRide(Npc n)
         {
             n.Way = null;
             n.Walking = false;
             n.Riding = true;
-            n.RideLeft = 2.4;
-            n.LiftDoorLeft = 1.0;
+            n.LiftStage = 1;
+            n.LiftWait = 0.9;
             n.At = null;
             n.Pose = Pose.Stand;
+            n.Face = Facing.Up;
         }
 
-        void Ride(Npc n, double seconds)
+        /// <summary>Moves the lift stages on. True while the worker is in the elevator process.</summary>
+        bool StepLift(Npc n, double seconds)
         {
-            n.RideLeft -= seconds;
-            if (n.RideLeft <= 0) FinishRide(n);
+            if (!n.Riding) return false;
+            switch (n.LiftStage)
+            {
+                case 1:
+                    n.LiftWait -= seconds;
+                    if (n.LiftWait <= 0) { n.LiftStage = 2; n.RideLeft = 2.2; }
+                    break;
+                case 2:
+                    n.RideLeft -= seconds;
+                    if (n.RideLeft <= 0) FinishRide(n);
+                    break;
+                default:
+                    n.LiftWait -= seconds;
+                    if (n.LiftWait <= 0) EndRide(n);
+                    break;
+            }
+            return true;
         }
 
         void FinishRide(Npc n)
         {
             Spot target = n.Trip;
-            n.Trip = null;
-            n.Riding = false;
-            if (target == null) return;
+            if (target == null) { n.Riding = false; n.LiftStage = 0; return; }
             n.Level = target.Level;
             Spot lift = LiftOn(n.Level);
             n.X = lift.Fx; n.Y = lift.Fy;
             n.Face = Facing.Down;
             n.Pose = Pose.Stand;
-            n.LiftDoorLeft = 1.0;
+            n.LiftStage = 3;
+            n.LiftWait = 0.9;
+        }
+
+        void EndRide(Npc n)
+        {
+            Spot target = n.Trip;
+            n.Trip = null;
+            n.Riding = false;
+            n.LiftStage = 0;
             n.Goal = null;
             n.Wait = 0;
             // on the other floor, on to where it was going (if that is not possible the worker finds its desk again)
-            if (!GoTo(n, target)) n.Plan.Clear();
+            if (target == null || !GoTo(n, target)) n.Plan.Clear();
         }
 
         // ---------- what happens on the floors ----------
@@ -219,7 +258,7 @@ namespace ClaudeTogether
             Dictionary<string, List<Npc>> groups = new Dictionary<string, List<Npc>>(StringComparer.OrdinalIgnoreCase);
             foreach (Npc n in Npcs)
             {
-                if (n.Repairman || n.Helper || n.Cleaner || n.Courier || n.Leaving || n.Meeting != null || n.Praying || n.Delivery || n.HasCue || n.Riding) continue;
+                if (n.Repairman || n.Helper || n.Cleaner || n.Courier || n.Leaving || n.Meeting != null || n.Praying || n.Delivery || n.Lunching || n.HasCue || n.Riding) continue;
                 if (n.Goal != null && n.Goal.Inside) continue;
                 string project;
                 if (!Projects.TryGetValue(n.Account, out project) || string.IsNullOrEmpty(project)) continue;
@@ -378,8 +417,7 @@ namespace ClaudeTogether
 
         void StepHelper(Npc n, double seconds, Action<string> use)
         {
-            if (n.LiftDoorLeft > 0) n.LiftDoorLeft -= seconds;
-            if (n.Riding) { Ride(n, seconds); return; }
+            if (StepLift(n, seconds)) return;
             if (n.Way != null) { Walk(n, seconds, use); return; }
             if (n.Meeting == null && !n.RemoveOnArrival) { n.RemoveOnArrival = true; SendHome(n); }
         }

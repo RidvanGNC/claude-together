@@ -20,25 +20,54 @@ namespace ClaudeTogether
         {
             foreach (WetPatch w in crowd.Wet)
             {
+                // a round puddle that shrinks and fades as the floor dries, never all at once
                 int px = FloorArt.X(w.Tx), py = FloorArt.Y(w.Ty);
-                int a = (int)Math.Round(40 + 50 * Math.Min(1.0, w.Left / 20.0));
-                p.RA(px + 1, py + 2, 14, 13, 0x9AD0F0, a);
-                p.RA(px + 3, py + 5, 6, 1, 0xFFFFFF, Math.Min(140, a + 30));
-                p.RA(px + 8, py + 10, 5, 1, 0xFFFFFF, Math.Min(120, a + 10));
+                double life = Math.Max(0.0, Math.Min(1.0, w.Left / Crowd.WetSeconds));
+                int alpha = (int)Math.Round(20 + 70 * life);
+                double scale = 0.55 + 0.45 * Math.Min(1.0, life * 2.2);
+                int rx = (int)Math.Round(7.2 * scale), ry = (int)Math.Round(5.2 * scale);
+                for (int dy = -ry; dy <= ry; dy++)
+                {
+                    int hw = (int)Math.Round(rx * Math.Sqrt(1.0 - (dy * dy) / (double)(ry * ry + 1)));
+                    if (hw > 0) p.RA(px + 8 - hw, py + 9 + dy, hw * 2, 1, 0x9AD0F0, alpha);
+                }
+                p.RA(px + 8 - rx / 2, py + 9 - ry / 2, Math.Max(1, rx / 2), 1, 0xFFFFFF, Math.Min(150, alpha + 40));
             }
             foreach (Litter l in crowd.Litters) DrawLitter(p, FeetX(l.X), FeetY(l.Y), l.Kind);
-            foreach (WetSign s in crowd.Signs)
-            {
-                int px = FloorArt.X(s.Tx), py = FloorArt.Y(s.Ty);
-                p.RA(px + 3, py + 13, 10, 2, 0x000000, 50);
-                p.R(px + 3, py + 13, 2, 1, 0x6B5A1E); p.R(px + 11, py + 13, 2, 1, 0x6B5A1E);
-                p.R(px + 4, py + 3, 8, 10, 0x1B1B1B);
-                p.R(px + 5, py + 4, 6, 8, 0xF2C230);
-                p.R(px + 5, py + 4, 6, 1, 0xFFE070);
-                p.R(px + 7, py + 5, 2, 4, 0x1B1B1B);
-                p.R(px + 7, py + 10, 2, 1, 0x1B1B1B);
-            }
+            foreach (WetSign s in crowd.Signs) DrawWetSign(p, FloorArt.X(s.Tx), FloorArt.Y(s.Ty));
             if (crowd.Bot != null) DrawRobot(p, crowd.Bot, ms);
+            if (crowd.Pet != null) DrawCat(p, crowd.Pet, crowd.Bot, ms);
+        }
+
+        /// <summary>
+        /// The "wet floor" sign: the yellow folding sign of a cleaner, seen at an angle, with a hole in the top to carry it, a warning
+        /// triangle with a person slipping, and the word WET.
+        /// </summary>
+        static void DrawWetSign(Px p, int px, int py)
+        {
+            p.RA(px + 2, py + 14, 12, 2, 0x000000, 55);
+            p.R(px + 3, py + 13, 2, 2, 0x5A3A00); p.R(px + 11, py + 13, 2, 2, 0x5A3A00);          // the feet
+            for (int r = 0; r < 16; r++)                                                           // the body: narrow at the top, wider at the bottom
+            {
+                int w = 8 + r * 4 / 15, x0 = px + 8 - w / 2, y = py - 2 + r;
+                p.R(x0 - 1, y, w + 2, 1, 0x7A4A00);                                                // the outline
+                p.R(x0, y, w, 1, 0xF5B800);
+                p.P(x0, y, 0xFFD54A);                                                              // the lit side
+                p.P(x0 + w - 1, y, 0xC98A00);                                                      // the shaded side
+            }
+            p.R(px + 5, py - 1, 6, 1, 0xFFD54A);
+            p.R(px + 6, py - 1, 4, 2, 0x7A4A00);                                                   // the hole in the top
+            p.R(px + 7, py, 2, 1, 0x3A2400);
+            for (int r = 0; r < 7; r++)                                                            // the warning triangle
+            {
+                int half = r;
+                p.R(px + 8 - half - 1, py + 2 + r, half * 2 + 2, 1, 0x5A3A00);
+                if (half > 0) p.R(px + 8 - half, py + 2 + r, half * 2, 1, 0xFFE48A);
+            }
+            p.R(px + 8 - 3, py + 8, 7, 1, 0x5A3A00);
+            p.P(px + 8, py + 4, 0x3A2400);                                                         // the person, head down
+            p.R(px + 7, py + 5, 2, 1, 0x3A2400); p.P(px + 6, py + 6, 0x3A2400); p.P(px + 9, py + 6, 0x3A2400); p.P(px + 7, py + 7, 0x3A2400);
+            PixelFont.Draw(p, "WET", px + 3, py + 10, 0x5A3A00);
         }
 
         static void DrawLitter(Px p, int x, int y, int kind)
@@ -137,7 +166,20 @@ namespace ClaudeTogether
                 p.R(fx + 4, fy - 3, 5, 2, 0x8A929C);                     // the dustpan
                 p.R(fx + 8, fy - 3, 1, 1, 0xC9D0D7);
             }
-            if (n.Carry > 0)
+            if (n.Carry == 3)                                                        // a stack of trays in her arms
+            {
+                for (int k = 0; k < 4; k++) { p.R(fx - 5, top + 6 - k * 2, 10, 2, 0x9AA2AA); p.R(fx - 5, top + 6 - k * 2, 10, 1, 0xC3CAD2); }
+                p.R(fx - 6, top + 4, 2, 4, 0x3FA39A); p.R(fx + 4, top + 4, 2, 4, 0x3FA39A);
+            }
+            else if (n.Cooking)                                                      // cooking: a ladle going round a big pot, and steam
+            {
+                int sw = (int)((ms / 350) % 4);
+                p.R(fx - 6, top - 3, 12, 4, 0xB0B8C1); p.R(fx - 6, top - 3, 12, 1, 0xE2E7EC);
+                p.R(fx - 5 + sw, top - 4, 3, 1, 0xD8782B);
+                Line(p, fx + 1, top + 3, fx - 3 + sw, top - 4, i => 0x8A5E34);
+                for (int k = 0; k < 3; k++) p.RA(fx - 4 + k * 3, top - 7 - (int)((ms / 140 + k * 2) % 5), 1, 1, 0xFFFFFF, 190);
+            }
+            if (n.Carry == 1 || n.Carry == 2)
             {
                 int body = n.Carry == 1 ? 0x9ED4F0 : 0xDDE6EA;
                 p.R(fx - 3, top + 1, 6, 8, body);
@@ -149,5 +191,30 @@ namespace ClaudeTogether
         }
 
         static int c0(Npc n) { return 0x2D7F78; }
+
+        /// <summary>A tray held at the chest, with food on it (or empty).</summary>
+        static void HeldTray(Px p, int fx, int top, Facing face, bool full)
+        {
+            int dir = face == Facing.Left ? -1 : (face == Facing.Right ? 1 : 0);
+            int x = fx - 5 + dir * 3;
+            p.R(x, top + 6, 10, 2, 0x8E97A1);
+            p.R(x, top + 6, 10, 1, 0xC3CAD2);
+            if (full) { p.R(x + 1, top + 4, 3, 2, 0xD8782B); p.R(x + 5, top + 4, 3, 2, 0xE8D888); p.R(x + 4, top + 3, 2, 3, 0x58B97B); p.P(x + 8, top + 5, 0xF4F1E8); }
+            p.R(x - 1, top + 5, 1, 3, 0xE8B890); p.R(x + 10, top + 5, 1, 3, 0xE8B890);          // the hands
+        }
+
+        /// <summary>The tray on the table in front of a worker who is eating: food while it eats, crumbs afterwards.</summary>
+        public static void DrawTrayOnTable(Px p, Npc n)
+        {
+            int fx = FeetX(n.X);
+            int rowTop = FloorArt.Y(13);
+            int y = n.Face == Facing.Down ? rowTop + 1 : rowTop + 8;                 // the near half of the table for each side
+            p.R(fx - 5, y, 10, 5, 0x8E97A1);
+            p.R(fx - 5, y, 10, 1, 0xC3CAD2);
+            p.R(fx - 4, y + 1, 8, 3, 0x6C7480);
+            if (n.TrayFull) { p.R(fx - 4, y + 1, 3, 3, 0xD8782B); p.R(fx, y + 1, 3, 3, 0xE8D888); p.R(fx + 2, y + 1, 2, 2, 0x58B97B); }
+            else { p.P(fx - 3, y + 2, 0xB5753A); p.P(fx + 1, y + 3, 0xC8A44A); }
+            p.R(fx + 4, y - 2, 2, 3, 0xF4F1E8);                                       // a glass beside it
+        }
     }
 }

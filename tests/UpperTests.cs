@@ -27,7 +27,7 @@ static class UpperTests
 
         // ---- the places upstairs ----
         List<Spot> spots = UpperSpots.Errands(up);
-        Check(spots.All(s => s.Level == 1) && spots.Count(s => s.Group == "tea") == 4 && spots.Count(s => s.Group == "stool") == 20 && spots.Count(s => s.Group == "pray") == 7 && spots.Count(s => s.Group == "seat") == 16 && spots.Count(s => s.Group == "present") == 2, "upstairs: places to stand at the tea counter, sit on the stools, pray, sit at the meetings and present");
+        Check(spots.All(s => s.Level == 1) && spots.Count(s => s.Group == "tea") == 4 && spots.Count(s => s.Group == "stool") == 12 && spots.Count(s => s.Group == "dine") == 16 && spots.Count(s => s.Id == "tray") == 1 && spots.Count(s => s.Id == "serve") == 3 && spots.Count(s => s.Id == "trayback") == 1 && spots.Count(s => s.Group == "pray") == 7 && spots.Count(s => s.Group == "seat") == 16 && spots.Count(s => s.Group == "present") == 2, "upstairs: places to stand at the tea counter, sit on the stools, take a tray and have it filled, eat in the canteen, pray, sit at the meetings and present");
         HashSet<int> fromLobby = up.Reach(1, 1);
         Check(spots.All(s => up.Walkable(s.Tx, s.Ty) && up.ReachedTile(fromLobby, s.Tx, s.Ty)), "upstairs: every place can be walked to from the elevator");
         Spot l0 = UpperSpots.Lift(0), l1 = UpperSpots.Lift(1);
@@ -40,7 +40,7 @@ static class UpperTests
         c.Update(0.05, idle, deskA, null);
         Npc a = c.Find("a");
         a.Plan.Clear(); a.Plan.Add("tea"); a.Plan.Add("desk"); a.Wait = 0;
-        bool upstairs = false, atTea = false, hidden = false, doorOpen = false, jumped = false, backAtDesk = false;
+        bool upstairs = false, atTea = false, hidden = false, doorOpen = false, jumped = false, backAtDesk = false, openWhileWaiting = false, shutWhileRiding = false, openWhileStepOut = false;
         int lastLevel = a.Level;
         double lx = a.X, ly = a.Y;
         for (int i = 0; i < 20 * 200 && !backAtDesk; i++)
@@ -50,12 +50,16 @@ static class UpperTests
             if (a.Level == 1 && !a.Walking && a.At != null && a.At.Group == "tea") atTea = true;
             if (c.IsHidden(a) && a.Riding) hidden = true;
             if (c.LiftOpen(0) || c.LiftOpen(1)) doorOpen = true;
+            if (a.Riding && a.LiftStage == 1 && !c.IsHidden(a) && c.LiftOpen(a.Level)) openWhileWaiting = true;
+            if (a.Riding && a.LiftStage == 2 && c.IsHidden(a) && !c.LiftOpen(0) && !c.LiftOpen(1)) shutWhileRiding = true;
+            if (a.Riding && a.LiftStage == 3 && !c.IsHidden(a) && c.LiftOpen(a.Level)) openWhileStepOut = true;
             if (a.Level == lastLevel && !a.Riding && Math.Abs(a.X - lx) + Math.Abs(a.Y - ly) > 0.4) jumped = true;
             lastLevel = a.Level; lx = a.X; ly = a.Y;
             backAtDesk = upstairs && a.Level == 0 && !a.Walking && a.At != null && a.At.Desk == 0;
         }
         Check(upstairs && atTea && hidden && doorOpen && backAtDesk, "tea: a worker rides the elevator up (out of sight, the door opens), stands at the tea counter and comes back to its desk");
         Check(!jumped, "tea: apart from the ride nobody jumps from one place to another");
+        Check(openWhileWaiting && shutWhileRiding && openWhileStepOut, "elevator: the door opens while the worker waits and steps in, is shut during the ride, and opens again for the worker to step out");
 
         // ---- the worker is one place at a time: workers upstairs are not on the office floor ----
         Crowd c2 = new Crowd(fw, up, 8);
@@ -142,6 +146,32 @@ static class UpperTests
         Check(atRugs && praying >= 1, "prayer: at the call to prayer free workers go to the prayer room and pray on a rug (" + praying + " at once)");
         Check(cp.Npcs.All(n => !n.Praying && !(n.At != null && n.At.Group == "pray")), "prayer: afterwards nobody is left praying; they went back to their desks and their day");
 
+        // ---- papers: from the bookshelf, along on a break, back again; reading at the shelf ----
+        Crowd cb = new Crowd(fw, up, 37);
+        Dictionary<string, Presence> reader = People(Presence.Idle, "a");
+        cb.Update(0.05, reader, deskA, null);
+        Npc rd = cb.Find("a");
+        rd.Plan.Clear(); rd.Plan.Add("shelf:take"); rd.Plan.Add("cooler"); rd.Plan.Add("shelf:put"); rd.Plan.Add("desk"); rd.Wait = 0;
+        bool tookDocs = false, carriedToCooler = false, putBack = false, docsBackAtDesk = false;
+        for (int i = 0; i < 20 * 300 && !docsBackAtDesk; i++)
+        {
+            cb.Update(0.05, reader, deskA, null);
+            if (rd.HasDoc) tookDocs = true;
+            if (rd.HasDoc && !rd.Walking && rd.At != null && rd.At.Id == "cooler") carriedToCooler = true;
+            if (tookDocs && !rd.HasDoc && !rd.Walking && rd.At != null && rd.At.Id == "shelf") putBack = true;
+            docsBackAtDesk = putBack && !rd.Walking && rd.At != null && rd.At.Desk >= 0;
+        }
+        Check(tookDocs && carriedToCooler && putBack && docsBackAtDesk && !rd.HasDoc, "papers: a worker takes papers from the bookshelf, carries them along on its break, puts them back on the shelf and returns to the desk");
+        rd.Plan.Clear(); rd.Plan.Add("shelf:read"); rd.Plan.Add("desk"); rd.Wait = 0;
+        bool reading = false, readThenDesk = false;
+        for (int i = 0; i < 20 * 200 && !readThenDesk; i++)
+        {
+            cb.Update(0.05, reader, deskA, null);
+            if (!rd.Walking && rd.At != null && rd.At.Id == "shelf" && rd.Pose == Pose.Read) reading = true;
+            readThenDesk = reading && !rd.Walking && rd.At != null && rd.At.Desk >= 0;
+        }
+        Check(reading && readThenDesk && !rd.HasDoc, "papers: a worker can stand at the bookshelf reading them, and then goes on to its next task");
+
         // ---- the cleaner, the robot, rubbish, wet floors, jugs, handles ----
         Crowd cs = new Crowd(fw, up, 41);
         Dictionary<string, Presence> clean = People(Presence.Busy, "a");
@@ -164,16 +194,21 @@ static class UpperTests
         // mopping: wet tiles appear, dry again; sometimes a sign
         Crowd cw = new Crowd(fw, up, 59);
         bool wetSeen = false, signSeen = false, mopWalking = false, wetFirstThenDry = false;
+        int maxWet = 0;
         for (int i = 0; i < 20 * 60 * 120; i++)
         {
             cw.Update(0.05, clean, deskA, null);
             if (cw.Wet.Count > 0) wetSeen = true;
+            maxWet = Math.Max(maxWet, cw.Wet.Count);
             if (cw.Signs.Count > 0) signSeen = true;
             if (cw.Cleaner != null && cw.Cleaner.Mopping) mopWalking = true;
             if (wetSeen && cw.Wet.Count == 0) wetFirstThenDry = true;
         }
         Check(wetSeen && mopWalking && wetFirstThenDry, "mopping: the cleaner mops a line of tiles, they are wet for a while and then dry");
         Check(signSeen, "mopping: now and then she puts out a yellow wet floor sign");
+        Check(maxWet >= 2 && maxWet <= 3, "mopping: at most three tiles are wet at a time (" + maxWet + ")");
+        cw.Bot.X = 9.5; cw.Bot.Y = 9.5;
+        Check(cw.RobotNear(9.5, 9.5, 1.0) && cw.RobotNear(10.2, 9.5, 1.0) && !cw.RobotNear(14.0, 9.5, 1.0), "robot: the doors it comes to know that it is near");
         Check(cw.Wet.All(w => w.Left <= Crowd.WetSeconds && w.Left > 0) && cw.Signs.All(sg => sg.Left > 0), "mopping: what is wet or signed is always about to dry");
 
         // a wet floor: workers slip (some of the time) and get up; the robot spins and slides on
@@ -302,10 +337,117 @@ static class UpperTests
         Check(blushMax > 0.3, "queue: somebody who waits too long goes red in the face");
         Check(cq.Npcs.All(n => !n.Queueing && n.Blush == 0), "queue: when everybody has been served nobody waits and the faces are normal again");
 
+        // ---- lunch: the cleaner cooks from half past eleven, the workers queue, eat and bring the trays back, she washes them ----
+        Crowd cl = new Crowd(fw, up, 51);
+        cl.Now = new DateTime(2026, 11, 24, 11, 20, 0);
+        cl.AutoClock = true;
+        Dictionary<string, Presence> eight = new Dictionary<string, Presence>();
+        Dictionary<string, int> deskEight = new Dictionary<string, int>();
+        for (int i = 0; i < 8; i++) { eight["w" + i] = Presence.Idle; deskEight["w" + i] = i; }
+        bool cooked = false, servedEarly = false, servedAtNoon = false, lunchOutside = false, laneSeen = false, seatShared = false;
+        HashSet<Npc> ate = new HashSet<Npc>();
+        int minTrays = 99, maxDirty = 0;
+        DateTime end = new DateTime(2026, 11, 24, 14, 10, 0);
+        while (cl.Now < end)
+        {
+            cl.Update(0.05, eight, deskEight, null);
+            double hr = cl.Hour;
+            if (cl.Cleaner != null && cl.Cleaner.Cooking && cl.Cleaner.Level == 1 && cl.Cleaner.X > 28 && hr < 12.0) cooked = true;
+            if (cl.Serving && hr < 12.0) servedEarly = true;
+            if (cl.Serving && hr > 12.1 && hr < 12.9) servedAtNoon = true;
+            minTrays = Math.Min(minTrays, cl.CleanTrays); maxDirty = Math.Max(maxDirty, cl.DirtyTrays);
+            List<Npc> seated = cl.Npcs.Where(n => !n.Walking && n.At != null && n.At.Id == "dine").ToList();
+            foreach (Npc n in seated) if (n.TrayFull && n.HasTray) ate.Add(n);
+            if (seated.Select(n => n.At).Distinct().Count() != seated.Count) seatShared = true;
+            foreach (Npc n in cl.Npcs) if (n.Lunching && (hr < 11.99 || hr > 13.6)) lunchOutside = true;
+            if (cl.Npcs.Any(n => n.Queueing && (n.QueueId == "tray" || n.QueueId == "serve"))) laneSeen = true;
+        }
+        Check(cooked, "lunch: from half past eleven the cleaner stands at the cooker in the canteen and cooks");
+        Check(!servedEarly && servedAtNoon, "lunch: the food is served from twelve, not before");
+        Check(ate.Count == 8 && !lunchOutside, "lunch: all eight workers took a tray, had it filled and ate at the long tables, between twelve and about half past one (" + ate.Count + " did)");
+        Check(laneSeen && !seatShared, "lunch: they wait in line in front of the bar, and nobody shares a seat");
+        Check(minTrays <= 16 - 5 && maxDirty >= 5, "lunch: the stack of clean trays shrinks and the dirty ones pile up on the cart (" + minTrays + " clean at the least, " + maxDirty + " dirty at the most)");
+        Check(cl.CleanTrays == 16 && cl.DirtyTrays == 0 && cl.Npcs.All(n => !n.HasTray && !n.Lunching), "lunch: afterwards the cleaner has washed every tray at the kitchen sink and the stack is back to sixteen");
+
+        // ---- the cat: sleeps in its bed, eats, drinks, uses the litter box, the cleaner looks after its things, the robot ----
+        Crowd ctt = new Crowd(fw, up, 77);
+        ctt.Now = new DateTime(2026, 11, 24, 9, 0, 0);
+        Dictionary<string, Presence> catPeople = People(Presence.Idle, "a");
+        Check(ctt.Pet == null || ctt.Pet.Mode == CatMode.Sleep, "cat: before anything has happened it sleeps");
+        ctt.Update(0.05, catPeople, deskA, null);
+        Check(ctt.Pet != null && ctt.Pet.Mode == CatMode.Sleep && ctt.Pet.OnBed && Math.Abs(ctt.Pet.X - 16.0) < 0.1, "cat: it lies in its bed in the corner of the office");
+        int asleep = 0, total = 0;
+        bool catJumped = false, catOffFloor = false, catWalked = false;
+        double px0 = ctt.Pet.X, py0 = ctt.Pet.Y;
+        for (int i = 0; i < 20 * 3600; i++)
+        {
+            ctt.Update(0.05, catPeople, deskA, null);
+            Cat k = ctt.Pet;
+            total++; if (k.Mode == CatMode.Sleep) asleep++;
+            if (k.Mode == CatMode.Walk) catWalked = true;
+            if (Math.Abs(k.X - px0) > 1.4 || Math.Abs(k.Y - py0) > 1.4) { if (k.Mode != CatMode.Hop) catJumped = true; }
+            px0 = k.X; py0 = k.Y;
+            bool onBox = k.Mode == CatMode.Litter, onBed = k.OnBed;
+            if (!onBox && !onBed && k.Mode != CatMode.Ride && k.Mode != CatMode.Hop && !fw.Walkable((int)Math.Floor(k.X), (int)Math.Floor(k.Y))) catOffFloor = true;
+        }
+        Check(asleep > total * 0.45, "cat: it spends most of the day asleep (" + (100 * asleep / total) + " percent)");
+        Check(catWalked && !catJumped && !catOffFloor, "cat: when awake it walks about on the floor and does not jump from place to place");
+
+        ctt.Pet.Hunger = 1;
+        double food0 = ctt.Pet.Food; bool ateSeen = false;
+        for (int i = 0; i < 20 * 900 && !ateSeen; i++) { ctt.Update(0.05, catPeople, deskA, null); if (ctt.Pet.Mode == CatMode.Eat && Math.Abs(ctt.Pet.X - 13.5) < 0.2) ateSeen = true; }
+        for (int i = 0; i < 20 * 20; i++) ctt.Update(0.05, catPeople, deskA, null);
+        Check(ateSeen && ctt.Pet.Hunger < 0.5 && ctt.Pet.Food < food0, "cat: when it is hungry it goes to the food bowl and eats, and the bowl gets emptier");
+        ctt.Pet.Thirst = 1;
+        double water0 = ctt.Pet.Water; bool drankSeen = false;
+        for (int i = 0; i < 20 * 900 && !drankSeen; i++) { ctt.Update(0.05, catPeople, deskA, null); if (ctt.Pet.Mode == CatMode.Drink && Math.Abs(ctt.Pet.X - 14.5) < 0.2) drankSeen = true; }
+        for (int i = 0; i < 20 * 20; i++) ctt.Update(0.05, catPeople, deskA, null);
+        Check(drankSeen && ctt.Pet.Water < water0, "cat: when it is thirsty it drinks at the water bowl");
+        ctt.Pet.Bladder = 1;
+        double dirt0 = ctt.Pet.Dirt; bool boxSeen = false;
+        for (int i = 0; i < 20 * 900 && !boxSeen; i++) { ctt.Update(0.05, catPeople, deskA, null); if (ctt.Pet.Mode == CatMode.Litter && ctt.Pet.X > 28) boxSeen = true; }
+        for (int i = 0; i < 20 * 20; i++) ctt.Update(0.05, catPeople, deskA, null);
+        Check(boxSeen && ctt.Pet.Dirt > dirt0, "cat: it goes out to the litter box in the hall, and the box gets dirtier");
+
+        ctt.Pet.Food = 0.1; ctt.Pet.Water = 0.1; ctt.Pet.Dirt = 0.9;
+        for (int i = 0; i < 20 * 1500 && (ctt.Pet.Food < 1 || ctt.Pet.Water < 1 || ctt.Pet.Dirt > 0.05); i++) ctt.Update(0.05, catPeople, deskA, null);
+        Check(ctt.Pet.Food >= 1 - 1e-9 && ctt.Pet.Water >= 1 - 1e-9 && ctt.Pet.Dirt < 0.3, "cat: the cleaner fills the bowls and cleans the litter box when they need it");
+
+        ctt.Pet.Cool = 0;
+        ctt.CatMeetsRobot(0.1);
+        Check(ctt.Pet.Mode == CatMode.Ride, "robot: a low roll puts the cat on the robot");
+        double farthest = 0; bool rodeOn = false;
+        for (int i = 0; i < 20 * 30 && ctt.Pet.Mode == CatMode.Ride; i++)
+        {
+            ctt.Update(0.05, catPeople, deskA, null);
+            if (ctt.Pet.Mode == CatMode.Ride && ctt.Pet.HopLeft <= 0) { rodeOn = true; farthest = Math.Max(farthest, Math.Abs(ctt.Pet.X - ctt.Bot.X) + Math.Abs(ctt.Pet.Y - ctt.Bot.Y)); }
+        }
+        Check(rodeOn && farthest < 0.05 && ctt.Pet.Mode != CatMode.Ride, "robot: the cat rides along on top of it for a while and then jumps off");
+        ctt.Pet.Cool = 0;
+        ctt.CatMeetsRobot(0.4);
+        double closest = 99; bool chasing = ctt.Pet.Mode == CatMode.Chase;
+        for (int i = 0; i < 20 * 14 && ctt.Pet.Mode == CatMode.Chase; i++)
+        {
+            ctt.Update(0.05, catPeople, deskA, null);
+            closest = Math.Min(closest, Math.Sqrt((ctt.Pet.X - ctt.Bot.X) * (ctt.Pet.X - ctt.Bot.X) + (ctt.Pet.Y - ctt.Bot.Y) * (ctt.Pet.Y - ctt.Bot.Y)));
+        }
+        Check(chasing && closest < 1.0, "robot: a middle roll sends the cat running after the robot until it catches up (" + closest.ToString("0.0") + " tiles at the closest)");
+        ctt.Pet.Cool = 0;
+        CatMode before = ctt.Pet.Mode;
+        ctt.CatMeetsRobot(0.9);
+        Check(ctt.Pet.Mode == before && ctt.Pet.Cool > 30, "robot: a high roll does nothing (and the cat is not asked again at once)");
+
+        // the cat's corner belongs to the cat: nothing can be put there, and the standard office is still fine
+        Check(Decorating.Check(OfficeState.Default()) == Why.Ok, "cat: the standard office still fits with the cat's corner");
+        Check(Decorating.CanAdd(OfficeState.Default(), Decorating.Catalog.First(k2 => k2.Kind == PropKind.Plant), 13, 15) != Why.Ok
+            && Decorating.CanAdd(OfficeState.Default(), Decorating.Catalog.First(k2 => k2.Kind == PropKind.Plant), 14, 14) != Why.Ok, "cat: no furniture goes on the bowls or in front of them");
+        Check(fw.Props.Any(pr => pr.Kind == PropKind.CatLitter) && fw.Walkable(28, 7) && !fw.Walkable(28, 8), "cat: the litter box stands in the hall, with a free tile in front");
+
         // ---- an office without the floor above works as before ----
         Crowd solo = new Crowd(fw, 5);
         Dictionary<string, Presence> one = People(Presence.Idle, "a");
         for (int i = 0; i < 20 * 600; i++) solo.Update(0.05, one, deskA, null);
         Check(!solo.HasUpper && solo.Npcs.All(n => n.Level == 0), "floors: without a floor above nobody goes anywhere upstairs");
+        Check(solo.Pet == null, "floors: without a floor above there is no cat either");
     }
 }

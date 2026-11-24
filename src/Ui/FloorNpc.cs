@@ -230,6 +230,7 @@ namespace ClaudeTogether
                 else if (pose == Pose.Play) Arms(p, c, fx, top, ms, false);
                 else if (pose == Pose.Tea) TeaArms(p, c, fx, top, ms);
                 else if (pose == Pose.Phone) PhoneArms(p, c, fx, top, ms);
+                else if (pose == Pose.Read) ReadArms(p, c, fx, top, ms);
                 else if (pose == Pose.Present) PresentArms(p, c, fx, top, ms, face == Facing.Up);
                 else
                 {
@@ -248,6 +249,16 @@ namespace ClaudeTogether
             int arm = step == 1 ? 2 : (step == 3 ? -2 : 0);
             p.R(fx - 1 + arm * dir / 2, top + 1, 2, 4, c.ShirtDark); p.P(fx - 1 + arm * dir / 2 + (dir > 0 ? 1 : 0), top + 5, c.Skin);
             HeadSide(p, c, fx, top - 6, dir);
+        }
+
+        /// <summary>Reading papers at the bookshelf, seen from behind: the sheets held up in both hands, the head bent to them, a page turned now and then.</summary>
+        static void ReadArms(Px p, Look c, int fx, int top, long ms)
+        {
+            p.R(fx - 5, top - 1, 2, 5, c.ShirtDark); p.R(fx + 3, top - 1, 2, 5, c.ShirtDark);          // both arms up
+            int turn = (int)((ms / 1500) % 3);
+            p.R(fx - 6, top - 4, 3, 4, 0xF4F1E8); p.R(fx + 3, top - 4, 3, 4, 0xF4F1E8);                 // the sheets at both sides of the head
+            p.R(fx - 6, top - 3 + turn % 2, 2, 1, 0xB8B2A4); p.R(fx + 4, top - 2 - turn % 2, 2, 1, 0xB8B2A4);
+            p.P(fx - 5, top - 4, 0xFFFFFF); p.P(fx + 4, top - 4, 0xFFFFFF);
         }
 
         static int Blend(int a, int b, double t)
@@ -277,6 +288,15 @@ namespace ClaudeTogether
                 p.R(bx, top + 1, frontBack ? 8 : 6, 6, 0xC9A06A);
                 p.R(bx, top + 1, frontBack ? 8 : 6, 1, 0xDDB683);
                 p.R(bx + (frontBack ? 3 : 2), top + 1, 2, 6, 0xE8D2A8);
+            }
+            if (n.HasTray && n.Cleaner == false && (n.Walking || n.At == null || n.At.Id != "dine")) HeldTray(p, fx, top, face, n.TrayFull);
+            if (n.HasDoc)                                                 // a folder of papers under the arm
+            {
+                int bx = face == Facing.Left ? fx - 8 : (face == Facing.Right ? fx + 4 : fx + 4);
+                p.R(bx, top + 2, 4, 6, 0xE8D8A8);
+                p.R(bx, top + 2, 4, 1, 0xF6EBC8);
+                p.R(bx + 1, top + 4, 2, 1, 0x9C8A58); p.R(bx + 1, top + 6, 2, 1, 0x9C8A58);
+                p.P(bx + 3, top + 1, 0xFFFFFF);
             }
             if (n.HasFood)
             {

@@ -17,7 +17,7 @@ namespace ClaudeTogether
 
         public MainForm()
         {
-            Text = "Claude Together";
+            Text = "My Little Agent Universe";
             BackColor = Theme.Bg;
             ForeColor = Theme.Text;
             Font = Theme.F(10f, false);
@@ -45,7 +45,7 @@ namespace ClaudeTogether
 
         static int SavedView()
         {
-            try { return ViewMap.Norm(Updates.LoadSettings().View); }
+            try { return ViewMap.Norm(Updates.LoadSettings().View) & 2; }
             catch (Exception) { return 0; }
         }
 
@@ -74,7 +74,7 @@ namespace ClaudeTogether
             return PageSize();
         }
 
-        static Size MinimumFor(int turns) { return (turns & 1) == 1 ? new Size(Theme.S(300), Theme.S(300)) : new Size(Theme.S(820), Theme.S(600)); }
+        static Size MinimumFor(int turns) { return (turns & 1) == 1 ? new Size(Theme.S(300), Theme.S(300)) : new Size(Theme.S(660), Theme.S(640)); }
 
         /// <summary>The floor was turned: the window takes the shape of the new picture, and stays on the screen.</summary>
         public void FitView(int turns)
@@ -188,7 +188,7 @@ namespace ClaudeTogether
         {
             // started from the updates folder to install an update: wait for the old program, install, start the new one; no window
             if (Updates.WasAskedToApply(args))
-                return Updates.RunApplier(args, delegate(string text) { MessageBox.Show(text, "Claude Together", MessageBoxButtons.OK, MessageBoxIcon.Warning); });
+                return Updates.RunApplier(args, delegate(string text) { MessageBox.Show(text, "My Little Agent Universe", MessageBoxButtons.OK, MessageBoxIcon.Warning); });
             Updates.ReadStartArguments(args);
             string saved = Updates.LoadSettings().Language;          // the language the user chose in the menu
             if (saved == "en" || saved == "tr") Loc.Apply(saved);
@@ -197,7 +197,7 @@ namespace ClaudeTogether
             {
                 if (!created)
                 {
-                    MessageBox.Show(Loc.T("Claude Together is already open. Look for its window in the taskbar."), "Claude Together", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    MessageBox.Show(Loc.T("My Little Agent Universe is already open. Look for its window in the taskbar."), "My Little Agent Universe", MessageBoxButtons.OK, MessageBoxIcon.Information);
                     return 0;
                 }
                 if (Win.IsWindows) { try { UiWin.SetProcessDPIAware(); } catch (Exception) { } }
@@ -208,7 +208,7 @@ namespace ClaudeTogether
                 Application.ThreadException += delegate(object s, System.Threading.ThreadExceptionEventArgs e)
                 {
                     Core.Log("Unexpected error: " + e.Exception);
-                    try { MessageBox.Show(Loc.T("An unexpected error occurred:\n\n{0}\n\nDetails: {1}", e.Exception.Message, Paths.LogFile), "Claude Together", MessageBoxButtons.OK, MessageBoxIcon.Error); }
+                    try { MessageBox.Show(Loc.T("An unexpected error occurred:\n\n{0}\n\nDetails: {1}", e.Exception.Message, Paths.LogFile), "My Little Agent Universe", MessageBoxButtons.OK, MessageBoxIcon.Error); }
                     catch (Exception) { }
                 };
                 Application.Run(new MainForm());

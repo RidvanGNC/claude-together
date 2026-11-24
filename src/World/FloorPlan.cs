@@ -8,7 +8,7 @@ namespace ClaudeTogether
     // Units are tiles (16 px when drawn). Walls run along tile boundaries; the first row of most rooms is a
     // "back wall" row that shows the wall face (windows, cabinets) and cannot be walked on.
 
-    enum RoomKind { Office, Cabin, Hall, Kitchen, Game, Lobby, Corridor, Meeting, Prayer, Tea, Storage }
+    enum RoomKind { Office, Cabin, Hall, Kitchen, Game, Lobby, Corridor, Meeting, Prayer, Tea, Storage, Canteen }
 
     enum PropKind
     {
@@ -16,7 +16,9 @@ namespace ClaudeTogether
         Billiard, Arcade, Sofa, Armchair, BeanBag, SideTable, Vending, Bin, Lamp,
         Window, Clock, Poster, DartBoard, UpperCabinets, Bookshelf, Whiteboard, CueRack, NeonSign,
         // the upper floor
-        Elevator, Bench, MeetTable, MeetChair, Screen, PrayerRug, Mihrab, ShoeRack, TeaCounter, TeaTable, Stool, Shelf, Boxes, Jugs, DoorSign, Phone
+        Elevator, Bench, MeetTable, MeetChair, Screen, PrayerRug, Mihrab, ShoeRack, TeaCounter, TeaTable, Stool, Shelf, Boxes, Jugs, DoorSign, Phone, DiningTable, ServingBar, TrayCart,
+        // the cat
+        CatBed, CatFood, CatWater, CatLitter
     }
 
     /// <summary>Main: the front door. Opening: a gap in a vertical wall. Cabin: a toilet cabin. Room: a door in the wall face (the back row) of a room of the upper floor.</summary>
@@ -251,6 +253,10 @@ namespace ClaudeTogether
         /// <summary>The telephone on the back wall of the office (columns 16) and the place to stand in front of it.</summary>
         public static readonly TileRect PhoneWall = new TileRect(16, 0, 1, 1);
         public static readonly TileRect PhoneFront = new TileRect(16, 1, 1, 1);
+        /// <summary>The cat's corner in the office (bottom right: food, water, the bed) and the row where it stands to eat; and its litter box in the hall.</summary>
+        public static readonly TileRect CatCorner = new TileRect(13, 15, 4, 1);
+        public static readonly TileRect CatFront = new TileRect(13, 14, 4, 1);
+        public static readonly TileRect LitterBox = new TileRect(28, 8, 1, 1);
 
         /// <summary>
         /// The picture columns (first and last) of the street strip that each window shows, from left to right.
@@ -354,6 +360,11 @@ namespace ClaudeTogether
             // the telephone on the wall: workers ring up for a meal
             Hung(l, PropKind.Phone, PhoneWall.X, PhoneWall.Y, 1, 1, 0);
             l.KeepClear.Add(PhoneFront);
+            // the cat's corner: a bowl of food, a bowl of water and the bed (the cat stands in the row above to eat)
+            Floor(l, PropKind.CatFood, 13, 15, 1, 1, 0);
+            Floor(l, PropKind.CatWater, 14, 15, 1, 1, 0);
+            Floor(l, PropKind.CatBed, 15, 15, 2, 1, 0);
+            l.KeepClear.Add(CatFront);
 
             // main office: windows belong to the building, the rest comes from the player's state
             Hung(l, PropKind.Window, 6, 0, 2, 1, 0);
@@ -398,6 +409,7 @@ namespace ClaudeTogether
             Hung(l, PropKind.Mirror, 28, 5, 2, 1, 0);
             Floor(l, PropKind.SinkCounter, 24, 6, 6, 1, 0);
             Floor(l, PropKind.Bin, 29, 8, 1, 1, 0);
+            Floor(l, PropKind.CatLitter, LitterBox.X, LitterBox.Y, 1, 1, 0);       // the cat's litter box, next to the bin
 
             // game room
             Hung(l, PropKind.NeonSign, 19, 10, 3, 1, 0);
@@ -436,12 +448,13 @@ namespace ClaudeTogether
             AddRoom(l, RoomKind.Storage, "Storage", false, new TileRect(22, 0, 8, 6));
             AddRoom(l, RoomKind.Corridor, "Corridor", false, new TileRect(0, 6, 30, 3));
             AddRoom(l, RoomKind.Prayer, "Prayer room", false, new TileRect(0, 9, 10, 8));
-            AddRoom(l, RoomKind.Tea, "Tea house", false, new TileRect(10, 9, 20, 8));
+            AddRoom(l, RoomKind.Tea, "Tea house", false, new TileRect(10, 9, 10, 8));
+            AddRoom(l, RoomKind.Canteen, "Canteen", false, new TileRect(20, 9, 10, 8));
 
             // the first row of a room is the face of its back wall; the last row stays empty
-            foreach (TileRect r in new[] { new TileRect(0, 0, 6, 1), new TileRect(6, 0, 8, 1), new TileRect(14, 0, 8, 1), new TileRect(22, 0, 8, 1), new TileRect(0, 6, 30, 1), new TileRect(0, 9, 10, 1), new TileRect(10, 9, 20, 1) })
+            foreach (TileRect r in new[] { new TileRect(0, 0, 6, 1), new TileRect(6, 0, 8, 1), new TileRect(14, 0, 8, 1), new TileRect(22, 0, 8, 1), new TileRect(0, 6, 30, 1), new TileRect(0, 9, 10, 1), new TileRect(10, 9, 10, 1), new TileRect(20, 9, 10, 1) })
                 l.BackRows.Add(r);
-            foreach (TileRect r in new[] { new TileRect(0, 5, 6, 1), new TileRect(6, 5, 8, 1), new TileRect(14, 5, 8, 1), new TileRect(22, 5, 8, 1), new TileRect(0, 8, 30, 1), new TileRect(0, 16, 10, 1), new TileRect(10, 16, 20, 1) })
+            foreach (TileRect r in new[] { new TileRect(0, 5, 6, 1), new TileRect(6, 5, 8, 1), new TileRect(14, 5, 8, 1), new TileRect(22, 5, 8, 1), new TileRect(0, 8, 30, 1), new TileRect(0, 16, 10, 1), new TileRect(10, 16, 10, 1), new TileRect(20, 16, 10, 1) })
                 l.LastRows.Add(r);
 
             l.Walls.Add(new Wall(0, 0, 30, 0));
@@ -454,6 +467,7 @@ namespace ClaudeTogether
             l.Walls.Add(new Wall(14, 0, 14, 6));
             l.Walls.Add(new Wall(22, 0, 22, 6));
             l.Walls.Add(new Wall(10, 9, 10, 17));
+            l.Walls.Add(new Wall(20, 9, 20, 17));      // tea house | canteen
 
             // doors: two tiles wide, each next to its sign
             l.Doors.Add(new Door(DoorKind.Room, 1, 6, 2, true));      // lobby
@@ -462,6 +476,8 @@ namespace ClaudeTogether
             l.Doors.Add(new Door(DoorKind.Room, 24, 6, 2, true));     // storage
             l.Doors.Add(new Door(DoorKind.Room, 1, 9, 2, true));      // prayer room
             l.Doors.Add(new Door(DoorKind.Room, 12, 9, 2, true));     // tea house
+            l.Doors.Add(new Door(DoorKind.Room, 22, 9, 2, true));     // canteen
+            l.Doors.Add(new Door(DoorKind.Opening, 20, 12, 2, false));  // between the tea house and the canteen
 
             // lobby: the elevator (above the same spot as on the ground floor), a bench, plants
             Hung(l, PropKind.Elevator, ElevatorWall.X, ElevatorWall.Y, ElevatorWall.W, ElevatorWall.H, 1);
@@ -523,19 +539,35 @@ namespace ClaudeTogether
             Floor(l, PropKind.Plant, 9, 15, 1, 1, 0);
 
             // tea house: the counter with the tea urn along the back wall, little tables with stools, a rug
+            Hung(l, PropKind.Window, 10, 9, 2, 1, 1);
             Hung(l, PropKind.DoorSign, 14, 9, 3, 1, 4);
             Hung(l, PropKind.UpperCabinets, 17, 9, 2, 1, 0);
-            Hung(l, PropKind.UpperCabinets, 19, 9, 2, 1, 0);
-            Hung(l, PropKind.Window, 22, 9, 2, 1, 1);
-            Hung(l, PropKind.Window, 25, 9, 2, 1, 1);
-            Hung(l, PropKind.Clock, 28, 9, 1, 1, 1);
-            Floor(l, PropKind.TeaCounter, 17, 10, 4, 1, 0);
-            Floor(l, PropKind.Cooler, 21, 10, 1, 1, 0);
-            Decor(l, PropKind.Rug, 14, 12, 12, 3, 4);
-            foreach (int x in new[] { 13, 16, 19, 22, 25 }) TeaSeats(l, x, 12);
-            foreach (int x in new[] { 15, 18, 21, 24, 27 }) TeaSeats(l, x, 14);
-            Floor(l, PropKind.Plant, 29, 10, 1, 1, 0);
-            Floor(l, PropKind.Plant, 10, 15, 1, 1, 0);
+            Hung(l, PropKind.Clock, 19, 9, 1, 1, 1);
+            Floor(l, PropKind.TeaCounter, 16, 10, 4, 1, 0);
+            Floor(l, PropKind.Cooler, 15, 10, 1, 1, 0);
+            Decor(l, PropKind.Rug, 11, 12, 8, 3, 4);
+            foreach (int x in new[] { 12, 15, 18 }) TeaSeats(l, x, 12);
+            foreach (int x in new[] { 11, 14, 17 }) TeaSeats(l, x, 14);
+            Floor(l, PropKind.Plant, 10, 10, 1, 1, 0);
+            Floor(l, PropKind.Plant, 19, 15, 1, 1, 0);
+
+            // canteen: the serving bar and the cooker along the back wall, two long tables with stools on both sides, the cart where the trays go
+            Hung(l, PropKind.Poster, 20, 9, 2, 1, 1);
+            Hung(l, PropKind.DoorSign, 24, 9, 3, 1, 6);
+            Hung(l, PropKind.Window, 27, 9, 2, 1, 1);
+            Hung(l, PropKind.Clock, 29, 9, 1, 1, 1);
+            Floor(l, PropKind.ServingBar, 24, 10, 4, 1, 0);
+            Floor(l, PropKind.Stove, 28, 10, 2, 1, 0);
+            Floor(l, PropKind.Counter, 20, 10, 2, 1, 0);
+            Floor(l, PropKind.DiningTable, 21, 13, 4, 1, 0);
+            Floor(l, PropKind.DiningTable, 26, 13, 4, 1, 0);
+            foreach (int x in new[] { 21, 22, 23, 24, 26, 27, 28, 29 })
+            {
+                AddProp(l, PropKind.Stool, x, 12, 1, 1, false, false, 2);          // north of the table, facing it
+                AddProp(l, PropKind.Stool, x, 14, 1, 1, false, false, 3);          // south of it
+            }
+            Floor(l, PropKind.TrayCart, 20, 15, 1, 1, 0);
+            Floor(l, PropKind.Plant, 29, 15, 1, 1, 0);
 
             l.Finish();
             return l;

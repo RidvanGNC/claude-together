@@ -1,6 +1,6 @@
 <div align="center">
 
-# Claude Together
+# My Little Agent Universe
 
 **Tek Windows bilgisayarda birden fazla Claude hesabını yan yana çalıştırın. Ayrı pencere, ayrı giriş, ortak ayarlar.**
 
@@ -11,19 +11,19 @@
 ![Çalışma ortamı](https://img.shields.io/badge/ortam-.NET%20Framework%204.x%20(Windows'ta%20hazır)-lightgrey)
 ![Bağımlılık](https://img.shields.io/badge/ba%C4%9F%C4%B1ml%C4%B1l%C4%B1k-yok-success)
 
-<img src="../docs/images/home-tr.png" alt="Claude Together ana ekranı" width="760">
+<img src="../docs/images/home-tr.png" alt="My Little Agent Universe ana ekranı" width="760">
 
 </div>
 
 > **Kullanım amacı**
-> Claude Together, **kendi bilgisayarınızdaki kendi Claude ve ChatGPT hesaplarınız** içindir. Birden fazla hesabı yan yana çalıştırabilir, ortak ayarları paylaşabilir ve kendi işinizi bu hesaplar arasında elle ya da yönlendirdiğiniz bir yapay zekâ ajanıyla bölüp devredebilirsiniz.
+> My Little Agent Universe, **kendi bilgisayarınızdaki kendi Claude ve ChatGPT hesaplarınız** içindir. Birden fazla hesabı yan yana çalıştırabilir, ortak ayarları paylaşabilir ve kendi işinizi bu hesaplar arasında elle ya da yönlendirdiğiniz bir yapay zekâ ajanıyla bölüp devredebilirsiniz.
 > Hesap satmak, kiralamak ya da paylaşmak veya başkalarına hesaplarınızda erişim vermek için **değildir**. Otomatik güncelleme denetimi ve açabileceğiniz iki isteğe bağlı özellik hariç ağ kodu yoktur (bkz. [Gizlilik](#gizlilik)); hakkınızda hiçbir veriyi dışarıya göndermez ve uzaktan erişim özelliği yoktur.
 
 ## Neden
 
 Claude Masaüstü, Windows kullanıcısı başına tek bir oturum tutar. İş ve kişisel hesabınız varsa gün boyu çıkış yapıp giriş yaparsınız. Yarım kalan bir çıkış da verilerinizi karışık bir durumda bırakabilir.
 
-Claude Together her hesaba kendi Claude Masaüstü penceresini ve kendi girişini verir. Ortak olmasını istediğiniz parçalar (ayarlar, `CLAUDE.md`, skill'ler, eklentiler, konuşma geçmişi) paylaşılır.
+My Little Agent Universe her hesaba kendi Claude Masaüstü penceresini ve kendi girişini verir. Ortak olmasını istediğiniz parçalar (ayarlar, `CLAUDE.md`, skill'ler, eklentiler, konuşma geçmişi) paylaşılır.
 
 ## Özellikler
 
@@ -31,11 +31,12 @@ Claude Together her hesaba kendi Claude Masaüstü penceresini ve kendi girişin
 - **Canlı bir ofis.** Pencerelerde gerçek saate göre sokak (şafak, akşam ve gece dahil) ve geçen arabalar ile yayalar görünür, saatler gerçek saati gösterir, biri yaklaşınca kapılar açılır, tıklayınca musluklar, kahve makinesi, ocak, fırın, mikrodalga, ekmek kızartma makinesi, buzdolabı, atari oyunları ve içecek otomatı çalışır.
 - **Açık her hesap için küçük bir çalışan.** Hesap meşgulken masasında yazar, uzun çalışmadan sonra uyuklar, ara sıra mantıklı bir sırayla mola verir: yemek (ellerini yıka, buzdolabı, ocak, fırın, mikrodalga veya ekmek kızartma makinesi, sonra masada ye), içecek, tuvalet (ve sonra el yıkama), bilardo (deliklere gerçekten nişan alır, masanın etrafında yürür) veya atari, kanepede dinlenme. Çalışan ön kapıdan yalnızca hesabı açıldığında girer, kapandığında çıkar. Biri içerideyken tuvalet ışıkları yanar, ara sıra bir kabin tamirci gelene kadar hizmet dışı kalır. Kat yalnızca yerel bilgiyi okur: Claude Desktop'ın çalışıp çalışmadığını ve Claude Code'un tuttuğu canlı oturumların durumunu; hiçbir şey bir yere gönderilmez.
 - **Ofisi dekore et.** **Dekore et** düğmesi bir panel açar: ana ofiste masaları taşıyabilir, eşya ekleyip kaldırabilir, zemini ve duvar kağıdını değiştirebilirsiniz. **R** tuşu seçili şeyi döndürür (halı öbür yöne yatar, diğer eşyalar öbür yöne bakar). Kapıların önü (girişte 2 x 2, diğer kapılarda 2 x 4 karo) ve masalar arasındaki yol kapatılamaz; seçimleriniz bilgisayarınıza kaydedilir.
-- **Ofisi döndür.** Menünün yanındaki döndür düğmesi (ya da **R** tuşu, ters yöne **Shift+R**) tüm ofisi saat yönünde çeyrek tur çevirir: dört görünüm, ikisinde ofis ayağa kalkar ve başlık yanda bir sütun olur. Mobilyalar, masalar ve çalışanlar yeni yönden yeniden çizilir (yalnız ön yüz değil, yanlar ve arkalar da), çalışanlar oradan görüleceği gibi oturur ve yürür, pencere resmin biçimini alır. Görünüm hatırlanır; dekorasyon her zaman olağan görünümde yapılır.
-- **Claude ve ChatGPT hesapları.** **+** hesabın hangi ajan için olduğunu sorar. Claude hesabı kendi Claude Masaüstü penceresini alır; ChatGPT hesabı bir terminalde [Codex](https://developers.openai.com/codex) olarak, kendi `CODEX_HOME` klasörü ve kendi girişiyle çalışır (`claude-together add work-gpt --provider chatgpt`, sonra `login`). ChatGPT hesapları oturumlarını, becerilerini ve istemlerini paylaşır; bir hesapla başlayan sohbet diğeriyle sürdürülebilir. Önce Codex kurulmalıdır (`npm install -g @openai/codex`); Claude Together hiçbir şey kurmaz.
+- **Ofisi döndür.** Menünün yanındaki döndür düğmesi (ya da **R** tuşu) tüm binayı yarım tur çevirir: öbür yönden, her mobilya, masa ve çalışan yeni yönden yeniden çizilir (yalnız ön yüz değil, arkalar ve yanlar da). Görünüm hatırlanır; dekorasyon her zaman olağan görünümde yapılır.
+- **Küçük pencere yalnız ofisi gösterir.** Pencere tüm binayı okunur boyutta alamıyorsa yandaki odalar gizlenir (içindeki çalışanlar yaşamaya devam eder), yalnız ofis kalır ve başlık kısalır; bundan da küçük bir pencere klasik kartlara geçer.
+- **Claude ve ChatGPT hesapları.** **+** hesabın hangi ajan için olduğunu sorar. Claude hesabı kendi Claude Masaüstü penceresini alır; ChatGPT hesabı bir terminalde [Codex](https://developers.openai.com/codex) olarak, kendi `CODEX_HOME` klasörü ve kendi girişiyle çalışır (`claude-together add work-gpt --provider chatgpt`, sonra `login`). ChatGPT hesapları oturumlarını, becerilerini ve istemlerini paylaşır; bir hesapla başlayan sohbet diğeriyle sürdürülebilir. Önce Codex kurulmalıdır (`npm install -g @openai/codex`); My Little Agent Universe hiçbir şey kurmaz.
 - **Her sohbetin ne yaptığını görün.** Bir çalışana tıklayın: bir kart, hesabının sohbetlerini ve her birinin şu an ne yaptığını (düşünüyor, komut çalıştırıyor, dosya düzenliyor, sizi bekliyor, boşta), ne kadar süredir olduğunu ve kaç yardımcısı (alt ajanı) bulunduğunu listeler. Sohbeti sizi bekleyen çalışanın üstünde yanıp sönen bir **!** görünür. Bunun için ajanların kancaları gerekir: menüden **Ajanların ne yaptığını göster** seçeneğini açın (ya da `claude-together hooks install` çalıştırın). Bu, ajanlarınızın ayarlarına tek bir komut ekler (değişen her dosyanın bir kopyası saklanır, kendi ayarlarınız ve kancalarınız durur, kapatınca yalnızca bizimkiler çıkar); ajan sohbetin her adımında bilgisayarınıza küçük bir dosya yazar. Hiçbir şey bir yere gönderilmez. ChatGPT için Codex'i bir kez açın, `/hooks` yazın ve kancaya güvenin.
 - **İki kat.** Ön kapının yanındaki asansör sizi üst kata çıkarır: bir lobi, ekranlı ve masalı iki toplantı odası, raflar ve damacanalarla bir depo, seccadeler ve bir mihrap nişiyle bir mescit, çay ocağı ve küçük masalarla bir çayhane; hepsi bir koridorla bağlıdır. Asansöre tıklayınca resim kararır ve öbür katta geri açılır. Üst kat olağan görünümde gösterilir (döndür ve dekore et düğmeleri orada yoktur).
-- **Hareketli bir bina.** Aynı iş üzerinde çalışanlar (ve bir sohbetin alt ajanları) bir toplantı odasında toplanır: biri ekranda sunum yapar, diğerleri masanın çevresinde oturur ve ara sıra sandalyelerinde döner. Çalışanlar çay ocağında ayakta çay içer, duvar telefonundan yemek söyler (kurye yemeği ön kapıya getirir, sonra mutfakta yiyip ellerini yıkarlar) ve tuvalet için sıra bekler, çok beklerse yüzleri kızarır (kabin boşken kapı kolu yeşil, doluyken kırmızıdır). Bir temizlikçi çayhanede oturur, çöp toplar, yer siler (bazen "kaygan zemin" tabelasıyla; ıslak zeminde yürüyen biri kayabilir) ve beş kullanımda boşalan damacanaları değiştirir; bir robot dolaşır ve ıslak zeminde dönerek kayar. Bir çöp kutusuna çok basarsanız çöpler dökülür.
+- **Hareketli bir bina.** Aynı iş üzerinde çalışanlar (ve bir sohbetin alt ajanları) bir toplantı odasında toplanır: biri ekranda sunum yapar, diğerleri masanın çevresinde oturur ve ara sıra sandalyelerinde döner. Çalışanlar çay ocağında ayakta çay içer, duvar telefonundan yemek söyler (kurye yemeği ön kapıya getirir, sonra mutfakta yiyip ellerini yıkarlar) ve tuvalet için sıra bekler, çok beklerse yüzleri kızarır (kabin boşken kapı kolu yeşil, doluyken kırmızıdır). Bir temizlikçi çayhanede oturur, çöp toplar, yer siler (bazen "kaygan zemin" tabelasıyla; ıslak zeminde yürüyen biri kayabilir) ve beş kullanımda boşalan damacanaları değiştirir; bir robot dolaşır ve ıslak zeminde dönerek kayar. Bir çöp kutusuna çok basarsanız çöpler dökülür. Öğlen yemekhane açılır: temizlikçi yemeği pişirmiştir, çalışanlar tepsiyle sıraya girer, uzun masalarda yer ve tepsileri yıkanmak üzere geri getirir. Ofisin kedisi köşedeki yatağında uyur, yemek yer, su içer ve koridordaki kum kabını kullanır (temizlikçi kapları dolu, kabı temiz tutar); robot yaklaşınca onun üstüne binebilir ya da peşinden koşabilir.
 - **Hava durumu ve namaz vakitleri (isteğe bağlı, varsayılan olarak kapalı).** Menüde **İnternet (isteğe bağlı)** altından açın: pencereler bulunduğunuz yerin gerçek hava durumunu gösterir (bulut, yağmur, kar, sis, fırtına), her namaz vaktinde çalışanlar mescide gidip namaz kılar. Tam olarak ne gönderildiği için bkz. [Gizlilik](#gizlilik).
 - Küçük, koyu temalı bir arayüzde **hesap başına tek tık** ya da **Tümünü çalıştır**. **+** ile hesap ekleyin.
 - **Adım adım ilk kurulum**: Yedekle → Dağıt → Çalıştır → Hazır. Hiçbir şey silinmez.
@@ -68,7 +69,7 @@ Claude Together her hesaba kendi Claude Masaüstü penceresini ve kendi girişin
 
 1. [Releases](https://github.com/RidvanGNC/claude-together/releases) sayfasından **`ClaudeTogether-<sürüm>.msi`** dosyasını indirin.
 2. Çift tıklayın. Windows SmartScreen bilinmeyen yayıncı uyarısı verirse **Ek bilgi → Yine de çalıştır** seçin.
-3. Başlat menüsünden **Claude Together**'ı açın. Yeni bir terminalde `claude-together` komutu da çalışır.
+3. Başlat menüsünden **My Little Agent Universe**'ı açın. Yeni bir terminalde `claude-together` komutu da çalışır.
 
 Kurulum yönetici hakkı istemez. Kurulumu çalıştıran Windows kullanıcısı için `%LOCALAPPDATA%\Programs\ClaudeTogether` klasörüne kurulur, bu klasörü kullanıcı `PATH`'inize ekler ve Başlat menüsüne kısayol koyar. Güncellemek için yeni MSI'yı çalıştırın. Kaldırmak için **Ayarlar → Uygulamalar**'ı kullanın; hesaplarınıza ve Claude verilerinize dokunulmaz. Sessiz kurulum: `msiexec /i ClaudeTogether-<sürüm>.msi /qn`.
 
@@ -76,7 +77,7 @@ Kurulum istemiyorsanız her sürümde iki `.exe` dosyasını içeren bir `-porta
 
 ## Hızlı başlangıç (arayüz)
 
-1. **Claude Together**'ı açın. İlk açılışta sihirbaz gelir.
+1. **My Little Agent Universe**'ı açın. İlk açılışta sihirbaz gelir.
 2. **Hesaplar**: şu an Claude'a giriş yapılmış hesaba (normal Claude penceresini o kullanır) ve ikinci hesaba ad verin.
 3. **Yedekle**: mevcut verileriniz yedek klasörlere kopyalanır. Bunun için Claude Masaüstü kapatılır.
 4. **Dağıt**: ortak parçalar tek klasörde toplanır ve her hesaba bağlanır.
@@ -184,8 +185,8 @@ Bilinmesi gerekenler:
 
 - **Ayrı pencereler.** Claude Masaüstü bir Electron uygulamasıdır. Kendi girişi olan ikinci pencere `--user-data-dir` ile başlatılır; her hesabın Claude Code'u kendi `CLAUDE_CONFIG_DIR` klasörünü kullanır.
 - **Paylaşım.** Klasörler dizin bağlantısıyla (junction), dosyalar sembolik bağlantıyla paylaşılır (olmazsa sabit bağlantı ya da kopya). Yönetici hakkı gerekmez; Windows Geliştirici Modu dosya bağlantılarını daha güvenilir yapar.
-- **Varsayılan klasör de paylaşılır.** Claude Together olmadan açtığınız bir Claude'un hesap klasörü yoktur, `%USERPROFILE%\.claude` klasörünü kullanır. Bu klasörün ortak parçaları da aynı ortak klasöre bağlanır; böylece sohbetleri ortak yere yazılır ve her hesap onları bulur. İçindekiler önce birleştirilir: yalnızca ortak klasörde olmayan dosyalar kopyalanır, hiçbir şeyin üzerine yazılmaz ve eski klasör `.pre-share-…` soneğiyle yanında kalır. Bu, kurulumda ve bir hesabı açarken, Claude Masaüstü çalışmıyorken yapılır.
-- **"Giriş istasyonu" neden var?** Tarayıcıda giriş yaptıktan sonra Claude bir `claude://` bağlantısıyla açılır ve Windows bu bağlantıyı her zaman *normal* Claude penceresine verir. İkinci pencere girişi kendi başına tamamlayamaz. Claude Together bunu şöyle aşar: normal veri klasörünü kenara alır, temiz bir Claude açar, girişi yapmanızı bekler, sonucu hesabın kendi klasörüne kopyalar ve kenara alınan veriyi geri koyar. Arada yarıda kalırsa bir sonraki açılış her şeyi geri yükler.
+- **Varsayılan klasör de paylaşılır.** My Little Agent Universe olmadan açtığınız bir Claude'un hesap klasörü yoktur, `%USERPROFILE%\.claude` klasörünü kullanır. Bu klasörün ortak parçaları da aynı ortak klasöre bağlanır; böylece sohbetleri ortak yere yazılır ve her hesap onları bulur. İçindekiler önce birleştirilir: yalnızca ortak klasörde olmayan dosyalar kopyalanır, hiçbir şeyin üzerine yazılmaz ve eski klasör `.pre-share-…` soneğiyle yanında kalır. Bu, kurulumda ve bir hesabı açarken, Claude Masaüstü çalışmıyorken yapılır.
+- **"Giriş istasyonu" neden var?** Tarayıcıda giriş yaptıktan sonra Claude bir `claude://` bağlantısıyla açılır ve Windows bu bağlantıyı her zaman *normal* Claude penceresine verir. İkinci pencere girişi kendi başına tamamlayamaz. My Little Agent Universe bunu şöyle aşar: normal veri klasörünü kenara alır, temiz bir Claude açar, girişi yapmanızı bekler, sonucu hesabın kendi klasörüne kopyalar ve kenara alınan veriyi geri koyar. Arada yarıda kalırsa bir sonraki açılış her şeyi geri yükler.
 - **Verileriniz asla silinmez.** Kenara alınan klasörler sonek alır: `.backup-…`, `.old-…`, `.parked-…`, `.station-…`, `.pre-share-…`. Tam yedek `%USERPROFILE%\claude-backup-<zaman>` klasörüdür. Memnun kalınca kendiniz silebilirsiniz.
 
 ## Sınırlamalar
@@ -200,7 +201,7 @@ Bilinmesi gerekenler:
 
 ## macOS ve Linux: denenmedi, destek bekliyoruz
 
-Claude Together yalnızca Windows 10/11 üzerinde yazıldı ve denendi. macOS'ta ya da herhangi bir Linux kabuğunda **denemedik**; bu alanda destek arıyoruz.
+My Little Agent Universe yalnızca Windows 10/11 üzerinde yazıldı ve denendi. macOS'ta ya da herhangi bir Linux kabuğunda **denemedik**; bu alanda destek arıyoruz.
 
 - Windows'a özgü parçalar (WMI ile süreç tespiti, `mklink` bağlantıları, robocopy, Appx sorgusu, MSI kurulumu) bu sistemlerde olduğu gibi çalışmaz.
 - Temel fikirler (`CLAUDE_CONFIG_DIR`, `--user-data-dir`, giriş istasyonu) taşınabilir, yani bir port mümkün görünüyor. macOS'ta kimlik bilgisi saklama farklıdır; bunun ayrıca kontrol edilmesi gerekir.

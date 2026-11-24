@@ -50,7 +50,7 @@ namespace ClaudeTogether
             logo.Location = new Point(Theme.S(32), Theme.S(28));
             top.Controls.Add(logo);
             lblTitle = new Label();
-            lblTitle.Text = "Claude Together";
+            lblTitle.Text = "My Little Agent Universe";
             lblTitle.Font = Theme.F(18f, true);
             lblTitle.ForeColor = Theme.Text;
             lblTitle.BackColor = Theme.Bg;
@@ -128,7 +128,7 @@ namespace ClaudeTogether
             floor = new FloorView();
             floor.Dock = DockStyle.Fill;
             floor.Visible = false;
-            floor.SetRotation(ViewMap.Norm(Updates.LoadSettings().View));
+            floor.SetRotation(ViewMap.Norm(Updates.LoadSettings().View) & 2);
             floor.Act = OnCardAct;
             floor.SetOffice(Core.LoadOffice());
             floor.AddRequested = delegate(int desk) { AddNew(desk); };
@@ -198,13 +198,17 @@ namespace ClaudeTogether
         void ApplyMode()
         {
             int w = ClientSize.Width, h = ClientSize.Height;
-            bool fits = FloorFits(w, h, floor.Rotation);
-            if (!fits && floor.Rotation != 0 && FloorFits(w, h, 0)) { floor.SetRotation(0); fits = true; }     // a standing office does not fit this window
+            bool full = FloorFits(w, h, floor.Rotation, false);
+            bool office = !full && FloorFits(w, h, floor.Rotation, true);            // too small for the building: only the office, the rooms hidden
+            bool fits = full || office;
+            if (!fits && floor.Rotation != 0 && (FloorFits(w, h, 0, false) || FloorFits(w, h, 0, true))) { floor.SetRotation(0); full = FloorFits(w, h, 0, false); office = !full; fits = true; }
+            if (office && floor.Editing) floor.EndEdit();                            // decorating needs the whole building on the screen
             if (!fits && floor.Editing) floor.EndEdit();
+            floor.SetCompact(office);
             bool useFloor = fits && (!classic || floor.Editing);
             btnView.Visible = fits && !floor.Editing;
             btnView.Text = useFloor ? Loc.T("Classic view") : Loc.T("Floor view");
-            btnDecor.Visible = useFloor && !floor.Editing;
+            btnDecor.Visible = useFloor && !floor.Editing && full;
             HintFor(fits, w, h);
             if (floor.Visible != useFloor) floor.Visible = useFloor;
             if (flow.Visible == useFloor) flow.Visible = !useFloor;
@@ -213,10 +217,10 @@ namespace ClaudeTogether
             UpdateHud();
         }
 
-        /// <summary>True when the floor, turned as given, fits the window at a readable scale (a standing office is tall, so once is enough for it).</summary>
-        bool FloorFits(int w, int h, int turns)
+        /// <summary>True when the building (or, with <paramref name="officeOnly"/>, just the office) fits the window at a readable scale.</summary>
+        bool FloorFits(int w, int h, int turns, bool officeOnly)
         {
-            return FloorView.FitScale(new Size(w, h), turns) >= ((turns & 1) == 1 ? 1 : 2) && cfg.Accounts.Count <= FloorPlan.MaxDesks;
+            return FloorView.FitScale(new Size(w, h), turns, officeOnly) >= 2 && cfg.Accounts.Count <= FloorPlan.MaxDesks;
         }
 
         /// <summary>
@@ -244,7 +248,7 @@ namespace ClaudeTogether
                 {
                     hintTimer.Stop();
                     int cw = ClientSize.Width, ch = ClientSize.Height;
-                    bool nowFits = FloorFits(cw, ch, floor.Rotation);
+                    bool nowFits = FloorFits(cw, ch, floor.Rotation, false) || FloorFits(cw, ch, floor.Rotation, true);
                     if (nowFits || classic || cw <= 0 || ch <= 0) return;
                     hintShown = cfg.Accounts.Count > FloorPlan.MaxDesks
                         ? Loc.T("The floor has {0} desks. More accounts are shown in the classic view.", FloorPlan.MaxDesks)
@@ -567,7 +571,7 @@ namespace ClaudeTogether
                 int n = on ? Core.InstallHooks(snap, Core.Log) : Core.RemoveHooks(snap, Core.Log);
                 if (!on) return Loc.T("Hooks removed ({0} files changed).", n);
                 string text = Loc.T("Hooks installed ({0} files changed). New chats report what they do; chats that are already open need a restart.", n);
-                if (snap.Accounts.Any(x => !x.IsClaude)) text += " " + Loc.T("ChatGPT: open Codex once, run /hooks and trust the Claude Together hook.");
+                if (snap.Accounts.Any(x => !x.IsClaude)) text += " " + Loc.T("ChatGPT: open Codex once, run /hooks and trust the My Little Agent Universe hook.");
                 return text;
             });
         }
@@ -581,8 +585,8 @@ namespace ClaudeTogether
             bool on = weather ? !st.Weather : !st.PrayerTimes;
             if (!on) { ApplyOnline(weather, false); return; }
             string what = weather
-                ? Loc.T("Claude Together will ask open-meteo.com for the weather at your place every half hour and show it in the windows. Only your place is sent, rounded to about a kilometre. You can switch it off here at any time.")
-                : Loc.T("Claude Together will ask aladhan.com for the prayer times at your place once a day. At each one the workers go to the prayer room. Only your place and the date are sent. You can switch it off here at any time.");
+                ? Loc.T("My Little Agent Universe will ask open-meteo.com for the weather at your place every half hour and show it in the windows. Only your place is sent, rounded to about a kilometre. You can switch it off here at any time.")
+                : Loc.T("My Little Agent Universe will ask aladhan.com for the prayer times at your place once a day. At each one the workers go to the prayer room. Only your place and the date are sent. You can switch it off here at any time.");
             if (!Dlg.Ask(main, Loc.T("Use the internet?"), what, Loc.T("Switch on"), Loc.T("Cancel"))) return;
             if (st.HasPlace) { ApplyOnline(weather, true); return; }
             ChoosePlace(delegate(bool ok) { if (ok) ApplyOnline(weather, true); });

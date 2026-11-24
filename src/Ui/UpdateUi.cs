@@ -43,7 +43,7 @@ namespace ClaudeTogether
             y += Theme.S(36);
 
             Label sub = new Label();
-            sub.Text = Loc.T("Claude Together {0} is out. You have {1}.", r.Version.ToString(3), running);
+            sub.Text = Loc.T("My Little Agent Universe {0} is out. You have {1}.", r.Version.ToString(3), running);
             sub.Font = Theme.F(10.5f, false);
             sub.ForeColor = Theme.Muted;
             sub.BackColor = Theme.Surface;

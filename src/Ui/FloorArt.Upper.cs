@@ -40,6 +40,10 @@ namespace ClaudeTogether
                 case RoomKind.Tea:
                     Planks(p, x0, y0, w, h, 0xA9774A, 0x8E6038, 0xB98558);
                     return true;
+                case RoomKind.Canteen:
+                    Checker(p, x0, y0, w, h, 0xEADFC6, 0xDDD0B0, 0xC8BA96);
+                    for (int xx = 0; xx < w; xx += 8) p.R(x0 + xx, y0 + (h > 24 ? 16 : 0), 8, 1, 0xD97757);
+                    return true;
                 case RoomKind.Storage:
                     p.R(x0, y0, w, h, 0x9AA0A6);
                     for (int yy = 0; yy < h; yy += 16) p.R(x0, y0 + yy, w, 1, 0x8A9097);
@@ -97,6 +101,14 @@ namespace ClaudeTogether
                     p.R(x0, y0 + 11, w, 5, 0x7A4F2D);
                     for (int i = 0; i < w; i += 6) p.R(x0 + i, y0 + 11, 1, 5, 0x66421F);
                     return true;
+                case RoomKind.Canteen:
+                    p.R(x0, y0, w, 16, 0xF0E4C8);
+                    p.R(x0, y0 + 2, w, 1, 0xFFF4DC);
+                    p.R(x0, y0 + 9, w, 7, 0xF4F1E8);                                 // white tiles up to the shoulder
+                    for (int i = 0; i < w; i += 4) p.R(x0 + i, y0 + 9, 1, 7, 0xD5D0C0);
+                    for (int j = 9; j < 16; j += 4) p.R(x0, y0 + j, w, 1, 0xD5D0C0);
+                    p.R(x0, y0 + 8, w, 1, 0xD97757);
+                    return true;
                 case RoomKind.Storage:
                     p.R(x0, y0, w, 16, 0xB8BEC4);
                     p.R(x0, y0 + 2, w, 1, 0xCBD0D5);
@@ -133,21 +145,52 @@ namespace ClaudeTogether
             p.R(px + 2, py + 15, 24, 1, 0x8E97A1);                       // the sill
         }
 
-        /// <summary>The elevator with its door open: the leaves pushed to the sides, the lit cabin inside.</summary>
-        internal static void ElevatorOpen(Px p, int px, int py)
+        /// <summary>
+        /// The elevator door opening or closing (progress 0 to 1): the two leaves slide apart and show the cabin, a small lit room with a
+        /// mirror, a handrail, a button panel, a lamp and a tiled floor.
+        /// </summary>
+        internal static void ElevatorDoors(Px p, int px, int py, double progress)
         {
-            p.R(px + 2, py + 4, 24, 12, 0x2A2F3A);
-            p.R(px + 4, py + 5, 20, 10, 0x4A525C);
-            p.R(px + 4, py + 5, 20, 1, 0xFFE9A8);                       // the lamp in the ceiling
-            p.R(px + 5, py + 6, 18, 8, 0x5C6672);
-            p.R(px + 12, py + 7, 4, 7, 0x6C7480);                      // a rail on the back wall
-            p.R(px + 4, py + 14, 20, 1, 0x8A929C);
-            p.R(px + 2, py + 4, 3, 12, 0xC3CAD2);                      // the leaves, drawn aside
-            p.R(px + 23, py + 4, 3, 12, 0xB0B8C1);
-            p.R(px + 4, py + 4, 1, 12, 0x8E97A1);
-            p.R(px + 22, py + 4, 1, 12, 0x8E97A1);
-            p.R(px + 10, py + 1, 8, 3, 0x14181E);                      // the arrow lights up
-            p.R(px + 12, py + 1, 4, 2, 0xFFD27A);
+            LiftCabin(p, px, py);
+            int open = (int)Math.Round(Math.Max(0.0, Math.Min(1.0, progress)) * 10.0);       // each leaf slides up to 10 pixels aside
+            int lw = 12 - open;
+            if (lw > 0)
+            {
+                p.R(px + 2, py + 4, lw, 12, 0xC3CAD2);                            // the left leaf, hinged on its own edge
+                p.R(px + 2, py + 4, 1, 12, 0xE2E7EC);
+                p.R(px + 1 + lw, py + 4, 1, 12, 0x3A4048);
+                if (lw > 4) p.R(px + 5, py + 5, Math.Min(2, lw - 4), 10, 0xDDE3E8);
+                p.R(px + 26 - lw, py + 4, lw, 12, 0xB0B8C1);                      // the right leaf
+                p.R(px + 25, py + 4, 1, 12, 0x8E97A1);
+                p.R(px + 26 - lw, py + 4, 1, 12, 0x3A4048);
+                if (lw > 4) p.R(px + 29 - lw, py + 5, Math.Min(2, lw - 4), 10, 0xC9D0D7);
+            }
+            p.R(px + 9, py + 1, 10, 3, 0x14181E);                                 // the arrow over the door lights up while it moves
+            if (progress > 0.2) p.R(px + 12, py + 1, 4, 2, 0xFFD27A);
+        }
+
+        /// <summary>The inside of the cabin as seen through the open door.</summary>
+        static void LiftCabin(Px p, int px, int py)
+        {
+            p.R(px + 2, py + 4, 24, 12, 0x2A2F3A);                                // the frame of the opening
+            p.R(px + 3, py + 5, 22, 10, 0x7A8490);                                // the back wall, brushed steel
+            p.R(px + 3, py + 5, 22, 1, 0xFFF1C8);                                 // the lamp in the ceiling
+            p.RA(px + 3, py + 6, 22, 2, 0xFFE9A8, 90);
+            p.R(px + 8, py + 7, 12, 5, 0x4A5C6C);                                 // a mirror
+            p.R(px + 9, py + 8, 10, 3, 0xBFD9E8);
+            p.R(px + 10, py + 8, 2, 3, 0xE6F2F8);
+            p.P(px + 15, py + 9, 0x9ABBD0); p.P(px + 16, py + 10, 0x9ABBD0);
+            p.R(px + 4, py + 12, 20, 1, 0xC9D0D7);                                // the handrail on its brackets
+            p.R(px + 5, py + 12, 1, 2, 0x5A636E); p.R(px + 22, py + 12, 1, 2, 0x5A636E);
+            p.R(px + 3, py + 5, 2, 10, 0x59626D);                                 // the side walls in shade
+            p.R(px + 23, py + 5, 2, 10, 0x59626D);
+            p.R(px + 21, py + 7, 2, 4, 0x2A2F3A);                                 // the button panel
+            p.P(px + 22, py + 8, 0xFFB347); p.P(px + 22, py + 10, 0x8A929C);
+            for (int x = 0; x < 22; x += 2)                                       // the tiled floor
+            {
+                p.R(px + 3 + x, py + 14, 2, 1, (x / 2) % 2 == 0 ? 0xA8B0B8 : 0x6C7480);
+                p.R(px + 3 + x, py + 15, 2, 1, (x / 2) % 2 == 0 ? 0x6C7480 : 0xA8B0B8);
+            }
         }
 
         /// <summary>The back rest of a meeting chair on the south side of the table, drawn again over the worker who sits in it.</summary>
@@ -188,6 +231,9 @@ namespace ClaudeTogether
                 case PropKind.Jugs: Jugs(p, px, py, w); return true;
                 case PropKind.DoorSign: DoorSign(p, px, py, w, pr.Variant); return true;
                 case PropKind.Phone: Phone(p, px, py); return true;
+                case PropKind.DiningTable: DiningTable(p, px, py, w); return true;
+                case PropKind.ServingBar: ServingBar(p, px, py, w); return true;
+                case PropKind.TrayCart: TrayCartFrame(p, px, py); return true;
             }
             return false;
         }
@@ -205,6 +251,81 @@ namespace ClaudeTogether
             p.R(px + 2, py + 9, 2, 3, 0x2A2F3A);
             p.P(px + 4, py + 4, 0x4A525C);
             p.P(px + 12, py + 13, 0x2A2F3A); p.P(px + 13, py + 14, 0x2A2F3A); p.P(px + 12, py + 15, 0x2A2F3A);   // the cord
+        }
+
+        /// <summary>A long canteen table: a pale wooden top with a darker edge, a stripe down the middle, four legs.</summary>
+        static void DiningTable(Px p, int px, int py, int w)
+        {
+            p.RA(px + 2, py + 12, w - 3, 4, 0x000000, 45);
+            p.R(px + 3, py + 11, 3, 5, 0x5A3B1F); p.R(px + w - 6, py + 11, 3, 5, 0x5A3B1F);
+            p.R(px + 1, py + 2, w - 2, 10, 0xD8B98A);
+            p.R(px + 1, py + 2, w - 2, 1, 0xEBD2A8);
+            p.R(px + 1, py + 11, w - 2, 2, 0x9C7448);
+            p.R(px + 3, py + 7, w - 6, 1, 0xC6A474);
+            for (int x = 10; x < w - 8; x += 18) p.R(px + x, py + 5, 4, 1, 0xC6A474);
+        }
+
+        /// <summary>The serving bar: a steel counter with a glass shield over three warming wells; the pots and the stack of trays are drawn by the animation.</summary>
+        static void ServingBar(Px p, int px, int py, int w)
+        {
+            p.RA(px + 1, py + 14, w - 2, 2, 0x000000, 55);
+            p.R(px, py + 5, w, 11, 0xA9B2BC);                                    // the body
+            p.R(px, py + 5, w, 2, 0xDDE3E8);
+            p.R(px, py + 15, w, 1, 0x6C7480);
+            for (int i = 0; i < w / 16; i++) { p.R(px + i * 16 + 1, py + 8, 14, 6, 0x8E97A1); p.Frame(px + i * 16 + 1, py + 8, 14, 6, 0x6C7480); }
+            p.R(px, py + 13, w, 1, 0x6C7480);                                    // the tray rail
+            for (int i = 1; i < w / 16; i++) p.R(px + i * 16 + 2, py + 4, 12, 2, 0x4A525C);       // the wells
+            p.RA(px + 16, py - 6, w - 16, 9, 0xCFE8F4, 70);                      // the glass shield
+            p.R(px + 16, py - 6, w - 16, 1, 0xEAF6FC);
+            p.R(px + 16, py - 6, 1, 10, 0x9ABBD0); p.R(px + w - 1, py - 6, 1, 10, 0x9ABBD0);
+        }
+
+        /// <summary>The serving bar's moving parts: the stack of clean trays at the left end, the pots with food and steam while it is served.</summary>
+        internal static void ServingBarLive(Px p, int px, int py, int w, int cleanTrays, bool serving, long ms)
+        {
+            int stack = Math.Min(7, (cleanTrays + 1) / 2);
+            for (int k = 0; k < stack; k++)
+            {
+                p.R(px + 3, py + 3 - k * 2, 10, 2, 0x8E97A1);
+                p.R(px + 3, py + 3 - k * 2, 10, 1, 0xC3CAD2);
+            }
+            if (serving)
+            {
+                int[] foods = { 0xD8782B, 0xE8D888, 0x58B97B };
+                for (int i = 1; i < w / 16 && i <= 3; i++)
+                {
+                    int x = px + i * 16 + 3;
+                    p.R(x, py - 1, 10, 6, 0xB0B8C1);
+                    p.R(x, py - 1, 10, 1, 0xE2E7EC);
+                    p.R(x + 1, py, 8, 2, foods[i - 1]);
+                    int fr = (int)(ms / 130);
+                    for (int s = 0; s < 3; s++) p.RA(x + 2 + (s * 3 + fr / 5) % 7, py - 3 - (fr + s * 3) % 6, 1, 1, 0xFFFFFF, 190);
+                }
+            }
+            else
+                for (int i = 1; i < w / 16 && i <= 3; i++) { p.R(px + i * 16 + 3, py + 1, 10, 4, 0xB0B8C1); p.R(px + i * 16 + 3, py + 1, 10, 1, 0xE2E7EC); p.R(px + i * 16 + 6, py, 4, 1, 0x8E97A1); }   // the lids are on
+        }
+
+        static void TrayCartFrame(Px p, int px, int py)
+        {
+            p.RA(px + 1, py + 14, 14, 2, 0x000000, 50);
+            p.R(px + 2, py + 2, 1, 13, 0x8E97A1); p.R(px + 13, py + 2, 1, 13, 0x8E97A1);                // the posts
+            p.R(px + 2, py + 5, 12, 2, 0xC3CAD2); p.R(px + 2, py + 5, 12, 1, 0xE6EBEF);                 // the upper shelf
+            p.R(px + 2, py + 11, 12, 2, 0xA9B2BC);                                                      // the lower shelf
+            p.R(px + 1, py + 1, 14, 1, 0x6C7480);                                                       // the handle
+            p.R(px + 3, py + 14, 2, 2, 0x2A2F3A); p.R(px + 11, py + 14, 2, 2, 0x2A2F3A);                // the wheels
+        }
+
+        /// <summary>The dirty trays piled on the cart.</summary>
+        internal static void TrayCartLive(Px p, int px, int py, int dirtyTrays)
+        {
+            int stack = Math.Min(6, (dirtyTrays + 1) / 2);
+            for (int k = 0; k < stack; k++)
+            {
+                p.R(px + 3, py + 4 - k * 2, 10, 2, 0x9AA2AA);
+                p.R(px + 3, py + 4 - k * 2, 10, 1, 0xB8C0C8);
+                if (k % 2 == 0) { p.P(px + 5, py + 4 - k * 2, 0xB5753A); p.P(px + 9, py + 4 - k * 2, 0xC8A44A); }       // what is left on them
+            }
         }
 
         static void Bench(Px p, int px, int py, int w)
@@ -466,6 +587,7 @@ namespace ClaudeTogether
                 case 2: text = Loc.T("Meeting 2"); break;
                 case 3: text = Loc.T("Prayer"); break;
                 case 4: text = Loc.T("Tea house"); break;
+                case 6: text = Loc.T("Canteen"); break;
                 default: text = Loc.T("Storage"); break;
             }
             p.R(px + 2, py + 3, w - 4, 10, 0x2A2F3A);

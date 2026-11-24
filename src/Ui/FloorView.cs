@@ -57,6 +57,13 @@ namespace ClaudeTogether
         Dictionary<string, Presence> presence = new Dictionary<string, Presence>();
         bool presenceKnown;
 
+        // the doors of the elevator on each floor: how far open (0 to 1); they open for a worker and when the mouse comes to them
+        readonly double[] liftProgress = new double[2];
+        bool liftHover;
+
+        // a window too small for the whole building shows only the office: the rooms on the right are hidden (the workers in them go on)
+        bool compact;
+
         // the two floors: 0 the office (where the workers are), 1 the floor above (lobby, meeting rooms, prayer room, tea house, storage)
         int level;
         int rotBeforeStairs;               // the view the office had before going up (the floor above is only shown in the usual view)
@@ -147,11 +154,11 @@ namespace ClaudeTogether
 
         List<HudButton> HudButtons()
         {
-            if (level == 0) return FloorHud.Buttons(hud, editing, geo);
+            if (level == 0) return FloorHud.Buttons(hud, editing, geo, compact);
             HudModel m = new HudModel();             // upstairs there is nothing to decorate and the view cannot be turned
             m.Sub = hud.Sub; m.Status = hud.Status; m.Busy = hud.Busy; m.RunText = hud.RunText; m.ViewText = hud.ViewText; m.DecorateText = hud.DecorateText;
             m.ShowView = hud.ShowView;
-            return FloorHud.Buttons(m, editing, geo);
+            return FloorHud.Buttons(m, editing, geo, compact);
         }
 
         public FloorView()
@@ -224,6 +231,12 @@ namespace ClaudeTogether
             StepCrowd(seconds);
             StepPrayer();
             StepFade(seconds);
+            for (int lv = 0; lv < 2; lv++)
+            {
+                bool want = (crowd != null && crowd.LiftOpen(lv)) || (liftHover && level == lv);
+                double aim = want ? 1.0 : 0.0, step = seconds / 0.45;
+                liftProgress[lv] = aim > liftProgress[lv] ? Math.Min(aim, liftProgress[lv] + step) : Math.Max(aim, liftProgress[lv] - step);
+            }
             for (int i = 0; i < swings.Length; i++) swings[i].Step(NearDoor(i), seconds);
             for (int i = 0; i < upperSwings.Length; i++) upperSwings[i].Step(NearUpperDoor(i), seconds);
             double target = ToiletOccupied() ? 1.0 : 0.0;
@@ -260,6 +273,7 @@ namespace ClaudeTogether
         {
             if (editing || !presenceKnown) return;
             if (crowd == null) crowd = new Crowd(layout, upper, 20260);
+            crowd.Now = clockNow;
             Dictionary<string, int> deskOf = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
             for (int i = 0; i < office.Desks.Count; i++) if (office.Desks[i].Account != null) deskOf[office.Desks[i].Account] = i;
             // what the workers are working on, so that those on the same work can meet
@@ -296,7 +310,7 @@ namespace ClaudeTogether
                 double dx = mouseLogical.Value.X - cx, dy = mouseLogical.Value.Y - cy;
                 if (Math.Sqrt(dx * dx + dy * dy) < reach) return true;
             }
-            return crowd != null && crowd.Near((cx - FloorArt.Ox) / 16.0, (cy - FloorArt.Oy) / 16.0, reach / 16.0);
+            return crowd != null && (crowd.Near((cx - FloorArt.Ox) / 16.0, (cy - FloorArt.Oy) / 16.0, reach / 16.0) || crowd.RobotNear((cx - FloorArt.Ox) / 16.0, (cy - FloorArt.Oy) / 16.0, reach / 16.0) || crowd.PetNear((cx - FloorArt.Ox) / 16.0, (cy - FloorArt.Oy) / 16.0, reach / 16.0));
         }
 
         /// <summary>A door of the floor above opens when the mouse or a worker comes close to it.</summary>
@@ -344,8 +358,10 @@ namespace ClaudeTogether
             f.Active = active;
             f.Traffic = Traffic.At(f.Epoch);
             f.Sky = weather != null ? weather.Sky : Sky.Clear;
-            f.LiftOpen = crowd != null && crowd.LiftOpen(ground ? 0 : 1);
+            if (crowd != null) { f.Serving = crowd.Serving; f.CleanTrays = crowd.CleanTrays; f.DirtyTrays = crowd.DirtyTrays; }
+            f.LiftProgress = liftProgress[ground ? 0 : 1];
             if (crowd != null) { f.CoolerEmpty = crowd.JugEmpty; f.CabinBusy = crowd.CabinBusy; }
+            if (crowd != null && crowd.Pet != null) { f.CatFood = crowd.Pet.Food; f.CatWater = crowd.Pet.Water; f.CatDirt = crowd.Pet.Dirt; }
             if (ground && crowd != null) { f.Pool = crowd.Pool; f.CuesLeft = 3 - crowd.CuesTaken(); f.ChairPull = delegate(Prop pr) { return crowd.ChairPullAt(pr.X, pr.Y); }; f.CabinBroken = crowd.CabinBroken; }
             return f;
         }
@@ -356,23 +372,42 @@ namespace ClaudeTogether
         /// <summary>How many times the picture can be enlarged in an area (0 when it does not fit even once).</summary>
         public static int FitScale(Size area) { return FitScale(area, 0); }
 
-        public static int FitScale(Size area, int turns)
+        public static int FitScale(Size area, int turns) { return FitScale(area, turns, false); }
+
+        /// <summary>How many times the picture can be enlarged in an area; <paramref name="compact"/>: with only the office shown.</summary>
+        public static int FitScale(Size area, int turns, bool compact)
         {
-            ViewGeo g = ViewGeo.Of(turns);
-            return Math.Min(area.Width / g.W, area.Height / g.H);
+            Rectangle r = ViewGeo.Of(turns).Shown(compact);
+            return Math.Min(area.Width / r.Width, area.Height / r.Height);
         }
+
+        /// <summary>True while only the office is shown.</summary>
+        public bool Compact { get { return compact; } }
+
+        /// <summary>Shows only the office (the rooms hidden) or the whole building.</summary>
+        public void SetCompact(bool on)
+        {
+            if (compact == on) return;
+            compact = on;
+            card = null; menu = null; menuHover = -1; hover = -1; hudHover = null;
+            if (composite != null) { Compose(); Invalidate(); }
+        }
+
+        /// <summary>The part of the picture on the screen.</summary>
+        Rectangle ViewRect { get { return geo.Shown(compact); } }
 
         /// <summary>How many quarter turns clockwise the office is turned (0 to 3).</summary>
         public int Rotation { get { return rot; } }
         /// <summary>The size of the picture as it is now turned.</summary>
-        public Size PictureSize { get { return new Size(geo.W, geo.H); } }
+        public Size PictureSize { get { return ViewRect.Size; } }
 
-        public void Turn(int direction) { SetRotation(rot + direction); }
+        /// <summary>Turns the office half a turn (the building is shown the usual way up or the other way round; the standing views are gone).</summary>
+        public void Turn(int direction) { SetRotation(rot == 0 ? 2 : 0); }
 
         /// <summary>Turns the office to a view (0 to 3 quarter turns clockwise). Decorating always happens in view 0.</summary>
         public void SetRotation(int turns)
         {
-            turns = ViewMap.Norm(turns);
+            turns = ViewMap.Norm(turns) & 2;                 // only 0 and 2: a saved 1 or 3 from an earlier version becomes 0 or 2
             if (editing && turns != 0) return;
             if (level == 1 && turns != 0) return;            // the floor above is only shown in the usual view
             if (turns == rot) return;
@@ -585,7 +620,7 @@ namespace ClaudeTogether
                 DrawFaded(g, lights.ToiletOn, lights.Toilet, toiletFade);
                 DrawFade(p);
                 List<HudButton> buttons = HudButtons();
-                FloorHud.Draw(p, hud, buttons, hudHover, clockMs, geo);
+                FloorHud.Draw(p, hud, buttons, hudHover, clockMs, geo, compact);
                 FloorHud.DrawButtons(p, buttons, hudHover);
                 if (editing && panel != null) panel.Draw(p);
                 if (card != null)
@@ -621,13 +656,14 @@ namespace ClaudeTogether
                 {
                     foreach (Npc n in FloorNpc.InOrder(crowd.Npcs)) if (n.Level == 1 && !crowd.IsHidden(n)) FloorNpc.Draw(p, n, clockMs, null);
                     FloorArt.RedrawMeetingChairs(p, upper);
+                    foreach (Npc n in crowd.Npcs) if (n.Level == 1 && n.HasTray && !n.Walking && n.At != null && n.At.Id == "dine") FloorNpc.DrawTrayOnTable(p, n);
                     foreach (Npc n in crowd.Npcs)
                         if (n.Level == 1 && !n.Helper && !crowd.IsHidden(n) && Waiting(n.Account)) FloorNpc.Bubble(p, n, geo, upper, clockMs);
                 }
                 g.DrawImageUnscaled(upperLights.Base, 0, 0);
                 DrawFade(p);
                 List<HudButton> buttons = HudButtons();
-                FloorHud.Draw(p, hud, buttons, hudHover, clockMs, geo);
+                FloorHud.Draw(p, hud, buttons, hudHover, clockMs, geo, compact);
                 FloorHud.DrawButtons(p, buttons, hudHover);
                 if (menu != null) DrawMenu(p);
             }
@@ -871,12 +907,13 @@ namespace ClaudeTogether
             p.Frame(x, y, w * 16, h * 16, ghostWhy == Why.Ok ? 0x3DD68C : 0xF25F5C);
         }
 
-        int Scale() { return Math.Max(1, Math.Min(Width / geo.W, Height / geo.H)); }
+        int Scale() { Rectangle v = ViewRect; return Math.Max(1, Math.Min(Width / v.Width, Height / v.Height)); }
 
         Point Origin()
         {
             int s = Scale();
-            return new Point((Width - geo.W * s) / 2, (Height - geo.H * s) / 2);
+            Rectangle v = ViewRect;
+            return new Point((Width - v.Width * s) / 2, (Height - v.Height * s) / 2);
         }
 
         protected override void OnPaint(PaintEventArgs e)
@@ -891,7 +928,8 @@ namespace ClaudeTogether
             using (ImageAttributes ia = new ImageAttributes())
             {
                 ia.SetWrapMode(WrapMode.TileFlipXY);
-                g.DrawImage(composite, new Rectangle(o.X, o.Y, geo.W * s, geo.H * s), 0, 0, geo.W, geo.H, GraphicsUnit.Pixel, ia);
+                Rectangle v = ViewRect;
+                g.DrawImage(composite, new Rectangle(o.X, o.Y, v.Width * s, v.Height * s), v.X, v.Y, v.Width, v.Height, GraphicsUnit.Pixel, ia);
             }
         }
 
@@ -920,7 +958,8 @@ namespace ClaudeTogether
         {
             int s = Scale();
             Point o = Origin();
-            return new Point((int)Math.Floor((m.X - o.X) / (double)s), (int)Math.Floor((m.Y - o.Y) / (double)s));
+            Rectangle v = ViewRect;
+            return new Point((int)Math.Floor((m.X - o.X) / (double)s) + v.X, (int)Math.Floor((m.Y - o.Y) / (double)s) + v.Y);
         }
 
         static int Tile(int logical, int origin) { return (int)Math.Floor((logical - origin) / 16.0); }
@@ -1002,7 +1041,9 @@ namespace ClaudeTogether
                 if (buttonTip != tipText) { tipText = buttonTip; tip.SetToolTip(this, buttonTip); }
                 if (hb != null) return;
             }
-            if (ElevatorAt(e.Location))
+            bool overLift = ElevatorAt(e.Location);
+            if (overLift != liftHover) liftHover = overLift;
+            if (overLift)
             {
                 Cursor = Cursors.Hand;
                 string et = level == 0 ? Loc.T("Go upstairs") : Loc.T("Go downstairs");
@@ -1045,6 +1086,7 @@ namespace ClaudeTogether
         protected override void OnMouseLeave(EventArgs e)
         {
             base.OnMouseLeave(e);
+            liftHover = false;
             mouseLogical = null;
             if (hudHover != null) { hudHover = null; Compose(); Invalidate(); }
             if (editing || hover == -1) return;

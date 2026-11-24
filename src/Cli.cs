@@ -519,7 +519,7 @@ Examples
                 AppSettings st = Updates.LoadSettings(); st.TrackActivity = true; Updates.SaveSettings(st);
                 Console.WriteLine(Loc.T("Hooks installed ({0} files changed). New chats report what they do; chats that are already open need a restart.", n));
                 if (cfg.Accounts.Any(x => !x.IsClaude))
-                    Console.WriteLine(Loc.T("ChatGPT: open Codex once, run /hooks and trust the Claude Together hook."));
+                    Console.WriteLine(Loc.T("ChatGPT: open Codex once, run /hooks and trust the My Little Agent Universe hook."));
                 return ExitOk;
             }
             if (verb == "remove")

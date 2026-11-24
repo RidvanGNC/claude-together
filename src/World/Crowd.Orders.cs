@@ -127,28 +127,31 @@ namespace ClaudeTogether
             return queueSpots;
         }
 
-        /// <summary>Every cabin is taken: the worker goes and waits in the hall (if there is room in the line).</summary>
-        bool TryQueue(Npc n)
+        /// <summary>Every cabin (or tray, or place at the bar) is taken: the worker goes and waits in line (if there is room in it).</summary>
+        bool TryQueue(Npc n, string id)
         {
-            if (upperErrands == null) return false;                            // the line is part of the building with two floors
-            foreach (Spot s in QueueSpots())
+            if (upperErrands == null) return false;                            // the lines are part of the building with two floors
+            Spot[] list = id == "cabin" ? QueueSpots() : CanteenLane();
+            foreach (Spot s in list)
             {
                 if (Taken(s, n)) continue;
                 if (!GoTo(n, s)) return false;
                 n.Queueing = true;
+                n.QueueId = id;
                 n.QueuedFor = 0;
                 return true;
             }
             return false;
         }
 
-        /// <summary>Waiting: the face goes red after a while; as soon as a cabin is free the worker goes in. True while it keeps waiting.</summary>
+        /// <summary>Waiting: (for the toilets) the face goes red after a while; as soon as the place is free the worker goes. True while it keeps waiting.</summary>
         bool StepQueue(Npc n, double seconds)
         {
-            if (n.Presence == Presence.Busy) { n.Queueing = false; n.Plan.Clear(); return false; }
+            if (n.Presence == Presence.Busy && !n.Lunching && !n.Delivery) { n.Queueing = false; n.Plan.Clear(); return false; }
             n.QueuedFor += seconds;
-            n.Blush = Math.Max(0.0, Math.Min(1.0, (n.QueuedFor - 10.0) / 20.0));
-            if (Resolve(n, "cabin", null) != null) { n.Queueing = false; n.Wait = 0; return false; }
+            string want = n.QueueId.Length > 0 ? n.QueueId : "cabin";
+            if (want == "cabin") n.Blush = Math.Max(0.0, Math.Min(1.0, (n.QueuedFor - 10.0) / 20.0));
+            if (Resolve(n, want, null) != null) { n.Queueing = false; n.Wait = 0; return false; }
             return true;
         }
     }

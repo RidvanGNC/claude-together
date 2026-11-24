@@ -138,7 +138,7 @@ namespace ClaudeTogether
         /// <summary>Starts (or focuses) Claude Desktop for an account and waits until its process shows up.</summary>
         public static bool StartDesktop(Account a)
         {
-            // Claude started without Claude Together uses ~/.claude: make sure that folder shares the store too.
+            // Claude started without My Little Agent Universe uses ~/.claude: make sure that folder shares the store too.
             try { EnsureDefaultShared(Log); }
             catch (Exception ex) { Log("Could not link the default folder: " + ex.Message); }
             Environment.SetEnvironmentVariable("CLAUDE_CONFIG_DIR", HomeDir(a));

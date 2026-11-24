@@ -19,7 +19,7 @@ namespace ClaudeTogether
         public const string GuiExe = "ClaudeTogether.exe";
 
         public static readonly string InstallDir = Path.Combine(Paths.Local, "Programs", "ClaudeTogether");
-        static readonly string ShortcutPath = Path.Combine(Paths.Roaming, "Microsoft", "Windows", "Start Menu", "Programs", "Claude Together.lnk");
+        static readonly string ShortcutPath = Path.Combine(Paths.Roaming, "Microsoft", "Windows", "Start Menu", "Programs", "My Little Agent Universe.lnk");
 
         /// <summary>Key the MSI writes for its components (see installer/ClaudeTogether.wxs).</summary>
         const string MsiKey = @"Software\ClaudeTogether\Components";
@@ -41,7 +41,7 @@ namespace ClaudeTogether
         static void RequireNoMsi()
         {
             if (MsiInstalled())
-                throw new InvalidOperationException(Loc.T("Claude Together was installed with the MSI package. Update it with a newer MSI, or remove it in Settings > Apps."));
+                throw new InvalidOperationException(Loc.T("My Little Agent Universe was installed with the MSI package. Update it with a newer MSI, or remove it in Settings > Apps."));
         }
 
         public static void Install(Action<string> log)
@@ -64,7 +64,7 @@ namespace ClaudeTogether
             if (File.Exists(gui))
             {
                 CreateShortcut(gui);
-                log(Loc.T("Start Menu shortcut created: Claude Together"));
+                log(Loc.T("Start Menu shortcut created: My Little Agent Universe"));
             }
         }
 

@@ -136,7 +136,7 @@ namespace ClaudeTogether
 
         /// <summary>
         /// Makes the default Claude Code folder (~/.claude) use the shared store too. A Claude that is started
-        /// outside Claude Together has no CLAUDE_CONFIG_DIR and writes its chats there; without this link the
+        /// outside My Little Agent Universe has no CLAUDE_CONFIG_DIR and writes its chats there; without this link the
         /// accounts could not find them ("not found on disk"). Each folder is merged first with only the files the
         /// store lacks (nothing is overwritten) and the old folder is kept aside, never deleted.
         /// Does nothing before the first setup, for folders that are already links, and while Claude Desktop runs

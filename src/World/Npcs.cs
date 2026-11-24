@@ -12,7 +12,7 @@ namespace ClaudeTogether
 
     enum Facing { Down, Up, Left, Right }
 
-    enum Pose { Stand, Sit, Work, Pool, Play, Wash, Tea, Present, Pray, Phone }
+    enum Pose { Stand, Sit, Work, Pool, Play, Wash, Tea, Present, Pray, Phone, Read }
 
     /// <summary>A place where a worker can stay for a while: at a desk, at the coffee machine, at a washbasin, on the sofa.</summary>
     sealed class Spot
@@ -78,6 +78,7 @@ namespace ClaudeTogether
                 switch (pr.Kind)
                 {
                     case PropKind.Coffee: list.Add(Make("kitchen", "coffee", pr.X, below, pr.X + 0.5, below + 0.45, Facing.Up, Pose.Stand, "coffee", 7.5, 8)); break;
+                    case PropKind.Bookshelf: list.Add(Make("shelf", "shelf", pr.X, below, pr.X + pr.W / 2.0, below + 0.45, Facing.Up, Pose.Read, null, 9, 13)); break;
                     case PropKind.Cooler: list.Add(Make("kitchen", "cooler", pr.X, below, pr.X + 0.5, below + 0.45, Facing.Up, Pose.Stand, "cooler:" + pr.X + "," + pr.Y, 2.8, 3)); break;
                     case PropKind.Fridge: list.Add(Make("kitchen", "fridge", pr.X, below, pr.X + 0.5, below + 0.45, Facing.Up, Pose.Stand, "fridge", 2.8, 3)); break;
                     case PropKind.Stove:                 // the left half is the hob, the right half the oven
@@ -164,7 +165,9 @@ namespace ClaudeTogether
         public bool Riding;             // in the elevator (out of sight)
         public double RideLeft;         // seconds until the elevator arrives
         public Spot Trip;               // where the worker is really going when it walks to the elevator first
-        public double LiftDoorLeft;     // seconds the elevator door stays open for this worker
+        public double LiftDoorLeft;     // (unused)
+        public int LiftStage;           // 1 the door opens and the worker steps in, 2 the ride (out of sight), 3 the door opens on the other floor and the worker steps out
+        public double LiftWait;         // seconds left in stage 1 or 3
         public bool Helper;             // a sub-agent of the account: comes to meetings with it, belongs to no desk
         public string Parent;           // for a helper: the account it helps
         public bool RemoveOnArrival;    // a helper that is back at its parent's desk is gone
@@ -183,6 +186,13 @@ namespace ClaudeTogether
         public bool HasBox;             // the courier still has the meal
         public bool Delivery;           // has ordered a meal: goes to the door, then eats it
         public bool HasFood;            // carries the meal
+        public bool HasDoc;             // carries papers about its work, taken from a bookshelf
+        public bool Lunching;           // on the way through its lunch (keeps a busy worker from being sent back to the desk)
+        public bool HasTray;            // carries a tray (or eats from it)
+        public bool TrayFull;           // ... with food on it
+        public bool Cooking;            // the cleaner is cooking at the stove
+        public string QueueId = "";     // what the worker waits in line for (cabin, tray, serve)
+        public string StepId = "";      // the step of its plan the worker is on (shelf:take, shelf:put, shelf:read ...)
         public bool Queueing;           // waits in the hall for a toilet cabin
         public double QueuedFor;        // seconds spent in that line
         public double Blush;            // 0 to 1: red in the face from waiting too long
@@ -269,7 +279,7 @@ namespace ClaudeTogether
         /// <summary>True while somebody is out of sight in a cabin.</summary>
         public bool IsHidden(Npc n)
         {
-            if (n.Riding) return true;
+            if (n.Riding && n.LiftStage == 2) return true;                 // in the elevator with the door shut
             Room r = LayoutOf(n.Level).RoomAt((int)Math.Floor(n.X), (int)Math.Floor(n.Y));
             return r != null && r.Hidden;
         }
@@ -344,6 +354,7 @@ namespace ClaudeTogether
             StepFloors(seconds, presence, deskOf);
             StepStaff(seconds);
             StepOrders(seconds);
+            StepCanteen(seconds, deskOf);
             foreach (Npc n in Npcs.ToArray())
             {
                 if (n.Repairman) StepRepairman(n, seconds, use);
@@ -436,7 +447,7 @@ namespace ClaudeTogether
             n.Plan.Clear();
             n.Dozing = false;
             DropFromMeeting(n);
-            n.Praying = false; n.Trip = null; n.SpinLeft = 0; n.Delivery = false; n.HasFood = false; n.Queueing = false;
+            n.Praying = false; n.Trip = null; n.SpinLeft = 0; n.Delivery = false; n.HasFood = false; n.Queueing = false; n.HasDoc = false; n.Lunching = false; n.HasTray = false; n.TrayFull = false;
             Spot door = new Spot();
             door.Group = "door"; door.Id = "door";
             door.Tx = entrance != null ? entrance.X : 1;
@@ -456,6 +467,7 @@ namespace ClaudeTogether
         {
             Spot s = n.At;
             if (s == null) return;
+            if (s.Id == "dine") n.TrayFull = false;                     // gets up from the table: the tray is empty
             if (s.Chair) s.PullTarget = rng.NextDouble() < 0.8 ? 0.0 : 1.0;
             else if (s.Group == "cabin" && !n.Repairman && rng.NextDouble() < BreakChance)
             {
@@ -513,8 +525,7 @@ namespace ClaudeTogether
 
         void Step(Npc n, double seconds, Dictionary<string, int> deskOf, Action<string> use)
         {
-            if (n.LiftDoorLeft > 0) n.LiftDoorLeft -= seconds;
-            if (n.Riding) { Ride(n, seconds); return; }
+            if (StepLift(n, seconds)) return;
             if (n.Way != null) { Walk(n, seconds, use); return; }
             if (n.Leaving) { Remove(n); return; }
             if (n.Meeting != null) { StepMeeting(n, seconds); return; }
@@ -525,7 +536,7 @@ namespace ClaudeTogether
             if (mine == null) return;
             bool atDesk = n.Goal == mine;
             // a busy account sends its worker back to the desk, unless it is out of sight in a cabin
-            if (n.Presence == Presence.Busy && !atDesk && !n.Praying && !n.Delivery && !(n.Goal != null && n.Goal.Inside))
+            if (n.Presence == Presence.Busy && !atDesk && !n.Praying && !n.Delivery && !n.Lunching && !(n.Goal != null && n.Goal.Inside))
             {
                 n.Plan.Clear();
                 if (n.HasCue && rack != null && n.Goal == rack) n.HasCue = false;         // just took a cue: never mind
@@ -548,7 +559,7 @@ namespace ClaudeTogether
             }
             n.Wait -= seconds;
             if (n.Wait > 0) return;
-            if (n.Presence == Presence.Busy && !n.Praying && !n.Delivery) { n.Wait = Between(mine.Min, mine.Max); return; }
+            if (n.Presence == Presence.Busy && !n.Praying && !n.Delivery && !n.Lunching) { n.Wait = Between(mine.Min, mine.Max); return; }
             if (n.Plan.Count == 0)
             {
                 if (!atDesk) { if (!GoTo(n, mine)) n.Wait = 2; return; }
@@ -557,10 +568,11 @@ namespace ClaudeTogether
             }
             string id = n.Plan[0];
             n.Plan.RemoveAt(0);
+            n.StepId = id;
             Spot next = Resolve(n, id, mine);
             if (next == null)
             {
-                if (id == "cabin" && TryQueue(n)) { n.Plan.Insert(0, "cabin"); return; }          // every cabin is taken: wait in the hall
+                if ((id == "cabin" || id == "tray" || id == "serve") && TryQueue(n, id)) { n.Plan.Insert(0, id); return; }          // every cabin (or the tray, or the bar) is taken: wait in line
                 n.Wait = 0;
                 return;                                                                       // not possible now: the next step
             }
@@ -598,7 +610,7 @@ namespace ClaudeTogether
         List<string> BuildPlan(Npc n)
         {
             List<string> p = new List<string>();
-            double[] w = { 4.0, 2.0, 1.2, 1.5, 1.5, 0.8, 1.0, 0.4, upperErrands != null ? 1.6 : 0.0, upperErrands != null ? 0.9 : 0.0 };       // stay, meal, snack, water, toilet, vending, game, sofa, tea upstairs, ring up for a meal
+            double[] w = { 4.0, 2.0, 1.2, 1.5, 1.5, 0.8, 1.0, 0.4, upperErrands != null ? 1.6 : 0.0, upperErrands != null ? 0.9 : 0.0, upperErrands != null ? 1.3 : 0.0, upperErrands != null ? 1.2 : 0.0 };       // stay, meal, snack, water, toilet, vending, game, sofa, tea upstairs, ring up for a meal, read papers, carry papers on a break
             double total = 0;
             foreach (double x in w) total += x;
             double roll = rng.NextDouble() * total;
@@ -633,6 +645,12 @@ namespace ClaudeTogether
                     if (rng.NextDouble() < 0.4) p.Add("table");
                     break;
                 case 6: p.Add(rng.NextDouble() < 0.6 ? "pool" : "arcade"); break;
+                case 10: p.Add("shelf:read"); break;               // go to the bookshelf, take papers, read them standing there, put them back
+                case 11:                                           // papers about the work go along on a break and back to the shelf afterwards
+                    p.Add("shelf:take");
+                    p.Add(new[] { "cooler", "coffee", "table", "sofa" }[rng.Next(4)]);
+                    p.Add("shelf:put");
+                    break;
                 case 9: p.Add("phone"); break;           // ring up; the meal comes to the door later (see Crowd.Orders)
                 case 8:                                  // a glass of tea in the tea house, standing at the counter, and maybe a seat
                     p.Add("tea");
@@ -648,6 +666,7 @@ namespace ClaudeTogether
         Spot Resolve(Npc n, string id, Spot mine)
         {
             if (id == "desk") return mine;
+            if (id.StartsWith("shelf:")) id = "shelf";                  // taking papers, putting them back and reading them all happen at a bookshelf
             List<Spot> free = new List<Spot>();
             foreach (Spot s in errands)
             {
@@ -845,8 +864,16 @@ namespace ClaudeTogether
             n.Pose = g.Pose;
             n.Face = g.Face;
             n.Wait = n.Repairman ? Between(12, 18) : Between(g.Min, g.Max);
-            if (g.Desk >= 0) { n.WorkedFor = 0; n.Praying = false; n.Delivery = false; n.HasFood = false; if (n.RemoveOnArrival) { Remove(n); return; } }
+            if (g.Id == "tray") { n.HasTray = true; if (CleanTrays > 0) CleanTrays--; }
+            else if (g.Id == "serve") n.TrayFull = true;
+            else if (g.Id == "trayback" && n.HasTray) { n.HasTray = false; n.TrayFull = false; DirtyTrays++; }
+            if (g.Desk >= 0) { n.WorkedFor = 0; n.Praying = false; n.Delivery = false; n.Lunching = false; if (n.HasTray) { n.HasTray = false; n.TrayFull = false; DirtyTrays++; } n.HasFood = false; if (n.RemoveOnArrival) { Remove(n); return; } }
             if (g.Group == "table") n.HasFood = false;                  // sat down to eat it
+            if (g.Id == "shelf" && !n.Cleaner)
+            {
+                if (n.StepId == "shelf:take") { n.HasDoc = true; n.Wait = Between(1.6, 2.2); }
+                else if (n.StepId == "shelf:put") { n.HasDoc = false; n.Wait = Between(1.6, 2.2); }
+            }
             if (g.Key != null && use != null) use(g.Key);
             if (Visited != null) Visited(n, g);
         }

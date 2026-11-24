@@ -40,7 +40,10 @@ namespace ClaudeTogether
         /// The buttons for a view: in a row above the office, or (when the office stands up) in the column beside it: the two small buttons
         /// next to the title, the others one under the other.
         /// </summary>
-        public static List<HudButton> Buttons(HudModel m, bool editing, ViewGeo g)
+        public static List<HudButton> Buttons(HudModel m, bool editing, ViewGeo g) { return Buttons(m, editing, g, false); }
+
+        /// <summary>The buttons when only the office is shown (<paramref name="compact"/>): the room is short, so the view switch and Decorate wait for a bigger window.</summary>
+        public static List<HudButton> Buttons(HudModel m, bool editing, ViewGeo g, bool compact)
         {
             List<HudButton> list = new List<HudButton>();
             if (editing) return list;
@@ -48,8 +51,8 @@ namespace ClaudeTogether
             HudButton run = new HudButton(); run.Id = "run"; run.Text = Clean(m.RunText); run.Primary = true; run.Play = true; order.Add(run);
             HudButton menu = new HudButton(); menu.Id = "menu"; menu.Menu = true; menu.Text = ""; order.Add(menu);
             if (m.ShowRotate) { HudButton r = new HudButton(); r.Id = "rotate"; r.Rotate = true; r.Text = ""; order.Add(r); }
-            if (m.ShowView) { HudButton v = new HudButton(); v.Id = "view"; v.Text = Clean(m.ViewText); order.Add(v); }
-            if (m.ShowDecorate) { HudButton d = new HudButton(); d.Id = "decorate"; d.Text = Clean(m.DecorateText); order.Add(d); }
+            if (m.ShowView && !compact) { HudButton v = new HudButton(); v.Id = "view"; v.Text = Clean(m.ViewText); order.Add(v); }
+            if (m.ShowDecorate && !compact) { HudButton d = new HudButton(); d.Id = "decorate"; d.Text = Clean(m.DecorateText); order.Add(d); }
             if (g.Portrait)
             {
                 int small = g.ColX + ViewGeo.ColW, y = g.Oy + SideButtonsY;
@@ -70,7 +73,7 @@ namespace ClaudeTogether
                 }
                 return list;
             }
-            int right = g.HeaderRight;
+            int right = g.HeaderRightFor(compact);
             foreach (HudButton b in order)
             {
                 int w = b.Menu || b.Rotate ? PixelUi.MenuButtonWidth : PixelUi.ButtonWidth(b.Text, b.Play);
@@ -118,16 +121,20 @@ namespace ClaudeTogether
 
         public static void Draw(Px p, HudModel m, List<HudButton> buttons, string hover, long ms) { Draw(p, m, buttons, hover, ms, ViewGeo.Of(0)); }
 
-        public static void Draw(Px p, HudModel m, List<HudButton> buttons, string hover, long ms, ViewGeo g)
+        public static void Draw(Px p, HudModel m, List<HudButton> buttons, string hover, long ms, ViewGeo g) { Draw(p, m, buttons, hover, ms, g, false); }
+
+        public static void Draw(Px p, HudModel m, List<HudButton> buttons, string hover, long ms, ViewGeo g, bool compact)
         {
             if (g.Portrait) { DrawColumn(p, m, ms, g); return; }
-            Logo(p, 10, 6);
-            Shadowed(p, "CLAUDE TOGETHER", 32, 5, 0xF4E9D8, 2);
-            int right = FloorArt.Ox + FloorPlan.Cols * 16;
+            int left0 = g.HeaderLeft(compact);
+            Logo(p, left0 + 10, 6);
+            if (compact) Shadowed(p, "MY LITTLE AGENT UNIVERSE", left0 + 32, 7, 0xF4E9D8, 1);          // the narrow header: the name at its small size
+            else Shadowed(p, "MY LITTLE AGENT UNIVERSE", left0 + 32, 5, 0xF4E9D8, 2);
+            int right = g.HeaderRightFor(compact) + 2;
             foreach (HudButton b in buttons) right = Math.Min(right, b.Rect.X);
-            int room = (right - 8 - 32) / 4;                                   // characters that fit on the second line
+            int room = (right - 8 - (left0 + 32)) / 4;                         // characters that fit on the second line
             string sub = Clean(m.Sub), status = Clean(m.Status);
-            int x = 32;
+            int x = left0 + 32;
             if (sub.Length > room) sub = sub.Substring(0, Math.Max(0, room - 1)) + "…";
             PixelUi.Text(p, sub, x, 19, 0xC9B79A);
             x += PixelFont.Width(sub) + 8;
@@ -156,8 +163,8 @@ namespace ClaudeTogether
             p.R(x - 4, y - 2, ViewGeo.ColW + 8, 46, 0x3A2E28);                  // a board of the wall behind the title
             p.R(x - 4, y - 2, ViewGeo.ColW + 8, 1, 0x5A483D);
             Logo(p, x, y);
-            Shadowed(p, "CLAUDE", x + 20, y, 0xF4E9D8, 1);
-            Shadowed(p, "TOGETHER", x + 20, y + 7, 0xF4E9D8, 1);
+            Shadowed(p, "MY LITTLE", x + 20, y, 0xF4E9D8, 1);
+            Shadowed(p, "AGENT UNIVERSE", x + 20, y + 7, 0xF4E9D8, 1);
             string sub = Clean(m.Sub), status = Clean(m.Status);
             int chars = (ViewGeo.ColW - 2) / 4;
             if (sub.Length > chars) sub = sub.Substring(0, Math.Max(0, chars - 1)) + "…";

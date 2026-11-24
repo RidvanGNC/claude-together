@@ -60,7 +60,7 @@ namespace ClaudeTogether
         Random sRng;
         bool staffMade;
 
-        enum CleanTask { Rest, Litter, Mop, Jug }
+        enum CleanTask { Rest, Litter, Mop, Jug, Cook, Dishes, CatCare }
         CleanTask cleanTask = CleanTask.Rest;
         int cleanPhase;
         double cleanTimer = 30;
@@ -107,6 +107,7 @@ namespace ClaudeTogether
             r.X = start != null ? start.Tx + 0.5 : 8.5; r.Y = start != null ? start.Ty + 0.5 : 8.5;
             r.Wait = 2;
             Bot = r;
+            EnsureCat();
         }
 
         int rngSeedForStaff;
@@ -154,6 +155,14 @@ namespace ClaudeTogether
             return false;
         }
 
+        /// <summary>True when the robot is within a distance (in tiles) of a point: it opens the doors it comes to.</summary>
+        public bool RobotNear(double x, double y, double reach)
+        {
+            if (Bot == null) return false;
+            double dx = Bot.X - x, dy = Bot.Y - y;
+            return dx * dx + dy * dy < reach * reach;
+        }
+
         public bool JugEmpty(string key)
         {
             int u;
@@ -168,7 +177,9 @@ namespace ClaudeTogether
             if (u < JugLife) JugUses[g.Key] = u + 1;
         }
 
-        Spot RandomFloorTile()
+        Spot RandomFloorTile() { return RandomFloorTile(sRng); }
+
+        Spot RandomFloorTile(Random rng)
         {
             List<int[]> tiles = new List<int[]>();
             for (int x = 0; x < FloorPlan.Cols; x++)
@@ -180,7 +191,7 @@ namespace ClaudeTogether
                     tiles.Add(new[] { x, y });
                 }
             if (tiles.Count == 0) return null;
-            int[] t = tiles[sRng.Next(tiles.Count)];
+            int[] t = tiles[rng.Next(tiles.Count)];
             return Dyn(0, t[0], t[1], t[0] + 0.5, t[1] + 0.5, Facing.Down, Pose.Stand);
         }
 
@@ -192,6 +203,7 @@ namespace ClaudeTogether
             for (int i = Wet.Count - 1; i >= 0; i--) { Wet[i].Left -= seconds; if (Wet[i].Left <= 0) Wet.RemoveAt(i); }
             for (int i = Signs.Count - 1; i >= 0; i--) { Signs[i].Left -= seconds; if (Signs[i].Left <= 0) Signs.RemoveAt(i); }
             if (Bot != null) StepRobot(seconds);
+            if (Pet != null) StepCat(seconds);
         }
 
         // ---------- the slip ----------
@@ -225,7 +237,7 @@ namespace ClaudeTogether
                 r.WayIndex = 0;
                 return;
             }
-            double speed = r.Sliding ? 2.6 : 1.1;
+            double speed = r.Sliding ? 2.4 : 0.85;
             double left = speed * seconds;
             if (r.Sliding)
             {
@@ -255,8 +267,7 @@ namespace ClaudeTogether
 
         void StepCleaner(Npc n, double seconds, Action<string> use)
         {
-            if (n.LiftDoorLeft > 0) n.LiftDoorLeft -= seconds;
-            if (n.Riding) { Ride(n, seconds); return; }
+            if (StepLift(n, seconds)) return;
             if (n.Way != null) { Walk(n, seconds, use); return; }
             if (sRng == null) return;
             n.Picking = false;
@@ -264,18 +275,23 @@ namespace ClaudeTogether
             {
                 case CleanTask.Rest:
                     if (n.At == null || n.At.Group != "stool") { GoRest(n); return; }
+                    if (CookDue()) { StartCook(n); return; }
+                    if (DishesDue()) { StartDishes(n); return; }
                     cleanTimer -= seconds;
                     if (cleanTimer <= 0) ChooseTask(n);
                     break;
                 case CleanTask.Litter: StepLitterTask(n, seconds); break;
                 case CleanTask.Mop: StepMopTask(n, seconds); break;
                 case CleanTask.Jug: StepJugTask(n, seconds); break;
+                case CleanTask.Cook: StepCookTask(n, seconds); break;
+                case CleanTask.Dishes: StepDishesTask(n, seconds); break;
+                case CleanTask.CatCare: StepCatCareTask(n, seconds); break;
             }
         }
 
         void GoRest(Npc n)
         {
-            n.Mopping = false; n.Carry = 0;
+            n.Mopping = false; n.Carry = 0; n.Cooking = false;
             cleanTask = CleanTask.Rest;
             List<Spot> stools = upperErrands.Where(s => s.Group == "stool" && !Taken(s, n)).ToList();
             if (stools.Count == 0) { cleanTimer = 5; return; }
@@ -290,8 +306,11 @@ namespace ClaudeTogether
             foreach (Spot c in errands.Where(s => s.Id == "cooler"))
                 if (JugEmpty(c.Key)) { StartJug(n, c); return; }
             if (upperErrands != null) foreach (Spot c in upperErrands.Where(s => s.Id == "cooler")) if (JugEmpty(c.Key)) { StartJug(n, c); return; }
+            if (CookDue()) { StartCook(n); return; }
+            if (DishesDue()) { StartDishes(n); return; }
+            if (CatCareDue()) { cleanTask = CleanTask.CatCare; cleanPhase = 0; return; }
             if (Litters.Count > 0) { cleanTask = CleanTask.Litter; cleanPhase = 0; return; }
-            if (sRng.NextDouble() < 0.7) { StartMop(n); return; }
+            if (Wet.Count == 0 && sRng.NextDouble() < 0.7) { StartMop(n); return; }
             cleanTimer = SBetween(30, 70);
         }
 
@@ -324,7 +343,7 @@ namespace ClaudeTogether
             {
                 Spot a = RandomFloorTile();
                 if (a == null) break;
-                int len = 4 + sRng.Next(3);
+                int len = 2 + sRng.Next(2);                        // two or three tiles at most
                 int dir = sRng.Next(2) == 0 ? 1 : -1;
                 List<double[]> line = new List<double[]>();
                 for (int i = 0; i < len; i++)
@@ -333,7 +352,7 @@ namespace ClaudeTogether
                     if (!layout.Walkable(x, a.Ty) || !layout.CanStep(x - dir, a.Ty, dir, 0) && i > 0) break;
                     line.Add(new[] { x + 0.5, a.Ty + 0.55 });
                 }
-                if (line.Count >= 3) best = line;
+                if (line.Count >= 2) best = line;
             }
             if (best == null) { cleanTimer = SBetween(30, 60); return; }
             mopLine = best;

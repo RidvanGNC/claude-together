@@ -1,6 +1,6 @@
 <div align="center">
 
-# Claude Together
+# My Little Agent Universe
 
 **Run several Claude and ChatGPT accounts side by side on one Windows PC. Own window, own sign-in, shared settings.**
 
@@ -11,19 +11,19 @@
 ![Runtime](https://img.shields.io/badge/runtime-.NET%20Framework%204.x%20(built%20in)-lightgrey)
 ![Dependencies](https://img.shields.io/badge/dependencies-none-success)
 
-<img src="docs/images/home-en.png" alt="Claude Together home screen" width="760">
+<img src="docs/images/home-en.png" alt="My Little Agent Universe home screen" width="760">
 
 </div>
 
 > **Intended use**
-> Claude Together is for **your own Claude and ChatGPT accounts on your own computer**. Run several of them side by side, share common settings, and split or hand off your own work between them, by hand or with an AI agent you direct.
+> My Little Agent Universe is for **your own Claude and ChatGPT accounts on your own computer**. Run several of them side by side, share common settings, and split or hand off your own work between them, by hand or with an AI agent you direct.
 > It is **not** for selling, renting or sharing accounts, or for giving other people access to your accounts. It has no network code except the automatic update check and two optional features you can switch on (see [Privacy](#privacy)), sends no data about you anywhere and has no remote access.
 
 ## Why
 
 Claude Desktop keeps one sign-in per Windows user. If you use a work and a personal account, you sign out and in all day, and an interrupted sign-out can leave your data in a confusing state.
 
-Claude Together gives each account its own Claude Desktop window and its own sign-in, while the parts you want in common (settings, `CLAUDE.md`, skills, plugins, conversation history) are shared.
+My Little Agent Universe gives each account its own Claude Desktop window and its own sign-in, while the parts you want in common (settings, `CLAUDE.md`, skills, plugins, conversation history) are shared.
 
 ## Features
 
@@ -31,11 +31,12 @@ Claude Together gives each account its own Claude Desktop window and its own sig
 - **A living office.** The windows show the street at the real time of day (dawn, evening and night too) with cars and passers-by, the clocks show the real time, doors open when somebody comes close, and a click starts the taps, the coffee machine, hob, oven, microwave, toaster, fridge, arcade games or vending machine.
 - **A little worker for every open account.** It is at its desk and types while the account is busy, dozes off after a long time of work, and now and then takes a break in a sensible order: a meal (wash the hands, fridge, hob, oven, microwave or toaster, then eat at a table), a drink, the toilet (and wash the hands afterwards), a game of pool (they really aim for the pockets and walk round the table) or arcade, a rest on the sofa. A worker walks in through the front door only when its account opens and out when it closes. The toilet lights switch on when somebody is in, and now and then a cabin goes out of service until a repairman has been. The floor reads only local information: whether Claude Desktop runs and, where Claude Code keeps it, the status of its live sessions; nothing is sent anywhere.
 - **Decorate your office.** **Decorate** opens a panel to move the desks, add or remove furniture and change the floor and the wallpaper of the main office. Press **R** to turn a thing (a rug lies the other way, other things face the other way). Nothing can block the doors (2 x 2 tiles in front of the entrance, 2 x 4 in front of the other doors) or the way between the desks; your choices are saved on your computer.
-- **Turn the office.** The turn button next to the menu (or the **R** key, **Shift+R** the other way) turns the whole office a quarter turn clockwise: four views, two of them standing up with the header in a column beside the office. Furniture, desks and workers are drawn again from the new side (sides and backs, not just the front), the workers sit and walk the way they would be seen from there, and the window takes the shape of the picture. The view is remembered; decorating always uses the usual view.
-- **Claude and ChatGPT accounts.** **+** asks which agent the account is for. A Claude account gets its own Claude Desktop window; a ChatGPT account runs in [Codex](https://developers.openai.com/codex) in a terminal, with its own `CODEX_HOME` and its own sign-in (`claude-together add work-gpt --provider chatgpt`, then `login`). ChatGPT accounts share their sessions, skills and prompts, so a chat started with one account can be resumed with the other. Codex has to be installed first (`npm install -g @openai/codex`); Claude Together does not install anything.
+- **Turn the office.** The turn button next to the menu (or the **R** key) turns the whole building half a turn: the other way round, with every piece of furniture, desk and worker drawn again from the new side (backs and sides, not just the front). The view is remembered; decorating always uses the usual view.
+- **A small window shows only the office.** When the window cannot hold the whole building at a readable size, the rooms on the side are hidden (the workers in them go on) and only the office stays, with a shorter header; only a smaller window than that switches to the classic cards.
+- **Claude and ChatGPT accounts.** **+** asks which agent the account is for. A Claude account gets its own Claude Desktop window; a ChatGPT account runs in [Codex](https://developers.openai.com/codex) in a terminal, with its own `CODEX_HOME` and its own sign-in (`claude-together add work-gpt --provider chatgpt`, then `login`). ChatGPT accounts share their sessions, skills and prompts, so a chat started with one account can be resumed with the other. Codex has to be installed first (`npm install -g @openai/codex`); My Little Agent Universe does not install anything.
 - **See what every chat is doing.** Click a worker: a card lists the chats of its account and what each one is doing right now (thinking, running a command, editing a file, waiting for you, idle), for how long, and how many helpers (sub-agents) it has. A worker whose chat waits for you shows a blinking **!**. This needs the hooks of the agents: switch on **Show what the agents are doing** in the menu (or run `claude-together hooks install`). That adds one command to the settings of your agents (a copy of each changed file is kept, your own settings and hooks stay, and **off** takes only ours out again); at every step of a chat the agent then writes a small file on your computer. Nothing is sent anywhere. For ChatGPT, open Codex once, type `/hooks` and trust the hook.
 - **Two floors.** An elevator next to the front door takes you to the floor above: a lobby, two meeting rooms with a screen and a table, a storage room with shelves and water jugs, a prayer room with prayer rugs and a niche, and a tea house with a tea counter and little tables, joined by a corridor. Click the elevator and the picture fades out and back in on the other floor. The floor above is shown in the usual view (the turn and decorate buttons are not there).
-- **A busy building.** Workers on the same work (and the sub-agents of a chat) meet in a meeting room: one presents at the screen, the others sit round the table and now and then spin on their chairs. Workers stand at the tea counter for a glass of tea, ring up on the wall phone for a meal that a courier brings to the front door (then they eat in the kitchen and wash their hands), and queue for the toilets, going red in the face when they wait too long (the door handles are green when a cabin is free and red when it is taken). A cleaner sits in the tea house, picks up rubbish, mops (sometimes with a wet-floor sign; a worker who walks on a wet floor may slip) and changes the water jugs, which run empty after five uses; a robot wanders about and spins round on a wet floor. Press a bin often enough and it spills.
+- **A busy building.** Workers on the same work (and the sub-agents of a chat) meet in a meeting room: one presents at the screen, the others sit round the table and now and then spin on their chairs. Workers stand at the tea counter for a glass of tea, ring up on the wall phone for a meal that a courier brings to the front door (then they eat in the kitchen and wash their hands), and queue for the toilets, going red in the face when they wait too long (the door handles are green when a cabin is free and red when it is taken). A cleaner sits in the tea house, picks up rubbish, mops (sometimes with a wet-floor sign; a worker who walks on a wet floor may slip) and changes the water jugs, which run empty after five uses; a robot wanders about and spins round on a wet floor. Press a bin often enough and it spills. At noon the canteen opens: the cleaner has cooked, the workers queue with trays, eat at the long tables and bring the trays back to be washed. The office cat sleeps in its bed in the corner, eats, drinks and uses the litter box in the hall (the cleaner keeps the bowls full and the box clean); when the robot comes by it may ride on it or run after it.
 - **Weather and prayer times (optional, off by default).** Switch them on in the menu, under **Online (optional)**: the windows then show the real weather at your place (clouds, rain, snow, fog, storms), and at each prayer time the workers go to the prayer room and pray. See [Privacy](#privacy) for exactly what is sent.
 - **One click per account**, or **Run all**, from a small dark GUI. Add accounts with **+**.
 - **Guided first-time setup**: Back up → Distribute → Run → Ready. Nothing is deleted.
@@ -68,7 +69,7 @@ Claude Together gives each account its own Claude Desktop window and its own sig
 
 1. Download **`ClaudeTogether-<version>.msi`** from the [Releases](../../releases) page.
 2. Double-click it. If Windows SmartScreen warns about an unknown publisher, choose **More info → Run anyway**.
-3. Open **Claude Together** from the Start Menu. In a new terminal, `claude-together` works too.
+3. Open **My Little Agent Universe** from the Start Menu. In a new terminal, `claude-together` works too.
 
 The installer needs no administrator rights. It installs for the Windows user who runs it, into `%LOCALAPPDATA%\Programs\ClaudeTogether`, adds that folder to your user `PATH` and adds a Start Menu shortcut. Update by running a newer MSI. Uninstall in **Settings → Apps**; your accounts and Claude data are never touched. For a silent install: `msiexec /i ClaudeTogether-<version>.msi /qn`.
 
@@ -76,7 +77,7 @@ Prefer no installer? Each release also has a `-portable.zip` with the two `.exe`
 
 ## Quick start (GUI)
 
-1. Open **Claude Together**. On first launch the wizard appears.
+1. Open **My Little Agent Universe**. On first launch the wizard appears.
 2. **Accounts**: name the account that is signed in to Claude right now (it keeps the normal Claude window) and the second account.
 3. **Back up**: your current data is copied to backup folders. Claude Desktop is closed for this.
 4. **Distribute**: shared parts are gathered in one folder and linked into every account.
@@ -182,8 +183,8 @@ Good to know:
 
 - **Separate windows.** Claude Desktop is an Electron app. A second window with its own sign-in is started with `--user-data-dir`, and every account's Claude Code uses its own `CLAUDE_CONFIG_DIR`.
 - **Sharing.** Folders are shared with directory junctions, files with symbolic links (hard links or copies as fallback). No admin rights are needed; Windows Developer Mode makes file links more reliable.
-- **The default folder is shared too.** A Claude that you start without Claude Together has no account folder and uses `%USERPROFILE%\.claude`. That folder's shared parts are linked to the same shared folder, so its chats are written to the shared place and every account finds them. What was in it is merged first: only files the shared folder lacks are copied, nothing is overwritten, and the old folder stays beside it as `.pre-share-…`. This runs at setup and when you open an account, never while Claude Desktop is running.
-- **Why a "login station"?** After you sign in in the browser, Claude opens through a `claude://` link, and Windows always hands that link to the *normal* Claude window. A second window therefore cannot finish a sign-in itself. To work around this, Claude Together parks the normal data folder, opens a clean Claude, lets you sign in, copies the result to the account's own folder and puts the parked data back. If the app is interrupted in between, the next start restores everything.
+- **The default folder is shared too.** A Claude that you start without My Little Agent Universe has no account folder and uses `%USERPROFILE%\.claude`. That folder's shared parts are linked to the same shared folder, so its chats are written to the shared place and every account finds them. What was in it is merged first: only files the shared folder lacks are copied, nothing is overwritten, and the old folder stays beside it as `.pre-share-…`. This runs at setup and when you open an account, never while Claude Desktop is running.
+- **Why a "login station"?** After you sign in in the browser, Claude opens through a `claude://` link, and Windows always hands that link to the *normal* Claude window. A second window therefore cannot finish a sign-in itself. To work around this, My Little Agent Universe parks the normal data folder, opens a clean Claude, lets you sign in, copies the result to the account's own folder and puts the parked data back. If the app is interrupted in between, the next start restores everything.
 - **Your data is never deleted.** Folders set aside get a suffix: `.backup-…`, `.old-…`, `.parked-…`, `.station-…`, `.pre-share-…`; the full backup is `%USERPROFILE%\claude-backup-<time>`. Delete them yourself once you are happy.
 
 ## Limitations
@@ -198,7 +199,7 @@ Good to know:
 
 ## macOS and Linux: untested, help wanted
 
-Claude Together has only been written and tried on Windows 10/11. I have **not** tested it on macOS or any Linux shell, and I am looking for people who can help there.
+My Little Agent Universe has only been written and tried on Windows 10/11. I have **not** tested it on macOS or any Linux shell, and I am looking for people who can help there.
 
 - The Windows-specific parts (WMI process detection, `mklink` junctions, robocopy, the Appx lookup, the MSI installer) will not work on those systems as they are.
 - The core ideas (`CLAUDE_CONFIG_DIR`, `--user-data-dir`, the login station) may carry over, so a port looks possible. Credential storage differs on macOS, which needs checking.

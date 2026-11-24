@@ -71,7 +71,7 @@ static class FloorTests
         List<int[]> targets = new List<int[]>();
         foreach (Slot sl in fl.Slots) targets.Add(new[] { sl.ChairX, sl.ChairY });
         targets.AddRange(new[] { new[] { 18, 6 }, new[] { 20, 6 }, new[] { 22, 6 },                       // inside the cabins
-            new[] { 24, 7 }, new[] { 26, 7 }, new[] { 28, 7 }, new[] { 28, 8 },                            // in front of the washbasins, by the bin
+            new[] { 24, 7 }, new[] { 26, 7 }, new[] { 28, 7 }, new[] { 27, 8 },                            // in front of the washbasins, by the bin
             new[] { 20, 2 }, new[] { 28, 2 }, new[] { 26, 2 }, new[] { 19, 3 }, new[] { 22, 3 },          // kitchen: stove, fridge, cooler, chairs of the first table
             new[] { 24, 3 }, new[] { 27, 3 }, new[] { 23, 4 }, new[] { 21, 4 },                            // chairs of the second table, gap and lane between the tables
             new[] { 21, 14 }, new[] { 27, 14 }, new[] { 24, 12 }, new[] { 24, 16 },                        // around the pool table
@@ -98,7 +98,7 @@ static class FloorTests
             foreach (Prop pr in fl.Props) if (pr.Blocks && !pr.OnWall && pr.Rect.Overlaps(z)) zonesFree = false;
             foreach (Slot sl in fl.Slots) if (new TileRect(sl.X, sl.Y, 2, 2).Overlaps(z)) zonesFree = false;
         }
-        Check(zonesFree && fl.KeepClear.Count == 6, "floor plan: nothing stands in front of the entrance, the elevator, the phone and the three doors of the office");
+        Check(zonesFree && fl.KeepClear.Count == 7, "floor plan: nothing stands in front of the entrance, the elevator, the phone, the cat's bowls and the three doors of the office");
 
         HashSet<int> inOffice = fl.Reach(1, 1);
         bool gapsOpen = true;
@@ -174,11 +174,11 @@ static class FloorTests
             for (int b = a + 1; b < up.Rooms.Count; b++)
                 foreach (TileRect ra in up.Rooms[a].Parts) foreach (TileRect rb in up.Rooms[b].Parts) if (ra.Overlaps(rb)) upClash = true;
         Check(!upClash, "upper floor: no two rooms overlap");
-        Check(up.Rooms.Select(r => r.Kind).Distinct().Count() == 6 && up.Rooms.Count(r => r.Kind == RoomKind.Meeting) == 2, "upper floor: lobby, corridor, two meeting rooms, storage, prayer room and tea house");
+        Check(up.Rooms.Select(r => r.Kind).Distinct().Count() == 7 && up.Rooms.Count(r => r.Kind == RoomKind.Meeting) == 2, "upper floor: lobby, corridor, two meeting rooms, storage, prayer room, tea house and canteen");
         Prop lift2 = up.Props.FirstOrDefault(q => q.Kind == PropKind.Elevator);
         Check(lift2 != null && lift2.X == lift.X && lift2.Y == lift.Y && lift2.W == lift.W && lift2.Variant != lift.Variant, "upper floor: the elevator is above the same spot, showing the other arrow");
         bool doorsConnect = up.Doors.All(d => (up.CanStep(d.X, d.Y - 1, 0, 1) && up.CanStep(d.X, d.Y, 0, 1)) || (up.CanStep(d.X, d.Y + 1, 0, -1) && up.CanStep(d.X, d.Y, 0, -1)));
-        Check(up.Doors.Count == 6 && doorsConnect, "upper floor: six doors, each cut into a wall face and joining the corridor with a room");
+        Check(up.Doors.Count == 8 && up.Doors.Count(d => d.Kind == DoorKind.Room) == 7 && doorsConnect && up.CanStep(19, 12, 1, 0) && up.CanStep(19, 13, 1, 0) && !up.CanStep(19, 14, 1, 0), "upper floor: seven doors in wall faces, each joining the corridor with a room, and a gap in the wall between the tea house and the canteen");
         bool upSolids = false;
         List<TileRect> upBlocks = up.Props.Where(q => q.Blocks && !q.OnWall).Select(q => q.Rect).ToList();
         for (int a = 0; a < upBlocks.Count; a++) for (int b = a + 1; b < upBlocks.Count; b++) if (upBlocks[a].Overlaps(upBlocks[b])) upSolids = true;
@@ -203,11 +203,11 @@ static class FloorTests
         {
             new[] { 4, 2 }, new[] { 9, 1 }, new[] { 10, 1 }, new[] { 7, 3 }, new[] { 10, 4 }, new[] { 17, 1 }, new[] { 18, 4 }, new[] { 15, 2 },
             new[] { 24, 4 }, new[] { 25, 2 }, new[] { 28, 2 }, new[] { 3, 7 }, new[] { 20, 8 }, new[] { 2, 11 }, new[] { 5, 14 }, new[] { 8, 12 },
-            new[] { 13, 11 }, new[] { 20, 12 }, new[] { 20, 15 }, new[] { 28, 14 }, new[] { 12, 12 }, new[] { 14, 12 }
+            new[] { 13, 11 }, new[] { 20, 12 }, new[] { 22, 11 }, new[] { 24, 11 }, new[] { 27, 11 }, new[] { 28, 11 }, new[] { 28, 14 }, new[] { 21, 15 }, new[] { 11, 12 }, new[] { 14, 12 }, new[] { 13, 14 }
         };
         foreach (int[] sp in upSpots) if (!up.Walkable(sp[0], sp[1]) || !up.ReachedTile(fromLobby, sp[0], sp[1])) upMissing += "(" + sp[0] + "," + sp[1] + ") ";
         Check(upMissing.Length == 0, "upper floor: from the lobby a walker reaches the corridor and every room, the presenter's place, the seats, the rugs, the tea tables " + upMissing);
-        Check(up.Props.Count(q => q.Kind == PropKind.PrayerRug) == 7 && up.Props.Count(q => q.Kind == PropKind.TeaTable) == 10 && up.Props.Count(q => q.Kind == PropKind.Stool) == 20 && up.Props.Count(q => q.Kind == PropKind.MeetChair) == 16, "upper floor: seven prayer rugs, ten tea tables with twenty stools, eight chairs in each meeting room");
+        Check(up.Props.Count(q => q.Kind == PropKind.PrayerRug) == 7 && up.Props.Count(q => q.Kind == PropKind.TeaTable) == 6 && up.Props.Count(q => q.Kind == PropKind.Stool) == 28 && up.Props.Count(q => q.Kind == PropKind.MeetChair) == 16 && up.Props.Count(q => q.Kind == PropKind.DiningTable) == 2, "upper floor: seven prayer rugs, six tea tables, two long canteen tables, 28 stools in all, eight chairs in each meeting room");
 
         // ---- time of day, the street, traffic, doors ----
         bool dawnRises = true, duskFalls = true;

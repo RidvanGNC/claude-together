@@ -56,6 +56,19 @@ namespace ClaudeTogether
 
         /// <summary>The right edge of the header (where its buttons end).</summary>
         public int HeaderRight { get { return Portrait ? ColX + ColW : Ox + FloorPlan.Cols * 16 - 2; } }
+
+        /// <summary>Width of the picture when only the office is shown (the columns of the office, the walls round it): the rooms on the right are hidden.</summary>
+        public static int CompactW { get { return FloorArt.Ox + 18 * 16 + 3; } }
+
+        /// <summary>The part of the picture that is shown: all of it, or only the office (on the left in the usual view, on the right when the building is turned half a turn).</summary>
+        public Rectangle Shown(bool compact)
+        {
+            if (!compact) return new Rectangle(0, 0, W, H);
+            return R == 2 ? new Rectangle(W - CompactW, 0, CompactW, H) : new Rectangle(0, 0, CompactW, H);
+        }
+
+        public int HeaderRightFor(bool compact) { return compact && R == 0 ? CompactW - 10 : HeaderRight; }
+        public int HeaderLeft(bool compact) { return compact && R == 2 ? W - CompactW : 0; }
     }
 
     /// <summary>Something standing on the floor, to be drawn in the order of its depth (further back first).</summary>

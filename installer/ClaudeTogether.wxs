@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  Per-user installer for Claude Together (WiX v5). No administrator rights needed.
+  Per-user installer for My Little Agent Universe (WiX v5). No administrator rights needed.
   Installs for the current Windows user under %LOCALAPPDATA%\Programs\ClaudeTogether,
   adds that folder to the user's PATH and adds a Start Menu shortcut.
   Uninstalling removes only what this package installed; accounts and Claude data are never touched.
@@ -9,7 +9,7 @@
     Version, BinDir (folder with both exes), IconFile, LicenseFile (rtf), LicenseText (plain LICENSE)
 -->
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
-  <Package Name="Claude Together"
+  <Package Name="My Little Agent Universe"
            Manufacturer="Rıdvan Gonca"
            Version="$(var.Version)"
            UpgradeCode="bd722b0d-8e86-4154-bd3e-a83f9bab8500"
@@ -18,7 +18,7 @@
            Compressed="yes">
 
     <SummaryInformation Description="Run multiple Claude accounts side by side on one Windows PC." />
-    <MajorUpgrade DowngradeErrorMessage="A newer version of Claude Together is already installed." />
+    <MajorUpgrade DowngradeErrorMessage="A newer version of My Little Agent Universe is already installed." />
     <MediaTemplate EmbedCab="yes" />
 
     <Icon Id="AppIcon.ico" SourceFile="$(var.IconFile)" />
@@ -35,7 +35,7 @@
       </Directory>
     </StandardDirectory>
 
-    <Feature Id="Main" Title="Claude Together" Level="1">
+    <Feature Id="Main" Title="My Little Agent Universe" Level="1">
       <ComponentGroupRef Id="AppComponents" />
     </Feature>
 
@@ -65,7 +65,7 @@
 
       <Component Id="ShortcutComponent">
         <RegistryValue Root="HKCU" Key="Software\ClaudeTogether\Components" Name="Shortcut" Type="integer" Value="1" KeyPath="yes" />
-        <Shortcut Id="StartMenuShortcut" Name="Claude Together" Description="Run multiple Claude accounts side by side"
+        <Shortcut Id="StartMenuShortcut" Name="My Little Agent Universe" Description="Run multiple Claude accounts side by side"
                   Directory="ProgramMenuFolder" Target="[INSTALLFOLDER]ClaudeTogether.exe" WorkingDirectory="INSTALLFOLDER" />
       </Component>
 

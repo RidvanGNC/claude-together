@@ -196,33 +196,67 @@ namespace ClaudeTogether
             p.R(x0, y0 + 15, w, 1, 0x3A2E26);
         }
 
+        /// <summary>
+        /// The thin walls, drawn as long bars that join: one body colour, a lit edge on top and on the left, a shaded edge below and on the
+        /// right, and at a corner or a T the edges stop where the other wall begins, so the joint looks like one piece. A wall runs on
+        /// across a doorway (the door is drawn under it, like a lintel).
+        /// </summary>
         static void Walls(Px p, Layout l)
         {
             const int body = 0x4A3B33, light = 0x6B5848, dark = 0x2E2420;
+            HashSet<int> h = new HashSet<int>(), v = new HashSet<int>();        // key (x << 8) | y: a horizontal edge from (x,y) to (x+1,y); a vertical one from (x,y) to (x,y+1)
             foreach (Wall wall in l.Walls)
             {
-                if (wall.Horizontal && wall.Y1 == 7 && wall.X1 == 18 && wall.X2 == 24) continue;   // the cabin fronts are the cabins' own panels, no wall piece under them
-                if (wall.Horizontal)
+                if (l.Level == 0 && wall.Horizontal && wall.Y1 == 7 && wall.X1 == 18 && wall.X2 == 24) continue;   // the cabin fronts are the cabins' own panels
+                if (wall.Horizontal) for (int x = wall.X1; x < wall.X2; x++) h.Add((x << 8) | wall.Y1);
+                else for (int y = wall.Y1; y < wall.Y2; y++) v.Add((wall.X1 << 8) | y);
+            }
+            List<int[]> hRuns = new List<int[]>(), vRuns = new List<int[]>();       // (fixed, from, to): the tile edges from..to-1 of one line
+            for (int y = 0; y <= FloorPlan.Rows; y++)
+                for (int x = 0; x < FloorPlan.Cols; x++)
                 {
-                    for (int x = wall.X1; x < wall.X2; x++)
-                    {
-                        if (!l.IsWallEdge(true, x, wall.Y1)) continue;
-                        int px = X(x) - 2, py = Y(wall.Y1) - 2;
-                        p.R(px, py, 20, 4, body);
-                        p.R(px, py, 20, 1, light);
-                        p.R(px, py + 3, 20, 1, dark);
-                    }
+                    if (!h.Contains((x << 8) | y)) continue;
+                    int xe = x;
+                    while (h.Contains(((xe + 1) << 8) | y)) xe++;
+                    hRuns.Add(new[] { y, x, xe + 1 });
+                    x = xe;
                 }
-                else
+            for (int x = 0; x <= FloorPlan.Cols; x++)
+                for (int y = 0; y < FloorPlan.Rows; y++)
                 {
-                    for (int y = wall.Y1; y < wall.Y2; y++)
-                    {
-                        if (!l.IsWallEdge(false, wall.X1, y)) continue;
-                        int px = X(wall.X1) - 2, py = Y(y) - 2, ph = Y(y + 1) - Y(y) + 4;
-                        p.R(px, py, 4, ph, body);
-                        p.R(px, py, 1, ph, light);
-                        p.R(px + 3, py, 1, ph, dark);
-                    }
+                    if (!v.Contains((x << 8) | y)) continue;
+                    int ye = y;
+                    while (v.Contains((x << 8) | (ye + 1))) ye++;
+                    vRuns.Add(new[] { x, y, ye + 1 });
+                    y = ye;
+                }
+            foreach (int[] r in hRuns) p.R(X(r[1]) - 2, Y(r[0]) - 2, (r[2] - r[1]) * 16 + 4, 4, body);
+            foreach (int[] r in vRuns) p.R(X(r[0]) - 2, Y(r[1]) - 2, 4, Y(r[2]) - Y(r[1]) + 4, body);
+            // the lit and shaded edges, left out where another wall crosses or ends
+            foreach (int[] r in hRuns)
+            {
+                int y = r[0];
+                for (int px = X(r[1]) - 2; px < X(r[2]) + 2; px++)
+                {
+                    bool joined = false;
+                    for (int vx = r[1]; vx <= r[2] && !joined; vx++)
+                        if (px >= X(vx) - 2 && px < X(vx) + 2 && (v.Contains((vx << 8) | (y - 1)) || v.Contains((vx << 8) | y))) joined = true;
+                    if (joined) continue;
+                    p.P(px, Y(y) - 2, light);
+                    p.P(px, Y(y) + 1, dark);
+                }
+            }
+            foreach (int[] r in vRuns)
+            {
+                int x = r[0];
+                for (int py = Y(r[1]) - 2; py < Y(r[2]) + 2; py++)
+                {
+                    bool joined = false;
+                    for (int vy = r[1]; vy <= r[2] && !joined; vy++)
+                        if (py >= Y(vy) - 2 && py < Y(vy) + 2 && (h.Contains(((x - 1) << 8) | vy) || h.Contains((x << 8) | vy))) joined = true;
+                    if (joined) continue;
+                    p.P(X(x) - 2, py, light);
+                    p.P(X(x) + 1, py, dark);
                 }
             }
         }
@@ -507,6 +541,36 @@ namespace ClaudeTogether
                     p.E(px + 5, py + 4, 6, 3, 0x939CA8);
                     p.R(px + 6, py + 5, 4, 1, 0x555C66);
                     p.P(px + 5, py + 4, 0xD3D9E0);
+                    break;
+                case PropKind.CatBed:
+                    p.RA(px + 1, py + 12, 30, 4, 0x000000, 50);
+                    p.E(px + 1, py + 3, 30, 13, 0x6A4A2B);                    // the wicker rim
+                    p.E(px + 1, py + 2, 30, 13, 0x9A7448);
+                    p.E(px + 3, py + 4, 26, 10, 0x7A5632);
+                    p.E(px + 4, py + 5, 24, 8, 0xD98282);                     // the cushion
+                    p.E(px + 6, py + 6, 20, 6, 0xC26B6B);
+                    p.E(px + 8, py + 7, 16, 3, 0xB05858);
+                    for (int i = 0; i < 6; i++) p.P(px + 4 + i * 5, py + 3, 0xB89160);
+                    p.R(px + 12, py + 9, 2, 1, 0xF2B8B8); p.R(px + 18, py + 8, 2, 1, 0xF2B8B8);
+                    break;
+                case PropKind.CatFood:
+                case PropKind.CatWater:
+                    p.R(px + 1, py + 11, 14, 4, 0x4B5563);                    // a little mat
+                    p.R(px + 1, py + 11, 14, 1, 0x6B7686);
+                    p.RA(px + 2, py + 14, 12, 2, 0x000000, 45);
+                    p.E(px + 2, py + 6, 12, 8, pr.Kind == PropKind.CatFood ? 0x3A66A8 : 0x5A8FA8);     // the bowl (what is in it is drawn live)
+                    p.E(px + 2, py + 5, 12, 8, pr.Kind == PropKind.CatFood ? 0x6C97D6 : 0x8CC0D6);
+                    p.E(px + 3, py + 6, 10, 6, pr.Kind == PropKind.CatFood ? 0x22406E : 0x2F5668);
+                    break;
+                case PropKind.CatLitter:
+                    p.RA(px + 1, py + 13, 15, 3, 0x000000, 50);
+                    p.R(px + 1, py + 6, 14, 9, 0x7C91A6);                      // the tray with a low front
+                    p.R(px + 1, py + 6, 14, 1, 0xB6C6D6);
+                    p.R(px + 1, py + 6, 1, 9, 0x9DB0C2);
+                    p.R(px + 14, py + 6, 1, 9, 0x62758A);
+                    p.R(px + 2, py + 7, 12, 6, 0xE7D49C);                      // the sand
+                    p.R(px + 2, py + 7, 12, 1, 0xCDB97F);
+                    p.R(px + 1, py + 14, 14, 1, 0x62758A);
                     break;
                 case PropKind.Window:
                     DrawWindow(p, pr, px, py);
