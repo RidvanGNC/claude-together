@@ -30,8 +30,9 @@ namespace ClaudeTogether
     /// </summary>
     static class CityMap
     {
-        public const int IMin = -9, IMax = 63, JMin = -9, JMax = 92;        // the map, in tiles
-        public const int BiMin = -1, BiMax = 6, BjMin = -1, BjMax = 4;      // the lots of the city
+        public const int IMin = -9, IMax = 63, JMin = -36, JMax = 92;       // the map, in tiles
+        public const int BiMin = -1, BiMax = 6, BjMin = -4, BjMax = 4;      // the lots of the city (the rows -4 to -2 are the building sites at the edge, the column 6 is the river)
+        public const int RiverBi = 6, RiverI0 = 56, RiverI1 = 62;          // the river along the east edge: tiles i = 56 to 62; the streets along i cross it on bridges
         public const int CoastK = 5;                                         // the road along the coast: the road along i with index 5 (j = 45 and 46)
         public const int BeachBj = 5;                                        // the row of lots that hold the things of the coast
         public const int PavJ = 47, BayAJ = 48, AisleJ = 50, BayBJ = 52, PromJ = 54, SandJ = 57;
@@ -45,7 +46,7 @@ namespace ClaudeTogether
         static int seed;
         static bool built;
         static bool[] carJ, carI;                                            // car roads along i (index k - MinK) and along j
-        const int MinK = -1;
+        const int MinKI = -1, MinKJ = -4;
         static readonly Dictionary<long, MapWing> wings = new Dictionary<long, MapWing>();
         static readonly List<CityProp> beachProps = new List<CityProp>();
         static readonly List<CityTree> beachTrees = new List<CityTree>();
@@ -67,9 +68,9 @@ namespace ClaudeTogether
             if (built) return;
             built = true;
             wings.Clear(); beachProps.Clear(); beachTrees.Clear(); bays = null;
-            carJ = new bool[CoastK - MinK + 1]; carI = new bool[BiMax - MinK + 1];
-            for (int k = MinK; k <= CoastK; k++) carJ[k - MinK] = LineIsCar(0, k);
-            for (int m = MinK; m <= BiMax; m++) carI[m - MinK] = LineIsCar(1, m);
+            carJ = new bool[CoastK - MinKJ + 1]; carI = new bool[BiMax - MinKI + 1];
+            for (int k = MinKJ; k <= CoastK; k++) carJ[k - MinKJ] = LineIsCar(0, k);
+            for (int m = MinKI; m <= BiMax; m++) carI[m - MinKI] = LineIsCar(1, m);
             MakeWings();
             MakeBeach();
         }
@@ -81,24 +82,30 @@ namespace ClaudeTogether
         static bool LineIsCar(int axis, int k)
         {
             // the border streets, the streets round our office (the garbage truck drives there) and the coast road always carry cars
-            if (axis == 0 && (k == -1 || k == 1 || k == 2 || k == CoastK)) return true;
+            if (axis == 0 && (k == MinKJ || k == -1 || k == 1 || k == 2 || k == CoastK)) return true;
             if (axis == 1 && (k == -1 || k == 1 || k == 2 || k == BiMax)) return true;
+            // the mall and its car park stand side by side across a walk, and so do the two halves of the funfair
+            if (axis == 1) { if (k == 4) return false; if (k == 3 || k == 5) return true; }
+            if (axis == 0 && k == 0) return false;
             // the others are walks for people only, now and then; never two walks side by side
             bool walk = H(k, axis, 100) % 100 < (axis == 0 ? 42 : 45);
-            if (walk && k > MinK)
+            if (walk && k > (axis == 0 ? MinKJ : MinKI))
             {
-                bool before = axis == 0 ? !carJ[k - 1 - MinK] : !carI[k - 1 - MinK];
+                bool before = axis == 0 ? !carJ[k - 1 - MinKJ] : !carI[k - 1 - MinKI];
                 if (before) walk = false;
             }
             return !walk;
         }
 
         /// <summary>True when cars drive on this street: axis 0 is the street along i (at j = 9k), axis 1 the street along j (at i = 9k).</summary>
+        /// <summary>The rows of the main avenue (the street along i with index 2): two lanes for cars at the sides, the tracks of the tram in the middle.</summary>
+        public static bool AvenueRow(int j) { return j >= 17 && j < 21; }
+
         public static bool IsCarLine(int axis, int k)
         {
             Ensure();
-            if (axis == 0) return k < MinK || k > CoastK ? true : carJ[k - MinK];
-            return k < MinK || k > BiMax ? true : carI[k - MinK];
+            if (axis == 0) return k < MinKJ || k > CoastK ? true : carJ[k - MinKJ];
+            return k < MinKI || k > BiMax ? true : carI[k - MinKI];
         }
 
         // ---------- long complexes of flats ----------
@@ -155,6 +162,7 @@ namespace ClaudeTogether
         public static Ground BeachGround(int i, int j)
         {
             if (j < PavJ) return Ground.Grass;
+            if (i >= RiverI0 && i <= RiverI1) return j < ShoreJ ? Ground.Water : Ground.Sea;                // the river flows into the sea
             if (j == PavJ) return i == EntI || i == ExitI ? Ground.Road : Ground.Sidewalk;
             if (j < PromJ)
             {

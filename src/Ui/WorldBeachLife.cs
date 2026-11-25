@@ -68,6 +68,12 @@ namespace ClaudeTogether
                 }
         }
 
+        /// <summary>How high the deck of a bridge over the river is above the ground (pixels) at a place.</summary>
+        static int OnBridge(double i, double j)
+        {
+            return i >= CityMap.RiverI0 + 0.3 && i <= CityMap.RiverI1 + 0.7 && j < CityMap.PavJ ? 3 : 0;
+        }
+
         static Facing FaceOf(double di, double dj)
         {
             if (Math.Abs(di) < 1e-6 && Math.Abs(dj) < 1e-6) return Facing.Down;

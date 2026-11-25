@@ -19,7 +19,7 @@ namespace ClaudeTogether
         // the dumpster stands on the paving in front of the office, east of the path to the door; it is 0.8 tiles long (along j) and 0.55 deep
         public const double BinI = 15.4, BinJ = 16.1, BinLen = 0.9, BinDep = 0.6;
         // the road in front of the office: the lane next to the kerb runs towards -i; the truck stops in it
-        public const double LaneJ = 18.5;
+        public const double LaneJ = 17.5;
         public const double TruckLength = 2.7, TruckWidth = 0.8;
     }
 

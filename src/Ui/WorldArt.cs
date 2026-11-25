@@ -248,9 +248,11 @@ namespace ClaudeTogether
                 DrawChunks(bg, bx0, by0, bw, bh);
                 Iso g = new Iso(bp, CamX - PanX, CamY - PanY);
                 DrawSea(bp, g, f.Ms);
+                DrawClouds(bp, g, f.Ms);
                 List<Item> items = new List<Item>();
                 AddLots(items, g, f);
                 BuoyLine(items, g, f.Ms);
+                AddEdges(items, g, f);
                 AddFlow(items, g, f);
                 AddLights(items, g, f);
                 AddDumpster(items, g, f);
@@ -372,12 +374,14 @@ namespace ClaudeTogether
                     foreach (CityProp pr in lot.Props)
                     {
                         int sx0 = g.X(pr.I, pr.J), sy0 = g.Y(pr.I, pr.J, 0);
-                        bool propSeen = OnScreen(sx0 - 40, sy0 - 100, 80, 120);
+                        bool big = pr.Kind == 32 || (pr.Kind >= 41 && pr.Kind <= 48);                 // cranes, the wheel, the coaster, the big top are tall and wide
+                        int bw = big ? 110 : 40, bt = big ? 190 : 100, bwid = big ? 220 : 80, bh = big ? 220 : 120;
+                        bool propSeen = OnScreen(sx0 - bw, sy0 - bt, bwid, bh);
                         if (!propSeen && pr.Kind != 11)
                         {
                             CityProp pw = pr;
-                            string wk = "p" + pr.Kind + "_" + pr.Seed % PV(pr.Kind);
-                            if (NearScreen(sx0 - 40, sy0 - 100, 80, 120) && !sprites.ContainsKey(wk)) warm.Add(new KeyValuePair<double, Action>(FromView(sx0, sy0), delegate { GetSprite(wk, delegate { return MakeProp(pw.Kind, pw.Seed % PV(pw.Kind)); }); }));
+                            string wk = "p" + pr.Kind + "_" + PropVar(pr, f.Ms);
+                            if (NearScreen(sx0 - bw, sy0 - bt, bwid, bh) && !sprites.ContainsKey(wk)) warm.Add(new KeyValuePair<double, Action>(FromView(sx0, sy0), delegate { GetSprite(wk, delegate { return MakeProp(pw.Kind, pw.Seed % PV(pw.Kind)); }); }));
                             continue;
                         }
                         if (!propSeen) continue;
@@ -392,10 +396,16 @@ namespace ClaudeTogether
                             continue;
                         }
                         CityProp pp = pr;
-                        Sprite s = GetSprite("p" + pr.Kind + "_" + pr.Seed % PV(pr.Kind), delegate { return MakeProp(pp.Kind, pp.Seed % PV(pp.Kind)); });
+                        int var = PropVar(pr, f.Ms);
+                        Sprite s = GetSprite("p" + pr.Kind + "_" + var, delegate { return MakeProp(pp.Kind, var); });
                         if (s == null) continue;
                         int sx = sx0 - s.Ax, sy = sy0 - s.Ay;
                         items.Add(new Item(pr.I + pr.J + (pr.Kind == 2 || pr.Kind == 3 ? 0.4 : 0.1), delegate(Px p) { p.G.DrawImageUnscaled(s.Bmp, sx, sy); }));
+                        if (pr.Kind >= 41 && pr.Kind <= 43)                                     // the moving parts of the funfair
+                        {
+                            double fi = pr.I, fj = pr.J; long fms = f.Ms; int fk = pr.Kind;
+                            items.Add(new Item(pr.I + pr.J + 0.2, delegate(Px p) { FunMotion(p, g, fk, fi, fj, fms); }));
+                        }
                         if (pr.Kind == 13)
                         {
                             double fi = pr.I, fj = pr.J; long fms = f.Ms;
@@ -418,6 +428,9 @@ namespace ClaudeTogether
                     }
                 }
         }
+
+        /// <summary>Which look of a prop is drawn now: the excavator has four poses that follow one another.</summary>
+        static int PropVar(CityProp pr, long ms) { return pr.Kind == 29 ? (int)((ms / 420 + pr.Seed) % 4) : pr.Seed % PV(pr.Kind); }
 
         /// <summary>A soft round light: rows of a flattened circle, strongest in the middle.</summary>
         static void Glow(Px p, int cx, int cy, int r, int rgb, int alpha)
@@ -449,6 +462,7 @@ namespace ClaudeTogether
                     {
                         if (!CityMap.IsCarLine(1, ki) && !CityMap.IsCarLine(0, kj)) continue;
                         double pi = ki * City.P + off, pj = kj * City.P + off;
+                        if (kj == CityFlow.AvenueK) pj = off < 0 ? CityFlow.AvenueJ0 - 0.4 : CityFlow.AvenueJ1 + 0.4;          // the poles of the avenue stand on its pavements
                         int sx = g.X(pi, pj), sy = g.Y(pi, pj, 0);
                         if (!OnScreen(sx - 20, sy - 76, 40, 90)) continue;
                         string lk = "tl" + a0 + "_" + a1;
@@ -478,7 +492,7 @@ namespace ClaudeTogether
                 int sx = g.X(c.I, c.J), sy = g.Y(c.I, c.J, 0);
                 if (!OnScreen(sx - 60, sy - 40, 120, 60)) continue;
                 CityCar cc = c;
-                items.Add(new Item(c.I + c.J + 0.45 + (c.Kind == 5 ? 0.5 : 0), delegate(Px p) { Vehicle(g, cc, f.Ms); }));
+                items.Add(new Item(c.I + c.J + 0.45 + (c.Kind == 5 ? 0.5 : 0), delegate(Px p) { int lift = OnBridge(cc.I, cc.J); g.Oy -= lift; Vehicle(g, cc, f.Ms); g.Oy += lift; }));
             }
             foreach (CityWalker w in f.Flow.Walkers)
             {
@@ -488,10 +502,11 @@ namespace ClaudeTogether
                 items.Add(new Item(w.I + w.J + 0.2, delegate(Px p)
                 {
                     double di = ww.Axis == 0 ? ww.Dir : 0, dj = ww.Axis == 0 ? 0 : ww.Dir;
-                    Citizen(p, ww.Style, 0, sx, sy, di, dj, ww.Walked, !ww.Waiting);
+                    Citizen(p, ww.Style, 0, sx, sy - OnBridge(ww.I, ww.J), di, dj, ww.Walked, !ww.Waiting);
                 }));
             }
             AddBeach(items, g, f);
+            AddTrams(items, g, f);
         }
 
         // ---------- the dumpster ----------

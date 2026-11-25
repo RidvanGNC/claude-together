@@ -384,6 +384,8 @@ namespace ClaudeTogether
             { "Go outside", "Dışarı çık" },
             { "Go inside", "İçeri gir" },
             { "Office", "Ofis" },
+            { "MALL", "AVM" },
+            { "LIBRARY", "KÜTÜPHANE" },
             { "Make a new map of the city", "Şehir için yeni bir harita yap" },
             { "BANK", "BANKA" },
             { "POLICE", "POLİS" },
