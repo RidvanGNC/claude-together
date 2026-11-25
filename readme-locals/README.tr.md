@@ -226,7 +226,9 @@ Aynı kaynaklardan `bin\ClaudeTogether.exe` (pencereli) ve `bin\claude-together.
 ```
 src/        Program.cs, Cli.cs, Installer.cs, Localization.cs
 src/Core/   yollar, yapılandırma, yedek, paylaşım, süreç, giriş ve ajan modu mantığı (arayüzsüz)
-src/Ui/     WinForms ekranları ve denetimleri
+src/App/    uygulamanın sayfaları (ana ekran, sihirbaz, güncelleme); src/Shared/Ui: denetimler ve pencereler
+src/Office/ piksel ofis (model, çalışanlar, çizim, kat denetimi)
+src/City/   izometrik şehir (model, trafik, resimler); src/Shared/Gfx: piksel çizimi ve palet
 tests/      çekirdek testleri (Mono)
 installer/  MSI kaynağı (WiX) ve lisans metni
 .github/    derleme, test ve sürüm iş akışı

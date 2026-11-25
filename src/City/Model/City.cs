@@ -1,0 +1,113 @@
+// Copyright (c) 2026 Rıdvan Gonca. Licensed under the MIT License (see LICENSE). Keep this notice.
+using System;
+using System.Collections.Generic;
+
+namespace ClaudeTogether
+{
+    // The city outside the office: roads, pavements and lots in a regular grid, what stands on each lot (houses, flats, offices, shops,
+    // parks), and the cars and people that move through it. Plain data; the cars and people are functions of the time, so the city goes on
+    // flowing whether or not anybody looks at it. WorldArt.cs draws it (isometric: i to the lower right, j to the lower left).
+
+    static partial class City
+    {
+        public const int P = 9;                          // one block: 2 tiles of road, 1 of pavement, 5 of lot, 1 of pavement
+        public const int OursBi = 1, OursBj = 1;
+
+        public static int Block(int k) { return k >= 0 ? k / P : -((-k + P - 1) / P); }
+        public static int Loc(int k) { int m = k % P; return m < 0 ? m + P : m; }
+
+        public static int Hash(int a, int b, int s)
+        {
+            unchecked
+            {
+                int h = a * 374761393 + b * 668265263 + s * 1274126177;
+                h = (h ^ (h >> 13)) * 1274126177;
+                return (h ^ (h >> 16)) & 0x7fffffff;
+            }
+        }
+
+        static readonly Dictionary<long, CityLot> lots = new Dictionary<long, CityLot>();
+
+        /// <summary>Forgets every lot (a new map is made).</summary>
+        public static void Reset() { lots.Clear(); }
+
+        static int HS(int a, int b, int s) { return Hash(a, b, s + CityMap.Seed * 131); }
+
+        public static CityLot Lot(int bi, int bj)
+        {
+            CityMap.Ensure();
+            long key = ((long)bi << 32) ^ (uint)bj;
+            CityLot l;
+            if (lots.TryGetValue(key, out l)) return l;
+            l = Make(bi, bj);
+            ClampToTramStreet(l);
+            lots[key] = l;
+            return l;
+        }
+
+        /// <summary>The tram street is as wide as the avenue and takes the pavement column of each side: the buildings of the two lots beside it keep one column free, and no tree stands on that pavement.</summary>
+        static void ClampToTramStreet(CityLot l)
+        {
+            if ((l.Bi != CityFlow.TramStreet - 1 && l.Bi != CityFlow.TramStreet) || l.Bj >= CityMap.BeachBj || l.Kind == LotKind.River || l.Kind == LotKind.Part) return;
+            bool west = l.Bi == CityFlow.TramStreet - 1;                                   // the lot on the west side (its last column, i = 43) or on the east side (its first, i = 48)
+            bool tooWide = false;
+            foreach (CityBuilding b in l.Buildings)
+                if (b.Kind != 13 && (west ? b.I0 + b.W > l.A + 4.0 + 1e-6 : b.I0 < l.A + 1.0 - 1e-6)) tooWide = true;
+            if (tooWide)                                                                   // the whole row of buildings is squeezed into the four columns that are left (so nothing overlaps)
+                foreach (CityBuilding b in l.Buildings)
+                {
+                    if (b.Kind == 13) continue;
+                    double old = b.DoorI, o = l.A + (west ? 0 : 1), f = 0.8;
+                    b.I0 = o + (b.I0 - l.A) * f; b.W = b.W * f;
+                    if (west && b.I0 + b.W > l.A + 4.0) b.W = l.A + 4.0 - b.I0;
+                    b.DoorI = o + (old - l.A) * f;
+                    int di = (int)Math.Floor(b.DoorI) - l.A, dj = (int)Math.Ceiling(b.J0 + b.D) - l.B;
+                    if (di >= 0 && di < 5 && dj >= 0 && dj < 5) l.Tiles[di, dj] = Ground.Path;
+                }
+            l.Trees.RemoveAll(delegate(CityTree t) { return west ? t.I >= l.A + 4.0 : t.I < l.A + 1.0; });
+        }
+
+        static readonly LotKind[] Table = { LotKind.House, LotKind.Houses, LotKind.Apartment, LotKind.Park, LotKind.House, LotKind.Office, LotKind.Houses, LotKind.Shop, LotKind.Apartment, LotKind.Pond, LotKind.House, LotKind.Office };
+
+        static readonly int[] HouseWalls = { 0xC8765A, 0xE0B860, 0xE8DCC0, 0x8FA8C0, 0xB86A6A, 0xD9A066 };
+        static readonly int[] HouseRoofs = { 0x4A4658, 0x6B4A3A, 0x3F6B6B, 0x7A3B34, 0x56506A };
+        static readonly int[] FlatWalls = { 0x7A6E8A, 0xA89C8A, 0x6E7A6A, 0xB08A70, 0x8A8AA0 };
+        static readonly int[] OfficeWalls = { 0x9AA6B4, 0xC9C2B0, 0xA9B4A0 };
+        static readonly int[] ShopWalls = { 0xC7A58A, 0xB8C4A0, 0xD0B08A };
+
+        /// <summary>The lots round our office are the ones people look for: a bank, a mosque, a police station, a doner place and a coffee house.</summary>
+        static LotKind Special(int bi, int bj, LotKind other)
+        {
+            if (bi == 0 && bj == 1) return LotKind.Bank;
+            if (bi == 1 && bj == 0) return LotKind.Mosque;
+            if (bi == 2 && bj == 1) return LotKind.Police;
+            if (bi == 1 && bj == 2) return LotKind.Doner;
+            if (bi == 2 && bj == 2) return LotKind.Coffee;
+            return other;
+        }
+
+        /// <summary>What a lot would be without the long complexes: the lots round our office are fixed, the others come from the seed.</summary>
+        internal static LotKind BaseKind(int bi, int bj)
+        {
+            int h = HS(bi, bj, 1);
+            LotKind k = (bi == OursBi && bj == OursBj) ? LotKind.Ours : Special(bi, bj, Table[h % Table.Length]);
+            if (k == LotKind.Office && (h >> 4) % 3 == 0) k = LotKind.Plaza;
+            if (bi == CityMap.RiverBi) return LotKind.River;
+            if (k == LotKind.Ours || k == LotKind.Bank || k == LotKind.Mosque || k == LotKind.Police || k == LotKind.Doner || k == LotKind.Coffee) return k;
+            // the big places of the city are in the same lots on every map; the edge to the north is one big building site
+            if (bi == 0 && bj == 0) return LotKind.School;                   // the school with its yard (to the west) and its gym (to the north), side by side across walks
+            if (bi == -1 && bj == 0) return LotKind.Yard;
+            if (bi == 0 && bj == -1) return LotKind.Gym;
+            if (bi == 2 && bj == 0) return LotKind.Post;
+            if (bi == 5 && bj == 1) return LotKind.Fire;
+            if (bi == 5 && bj == 0) return LotKind.Hospital;
+            if (bj == -4 && bi == 5) return LotKind.Station;                                              // the train station (the lines run below the city; one will go down into the station)
+            if (bi == 3 && bj == 1) return LotKind.Mall;
+            if (bi == 4 && bj == 1) return LotKind.Garage;
+            if (bi == 3 && bj == 0) return LotKind.Library;
+            if (bi == 4 && (bj == 0 || bj == -1)) return LotKind.Funfair;
+            if (bj <= -3 || (bj == -2 && HS(bi, bj, 3) % 100 < 55)) return LotKind.Site;
+            return k;
+        }
+    }
+}

@@ -224,7 +224,9 @@ This creates `bin\ClaudeTogether.exe` (windowed) and `bin\claude-together.exe` (
 ```
 src/        Program.cs, Cli.cs, Installer.cs, Localization.cs
 src/Core/   paths, config, backup, sharing, process, sign-in and agent-mode logic (no UI)
-src/Ui/     WinForms screens and controls
+src/App/    pages of the app (home, wizard, update); src/Shared/Ui: controls and dialogs
+src/Office/ the pixel office (model, workers, art, floor control)
+src/City/   the isometric city (model, traffic, pictures); src/Shared/Gfx: pixel drawing and palette
 tests/      core tests (Mono)
 installer/  MSI source (WiX) and license text
 .github/    build, test and release workflow

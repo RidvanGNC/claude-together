@@ -1,0 +1,8 @@
+# The sources that hold no drawing or window code (they compile and run on Mono and in CI). Used by tests/run.sh and tools/dev/floorcheck.ps1.
+# One glob per line; add a folder here when a new logic-only folder is made. Anything under a Render, Painters, View, Ui, Gfx or App folder needs System.Drawing/Forms and does not belong here.
+src/Localization.cs
+src/Core/*.cs
+src/Office/Model/*.cs
+src/Office/Crowd/*.cs
+src/City/Model/*.cs
+src/City/Sim/*.cs
