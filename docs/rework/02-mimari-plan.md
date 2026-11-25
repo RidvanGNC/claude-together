@@ -127,7 +127,7 @@ Not: 5. aşamadaki dağ/harita işi, 6'daki bağlantı üreticisine bağımlı o
 ## 11. Açık sorular
 
 S1–S5 ve S6–S7 cevaplandı (aşağıdaki karar günlüğü). Kalan ayrıntılar ilgili aşamada kararlaştırılır ve günlüğe yazılır:
-- asset dosyalarının yeri (öneri: depodaki `assets/city/*.asset.json` + exe içine kaynak olarak gömülü + kullanıcı katmanı `%APPDATA%\claude-togetherssets\`; PNG'ler yanlarında) → aşama 3
+- asset dosyalarının yeri (öneri: depodaki `assets/city/*.asset.json` + exe içine kaynak olarak gömülü + kullanıcı katmanı `%APPDATA%/claude-together/assets/`; PNG'ler yanlarında) → aşama 3
 - bina yerleşim ızgarası (lot 5×5 mi, serbest hücre mi) ayrıntıları → aşama 5/7
 
 ## Karar günlüğü

@@ -7,7 +7,7 @@ Commit: küçük düzeltmeler için ayrı commit atılmaz; her aşama (veya anla
 
 Aşama: **0 tamamlanıyor** – araştırma + plan + kullanıcı kararları (K1–K9) yazıldı; dev betikleri `tools/dev/` altına alındı; taban commit atılacak.
 Bir sonraki iş: aşama 1 (klasörleme ve parçalama, davranış değişmeden).
-Hızlı komutlar: `powershell -File tools\devloorcheck.ps1` (testler), `tools\devuild.ps1` (derleme), `tools\dev\shot.ps1` (ekran görüntüsü).
+Hızlı komutlar: `powershell -File tools/dev/floorcheck.ps1` (testler), `tools/dev/build.ps1` (derleme), `tools/dev/shot.ps1` (ekran görüntüsü).
 
 ## Yapılacaklar
 
