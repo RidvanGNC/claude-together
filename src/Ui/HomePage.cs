@@ -532,6 +532,13 @@ namespace ClaudeTogether
                 if (now.Length > 0 && os.Weather) list.Add(MenuEntry.Head(PixelUi.Fit(now, 40)));
             }
             list.Add(MenuEntry.Line());
+            list.Add(MenuEntry.Item(Loc.T("Make a new map of the city"), delegate
+            {
+                AppSettings ms = Updates.LoadSettings();
+                ms.MapSeed = Updates.NewMapSeed();
+                Updates.SaveSettings(ms);
+                floor.NewMap(ms.MapSeed);
+            }));
             list.Add(MenuEntry.Item(Loc.T("Check for updates"), delegate { updates.CheckNow(); }));
             list.Add(MenuEntry.Toggle(Loc.T("Look for updates when the app starts"), Updates.LoadSettings().CheckOnStart, delegate
             {

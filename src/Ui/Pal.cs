@@ -4,10 +4,10 @@ using System;
 namespace ClaudeTogether
 {
     /// <summary>The colour ramps of the city. Every ramp has four tones: 0 shadow, 1 shade (walls turned from the light), 2 base (walls in the light), 3 light (tops and edges).</summary>
-    enum Ramp { Grass, Leaf, Pine, Autumn, Asphalt, Concrete, Brick, Cream, Stone, Slate, Terra, Wood, Water, Glass, Steel, Red, Blue, Yellow, Green, Orange, White, Dark }
+    enum Ramp { Grass, Leaf, Pine, Autumn, Asphalt, Concrete, Brick, Cream, Stone, Slate, Terra, Wood, Water, Glass, Steel, Red, Blue, Yellow, Green, Orange, White, Dark, Sand, Sea }
 
     /// <summary>
-    /// The one palette of the city: 22 ramps of 4 tones (88 colours) and a few fixed lights. Everything in the city is drawn from it; the time of
+    /// The one palette of the city: 24 ramps of 4 tones (96 colours) and a few fixed lights. Everything in the city is drawn from it; the time of
     /// day moves all the tones together (bluer and darker at night, orange in the evening), so the picture stays one picture.
     /// </summary>
     static class Pal
@@ -36,6 +36,8 @@ namespace ClaudeTogether
             new[] { 0x7A300E, 0xB04A16, 0xE07020, 0xF69C44 },     // Orange
             new[] { 0x888C96, 0xB2B6C2, 0xD8DCE4, 0xF4F6FA },     // White
             new[] { 0x0C0E12, 0x16181E, 0x22262E, 0x363C48 },     // Dark
+            new[] { 0xA38B58, 0xC6AE78, 0xE8D49E, 0xF6E8BE },     // Sand
+            new[] { 0x0E4F66, 0x187690, 0x2C9FB4, 0x62CCD2 },     // Sea
         };
 
         public static double Level = 1.0, Warmth = 0.0;

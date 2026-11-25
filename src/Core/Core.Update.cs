@@ -35,6 +35,7 @@ namespace ClaudeTogether
         public bool HasPlace;                 // the place below was chosen
         public string PlaceName = "";
         public double Latitude, Longitude;    // rounded to two decimals
+        public int MapSeed;                   // which map of the city outside this computer has (0: not made yet; it is made at the first start and kept)
     }
 
     /// <summary>How an update is put in place.</summary>
@@ -216,6 +217,8 @@ namespace ClaudeTogether
                 if (d.TryGetValue("trackActivity", out v) && v is bool) s.TrackActivity = (bool)v;
                 if (d.TryGetValue("weather", out v) && v is bool) s.Weather = (bool)v;
                 if (d.TryGetValue("prayerTimes", out v) && v is bool) s.PrayerTimes = (bool)v;
+                int seed;
+                if (int.TryParse(Str(d, "mapSeed"), out seed) && seed > 0) s.MapSeed = seed;
                 s.PlaceName = Str(d, "placeName");
                 double lat, lon;
                 if (s.PlaceName.Length > 0 && double.TryParse(Str(d, "latitude"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out lat)
@@ -239,6 +242,7 @@ namespace ClaudeTogether
                 d["trackActivity"] = s.TrackActivity;
                 d["weather"] = s.Weather;
                 d["prayerTimes"] = s.PrayerTimes;
+                if (s.MapSeed > 0) d["mapSeed"] = s.MapSeed;
                 if (s.HasPlace)
                 {
                     d["placeName"] = s.PlaceName ?? "";
@@ -252,6 +256,24 @@ namespace ClaudeTogether
                 File.Move(tmp, Paths.SettingsFile);
             }
             catch (Exception ex) { Core.Log("Could not save settings: " + ex.Message); }
+        }
+
+        /// <summary>The environment variable that fixes the map (tests and screenshots).</summary>
+        public const string MapSeedVariable = "CLAUDE_TOGETHER_MAP_SEED";
+
+        /// <summary>A new number for a map of the city: random, never 0.</summary>
+        public static int NewMapSeed() { return 1 + new Random().Next(1 << 29); }
+
+        /// <summary>The map of this computer: made at the first start (from chance, nothing about the user) and kept in settings.json, so everybody gets their own city.</summary>
+        public static int MapSeed()
+        {
+            int fixedSeed;
+            if (int.TryParse(Environment.GetEnvironmentVariable(MapSeedVariable), out fixedSeed)) return fixedSeed;
+            AppSettings s = LoadSettings();
+            if (s.MapSeed > 0) return s.MapSeed;
+            s.MapSeed = NewMapSeed();
+            SaveSettings(s);
+            return s.MapSeed;
         }
 
         /// <summary>True when the program may look for an update on its own: the user did not switch it off and no script did.</summary>

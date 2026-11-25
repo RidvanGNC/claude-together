@@ -8,9 +8,9 @@ namespace ClaudeTogether
     // parks), and the cars and people that move through it. Plain data; the cars and people are functions of the time, so the city goes on
     // flowing whether or not anybody looks at it. WorldArt.cs draws it (isometric: i to the lower right, j to the lower left).
 
-    enum Ground { Grass, Road, Sidewalk, Path, Plaza, Water, Flowers }
+    enum Ground { Grass, Road, Sidewalk, Path, Plaza, Water, Flowers, Walk, Parking, Boardwalk, Sand, WetSand, Sea }
 
-    enum LotKind { Ours, House, Houses, Apartment, Office, Shop, Park, Pond, Bank, Mosque, Police, Doner, Coffee }
+    enum LotKind { Ours, House, Houses, Apartment, Office, Shop, Park, Pond, Bank, Mosque, Police, Doner, Coffee, Wing, Plaza, Beach, Part }
 
     /// <summary>A building. (I0, J0) is its back corner (the smallest i and j), W along i, D along j; its front and door look towards +j.</summary>
     sealed class CityBuilding
@@ -18,7 +18,8 @@ namespace ClaudeTogether
         public double I0, J0, W, D;
         public int Floors;
         public double FloorH;
-        public int Kind;                 // 0 house, 1 flats, 2 office, 3 shop, 4 ours, 5 bank, 6 mosque, 7 police station, 8 doner place, 9 coffee house
+        public int Kind;                 // 0 house, 1 flats, 2 office, 3 shop, 4 ours, 5 bank, 6 mosque, 7 police station, 8 doner place, 9 coffee house, 10 wing of a long complex of flats, 11 glass tower, 12 glass pavilion, 13 sky bridge
+        public double Z0;                // a building that is raised (a sky bridge) starts this high above the ground (pixels)
         public int Wall, Roof, Trim;
         public bool RidgeAlongI;
         public int Seed;
@@ -28,7 +29,7 @@ namespace ClaudeTogether
 
     sealed class CityTree { public double I, J; public int Kind, Seed; }
 
-    /// <summary>Something small on the ground: 0 bench, 1 street lamp, 2 hedge along i (one tile), 3 hedge along j, 4 bush, 5 bin, 6 flower tub, 7 stop sign, 8 table with a sunshade, 9 speed limit sign, 10 crossing sign, 11 parked police car, 12 flag pole, 13 fountain, 14 flower bed, 16 row of shrubs, 17 flowering shrub, 18 reeds.</summary>
+    /// <summary>Something small on the ground: 0 bench, 1 street lamp, 2 hedge along i (one tile), 3 hedge along j, 4 bush, 5 bin, 6 flower tub, 7 stop sign, 8 table with a sunshade, 9 speed limit sign, 10 crossing sign, 11 parked police car, 12 flag pole, 13 fountain, 14 flower bed, 16 row of shrubs, 17 flowering shrub, 18 reeds; on the coast 19 sunshade, 20 lounger, 21 lifeguard chair, 22 lifeguard hut, 24 towel, 25 beach shower, 26 kiosk, 27 volleyball net, 28 car park sign.</summary>
     sealed class CityProp { public double I, J; public int Kind, Seed; }
 
     sealed class CityLot
@@ -61,8 +62,14 @@ namespace ClaudeTogether
 
         static readonly Dictionary<long, CityLot> lots = new Dictionary<long, CityLot>();
 
+        /// <summary>Forgets every lot (a new map is made).</summary>
+        public static void Reset() { lots.Clear(); }
+
+        static int HS(int a, int b, int s) { return Hash(a, b, s + CityMap.Seed * 131); }
+
         public static CityLot Lot(int bi, int bj)
         {
+            CityMap.Ensure();
             long key = ((long)bi << 32) ^ (uint)bj;
             CityLot l;
             if (lots.TryGetValue(key, out l)) return l;
@@ -90,16 +97,74 @@ namespace ClaudeTogether
             return other;
         }
 
+        /// <summary>What a lot would be without the long complexes: the lots round our office are fixed, the others come from the seed.</summary>
+        internal static LotKind BaseKind(int bi, int bj)
+        {
+            int h = HS(bi, bj, 1);
+            LotKind k = (bi == OursBi && bj == OursBj) ? LotKind.Ours : Special(bi, bj, Table[h % Table.Length]);
+            if (k == LotKind.Office && (h >> 4) % 3 == 0) k = LotKind.Plaza;
+            return k;
+        }
+
         static CityLot Make(int bi, int bj)
         {
             CityLot l = new CityLot();
             l.Bi = bi; l.Bj = bj; l.A = bi * P + 3; l.B = bj * P + 3;
-            int h = Hash(bi, bj, 1);
-            l.Kind = (bi == OursBi && bj == OursBj) ? LotKind.Ours : Special(bi, bj, Table[h % Table.Length]);
-            int a = l.A, b = l.B;
+            int h = HS(bi, bj, 1);
             for (int x = 0; x < 5; x++) for (int y = 0; y < 5; y++) l.Tiles[x, y] = Ground.Grass;
+            if (bj == CityMap.BeachBj)                                              // the things of the coast
+            {
+                l.Kind = LotKind.Beach; l.A = bi * P; l.B = CityMap.PavJ;
+                CityMap.FillBeachLot(l, bi);
+                return l;
+            }
+            if (bi < CityMap.BiMin || bi > CityMap.BiMax || bj < CityMap.BjMin || bj > CityMap.BjMax) { l.Kind = LotKind.Part; return l; }
+            MapWing wing = CityMap.WingAt(bi, bj);
+            l.Kind = wing != null ? LotKind.Wing : BaseKind(bi, bj);
+            int a = l.A, b = l.B;
             switch (l.Kind)
             {
+                case LotKind.Wing:
+                    {
+                        // a long complex of flats: wings in the same colour, side by side with a walk between them and a bridge over the walk
+                        int hw = HS(wing.Bi0, wing.Bj0, 5);
+                        CityBuilding f = new CityBuilding();
+                        if (wing.AlongI) { f.I0 = a + 0.1; f.J0 = b + 1.2; f.W = 4.8; f.D = 2.6; }
+                        else { f.I0 = a + 0.2; f.J0 = b + 0.3; f.W = 4.6; f.D = 4.4; }
+                        f.Floors = 6 + (hw >> 4) % 3 + (wing.Index == 1 ? 1 : 0); f.FloorH = 9; f.Kind = 10;
+                        f.Wall = FlatWalls[(hw >> 3) % FlatWalls.Length]; f.Roof = 0x5A5560; f.Trim = 0xDDD6C8; f.Seed = hw + wing.Index * 17; f.DoorI = f.I0 + f.W / 2;
+                        l.Buildings.Add(f);
+                        FrontPlaza(l, f);
+                        if (wing.Index < wing.Count - 1)
+                        {
+                            CityBuilding br = new CityBuilding();
+                            if (wing.AlongI) { br.I0 = f.I0 + f.W; br.J0 = f.J0 + 0.5; br.W = P - f.W; br.D = 1.6; }
+                            else { br.I0 = f.I0 + 1.5; br.J0 = f.J0 + f.D; br.W = 1.6; br.D = P - f.D; }
+                            br.Floors = 1; br.Z0 = 27; br.FloorH = 37; br.Kind = 13; br.Wall = f.Wall; br.Roof = 0x6A7078; br.Trim = 0xE8ECEE; br.Seed = hw; br.DoorI = br.I0;
+                            l.Buildings.Add(br);
+                        }
+                        AddTree(l, a + 0.4, b + 4.4, 1, h); AddTree(l, a + 4.6, b + 4.4, 0, h >> 3);
+                        AddProp(l, a + 2.6, b + 4.5, 6, h);
+                        break;
+                    }
+                case LotKind.Plaza:
+                    {
+                        // a glass tower with a low glass pavilion beside it, and a paved square with a fountain in front
+                        CityBuilding t = new CityBuilding();
+                        t.I0 = a + 0.3; t.J0 = b + 0.2; t.W = 2.8; t.D = 2.8; t.Floors = 11 + (h >> 3) % 6; t.FloorH = 9; t.Kind = 11;
+                        t.Wall = 0x5C94BA; t.Roof = 0x6A7078; t.Trim = 0xE8ECEE; t.Seed = h; t.DoorI = t.I0 + 1.4;
+                        l.Buildings.Add(t);
+                        CityBuilding pv = new CityBuilding();
+                        pv.I0 = a + 3.3; pv.J0 = b + 1.0; pv.W = 1.6; pv.D = 2.0; pv.Floors = 2; pv.FloorH = 11; pv.Kind = 12;
+                        pv.Wall = 0x8EC0DE; pv.Roof = 0x6A7078; pv.Trim = 0xE8ECEE; pv.Seed = h >> 2; pv.DoorI = pv.I0 + 0.8;
+                        l.Buildings.Add(pv);
+                        for (int x = 0; x < 5; x++) { l.Tiles[x, 3] = Ground.Plaza; l.Tiles[x, 4] = Ground.Plaza; }
+                        l.Tiles[3, 3] = l.Tiles[3, 4] = Ground.Path;
+                        AddProp(l, a + 1.5, b + 3.9, 13, 0);
+                        AddTree(l, a + 0.4, b + 4.5, 0, h); AddTree(l, a + 4.6, b + 4.5, 3, h >> 3);
+                        AddProp(l, a + 2.9, b + 4.5, 0, 0);
+                        break;
+                    }
                 case LotKind.Ours:
                     {
                         CityBuilding o = new CityBuilding();
@@ -206,7 +271,7 @@ namespace ClaudeTogether
             // gardens: shrubs and flowers at the front corners and flower beds along the front, on every lot but ours
             if (l.Kind != LotKind.Ours)
             {
-                int g1 = Hash(bi, bj, 70), g2 = Hash(bi, bj, 71);
+                int g1 = HS(bi, bj, 70), g2 = HS(bi, bj, 71);
                 AddProp(l, a + 0.55, b + 4.55, g1 % 2 == 0 ? 17 : 16, g1 >> 3);
                 AddProp(l, a + 4.45, b + 4.55, g2 % 2 == 0 ? 16 : 17, g2 >> 3);
                 if (l.Kind != LotKind.Park && l.Kind != LotKind.Pond)
@@ -220,21 +285,30 @@ namespace ClaudeTogether
             // street lamps along the pavements: one on each of the two sides that face a road
             AddProp(l, l.Kind == LotKind.Ours ? a + 4.7 : a + 2.5, b + 5.2, 1, 0);
             AddProp(l, a + 5.2, b + 2.5, 1, 0);
-            // a few traffic signs on the corners (not too many)
-            if (l.Kind != LotKind.Ours)
+            // a few traffic signs on the corners (not too many; only where there are cars)
+            if (l.Kind != LotKind.Ours && CityMap.IsCarLine(1, bi) && CityMap.IsCarLine(0, bj))
             {
-                int sg = Hash(bi, bj, 60) % 100;
+                int sg = HS(bi, bj, 60) % 100;
                 if (sg < 18) AddProp(l, a - 0.65, b - 0.7, 7, (h & 1) == 0 ? 3 : 1);
                 else if (sg < 32) AddProp(l, a + 5.65, b - 0.7, 10, (h & 1) == 0 ? 2 : 1);
                 else if (sg < 42) AddProp(l, a + 2.2, b + 5.2, 9, (h & 1) == 0 ? 0 : 2);
+            }
+            // beside a walk (a street without cars): benches looking at it, flower tubs and trees on the pavements
+            if (l.Kind != LotKind.Ours)
+            {
+                int w1 = HS(bi, bj, 90);
+                if (!CityMap.IsCarLine(0, bj + 1)) { AddProp(l, a + 3.6, b + 5.46, 0, 0); AddProp(l, a + 1.3, b + 5.5, 6, w1); }
+                if (!CityMap.IsCarLine(0, bj)) { AddProp(l, a + 1.4, b - 0.46, 0, 1); AddProp(l, a + 3.8, b - 0.5, 6, w1 >> 3); }
+                if (!CityMap.IsCarLine(1, bi + 1)) { AddProp(l, a + 5.46, b + 1.6, 0, 2); AddProp(l, a + 5.5, b + 3.7, 6, w1 >> 5); }
+                if (!CityMap.IsCarLine(1, bi)) { AddProp(l, a - 0.46, b + 3.2, 0, 3); AddProp(l, a - 0.5, b + 1.0, 6, w1 >> 7); }
             }
             // street trees on the pavements round the lot (not where our own path crosses)
             if (l.Kind != LotKind.Ours)
             {
                 for (int k = 0; k < 2; k++)
                 {
-                    if (Hash(bi, bj, 20 + k) % 100 < 85) AddTree(l, a + 1.2 + k * 2.6, b + 5.25, StreetKind(bi, bj, k), Hash(k, bi, bj));
-                    if (Hash(bi, bj, 30 + k) % 100 < 85) AddTree(l, a + 5.25, b + 0.9 + k * 2.4, StreetKind(bj, bi, k + 2), Hash(bj, k, bi));
+                    if (CityMap.IsCarLine(0, bj + 1) && HS(bi, bj, 20 + k) % 100 < 85) AddTree(l, a + 1.2 + k * 2.6, b + 5.25, StreetKind(bi, bj, k), Hash(k, bi, bj));
+                    if (CityMap.IsCarLine(1, bi + 1) && HS(bi, bj, 30 + k) % 100 < 85) AddTree(l, a + 5.25, b + 0.9 + k * 2.4, StreetKind(bj, bi, k + 2), Hash(bj, k, bi));
                 }
             }
             return l;
@@ -305,10 +379,16 @@ namespace ClaudeTogether
 
         public static Ground GroundAt(int i, int j)
         {
-            int li = Loc(i), lj = Loc(j);
-            if (li < 2 || lj < 2) return Ground.Road;
+            CityMap.Ensure();
+            if (j >= CityMap.PavJ) return j >= CityMap.JMax ? Ground.Sea : CityMap.BeachGround(i, j);       // the coast
+            if (i < CityMap.IMin || i >= CityMap.IMax || j < CityMap.JMin) return Ground.Grass;
+            int li = Loc(i), lj = Loc(j), bi = Block(i), bj = Block(j);
+            bool stripI = li < 2, stripJ = lj < 2;
+            if (stripI && stripJ) return CityMap.IsCarLine(1, bi) || CityMap.IsCarLine(0, bj) ? Ground.Road : Ground.Walk;
+            if (stripI) return CityMap.IsCarLine(1, bi) ? Ground.Road : Ground.Walk;
+            if (stripJ) return CityMap.IsCarLine(0, bj) ? Ground.Road : Ground.Walk;
             if (li == 2 || li == 8 || lj == 2 || lj == 8) return Ground.Sidewalk;
-            CityLot l = Lot(Block(i), Block(j));
+            CityLot l = Lot(bi, bj);
             return l.Tiles[li - 3, lj - 3];
         }
 

@@ -175,11 +175,21 @@ namespace ClaudeTogether
             SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw | ControlStyles.Selectable, true);
             TabStop = true;
             BackColor = Theme.Bg;
+            CityMap.Use(Updates.MapSeed());
             layout = FloorPlan.Build(office);
             NewSwings();
             NewUpperSwings();
             anim.Interval = 66;                     // about 15 pictures a second
             anim.Tick += OnTick;
+        }
+
+        /// <summary>Makes another map of the city outside (the old one is forgotten, the traffic and the people start again).</summary>
+        public void NewMap(int seed)
+        {
+            CityMap.Use(seed);
+            WorldArt.NewMap();
+            flow = null;
+            Invalidate();
         }
 
         void NewUpperSwings()
@@ -267,7 +277,8 @@ namespace ClaudeTogether
         /// <summary>The traffic of the city goes on all the time; the garbage truck in the lane in front of our office is an obstacle for it.</summary>
         void StepCity(double seconds)
         {
-            if (flow == null) flow = new CityFlow(20260);
+            if (flow == null) flow = new CityFlow(20260, 0);
+            flow.WarmUp(60);                                      // the first minutes of life, a little in every picture (about 4 seconds) instead of all at once
             double age;
             bool truck = GarbageTruck.Slot(clockNow.TimeOfDay.TotalHours, out age) >= 0;
             TruckPose tp = truck ? GarbageTruck.At(age) : null;

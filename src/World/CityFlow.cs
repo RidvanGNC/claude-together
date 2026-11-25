@@ -12,6 +12,16 @@ namespace ClaudeTogether
         public double S, V, Len, Width = 0.6;     // S: the front of the car along its road, V: tiles per second
         public double I, J;              // the middle of the car
         public bool Braking;
+        // a car that has left its lane (turning at the coast road, driving in the car park) follows a path instead
+        public bool Free, Reverse, Checked;
+        public CarPath Path;
+        public double PathS, Pause, Stuck;
+        public int Mode;
+        public Bay Bay;
+        public CityCar WhyCar;
+        public double WhyI, WhyJ;
+        public string Why;               // what holds a free car back (for tests)
+        public int Passed;               // bits of the junctions on the coast road where it has already decided not to turn
     }
 
     sealed class CityWalker
@@ -27,13 +37,19 @@ namespace ClaudeTogether
     /// cross a road only while the cars of that road are held by a red light. The lights alternate with a pause in which both are red.
     /// It only moves forward (<see cref="Step"/>); a new one is run for a while before it is first looked at so that the streets are busy.
     /// </summary>
-    sealed class CityFlow
+    sealed partial class CityFlow
     {
         public const double Cycle = 22.0;                 // seconds for both ways to have their turn
         public const double GreenEnd = 6.5, YellowEnd = 8.0;
         public const double MaxSpeed = 1.7, Accel = 1.3, Comfort = 2.5, MinGap = 0.4;
-        public const int FirstRoad = -2, LastRoad = 5, Roads = 8;
-        public const double LaneMin = -22, LaneMax = 64;
+        public const int FirstRoad = -1, LastRoad = 6, Roads = 8;
+        /// <summary>Where the lanes of a street begin and end (axis 0 runs along i, axis 1 along j).</summary>
+        public static double Lo(int axis) { return -14; }
+        public static double Hi(int axis) { return axis == 0 ? 70 : 47; }
+        /// <summary>Where people walk on a street: the same, but along j they go on to the boardwalk.</summary>
+        public static double WalkHi(int axis) { return axis == 0 ? 70 : 56; }
+        /// <summary>True for a street that carries cars and exists in this map (the others are walks, or not there).</summary>
+        public static bool Active(int axis, int road) { return CityMap.IsCarLine(axis, road) && road >= FirstRoad && road <= (axis == 0 ? CityMap.CoastK : CityMap.BiMax); }
         public const double WalkSpeed = 0.55, CrossSpeed = 0.85;
 
         public double Time;
@@ -47,11 +63,28 @@ namespace ClaudeTogether
         readonly double[] laneTimer = new double[2 * Roads * 2], walkTimer = new double[2 * Roads * 2];
         int nextId = 1;
 
-        public CityFlow(int seed)
+        /// <summary>How many tenths of a second of life are still to be run before the streets are busy (see <see cref="WarmUp"/>).</summary>
+        public int WarmLeft;
+
+        public CityFlow(int seed) : this(seed, 3000) { }
+
+        /// <summary>
+        /// A city with traffic. The streets are busy only after a few minutes of life; <paramref name="warm"/> tenths of a second of it are run at once (the rest,
+        /// <see cref="WarmLeft"/>, can be run later in small pieces with <see cref="WarmUp"/>, so that a window does not wait for them).
+        /// </summary>
+        public CityFlow(int seed, int warm)
         {
             rng = new Random(seed);
             for (int k = 0; k < laneTimer.Length; k++) { laneTimer[k] = rng.NextDouble() * 6; walkTimer[k] = rng.NextDouble() * 14; }
-            for (int k = 0; k < 1500; k++) Step(0.1);          // two and a half minutes of life before anybody looks
+            Beach = new BeachLife(seed);
+            WarmLeft = 3000;
+            WarmUp(warm);
+        }
+
+        /// <summary>Runs some of the life that is still to be run before the city is first looked at.</summary>
+        public void WarmUp(int steps)
+        {
+            while (steps-- > 0 && WarmLeft > 0) { Step(0.1); WarmLeft--; }
         }
 
         // ---------- the lights ----------
@@ -96,14 +129,16 @@ namespace ClaudeTogether
             for (int axis = 0; axis < 2; axis++)
                 for (int road = FirstRoad; road <= LastRoad; road++)
                     for (int lane = 0; lane < 2; lane++)
-                        StepLane(axis, road, lane, dt);
+                        if (Active(axis, road)) StepLane(axis, road, lane, dt);
             StepWalkers(dt);
+            StepFree(dt);
+            Beach.Step(dt);
         }
 
         List<CityCar> Lane(int axis, int road, int lane)
         {
             List<CityCar> list = new List<CityCar>();
-            foreach (CityCar c in Cars) if (c.Axis == axis && c.Road == road && c.Lane == lane) list.Add(c);
+            foreach (CityCar c in Cars) if (!c.Free && c.Axis == axis && c.Road == road && c.Lane == lane) list.Add(c);
             return list;
         }
 
@@ -125,6 +160,7 @@ namespace ClaudeTogether
                     leadV = lead.V;
                 }
                 else if (truckLane && TruckOn && c.S > TruckS1 - 0.2) { gap = c.S - TruckS1; leadV = 0; }
+                FreeLead(c, axis, road, lane, dir, ref gap, ref leadV);              // a car that has left its lane but is still in this one (turning, merging) is in front of the cars behind it
                 double stopGap = 99;
                 double sl = dir > 0 ? 9.0 * Math.Ceiling((c.S + 1.3 - 0.05) / 9.0) - 1.3 : 9.0 * Math.Floor((c.S - 3.3 + 0.05) / 9.0) + 3.3;
                 double toLine = dir > 0 ? sl - c.S : c.S - sl;
@@ -136,18 +172,21 @@ namespace ClaudeTogether
                     double rearAhead = 1e9, zoneExit;
                     if (dir > 0)
                     {
-                        zoneExit = 9.0 * Math.Ceiling((c.S + 1.3 - 0.05) / 9.0) + 2.0;
+                        zoneExit = 9.0 * Math.Ceiling((c.S + 1.3 - 0.05) / 9.0) + 3.1;                 // the junction and the crossing after it
                         if (k > 0) rearAhead = cars[k - 1].S - cars[k - 1].Len;
                     }
                     else
                     {
-                        zoneExit = 9.0 * Math.Floor((c.S - 3.3 + 0.05) / 9.0);
+                        zoneExit = 9.0 * Math.Floor((c.S - 3.3 + 0.05) / 9.0) - 1.1;
                         if (k > 0) rearAhead = -(cars[k - 1].S + cars[k - 1].Len);
                         else if (truckLane && TruckOn && c.S > TruckS1 - 0.2) rearAhead = -TruckS1;
                     }
+                    double fr = FreeRear(c, axis, road, lane, dir);                                       // a car on a path in front of it counts too
+                    if (fr < 1e8) rearAhead = dir > 0 ? Math.Min(rearAhead, fr) : Math.Min(rearAhead, -fr);
                     double room = dir > 0 ? rearAhead - zoneExit : rearAhead + zoneExit;
                     bool blocked = room < c.Len + 1.2;
-                    if (light == 2 || (light == 1 && canStop) || blocked) stopGap = Math.Max(0, toLine - 0.05);
+                    bool coastBlock = false;
+                    if (light == 2 || (light == 1 && canStop) || blocked || coastBlock) stopGap = Math.Max(0, toLine - 0.05);
                 }
                 double allowedLead = Math.Sqrt(leadV * leadV + 2 * Comfort * Math.Max(0.0, gap - MinGap));
                 double allowedStop = Math.Sqrt(2 * Comfort * stopGap);
@@ -167,20 +206,23 @@ namespace ClaudeTogether
                 }
                 Place(c);
             }
+            if (axis == 1) ConvertAtCoast(axis, road, lane, cars);
+            else if (road == CityMap.CoastK && lane == 1) ConvertAtPark(cars);
             // cars leave at the far end and come in at the near end
             for (int k = cars.Count - 1; k >= 0; k--)
             {
                 CityCar c = cars[k];
-                if ((dir > 0 && c.S - c.Len > LaneMax) || (dir < 0 && c.S + c.Len < LaneMin)) { Cars.Remove(c); cars.RemoveAt(k); }
+                if ((dir > 0 && c.S - c.Len > Hi(axis)) || (dir < 0 && c.S + c.Len < Lo(axis))) { Cars.Remove(c); cars.RemoveAt(k); }
             }
+            if (axis == 1 && lane == 1) return;                                       // the streets end in the coast road: their cars come from it
             int ti = Index(axis, road, lane);
             laneTimer[ti] -= dt;
             if (laneTimer[ti] > 0) return;
-            double entry = dir > 0 ? LaneMin - 1 : LaneMax + 1;
+            double entry = dir > 0 ? Lo(axis) - 1 : Hi(axis) + 1;
             bool free = true;
             foreach (CityCar c in cars) if (Math.Abs(c.S - entry) < c.Len + 3.5) free = false;
             if (!free) { laneTimer[ti] = 0.8; return; }
-            laneTimer[ti] = 2.5 + rng.NextDouble() * 9.0;
+            laneTimer[ti] = (2.5 + rng.NextDouble() * 9.0) * (axis == 0 && road == CityMap.CoastK ? 2.4 : 1.0);       // the coast road is quieter than the streets of the city
             CityCar n = NewCar(axis, road, lane, dir, entry);
             Cars.Add(n);
         }
@@ -198,6 +240,7 @@ namespace ClaudeTogether
             n.Axis = axis; n.Road = road; n.Lane = lane; n.Dir = dir;
             int roll = rng.Next(100);
             n.Kind = roll < 20 ? 0 : roll < 33 ? 1 : roll < 41 ? 7 : roll < 49 ? 8 : roll < 56 ? 9 : roll < 62 ? 10 : roll < 68 ? 2 : roll < 76 ? 3 : roll < 82 ? 6 : roll < 85 ? 4 : roll < 88 ? 11 : roll < 92 ? 12 : (roll < 97 ? 0 : 5);
+            if (axis == 1 && lane == 0 && (n.Kind == 5 || n.Kind == 12)) n.Kind = 0;          // buses and trucks cannot turn at the coast road: none on the streets that end there
             double[] lens = { 1.35, 1.2, 1.5, 1.35, 1.4, 3.0, 1.75, 1.25, 1.42, 1.5, 1.04, 1.5, 2.08 };
             n.Len = lens[n.Kind];
             n.Width = n.Kind == 5 ? 0.72 : (n.Kind == 12 ? 0.68 : 0.62);
@@ -210,6 +253,65 @@ namespace ClaudeTogether
 
         // ---------- people ----------
 
+        /// <summary>
+        /// A car that is where the person would step next, or just about to be (a car in motion claims a little space in front of it): the person waits,
+        /// unless the car is itself waiting for people (people go first, so never both wait).
+        /// </summary>
+        bool CarInTheWay(CityWalker w, double step)
+        {
+            double ni = w.Axis == 0 ? w.S + w.Dir * (step + 0.35) : w.I, nj = w.Axis == 0 ? w.J : w.S + w.Dir * (step + 0.35);
+            foreach (CityCar o in Cars)
+            {
+                if (!o.Free)
+                {
+                    if (o.V > 0.05) continue;                                                              // a car of a lane that stands where one would step: the person waits for it to go
+                    double lw = o.Axis == 0 ? o.Len / 2 : o.Width / 2, ld = o.Axis == 0 ? o.Width / 2 : o.Len / 2;
+                    if (Math.Abs(ni - o.I) < lw + 0.2 && Math.Abs(nj - o.J) < ld + 0.2) return true;
+                    continue;
+                }
+                double hw = o.Axis == 0 ? o.Len / 2 : o.Width / 2, hd = o.Axis == 0 ? o.Width / 2 : o.Len / 2;
+                double mh = o.Reverse ? -o.Dir : o.Dir, hx = o.Axis == 0 ? mh : 0, hy = o.Axis == 0 ? 0 : mh;
+                double ahead = (ni - o.I) * hx + (nj - o.J) * hy;
+                if ((o.Why == "walker" || o.Why == "person") && o.V < 0.05) continue;                    // it waits for people: they go first, so that never both wait for each other
+                double ex = o.V > 0.05 ? 0.8 : 0.0;                                                        // a car that moves claims the space in front of it
+                double i0 = o.I - hw - 0.2 - (hx < 0 ? ex : 0), i1 = o.I + hw + 0.2 + (hx > 0 ? ex : 0), j0 = o.J - hd - 0.2 - (hy < 0 ? ex : 0), j1 = o.J + hd + 0.2 + (hy > 0 ? ex : 0);
+                if (ni > i0 && ni < i1 && nj > j0 && nj < j1) return true;
+            }
+            return false;
+        }
+
+        /// <summary>Cars that are on a path (turning, merging, backing out) but overlap this lane count as cars in front of the car: it keeps its distance to them.</summary>
+        void FreeLead(CityCar c, int axis, int road, int lane, int dir, ref double gap, ref double leadV)
+        {
+            double across = road * City.P + 0.5 + lane;
+            foreach (CityCar o in Cars)
+            {
+                if (!o.Free) continue;
+                double oa = axis == 0 ? o.J : o.I, oal = axis == 0 ? o.I : o.J;                                  // across and along the lane
+                double ha = Math.Max(o.Len, o.Width) / 2, hl = ha;                                              // a car that turns is counted as a square, so that nothing jumps when its picture turns
+                if (Math.Abs(oa - across) > Math.Min(ha, 1.2) + c.Width / 2 + 0.45) continue;                    // a little early: the cars behind brake before the car is in their lane
+                double g2 = dir > 0 ? (oal - hl) - c.S : c.S - (oal + hl);
+                if (g2 < -0.05 || g2 >= gap) continue;
+                gap = g2; leadV = o.V;
+            }
+        }
+
+        /// <summary>The rear (along the lane) of the nearest car on a path that overlaps this lane in front of the car; 1e9 when there is none.</summary>
+        double FreeRear(CityCar c, int axis, int road, int lane, int dir)
+        {
+            double across = road * City.P + 0.5 + lane, best = 1e9;
+            foreach (CityCar o in Cars)
+            {
+                if (!o.Free) continue;
+                double oa = axis == 0 ? o.J : o.I, oal = axis == 0 ? o.I : o.J, h = Math.Max(o.Len, o.Width) / 2;
+                if (Math.Abs(oa - across) > Math.Min(h, 1.2) + c.Width / 2 + 0.45) continue;
+                double rear = dir > 0 ? oal - h : oal + h;
+                if (dir > 0 ? rear < c.S - 0.05 : rear > c.S + 0.05) continue;
+                best = dir > 0 ? Math.Min(best, rear) : Math.Min(best, rear);
+            }
+            return best;
+        }
+
         void StepWalkers(double dt)
         {
             for (int axis = 0; axis < 2; axis++)
@@ -217,6 +319,8 @@ namespace ClaudeTogether
                     for (int side = 0; side < 2; side++)
                     {
                         int ti = (axis * Roads + (road - FirstRoad)) * 2 + side;
+                        if (road > (axis == 0 ? CityMap.CoastK : CityMap.BiMax)) continue;
+                        if (axis == 0 && road == CityMap.CoastK && side == 1) continue;       // the coast road has a pavement on the city side only; the other side is the car park
                         walkTimer[ti] -= dt;
                         if (walkTimer[ti] > 0) continue;
                         walkTimer[ti] = 9 + rng.NextDouble() * 24;
@@ -224,7 +328,7 @@ namespace ClaudeTogether
                         w.Id = nextId++; w.Axis = axis; w.Road = road; w.Side = side;
                         w.Dir = rng.Next(2) == 0 ? 1 : -1;
                         w.Style = rng.Next(1 << 20);
-                        w.S = w.Dir > 0 ? LaneMin : LaneMax;
+                        w.S = w.Dir > 0 ? Lo(axis) : WalkHi(axis);
                         Walkers.Add(w);
                     }
             for (int k = Walkers.Count - 1; k >= 0; k--)
@@ -238,7 +342,8 @@ namespace ClaudeTogether
                 w.Waiting = false;
                 if (!inside && toRoad < 1.0)
                 {
-                    bool go = CrossAllowed(Time, 1 - w.Axis, 2.0 / CrossSpeed + 0.5);
+                    int crossRoad = w.Dir > 0 ? (int)blk + 1 : (int)blk;
+                    bool go = !CityMap.IsCarLine(1 - w.Axis, crossRoad) || CrossAllowed(Time, 1 - w.Axis, 2.0 / CrossSpeed + 0.5);
                     if (!go)
                     {
                         speed = WalkSpeed * Math.Max(0.0, Math.Min(1.0, (toRoad - 0.12) / 0.8));
@@ -246,11 +351,12 @@ namespace ClaudeTogether
                     }
                     else if (toRoad <= 0.15) speed = CrossSpeed;
                 }
+                if (speed > 0 && CarInTheWay(w, speed * dt)) { speed = 0; w.Waiting = true; }
                 w.S += w.Dir * speed * dt;
                 w.Walked += speed * dt;
-                double across = w.Road * City.P + (w.Side == 0 ? 2.3 : 8.7);
+                double across = w.Road * City.P + (CityMap.IsCarLine(w.Axis, w.Road) ? (w.Side == 0 ? 2.3 : 8.7) : 0.5 + w.Side);
                 if (w.Axis == 0) { w.I = w.S; w.J = across; } else { w.I = across; w.J = w.S; }
-                if (w.S < LaneMin - 2 || w.S > LaneMax + 2) Walkers.RemoveAt(k);
+                if (w.S < Lo(w.Axis) - 2 || w.S > WalkHi(w.Axis) + 2) Walkers.RemoveAt(k);
             }
         }
     }

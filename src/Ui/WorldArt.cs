@@ -16,7 +16,6 @@ namespace ClaudeTogether
     static partial class WorldArt
     {
         public const int CamX = 188, CamY = -193;         // where i = 0, j = 0 lands on the picture when the map has not been dragged
-        public const int GroundOx = -300, GroundOy = -220, GroundW = 1090, GroundH = 700;
         public static int PanX, PanY;                     // how far the map has been dragged (pixels of the map, whatever the zoom)
 
         static int SX(double i, double j) { return CamX - PanX + (int)Math.Round((i - j) * Iso.HW); }
@@ -38,14 +37,17 @@ namespace ClaudeTogether
             x0 = -2 + (clip.Width - w) / 2; y0 = -2 + (clip.Height - h) / 2;
         }
 
-        /// <summary>Keeps the view inside the ground that has been drawn.</summary>
+        /// <summary>Keeps the middle of the view on the map (the ground goes on a little beyond its edge).</summary>
         static void ClampPan()
         {
             int x0, y0, w, h;
             ViewOf(out x0, out y0, out w, out h);
-            int minX = GroundOx - x0 + 4, maxX = GroundOx + GroundW - (x0 + w) - 4, minY = GroundOy - y0 + 4, maxY = GroundOy + GroundH - (y0 + h) - 4;
-            PanX = Math.Max(minX, Math.Min(Math.Max(minX, maxX), PanX));
-            PanY = Math.Max(minY, Math.Min(Math.Max(minY, maxY), PanY));
+            double u = PanX + x0 + w / 2.0 - CamX, v = PanY + y0 + h / 2.0 - CamY;          // the middle of the view: u = (i - j) * 24, v = (i + j) * 12
+            double ci = (u / Iso.HW + v / Iso.HH) / 2, cj = (v / Iso.HH - u / Iso.HW) / 2;
+            double ni = Math.Max(CityMap.IMin + 4, Math.Min(CityMap.IMax - 4, ci)), nj = Math.Max(CityMap.JMin + 4, Math.Min(CityMap.JMax - 6, cj));
+            if (Math.Abs(ni - ci) < 1e-9 && Math.Abs(nj - cj) < 1e-9) return;
+            PanX = (int)Math.Round((ni - nj) * Iso.HW - (x0 + w / 2.0 - CamX));
+            PanY = (int)Math.Round((ni + nj) * Iso.HH - (y0 + h / 2.0 - CamY));
         }
 
         /// <summary>Drags the map by an amount of picture pixels (the map follows the mouse); it stops at the edges of what has been drawn.</summary>
@@ -71,6 +73,17 @@ namespace ClaudeTogether
             ClampPan();
         }
 
+        /// <summary>The city is another one: every ground chunk and every sprite made for the old one is thrown away.</summary>
+        public static void NewMap()
+        {
+            foreach (Chunk c in chunks.Values) c.Bmp.Dispose();
+            chunks.Clear();
+            foreach (Sprite s in sprites.Values) s.Bmp.Dispose();
+            sprites.Clear();
+            readyList = null; readyStep = int.MinValue;
+            ResetPan();
+        }
+
         public static void ResetPan() { PanX = 0; PanY = 0; ZoomStep = 1; dragRx = dragRy = 0; }
 
         /// <summary>A rectangle of the map as picture pixels.</summary>
@@ -83,8 +96,7 @@ namespace ClaudeTogether
             return new Rectangle(clip.X + (int)Math.Round((mx - x0) * z), clip.Y + (int)Math.Round((my - y0) * z), (int)Math.Round(w * z), (int)Math.Round(h * z));
         }
 
-        static Bitmap ground;
-        static int cacheStep = int.MinValue, groundStep = int.MinValue;
+        static int cacheStep = int.MinValue;
         static readonly Dictionary<string, Sprite> sprites = new Dictionary<string, Sprite>();
 
         /// <summary>What can be pointed at, in picture pixels: set when the city is drawn.</summary>
@@ -140,8 +152,8 @@ namespace ClaudeTogether
         {
             List<ReadyTask> list = new List<ReadyTask>();
             HashSet<string> seen = new HashSet<string>();
-            for (int bi = -3; bi <= 6; bi++)
-                for (int bj = -3; bj <= 5; bj++)
+            for (int bi = CityMap.BiMin; bi <= CityMap.BiMax; bi++)
+                for (int bj = CityMap.BjMin; bj <= CityMap.BeachBj; bj++)
                 {
                     double d = (bi - 1) * (bi - 1) + (bj - 1) * (bj - 1);
                     CityLot lot = City.Lot(bi, bj);
@@ -160,8 +172,8 @@ namespace ClaudeTogether
                     foreach (CityProp pr in lot.Props)
                     {
                         if (pr.Kind == 11) continue;
-                        CityProp pp = pr; string k = "p" + pr.Kind + "_" + pr.Seed % 4;
-                        if (seen.Add(k)) { ReadyTask rt = new ReadyTask(); rt.D = d; rt.Key = k; rt.Make = delegate { return MakeProp(pp.Kind, pp.Seed % 4); }; list.Add(rt); }
+                        CityProp pp = pr; string k = "p" + pr.Kind + "_" + pr.Seed % PV(pr.Kind);
+                        if (seen.Add(k)) { ReadyTask rt = new ReadyTask(); rt.D = d; rt.Key = k; rt.Make = delegate { return MakeProp(pp.Kind, pp.Seed % PV(pp.Kind)); }; list.Add(rt); }
                     }
                 }
             for (int a0 = 0; a0 < 3; a0++)
@@ -196,7 +208,7 @@ namespace ClaudeTogether
             int step = (int)(hour * 4.0);
             if (step != cacheStep) cacheStep = step;
             frameWatch.Reset(); frameWatch.Start();
-            if (ground == null || groundStep != cacheStep) { if (!StepGround(ms)) return; }
+            if (!EnsureChunks(ms, false, 1)) return;
             if (readyList == null) BuildReadyList();
             if (readyStep != cacheStep) { readyStep = cacheStep; readyAt = 0; }
             while (readyAt < readyList.Count && frameWatch.ElapsedMilliseconds < ms)
@@ -217,9 +229,8 @@ namespace ClaudeTogether
             Pal.Level = f.Level; Pal.Warmth = f.Warmth;
             if (step != cacheStep) cacheStep = step;
             frameWatch.Reset(); frameWatch.Start();
-            if (ground == null) { while (!StepGround(long.MaxValue, true)) { } }
-            else if (groundStep != cacheStep) StepGround(6);
             ClampPan();
+            EnsureChunks(6, false, 0);
             Rectangle clip = FloorArt.Building();
             int bx0, by0, bw, bh;
             ViewOf(out bx0, out by0, out bw, out bh);
@@ -234,10 +245,12 @@ namespace ClaudeTogether
             {
                 bg.Clear(Color.FromArgb(Pal.C(Ramp.Grass, 1) | unchecked((int)0xFF000000)));
                 bg.TranslateTransform(-bx0, -by0);
-                bg.DrawImageUnscaled(ground, GroundOx - PanX, GroundOy - PanY);
+                DrawChunks(bg, bx0, by0, bw, bh);
                 Iso g = new Iso(bp, CamX - PanX, CamY - PanY);
+                DrawSea(bp, g, f.Ms);
                 List<Item> items = new List<Item>();
                 AddLots(items, g, f);
+                BuoyLine(items, g, f.Ms);
                 AddFlow(items, g, f);
                 AddLights(items, g, f);
                 AddDumpster(items, g, f);
@@ -277,108 +290,6 @@ namespace ClaudeTogether
                 }
         }
 
-        // The ground is drawn in pieces, a few milliseconds at a time, when the light changes (and while the office is on the screen), so that no picture
-        // has to wait for the whole of it. The old ground stays on the screen until the new one is complete.
-        sealed class GroundJob
-        {
-            public Bitmap Bmp; public Graphics Gr; public Px P; public Iso G;
-            public int Step, J = -16, Phase, I = -12, Road;
-        }
-
-        static GroundJob gjob;
-
-        static GroundJob BeginGround()
-        {
-            GroundJob jb = new GroundJob();
-            jb.Step = cacheStep;
-            jb.Bmp = new Bitmap(GroundW, GroundH, PixelFormat.Format32bppPArgb);
-            jb.Gr = Graphics.FromImage(jb.Bmp);
-            jb.P = new Px(jb.Gr);
-            jb.G = new Iso(jb.P, CamX - GroundOx, CamY - GroundOy);
-            return jb;
-        }
-
-        static void EndGround(GroundJob jb)
-        {
-            jb.P.Dispose(); jb.Gr.Dispose();
-        }
-
-        /// <summary>Draws more of the new ground for at most the given milliseconds of the picture; true when the ground is complete.</summary>
-        static bool StepGround(long ms) { return StepGround(ms, false); }
-
-        static bool StepGround(long ms, bool force)
-        {
-            if (gjob != null && gjob.Step != cacheStep) { EndGround(gjob); gjob.Bmp.Dispose(); gjob = null; }
-            if (gjob == null) gjob = BeginGround();
-            GroundJob jb = gjob;
-            while (frameWatch.ElapsedMilliseconds < ms || (force && ground == null))
-            {
-                if (jb.Phase == 0)
-                {
-                    for (int j = jb.J; j < jb.J + 3 && j < 50; j++) GroundRow(jb, j);
-                    jb.J += 3;
-                    if (jb.J >= 50) jb.Phase = 1;
-                }
-                else if (jb.Phase == 1) { GroundLanes(jb); jb.Phase = 2; }
-                else if (jb.Phase == 2)
-                {
-                    for (int i = jb.I; i < jb.I + 6 && i < 60; i++) GroundCrossings(jb, i);
-                    jb.I += 6;
-                    if (jb.I >= 60) jb.Phase = 3;
-                }
-                else
-                {
-                    EndGround(jb);
-                    if (ground != null) ground.Dispose();
-                    ground = jb.Bmp; groundStep = jb.Step; gjob = null;
-                    return true;
-                }
-            }
-            return false;
-        }
-
-        static void GroundRow(GroundJob jb, int j)
-        {
-            Px p = jb.P; Iso g = jb.G;
-            for (int i = -12; i < 60; i++)
-            {
-                int cx = g.X(i, j), cy = g.Y(i, j, 0);
-                if (cx < -30 || cx > GroundW + 30 || cy < -30 || cy > GroundH + 30) continue;
-                Ground k = City.GroundAt(i, j);
-                int seed = City.Hash(i, j, 9);
-                switch (k)
-                {
-                    case Ground.Road:
-                        Tile(p, cx, cy, C(Ramp.Asphalt, 2), -1, C(Ramp.Asphalt, seed % 3 == 0 ? 3 : 1), seed);
-                        if (seed % 17 == 0) p.R(cx - 5, cy + 10, 10, 1, C(Ramp.Asphalt, 1));            // a crack
-                        break;
-                    case Ground.Sidewalk:
-                        Tile(p, cx, cy, C(Ramp.Concrete, 2), C(Ramp.Concrete, 1), C(Ramp.Concrete, 3), seed);
-                        break;
-                    case Ground.Path: Tile(p, cx, cy, C(Ramp.Cream, 2), C(Ramp.Cream, 1), C(Ramp.Cream, 3), seed); break;
-                    case Ground.Plaza: Tile(p, cx, cy, ((i + j) & 1) == 0 ? C(Ramp.Concrete, 2) : C(Ramp.Stone, 3), C(Ramp.Stone, 2), -1, seed); break;
-                    case Ground.Water:
-                        Tile(p, cx, cy, C(Ramp.Water, 2), -1, C(Ramp.Water, 3), seed);
-                        p.R(cx - 8, cy + 9, 7, 1, C(Ramp.Water, 3)); p.R(cx + 3, cy + 14, 8, 1, C(Ramp.Water, 3));
-                        break;
-                    case Ground.Flowers:
-                        Tile(p, cx, cy, C(Ramp.Grass, seed % 3), -1, -1, seed);
-                        GrassTufts(p, cx, cy, seed);
-                        for (int q = 0; q < 14; q++)
-                        {
-                            int fx = cx - 15 + City.Hash(seed, q, 7) % 30, fy = cy + 5 + City.Hash(seed, q, 8) % 14;
-                            int col = Pal.Shift(new[] { Pal.Raw(Ramp.Red, 3), Pal.Raw(Ramp.Yellow, 3), 0xB58CF2, 0xF4F0E0, Pal.Raw(Ramp.Orange, 3), 0xF28CC8 }[City.Hash(seed, q, 9) % 6]);
-                            p.R(fx, fy, 2, 2, col); p.P(fx, fy + 2, C(Ramp.Leaf, 2)); p.P(fx - 1, fy + 1, C(Ramp.Leaf, 1));
-                        }
-                        break;
-                    default:
-                        Tile(p, cx, cy, C(Ramp.Grass, 1 + seed % 2), -1, C(Ramp.Grass, 3), seed);
-                        GrassTufts(p, cx, cy, seed);
-                        break;
-                }
-            }
-        }
-
         /// <summary>Tufts of grass and a few clover flowers on a grass tile: short blades in groups, not single dots.</summary>
         static void GrassTufts(Px p, int cx, int cy, int seed)
         {
@@ -392,45 +303,6 @@ namespace ClaudeTogether
             {
                 int x = cx - 10 + City.Hash(seed, 32, 25) % 20, y = cy + 8 + City.Hash(seed, 33, 26) % 10;
                 p.R(x, y, 2, 2, Pal.Shift(City.Hash(seed, 34, 27) % 2 == 0 ? 0xF4F0E0 : 0xFFE060)); p.P(x, y + 2, C(Ramp.Leaf, 1));
-            }
-        }
-
-        static void GroundLanes(GroundJob jb)
-        {
-            Iso g = jb.G;
-            for (int road = City.Block(-14) - 1; road <= City.Block(58) + 1; road++)
-            {
-                double c = road * City.P + 1.0;
-                for (double s = -14; s < 58; s += 1.0)
-                {
-                    if (City.Loc((int)Math.Floor(s)) < 2) continue;
-                    double s2 = s + 0.5;
-                    g.Line(g.X(s, c), g.Y(s, c, 0), g.X(s2, c), g.Y(s2, c, 0), C(Ramp.Yellow, 2), 1);
-                    g.Line(g.X(c, s), g.Y(c, s, 0), g.X(c, s2), g.Y(c, s2, 0), C(Ramp.Yellow, 2), 1);
-                }
-            }
-        }
-
-        static void GroundCrossings(GroundJob jb, int i)
-        {
-            Iso g = jb.G;
-            for (int j = -16; j < 50; j++)
-            {
-                int li = City.Loc(i), lj = City.Loc(j);
-                if (li < 2 && (lj == 2 || lj == 8))
-                    for (int k = 0; k < 5; k++) { double off = 0.1 + k * 0.2; g.Line(g.X(i, j + off), g.Y(i, j + off, 0), g.X(i + 1, j + off), g.Y(i + 1, j + off, 0), C(Ramp.White, 3), 1); }
-                if (lj < 2 && (li == 2 || li == 8))
-                    for (int k = 0; k < 5; k++) { double off = 0.1 + k * 0.2; g.Line(g.X(i + off, j), g.Y(i + off, j, 0), g.X(i + off, j + 1), g.Y(i + off, j + 1, 0), C(Ramp.White, 3), 1); }
-                if (li < 2 && (lj == 8 || lj == 2))
-                {
-                    double sj = lj == 8 ? j - 0.12 : j + 1.12;
-                    g.Line(g.X(i, sj), g.Y(i, sj, 0), g.X(i + 1, sj), g.Y(i + 1, sj, 0), C(Ramp.White, 2), 1);
-                }
-                if (lj < 2 && (li == 8 || li == 2))
-                {
-                    double si = li == 8 ? i - 0.12 : i + 1.12;
-                    g.Line(g.X(si, j), g.Y(si, j, 0), g.X(si, j + 1), g.Y(si, j + 1, 0), C(Ramp.White, 2), 1);
-                }
             }
         }
 
@@ -453,8 +325,8 @@ namespace ClaudeTogether
         static void AddLots(List<Item> items, Iso g, AnimFrame f)
         {
             bool night = Pal.Night;
-            for (int bi = -3; bi <= 6; bi++)
-                for (int bj = -3; bj <= 5; bj++)
+            for (int bi = CityMap.BiMin; bi <= CityMap.BiMax; bi++)
+                for (int bj = CityMap.BjMin; bj <= CityMap.BeachBj; bj++)
                 {
                     CityLot lot = City.Lot(bi, bj);
                     int n = 0;
@@ -504,8 +376,8 @@ namespace ClaudeTogether
                         if (!propSeen && pr.Kind != 11)
                         {
                             CityProp pw = pr;
-                            string wk = "p" + pr.Kind + "_" + pr.Seed % 4;
-                            if (NearScreen(sx0 - 40, sy0 - 100, 80, 120) && !sprites.ContainsKey(wk)) warm.Add(new KeyValuePair<double, Action>(FromView(sx0, sy0), delegate { GetSprite(wk, delegate { return MakeProp(pw.Kind, pw.Seed % 4); }); }));
+                            string wk = "p" + pr.Kind + "_" + pr.Seed % PV(pr.Kind);
+                            if (NearScreen(sx0 - 40, sy0 - 100, 80, 120) && !sprites.ContainsKey(wk)) warm.Add(new KeyValuePair<double, Action>(FromView(sx0, sy0), delegate { GetSprite(wk, delegate { return MakeProp(pw.Kind, pw.Seed % PV(pw.Kind)); }); }));
                             continue;
                         }
                         if (!propSeen) continue;
@@ -520,7 +392,7 @@ namespace ClaudeTogether
                             continue;
                         }
                         CityProp pp = pr;
-                        Sprite s = GetSprite("p" + pr.Kind + "_" + pr.Seed % 4, delegate { return MakeProp(pp.Kind, pp.Seed % 4); });
+                        Sprite s = GetSprite("p" + pr.Kind + "_" + pr.Seed % PV(pr.Kind), delegate { return MakeProp(pp.Kind, pp.Seed % PV(pp.Kind)); });
                         if (s == null) continue;
                         int sx = sx0 - s.Ax, sy = sy0 - s.Ay;
                         items.Add(new Item(pr.I + pr.J + (pr.Kind == 2 || pr.Kind == 3 ? 0.4 : 0.1), delegate(Px p) { p.G.DrawImageUnscaled(s.Bmp, sx, sy); }));
@@ -571,10 +443,11 @@ namespace ClaudeTogether
         {
             if (f.Flow == null) return;
             int a0 = CityFlow.Light(f.Flow.Time, 0), a1 = CityFlow.Light(f.Flow.Time, 1);
-            for (int ki = -2; ki <= 5; ki++)
-                for (int kj = -2; kj <= 4; kj++)
+            for (int ki = CityMap.BiMin; ki <= CityMap.BiMax + 1; ki++)
+                for (int kj = CityMap.BjMin; kj <= CityMap.CoastK; kj++)
                     foreach (double off in new[] { 2.3, -0.3 })
                     {
+                        if (!CityMap.IsCarLine(1, ki) && !CityMap.IsCarLine(0, kj)) continue;
                         double pi = ki * City.P + off, pj = kj * City.P + off;
                         int sx = g.X(pi, pj), sy = g.Y(pi, pj, 0);
                         if (!OnScreen(sx - 20, sy - 76, 40, 90)) continue;
@@ -618,6 +491,7 @@ namespace ClaudeTogether
                     Citizen(p, ww.Style, 0, sx, sy, di, dj, ww.Walked, !ww.Waiting);
                 }));
             }
+            AddBeach(items, g, f);
         }
 
         // ---------- the dumpster ----------

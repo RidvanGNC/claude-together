@@ -1,0 +1,272 @@
+// Copyright (c) 2026 Rıdvan Gonca. Licensed under the MIT License (see LICENSE). Keep this notice.
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.Drawing.Imaging;
+
+namespace ClaudeTogether
+{
+    static partial class WorldArt
+    {
+        // The ground of the whole map is drawn in chunks of 384 x 256 pixels (in the picture the ground would make when it has not been dragged).
+        // A chunk is drawn when it comes near the view, a few milliseconds at a time, and again when the light has changed (the old one stays on the
+        // screen until the new one is ready); chunks far from the view are given up, so the memory stays small however big the map is.
+        const int ChunkW = 384, ChunkH = 256, MaxChunks = 60;
+
+        sealed class Chunk { public Bitmap Bmp; public int Step; public long Used; }
+
+        static readonly Dictionary<long, Chunk> chunks = new Dictionary<long, Chunk>();
+        static long usedCounter;
+
+        static long CKey(int cx, int cy) { return ((long)cx << 32) ^ (uint)cy; }
+        static int FloorDiv(int a, int b) { return a >= 0 ? a / b : -((-a + b - 1) / b); }
+
+        /// <summary>The chunks that touch a part of the ground (ground pixels, the picture of the map with the pan left out).</summary>
+        static void ChunkRange(int gx0, int gy0, int gx1, int gy1, out int c0, out int r0, out int c1, out int r1)
+        {
+            c0 = FloorDiv(gx0, ChunkW); c1 = FloorDiv(gx1 - 1, ChunkW);
+            r0 = FloorDiv(gy0, ChunkH); r1 = FloorDiv(gy1 - 1, ChunkH);
+        }
+
+        /// <summary>
+        /// Draws the chunks that are missing or out of date, nearest to the view first, for at most the given milliseconds of the picture; the ones
+        /// in view are always drawn when they are missing (a hole cannot be shown) when force is set. True when everything wanted is there.
+        /// </summary>
+        static bool EnsureChunks(long ms, bool force, int margin)
+        {
+            int x0, y0, w, h;
+            ViewOf(out x0, out y0, out w, out h);
+            int vx0 = x0 + PanX, vy0 = y0 + PanY, vx1 = vx0 + w, vy1 = vy0 + h;
+            int c0, r0, c1, r1;
+            ChunkRange(vx0 - margin * ChunkW, vy0 - margin * ChunkH, vx1 + margin * ChunkW, vy1 + margin * ChunkH, out c0, out r0, out c1, out r1);
+            double mx = (vx0 + vx1) / 2.0, my = (vy0 + vy1) / 2.0;
+            List<long> want = new List<long>();
+            List<double> dist = new List<double>();
+            for (int r = r0; r <= r1; r++)
+                for (int c = c0; c <= c1; c++)
+                {
+                    double dx = (c + 0.5) * ChunkW - mx, dy = (r + 0.5) * ChunkH - my;
+                    want.Add(CKey(c, r)); dist.Add(dx * dx + dy * dy);
+                }
+            int[] order = new int[want.Count];
+            for (int k = 0; k < order.Length; k++) order[k] = k;
+            Array.Sort(order, delegate(int a, int b) { return dist[a].CompareTo(dist[b]); });
+            bool all = true;
+            foreach (int k in order)
+            {
+                long key = want[k];
+                int c = (int)(key >> 32), r = (int)(uint)key;
+                Chunk ch;
+                bool have = chunks.TryGetValue(key, out ch);
+                if (have && ch.Step == cacheStep) { ch.Used = ++usedCounter; continue; }
+                bool inView = (c + 1) * ChunkW > vx0 && c * ChunkW < vx1 && (r + 1) * ChunkH > vy0 && r * ChunkH < vy1;
+                bool must = force && inView && !have;
+                if (!must && frameWatch.ElapsedMilliseconds >= ms) { all = false; continue; }
+                DrawChunk(c, r, have ? ch : null);
+            }
+            if (chunks.Count > MaxChunks) Evict(mx, my);
+            return all;
+        }
+
+        static void Evict(double mx, double my)
+        {
+            List<KeyValuePair<long, Chunk>> list = new List<KeyValuePair<long, Chunk>>(chunks);
+            list.Sort(delegate(KeyValuePair<long, Chunk> a, KeyValuePair<long, Chunk> b) { return a.Value.Used.CompareTo(b.Value.Used); });
+            for (int k = 0; k < list.Count && chunks.Count > MaxChunks - 8; k++) { list[k].Value.Bmp.Dispose(); chunks.Remove(list[k].Key); }
+        }
+
+        /// <summary>Puts the chunks that are in view on the picture of the map.</summary>
+        static void DrawChunks(Graphics bg, int bx0, int by0, int bw, int bh)
+        {
+            int vx0 = bx0 + PanX, vy0 = by0 + PanY;
+            int c0, r0, c1, r1;
+            ChunkRange(vx0, vy0, vx0 + bw, vy0 + bh, out c0, out r0, out c1, out r1);
+            for (int r = r0; r <= r1; r++)
+                for (int c = c0; c <= c1; c++)
+                {
+                    Chunk ch;
+                    if (!chunks.TryGetValue(CKey(c, r), out ch)) { DrawChunk(c, r, null); ch = chunks[CKey(c, r)]; }
+                    ch.Used = ++usedCounter;
+                    bg.DrawImageUnscaled(ch.Bmp, c * ChunkW - PanX, r * ChunkH - PanY);
+                }
+        }
+
+        static void DrawChunk(int c, int r, Chunk old)
+        {
+            Chunk ch = old ?? new Chunk();
+            if (ch.Bmp == null) ch.Bmp = new Bitmap(ChunkW, ChunkH, PixelFormat.Format32bppPArgb);
+            ch.Step = cacheStep; ch.Used = ++usedCounter;
+            int x0 = c * ChunkW, y0 = r * ChunkH, x1 = x0 + ChunkW, y1 = y0 + ChunkH;
+            using (Graphics gr = Graphics.FromImage(ch.Bmp))
+            using (Px p = new Px(gr))
+            {
+                gr.Clear(Color.Transparent);
+                Iso g = new Iso(p, CamX - x0, CamY - y0);
+                // the tiles that touch the chunk: i - j from the x range, i + j from the y range
+                double dmin = (x0 - CamX - 26) / (double)Iso.HW, dmax = (x1 - CamX + 26) / (double)Iso.HW, smin = (y0 - CamY - 26) / (double)Iso.HH, smax = (y1 - CamY) / (double)Iso.HH;
+                int i0 = (int)Math.Floor((dmin + smin) / 2) - 1, i1 = (int)Math.Ceiling((dmax + smax) / 2) + 1;
+                int j0 = (int)Math.Floor((smin - dmax) / 2) - 1, j1 = (int)Math.Ceiling((smax - dmin) / 2) + 1;
+                i0 = Math.Max(i0, CityMap.IMin - 14); i1 = Math.Min(i1, CityMap.IMax + 14);
+                j0 = Math.Max(j0, CityMap.JMin - 14); j1 = Math.Min(j1, CityMap.JMax + 12);
+                for (int j = j0; j <= j1; j++)
+                    for (int i = i0; i <= i1; i++)
+                    {
+                        int cx = g.X(i, j), cy = g.Y(i, j, 0);
+                        if (cx < -26 || cx > ChunkW + 26 || cy < -26 || cy > ChunkH) continue;
+                        PaintTile(p, g, i, j, cx, cy);
+                    }
+            }
+            chunks[CKey(c, r)] = ch;
+        }
+
+        // ---------- the tiles ----------
+
+        static void PaintTile(Px p, Iso g, int i, int j, int cx, int cy)
+        {
+            Ground k = City.GroundAt(i, j);
+            int seed = City.Hash(i, j, 9);
+            switch (k)
+            {
+                case Ground.Road:
+                    Tile(p, cx, cy, C(Ramp.Asphalt, 2), -1, C(Ramp.Asphalt, seed % 3 == 0 ? 3 : 1), seed);
+                    if (seed % 17 == 0) p.R(cx - 5, cy + 10, 10, 1, C(Ramp.Asphalt, 1));            // a crack
+                    RoadMarks(g, i, j);
+                    break;
+                case Ground.Sidewalk:
+                    Tile(p, cx, cy, C(Ramp.Concrete, 2), C(Ramp.Concrete, 1), C(Ramp.Concrete, 3), seed);
+                    break;
+                case Ground.Path: Tile(p, cx, cy, C(Ramp.Cream, 2), C(Ramp.Cream, 1), C(Ramp.Cream, 3), seed); break;
+                case Ground.Plaza: Tile(p, cx, cy, ((i + j) & 1) == 0 ? C(Ramp.Concrete, 2) : C(Ramp.Stone, 3), C(Ramp.Stone, 2), -1, seed); break;
+                case Ground.Walk:
+                    // a street for people only: light paving stones in a pattern, a darker border strip at the sides
+                    Tile(p, cx, cy, ((i + j) & 1) == 0 ? C(Ramp.Cream, 3) : C(Ramp.Concrete, 3), C(Ramp.Concrete, 2), -1, seed);
+                    g.Line(g.X(i, j + 0.5), g.Y(i, j + 0.5, 0), g.X(i + 1, j + 0.5), g.Y(i + 1, j + 0.5, 0), C(Ramp.Concrete, 2), 1);
+                    g.Line(g.X(i + 0.5, j), g.Y(i + 0.5, j, 0), g.X(i + 0.5, j + 1), g.Y(i + 0.5, j + 1, 0), C(Ramp.Concrete, 2), 1);
+                    RoadMarks(g, i, j);
+                    break;
+                case Ground.Water:
+                    Tile(p, cx, cy, C(Ramp.Water, 2), -1, C(Ramp.Water, 3), seed);
+                    p.R(cx - 8, cy + 9, 7, 1, C(Ramp.Water, 3)); p.R(cx + 3, cy + 14, 8, 1, C(Ramp.Water, 3));
+                    break;
+                case Ground.Flowers:
+                    Tile(p, cx, cy, C(Ramp.Grass, seed % 3), -1, -1, seed);
+                    GrassTufts(p, cx, cy, seed);
+                    for (int q = 0; q < 14; q++)
+                    {
+                        int fx = cx - 15 + City.Hash(seed, q, 7) % 30, fy = cy + 5 + City.Hash(seed, q, 8) % 14;
+                        int col = Pal.Shift(new[] { Pal.Raw(Ramp.Red, 3), Pal.Raw(Ramp.Yellow, 3), 0xB58CF2, 0xF4F0E0, Pal.Raw(Ramp.Orange, 3), 0xF28CC8 }[City.Hash(seed, q, 9) % 6]);
+                        p.R(fx, fy, 2, 2, col); p.P(fx, fy + 2, C(Ramp.Leaf, 2)); p.P(fx - 1, fy + 1, C(Ramp.Leaf, 1));
+                    }
+                    break;
+                case Ground.Parking:
+                    Tile(p, cx, cy, C(Ramp.Asphalt, 2), -1, C(Ramp.Asphalt, seed % 3 == 0 ? 3 : 1), seed);
+                    // the lines of the bays: a white line along j at the left edge of every bay and one across at the back
+                    g.Line(g.X(i, j), g.Y(i, j, 0), g.X(i, j + 1), g.Y(i, j + 1, 0), C(Ramp.White, 2), 1);
+                    if (j == CityMap.BayAJ) g.Line(g.X(i, j + 0.04), g.Y(i, j + 0.04, 0), g.X(i + 1, j + 0.04), g.Y(i + 1, j + 0.04, 0), C(Ramp.White, 1), 1);
+                    if (j == CityMap.BayBJ + 1) g.Line(g.X(i, j + 0.96), g.Y(i, j + 0.96, 0), g.X(i + 1, j + 0.96), g.Y(i + 1, j + 0.96, 0), C(Ramp.White, 1), 1);
+                    if (City.Loc(i) == 7) g.Line(g.X(i + 1, j), g.Y(i + 1, j, 0), g.X(i + 1, j + 1), g.Y(i + 1, j + 1, 0), C(Ramp.White, 2), 1);
+                    break;
+                case Ground.Boardwalk:
+                    {
+                        Tile(p, cx, cy, C(Ramp.Wood, 3), -1, -1, seed);
+                        for (int q = 1; q < 4; q++) g.Line(g.X(i, j + q * 0.25), g.Y(i, j + q * 0.25, 0), g.X(i + 1, j + q * 0.25), g.Y(i + 1, j + q * 0.25, 0), C(Ramp.Wood, 2), 1);
+                        int gx = cx - 14 + seed % 28, gy = cy + 6 + (seed >> 5) % 12;
+                        p.R(gx, gy, 3, 1, C(Ramp.Wood, 1));
+                        break;
+                    }
+                case Ground.Sand:
+                    Tile(p, cx, cy, C(Ramp.Sand, 2), -1, C(Ramp.Sand, 3), seed);
+                    for (int q = 0; q < 3; q++) p.P(cx - 16 + City.Hash(seed, q, 41) % 32, cy + 5 + City.Hash(seed, q, 42) % 14, C(Ramp.Sand, 1));
+                    if (seed % 23 == 0) { int sx = cx - 8 + seed % 16, sy = cy + 8 + (seed >> 4) % 8; p.R(sx, sy, 2, 1, C(Ramp.White, 3)); p.P(sx + 1, sy + 1, C(Ramp.Orange, 3)); }       // a shell
+                    break;
+                case Ground.WetSand:
+                    Tile(p, cx, cy, C(Ramp.Sand, 1), -1, C(Ramp.Sand, 0), seed);
+                    p.R(cx - 8 + seed % 12, cy + 8 + (seed >> 4) % 6, 5, 1, C(Ramp.Sand, 2));
+                    break;
+                case Ground.Sea:
+                    {
+                        int d = j - (int)CityMap.ShoreJ;                                        // how deep: bands from the pale shallows to the dark deep, with a dithered edge between them
+                        int tone = d < 2 ? 3 : (d < 5 ? 2 : (d < 10 ? 1 : 0));
+                        Tile(p, cx, cy, C(Ramp.Sea, tone), -1, C(Ramp.Sea, Math.Min(3, tone + 1)), seed);
+                        if ((d == 1 || d == 4 || d == 9) && tone > 0) DitherToward(p, cx, cy, C(Ramp.Sea, tone - 1));
+                        break;
+                    }
+                default:
+                    Tile(p, cx, cy, C(Ramp.Grass, 1 + seed % 2), -1, C(Ramp.Grass, 3), seed);
+                    GrassTufts(p, cx, cy, seed);
+                    break;
+            }
+        }
+
+        /// <summary>The half of a tile nearest its edge towards +j gets every other pixel in the colour of the next band, so one band melts into the next.</summary>
+        static void DitherToward(Px p, int cx, int cy, int rgb)
+        {
+            for (int r = 0; r < Iso.HH * 2; r++)
+            {
+                int hw = r < Iso.HH ? 2 * r + 2 : 2 * (Iso.HH * 2 - 1 - r) + 2;
+                for (int x = cx - hw; x < cx + hw; x++)
+                {
+                    double b = ((r + 0.5) / Iso.HH - (x - cx + 0.5) / Iso.HW) / 2;
+                    if (b >= 0.5 && ((x + r) & 1) == 0) p.P(x, cy + r, rgb);
+                }
+            }
+        }
+
+        // ---------- what is painted on the road: lane dashes, crossings, stop lines ----------
+
+        static bool Car0(int bj) { return CityMap.IsCarLine(0, bj); }
+        static bool Car1(int bi) { return CityMap.IsCarLine(1, bi); }
+
+        static void RoadMarks(Iso g, int i, int j)
+        {
+            if (j >= CityMap.PavJ) { ParkMarks(g, i, j); return; }
+            int li = City.Loc(i), lj = City.Loc(j), bi = City.Block(i), bj = City.Block(j);
+            Px p = g.P;
+            // the dashed line in the middle of a street with cars (not in the junctions)
+            if (lj == 0 && li >= 2 && Car0(bj)) g.Line(g.X(i, j + 1.0), g.Y(i, j + 1.0, 0), g.X(i + 0.5, j + 1.0), g.Y(i + 0.5, j + 1.0, 0), C(Ramp.Yellow, 2), 1);
+            if (li == 0 && lj >= 2 && Car1(bi)) g.Line(g.X(i + 1.0, j), g.Y(i + 1.0, j, 0), g.X(i + 1.0, j + 0.5), g.Y(i + 1.0, j + 0.5, 0), C(Ramp.Yellow, 2), 1);
+            // the crossings: stripes where people cross a street with cars, and a stop line on each side
+            if (li < 2 && Car1(bi))                      // the street along j (the strip at i): people walking along i cross it on the rows where they walk
+            {
+                bool north = false, south = false;
+                if (lj == 2 && Car0(bj)) south = true;                      // the pavement just after the street along i
+                if (lj == 8 && Car0(bj + 1)) north = true;                  // the pavement just before the next one
+                if (lj == 0 && !Car0(bj)) north = true;                     // the two rows of a walk
+                if (lj == 1 && !Car0(bj)) south = true;
+                if (north || south)
+                {
+                    for (int k = 0; k < 5; k++) { double off = 0.1 + k * 0.2; g.Line(g.X(i, j + off), g.Y(i, j + off, 0), g.X(i + 1, j + off), g.Y(i + 1, j + off, 0), C(Ramp.White, 3), 1); }
+                    double sj = north ? j - 0.12 : j + 1.12;
+                    g.Line(g.X(i, sj), g.Y(i, sj, 0), g.X(i + 1, sj), g.Y(i + 1, sj, 0), C(Ramp.White, 2), 1);
+                }
+            }
+            if (lj < 2 && Car0(bj))                      // the street along i: people walking along j cross it
+            {
+                bool west = false, east = false;
+                if (li == 2 && Car1(bi)) east = true;
+                if (li == 8 && Car1(bi + 1)) west = true;
+                if (li == 0 && !Car1(bi)) west = true;
+                if (li == 1 && !Car1(bi)) east = true;
+                if (west || east)
+                {
+                    for (int k = 0; k < 5; k++) { double off = 0.1 + k * 0.2; g.Line(g.X(i + off, j), g.Y(i + off, j, 0), g.X(i + off, j + 1), g.Y(i + off, j + 1, 0), C(Ramp.White, 3), 1); }
+                    double si = west ? i - 0.12 : i + 1.12;
+                    g.Line(g.X(si, j), g.Y(si, j, 0), g.X(si, j + 1), g.Y(si, j + 1, 0), C(Ramp.White, 2), 1);
+                }
+            }
+        }
+
+        /// <summary>The marks of the car park: the aisle and where the walks cross it.</summary>
+        static void ParkMarks(Iso g, int i, int j)
+        {
+            int li = City.Loc(i);
+            if (j >= CityMap.AisleJ && j < CityMap.BayBJ && li >= 3 && li <= 7)
+            {
+                // the middle of the aisle: a dashed white line and an arrow at the start of each block
+                if (j == CityMap.AisleJ + 1) g.Line(g.X(i, j), g.Y(i, j, 0), g.X(i + 0.5, j), g.Y(i + 0.5, j, 0), C(Ramp.White, 2), 1);
+            }
+            if (j >= CityMap.AisleJ && j < CityMap.BayBJ && (li == 0 || li == 1 || li == 2 || li == 8) && City.Block(i) >= CityMap.ParkBi0 && City.Block(i) <= CityMap.ParkBi1 + 1)
+                for (int k = 0; k < 5; k++) { double off = 0.1 + k * 0.2; g.Line(g.X(i + off, j), g.Y(i + off, j, 0), g.X(i + off, j + 1), g.Y(i + off, j + 1, 0), C(Ramp.White, 3), 1); }      // the walk crosses the aisle
+        }
+    }
+}

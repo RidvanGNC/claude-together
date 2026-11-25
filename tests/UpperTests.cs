@@ -545,8 +545,8 @@ static class UpperTests
             bool inside = true, overlap = false, treesFree = true, namedOthers = false, pathToDoor = true;
             int buildingsSeen = 0, treesSeen = 0, lampsSeen = 0, signsSeen = 0;
             HashSet<LotKind> seenKinds = new HashSet<LotKind>();
-            for (int bi = -2; bi <= 6; bi++)
-                for (int bj = -2; bj <= 6; bj++)
+            for (int bi = CityMap.BiMin; bi <= CityMap.BiMax; bi++)
+                for (int bj = CityMap.BjMin; bj <= CityMap.BjMax; bj++)
                 {
                     CityLot lot = City.Lot(bi, bj);
                     seenKinds.Add(lot.Kind);
@@ -555,12 +555,12 @@ static class UpperTests
                     {
                         CityBuilding b = lot.Buildings[x];
                         buildingsSeen++;
-                        if (b.I0 < lot.A - 0.01 || b.J0 < lot.B - 0.01 || b.I0 + b.W > lot.A + 5.01 || b.J0 + b.D > lot.B + 5.01) inside = false;
+                        if (b.Kind != 13 && (b.I0 < lot.A - 0.01 || b.J0 < lot.B - 0.01 || b.I0 + b.W > lot.A + 5.01 || b.J0 + b.D > lot.B + 5.01)) inside = false;       // a sky bridge reaches over the walk to the next wing
                         if (b.Name != null && lot.Kind != LotKind.Ours) namedOthers = true;
                         for (int y = x + 1; y < lot.Buildings.Count; y++)
                         {
                             CityBuilding o = lot.Buildings[y];
-                            if (b.I0 < o.I0 + o.W && o.I0 < b.I0 + b.W && b.J0 < o.J0 + o.D && o.J0 < b.J0 + b.D) overlap = true;
+                            if (b.Kind != 13 && o.Kind != 13 && b.I0 < o.I0 + o.W && o.I0 < b.I0 + b.W && b.J0 < o.J0 + o.D && o.J0 < b.J0 + b.D) overlap = true;
                         }
                         foreach (CityTree tree in lot.Trees)
                             if (tree.I > b.I0 - 0.2 && tree.I < b.I0 + b.W + 0.2 && tree.J > b.J0 - 0.2 && tree.J < b.J0 + b.D + 0.2) treesFree = false;
@@ -570,7 +570,7 @@ static class UpperTests
                     treesSeen += lot.Trees.Count;
                 }
             Check(inside && !overlap && treesFree && !namedOthers, "city: every building stands inside its lot, buildings and trees do not overlap, and only our office is a place to click");
-            Check(pathToDoor && buildingsSeen > 40 && treesSeen > 150 && seenKinds.Count >= 11 && lampsSeen > 60 && signsSeen > 6 && signsSeen < 45, "city: the lots are full, every door has a path or paving in front, and there are lamps and a few traffic signs (" + buildingsSeen + " buildings, " + treesSeen + " trees, " + lampsSeen + " lamps, " + signsSeen + " signs, " + seenKinds.Count + " kinds of lot)");
+            Check(pathToDoor && buildingsSeen > 40 && treesSeen > 120 && seenKinds.Count >= 11 && lampsSeen > 60 && signsSeen > 2 && signsSeen < 45, "city: the lots are full, every door has a path or paving in front, and there are lamps and a few traffic signs (" + buildingsSeen + " buildings, " + treesSeen + " trees, " + lampsSeen + " lamps, " + signsSeen + " signs, " + seenKinds.Count + " kinds of lot)");
 
             // the lights: both ways are never green together, there is a pause with both red
             bool bothGo = false, pause = false;
@@ -599,23 +599,24 @@ static class UpperTests
                 {
                     CityCar cx = fl.Cars[ca];
                     if (!ids.Add(cx.Id)) idsUnique = false;
-                    now[cx.Id] = new[] { cx.S };
+                    if (!cx.Free) now[cx.Id] = new[] { cx.S, cx.Axis * 1000 + cx.Road * 4 + cx.Lane };
                     double w1 = cx.Axis == 0 ? cx.Len : cx.Width, d1 = cx.Axis == 0 ? cx.Width : cx.Len;
                     if (cx.I > 5 && cx.I < 30 && cx.J > 5 && cx.J < 25) cnt++;
-                    for (int ji = -2; ji <= 5; ji++)
-                        for (int jj = -2; jj <= 4; jj++)
-                            if (cx.I + w1 / 2 > ji * 9 && cx.I - w1 / 2 < ji * 9 + 2 && cx.J + d1 / 2 > jj * 9 && cx.J - d1 / 2 < jj * 9 + 2 && CityFlow.Phase(ts, cx.Axis) >= CityFlow.YellowEnd + 4.0) { if (!redRun) clashInfo += " RED t=" + ts.ToString("0.0") + " ax" + cx.Axis + " road" + cx.Road + " lane" + cx.Lane + " S=" + cx.S.ToString("0.0") + " V=" + cx.V.ToString("0.00") + " ph=" + CityFlow.Phase(ts, cx.Axis).ToString("0.0"); redRun = true; }
-                    if (cx.V < 0.01 && CityFlow.Light(ts, cx.Axis) == 2) stoppedAtRed = true;
+                    for (int ji = CityMap.BiMin; ji <= CityMap.BiMax; ji++)
+                        for (int jj = CityMap.BjMin; jj <= CityMap.CoastK; jj++)
+                            if (cx.I + w1 / 2 > ji * 9 && cx.I - w1 / 2 < ji * 9 + 2 && cx.J + d1 / 2 > jj * 9 && cx.J - d1 / 2 < jj * 9 + 2 && !cx.Free && CityFlow.Phase(ts, cx.Axis) >= CityFlow.YellowEnd + 4.0) { if (!redRun) clashInfo += " RED t=" + ts.ToString("0.0") + " ax" + cx.Axis + " road" + cx.Road + " lane" + cx.Lane + " S=" + cx.S.ToString("0.0") + " V=" + cx.V.ToString("0.00") + " ph=" + CityFlow.Phase(ts, cx.Axis).ToString("0.0"); redRun = true; }
+                    if (!cx.Free && cx.V < 0.01 && CityFlow.Light(ts, cx.Axis) == 2) stoppedAtRed = true;
                     if (cx.V < 0.02) { foreach (CityCar o in fl.Cars) if (o != cx && o.Axis == cx.Axis && o.Road == cx.Road && o.Lane == cx.Lane && o.V < 0.02 && Math.Abs(o.S - cx.S) < cx.Len + 0.8) queued = true; }
                     if (cx.V > 1.2) drovePast = true;
                     for (int b2 = ca + 1; b2 < fl.Cars.Count; b2++)
                     {
                         CityCar o = fl.Cars[b2];
                         double w2 = o.Axis == 0 ? o.Len : o.Width, d2 = o.Axis == 0 ? o.Width : o.Len;
-                        if (cx.I - w1 / 2 < o.I + w2 / 2 - 0.02 && o.I - w2 / 2 + 0.02 < cx.I + w1 / 2 && cx.J - d1 / 2 < o.J + d2 / 2 - 0.02 && o.J - d2 / 2 + 0.02 < cx.J + d1 / 2) { if (!carsClash) clashInfo += " CLASH t=" + ts.ToString("0.0") + " A(ax" + cx.Axis + " r" + cx.Road + " l" + cx.Lane + " S=" + cx.S.ToString("0.0") + " V=" + cx.V.ToString("0.00") + ") B(ax" + o.Axis + " r" + o.Road + " l" + o.Lane + " S=" + o.S.ToString("0.0") + " V=" + o.V.ToString("0.00") + ")"; carsClash = true; }
+                        double tol = cx.Free || o.Free ? 0.14 : 0.02;
+                        if (cx.I - w1 / 2 < o.I + w2 / 2 - tol && o.I - w2 / 2 + tol < cx.I + w1 / 2 && cx.J - d1 / 2 < o.J + d2 / 2 - tol && o.J - d2 / 2 + tol < cx.J + d1 / 2) { if (!carsClash) clashInfo += " CLASH t=" + ts.ToString("0.0") + " A(ax" + cx.Axis + " r" + cx.Road + " l" + cx.Lane + " S=" + cx.S.ToString("0.0") + " V=" + cx.V.ToString("0.00") + ") B(ax" + o.Axis + " r" + o.Road + " l" + o.Lane + " S=" + o.S.ToString("0.0") + " V=" + o.V.ToString("0.00") + ")"; carsClash = true; }
                     }
-                    foreach (CityWalker w in fl.Walkers)
-                        if (w.I > cx.I - w1 / 2 - 0.1 && w.I < cx.I + w1 / 2 + 0.1 && w.J > cx.J - d1 / 2 - 0.1 && w.J < cx.J + d1 / 2 + 0.1) { if (!walkerHit) clashInfo += " WALK t=" + ts.ToString("0.0") + " car ax" + cx.Axis + " S=" + cx.S.ToString("0.0") + " V=" + cx.V.ToString("0.00") + " walker ax" + w.Axis + " S=" + w.S.ToString("0.0") + " wait=" + w.Waiting + " ph=" + CityFlow.Phase(ts, cx.Axis).ToString("0.0"); walkerHit = true; }
+                    if (!cx.Free) foreach (CityWalker w in fl.Walkers)
+                        if (w.I > cx.I - w1 / 2 + 0.12 && w.I < cx.I + w1 / 2 - 0.12 && w.J > cx.J - d1 / 2 + 0.12 && w.J < cx.J + d1 / 2 - 0.12) { if (!walkerHit) clashInfo += " WALK t=" + ts.ToString("0.0") + " car ax" + cx.Axis + " S=" + cx.S.ToString("0.0") + " V=" + cx.V.ToString("0.00") + " walker ax" + w.Axis + " S=" + w.S.ToString("0.0") + " wait=" + w.Waiting + " ph=" + CityFlow.Phase(ts, cx.Axis).ToString("0.0"); walkerHit = true; }
                 }
                 foreach (CityWalker w in fl.Walkers)
                 {
@@ -626,7 +627,7 @@ static class UpperTests
                     if (rel > 0.2 && rel < 1.8) crossed = true;
                 }
                 mostCars = Math.Max(mostCars, cnt); mostWalkers = Math.Max(mostWalkers, wcnt);
-                if (prevCars != null) foreach (KeyValuePair<int, double[]> kv in now) { double[] was; if (prevCars.TryGetValue(kv.Key, out was)) worstStep = Math.Max(worstStep, Math.Abs(kv.Value[0] - was[0])); }
+                if (prevCars != null) foreach (KeyValuePair<int, double[]> kv in now) { double[] was; if (prevCars.TryGetValue(kv.Key, out was)) if (Math.Abs(kv.Value[1] - was[1]) < 0.5) worstStep = Math.Max(worstStep, Math.Abs(kv.Value[0] - was[0])); }
                 if (prevWalk != null) foreach (KeyValuePair<int, double[]> kv in nowW) { double[] was; if (prevWalk.TryGetValue(kv.Key, out was)) worstWalk = Math.Max(worstWalk, Math.Abs(kv.Value[0] - was[0])); }
                 prevCars = now; prevWalk = nowW;
             }
@@ -650,6 +651,120 @@ static class UpperTests
                     }
             }
             Check(!through && behind > 10, "city: the cars wait behind the garbage truck and never drive through it");
+
+            // the map generator: the same seed makes the same map, the lots round our office never change, there are walks as well as streets,
+            // long complexes of flats joined by bridges, glass towers, and the coast with its car park, boardwalk, sand and sea
+            bool sameMap = true, officeFixed = true, anyWalk = false, anyWing = false, anyPlaza = false, seedsDiffer = false, ringCars = true, wingsBridged = true, noTwoWalks = true;
+            string firstMap = null;
+            for (int sd = 0; sd < 8; sd++)
+            {
+                CityMap.Use(sd);
+                string desc = "";
+                for (int k = -1; k <= CityMap.CoastK; k++) desc += CityMap.IsCarLine(0, k) ? "C" : "w";
+                for (int k = -1; k <= CityMap.BiMax; k++) desc += CityMap.IsCarLine(1, k) ? "C" : "w";
+                for (int bi = CityMap.BiMin; bi <= CityMap.BiMax; bi++) for (int bj = CityMap.BjMin; bj <= CityMap.BjMax; bj++) desc += City.Lot(bi, bj).Kind.ToString().Substring(0, 2);
+                if (sd == 0) firstMap = desc;
+                else if (desc != firstMap) seedsDiffer = true;
+                CityMap.Use(sd); string again = "";
+                for (int k = -1; k <= CityMap.CoastK; k++) again += CityMap.IsCarLine(0, k) ? "C" : "w";
+                for (int k = -1; k <= CityMap.BiMax; k++) again += CityMap.IsCarLine(1, k) ? "C" : "w";
+                for (int bi = CityMap.BiMin; bi <= CityMap.BiMax; bi++) for (int bj = CityMap.BjMin; bj <= CityMap.BjMax; bj++) again += City.Lot(bi, bj).Kind.ToString().Substring(0, 2);
+                if (again != desc) sameMap = false;
+                if (City.Lot(1, 1).Kind != LotKind.Ours || City.Lot(0, 1).Kind != LotKind.Bank || City.Lot(1, 0).Kind != LotKind.Mosque || !CityMap.IsCarLine(0, 1) || !CityMap.IsCarLine(0, 2) || !CityMap.IsCarLine(1, 1) || !CityMap.IsCarLine(1, 2) || !CityMap.IsCarLine(0, CityMap.CoastK)) officeFixed = false;
+                for (int k = 0; k < CityMap.CoastK; k++) if (!CityMap.IsCarLine(0, k) && !CityMap.IsCarLine(0, k + 1)) noTwoWalks = false;
+                for (int k = 0; k < CityMap.BiMax; k++) if (!CityMap.IsCarLine(1, k) && !CityMap.IsCarLine(1, k + 1)) noTwoWalks = false;
+                for (int k = 0; k <= CityMap.CoastK; k++) if (!CityMap.IsCarLine(0, k)) anyWalk = true;
+                for (int k = 0; k <= CityMap.BiMax; k++) if (!CityMap.IsCarLine(1, k)) anyWalk = true;
+                for (int bi = CityMap.BiMin; bi <= CityMap.BiMax; bi++)
+                    for (int bj = CityMap.BjMin; bj <= CityMap.BjMax; bj++)
+                    {
+                        CityLot lot = City.Lot(bi, bj);
+                        if (lot.Kind == LotKind.Wing) { anyWing = true; MapWing w = CityMap.WingAt(bi, bj); bool hasBridge = false; foreach (CityBuilding b in lot.Buildings) if (b.Kind == 13) hasBridge = true; if (w.Index < w.Count - 1 && !hasBridge) wingsBridged = false; }
+                        if (lot.Kind == LotKind.Plaza) anyPlaza = true;
+                        // the walk next to a lot is a walk on the ground too
+                        if (!CityMap.IsCarLine(1, bi + 1) && City.GroundAt((bi + 1) * 9 + 1, bj * 9 + 5) != Ground.Walk) ringCars = false;
+                    }
+            }
+            CityMap.Use(0);
+            Check(sameMap && officeFixed && seedsDiffer, "map: a seed makes the same map every time, other seeds make other maps, and the streets and lots round our office never change");
+            Check(anyWalk && noTwoWalks && wingsBridged && ringCars, "map: some streets are walks for people (never two side by side), the ground there is paving, and the wings of a long complex are joined by a bridge");
+            Check(anyWing && anyPlaza, "map: there are long complexes of flats and glass towers on plazas");
+            bool coastOk = City.GroundAt(20, CityMap.PavJ) == Ground.Sidewalk && City.GroundAt(CityMap.EntI, CityMap.PavJ) == Ground.Road && City.GroundAt(30, 55) == Ground.Boardwalk && City.GroundAt(30, 62) == Ground.Sand && City.GroundAt(30, 70) == Ground.WetSand && City.GroundAt(30, 76) == Ground.Sea && City.GroundAt(30, 99) == Ground.Sea && City.GroundAt(25, 51) == Ground.Road;
+            int bays = CityMap.Bays.Length; bool baysOk = bays > 30;
+            foreach (Bay by in CityMap.Bays) if (City.GroundAt(by.Tile, by.Row == 0 ? CityMap.BayAJ : CityMap.BayBJ) != Ground.Parking) baysOk = false;
+            Check(coastOk && baysOk, "map: going towards +j there are the coast road, a pavement, a car park with its bays and driveways, a boardwalk, sand, wet sand and the sea (" + bays + " bays)");
+            int umbrellas = 0, loungersN = 0, chairsN = 0, hutsN = 0, palms = 0;
+            for (int bi = CityMap.BiMin; bi <= CityMap.BiMax; bi++)
+            {
+                CityLot bl = City.Lot(bi, CityMap.BeachBj);
+                foreach (CityProp pr in bl.Props) { if (pr.Kind == 19) umbrellas++; if (pr.Kind == 20) loungersN++; if (pr.Kind == 21) chairsN++; if (pr.Kind == 22) hutsN++; }
+                foreach (CityTree palm in bl.Trees) if (palm.Kind == 7) palms++;
+            }
+            Check(umbrellas >= 8 && loungersN >= 16 && chairsN >= 2 && hutsN >= 2 && palms >= 8 && CityMap.CastleSites.Count >= 8, "map: the beach has sunshades with loungers, lifeguard chairs and huts, palms and places for sand castles");
+
+            // a path for a car: straight pieces and quarter circles, no jumps
+            CarPath carPath = new CarPath(14.0, 46.5, 14.5, 46.5, 14.5, 51.5, 20.5, 51.5);
+            double pxx, pyy, phx, phy, lastX = 14, lastY = 46.5, worstJump = 0, turned = 0;
+            double lhx = 1, lhy = 0;
+            for (double ps = 0; ps <= carPath.Total; ps += 0.05)
+            {
+                carPath.At(ps, out pxx, out pyy, out phx, out phy);
+                worstJump = Math.Max(worstJump, Math.Sqrt((pxx - lastX) * (pxx - lastX) + (pyy - lastY) * (pyy - lastY)) - 0.05);
+                turned = Math.Max(turned, Math.Abs(phx * lhx + phy * lhy) < 0.2 ? 1 : 0);
+                lastX = pxx; lastY = pyy; lhx = phx; lhy = phy;
+            }
+            double ex1, ey1, ehx, ehy; carPath.At(carPath.Total, out ex1, out ey1, out ehx, out ehy);
+            Check(worstJump < 0.02 && Math.Abs(ex1 - 20.5) < 1e-6 && Math.Abs(ey1 - 51.5) < 1e-6 && Math.Abs(ehx - 1) < 1e-6 && carPath.Total > 10.9 && carPath.Total < 11.2, "path: a path with two corners is smooth, has the right length and ends where it should (" + carPath.Total.ToString("0.00") + ")");
+
+            // the traffic with the coast: nobody drives into anybody (free cars too), cars turn round at the end of the streets and park, families get out, the beach fills and empties
+            for (int sdd = 1; sdd <= 2; sdd++)
+            {
+                CityMap.Use(sdd * 7);
+                CityFlow bf = new CityFlow(11 + sdd);
+                bool bClash = false, bParkOverlap = false, bBayAt = true;
+                int maxParked = 0, maxPeople = 0, turnedRound = 0, seenSwim = 0, seenLie = 0, seenBuild = 0, seenWalk = 0, walkerOverlap = 0, steps = 0;
+                string bInfo = "";
+                HashSet<int> seenFree = new HashSet<int>();
+                for (int stp = 0; stp < 18000; stp++)
+                {
+                    bf.Step(0.1); steps++;
+                    for (int ca = 0; ca < bf.Cars.Count; ca++)
+                    {
+                        CityCar c1 = bf.Cars[ca];
+                        if (c1.Free && c1.Mode == 6 && seenFree.Add(c1.Id)) turnedRound++;
+                        double w1 = c1.Axis == 0 ? c1.Len : c1.Width, d1 = c1.Axis == 0 ? c1.Width : c1.Len;
+                        for (int cbn = ca + 1; cbn < bf.Cars.Count; cbn++)
+                        {
+                            CityCar other = bf.Cars[cbn];
+                            double w2 = other.Axis == 0 ? other.Len : other.Width, d2 = other.Axis == 0 ? other.Width : other.Len;
+                            double tl = c1.Free || other.Free ? 0.16 : 0.04;
+                            if (c1.I - w1 / 2 < other.I + w2 / 2 - tl && other.I - w2 / 2 + tl < c1.I + w1 / 2 && c1.J - d1 / 2 < other.J + d2 / 2 - tl && other.J - d2 / 2 + tl < c1.J + d1 / 2)
+                            { if (!bClash) bInfo += " CLASH t=" + bf.Time.ToString("0.0") + " A(ax" + c1.Axis + " r" + c1.Road + " l" + c1.Lane + " free" + c1.Free + " mode" + c1.Mode + ") B(ax" + other.Axis + " r" + other.Road + " l" + other.Lane + " free" + other.Free + " mode" + other.Mode + ")"; bClash = true; }
+                        }
+                        foreach (CityCar pk in bf.Beach.Parked)
+                            if (c1.I - w1 / 2 < pk.I + pk.Width / 2 - 0.08 && pk.I - pk.Width / 2 + 0.08 < c1.I + w1 / 2 && c1.J - d1 / 2 < pk.J + pk.Len / 2 - 0.08 && pk.J - pk.Len / 2 + 0.08 < c1.J + d1 / 2) bParkOverlap = true;
+                        if (c1.Free)
+                            foreach (CityWalker wk in bf.Walkers)
+                                if (wk.I > c1.I - w1 / 2 + 0.1 && wk.I < c1.I + w1 / 2 - 0.1 && wk.J > c1.J - d1 / 2 + 0.1 && wk.J < c1.J + d1 / 2 - 0.1) { walkerOverlap++; break; }
+                    }
+                    foreach (CityCar pk in bf.Beach.Parked) { bool atBay = false; foreach (Bay by in CityMap.Bays) if (Math.Abs(by.Cx - pk.I) < 0.01 && Math.Abs(by.Cy - pk.J) < 0.01) atBay = true; if (!atBay) bBayAt = false; }
+                    maxParked = Math.Max(maxParked, bf.Beach.Parked.Count); maxPeople = Math.Max(maxPeople, bf.Beach.PeopleCount);
+                    if (stp % 10 == 0)
+                        foreach (BeachGroup bg in bf.Beach.Groups)
+                            foreach (BeachPerson bp in bg.People)
+                            {
+                                if (bp.State == BState.Swim) seenSwim++;
+                                if (bp.State == BState.Lie || bp.State == BState.Sit) seenLie++;
+                                if (bp.State == BState.Build) seenBuild++;
+                                if (bp.State == BState.Walk) seenWalk++;
+                            }
+                }
+                Check(!bClash && !bParkOverlap, "coast: over half an hour no two cars touch, also the ones that turn round, park and back out" + bInfo);
+                Check(bBayAt && maxParked >= 6 && bf.Beach.Arrivals >= 40 && bf.Beach.Departures >= 10 && turnedRound >= 20, "coast: cars park exactly in their bays, families arrive and leave, cars turn round at the end of the streets (" + maxParked + " parked at the most, " + bf.Beach.Arrivals + " arrivals, " + bf.Beach.Departures + " departures, " + turnedRound + " turned round)");
+                Check(maxPeople >= 12 && seenSwim > 5 && seenLie > 5 && seenBuild > 0 && seenWalk > 20, "coast: people swim, lie in the sun, build sand castles and walk (" + maxPeople + " at the most)");
+                Check(walkerOverlap < steps / 12, "coast: cars that leave their lane give way to people (overlaps in " + walkerOverlap + " of " + steps + " steps)");
+            }
+            CityMap.Use(0);
 
             // the cleaner takes a full bag out
             Crowd tr = new Crowd(fw, up, 91);

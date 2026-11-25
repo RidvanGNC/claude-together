@@ -18,6 +18,7 @@ namespace ClaudeTogether
         {
             RayScene s = new RayScene();
             RMat bark = RMat.Of(Ramp.Wood);
+            if (kind == 7) return MakePalm(seed);
             if (kind == 1) { Pine(s, seed); return s.Render(true); }
             if (kind == 4) { Poplar(s, seed); return s.Render(true); }
             if (kind == 5 || kind == 6) { Garden(s, kind == 5, seed); return s.Render(true); }
@@ -112,9 +113,14 @@ namespace ClaudeTogether
                 case 16: ShrubRow(s, seed); break;
                 case 17: FlowerShrub(s, seed); break;
                 case 18: Reeds(s, seed); break;
+                case 28: return ParkSignSprite();
+                default: if (kind >= 19) BeachProp(s, kind, seed); break;
             }
             return s.Render(true);
         }
+
+        /// <summary>How many looks a kind of prop has (the seed of a prop is taken modulo this).</summary>
+        static int PV(int kind) { return kind == 19 ? 5 : (kind == 20 || kind == 24 ? 10 : (kind == 26 ? 2 : 4)); }
 
         /// <summary>A bench. The seed turns it: 0 faces +j (the usual view), 1 faces -j, 2 faces +i, 3 faces -i.</summary>
         static void Bench(RayScene s, int o)
