@@ -32,7 +32,7 @@ namespace ClaudeTogether
     {
         public const int IMin = -9, IMax = 63, JMin = -36, JMax = 92;       // the map, in tiles
         public const int BiMin = -1, BiMax = 6, BjMin = -4, BjMax = 4;      // the lots of the city (the rows -4 to -2 are the building sites at the edge, the column 6 is the river)
-        public const int RiverBi = 6, RiverI0 = 56, RiverI1 = 62;          // the river along the east edge: tiles i = 56 to 62; the streets along i cross it on bridges
+        public const int RiverBi = 6, RiverI0 = 57, RiverI1 = 61;          // the river along the east edge: tiles i = 57 to 61 (56 and 62 are its banks); the streets along i cross it on bridges
         public const int CoastK = 5;                                         // the road along the coast: the road along i with index 5 (j = 45 and 46)
         public const int BeachBj = 5;                                        // the row of lots that hold the things of the coast
         public const int PavJ = 47, BayAJ = 48, AisleJ = 50, BayBJ = 52, PromJ = 54, SandJ = 57;
@@ -46,7 +46,7 @@ namespace ClaudeTogether
         static int seed;
         static bool built;
         static bool[] carJ, carI;                                            // car roads along i (index k - MinK) and along j
-        const int MinKI = -1, MinKJ = -4;
+        public const int MinKI = -1, MinKJ = -4;
         static readonly Dictionary<long, MapWing> wings = new Dictionary<long, MapWing>();
         static readonly List<CityProp> beachProps = new List<CityProp>();
         static readonly List<CityTree> beachTrees = new List<CityTree>();
@@ -85,7 +85,7 @@ namespace ClaudeTogether
             if (axis == 0 && (k == MinKJ || k == -1 || k == 1 || k == 2 || k == CoastK)) return true;
             if (axis == 1 && (k == -1 || k == 1 || k == 2 || k == BiMax)) return true;
             // the mall and its car park stand side by side across a walk, and so do the two halves of the funfair
-            if (axis == 1) { if (k == 4) return false; if (k == 3 || k == 5) return true; }
+            if (axis == 1) { if (k == 4 || k == 0) return false; if (k == 3 || k == 5) return true; }
             if (axis == 0 && k == 0) return false;
             // the others are walks for people only, now and then; never two walks side by side
             bool walk = H(k, axis, 100) % 100 < (axis == 0 ? 42 : 45);
@@ -162,7 +162,7 @@ namespace ClaudeTogether
         public static Ground BeachGround(int i, int j)
         {
             if (j < PavJ) return Ground.Grass;
-            if (i >= RiverI0 && i <= RiverI1) return j < ShoreJ ? Ground.Water : Ground.Sea;                // the river flows into the sea
+            if (i >= RiverI0 && i <= RiverI1) return j == PavJ ? Ground.Sidewalk : (j >= PromJ && j < SandJ ? Ground.Boardwalk : (j < ShoreJ ? Ground.Water : Ground.Sea));     // the river flows into the sea; the boardwalk crosses it on a bridge
             if (j == PavJ) return i == EntI || i == ExitI ? Ground.Road : Ground.Sidewalk;
             if (j < PromJ)
             {
@@ -209,14 +209,19 @@ namespace ClaudeTogether
         public static readonly double[] ChairI = { 15.5, 39.5 };
         public static readonly double[] HutI = { 27.5, 51.5 };
 
+        /// <summary>True where the river is (and its banks): nothing stands there on the coast.</summary>
+        static bool InRiver(double i) { return i >= RiverI0 - 0.8 && i <= RiverI1 + 1.8; }
+
         static void AddBeachProp(double i, double j, int kind, int s)
         {
+            if (InRiver(i) && j > PavJ - 0.5 && !(j >= PromJ - 0.3 && j <= SandJ + 0.3 && kind == 40)) return;
             CityProp p = new CityProp(); p.I = i; p.J = j; p.Kind = kind; p.Seed = s & 0xffff;
             beachProps.Add(p);
         }
 
         static void AddBeachTree(double i, double j, int kind, int s)
         {
+            if (InRiver(i)) return;
             CityTree t = new CityTree(); t.I = i; t.J = j; t.Kind = kind; t.Seed = s & 0xffff;
             beachTrees.Add(t);
         }
@@ -230,6 +235,7 @@ namespace ClaudeTogether
         {
             Loungers.Clear(); Towels.Clear(); CastleSites.Clear();
             // the big things first: lifeguard chairs and huts, the volleyball net in a free place; the sunshades keep away from them
+            for (int x = RiverI0; x <= RiverI1; x++) { AddBeachProp(x, PromJ - 0.2, 40, 0); AddBeachProp(x, SandJ + 0.2, 40, 0); }       // the parapets of the boardwalk bridge
             foreach (double ci in ChairI) AddBeachProp(ci, 66.6, 21, 0);
             foreach (double hi in HutI) AddBeachProp(hi, 59.2, 22, 0);
             double netI = 34.5;
@@ -241,7 +247,7 @@ namespace ClaudeTogether
                 if (free && H((int)ni, 5, 211) % 3 != 0) { netI = ni; break; }
             }
             AddBeachProp(netI, 65.4, 27, 0);
-            for (int k = 0; k < 2; k++) AddBeachProp(4.5 + k * 56.0, 54.4, 28, 0);   // the signs of the car park
+            for (int k = 0; k < 2; k++) AddBeachProp(4.5 + k * 48.0, 54.4, 28, 0);   // the signs of the car park
             for (int bi = BiMin; bi <= BiMax; bi++)
             {
                 double a = bi * City.P;
@@ -272,7 +278,9 @@ namespace ClaudeTogether
                     if (s % 100 < 25) continue;
                     double ui = a + 1.4 + k * 4.3 + (s >> 4) % 10 * 0.12, uj = 60.3 + (s >> 8) % 4 * 0.5 + k * 0.8;
                     if (NearBig(ui, uj, 4.6)) continue;
+                    if (InRiver(ui)) continue;
                     AddBeachProp(ui, uj, 19, s);
+                    if (InRiver(ui + 0.6) || InRiver(ui - 0.6)) continue;
                     CityProp l1 = new CityProp(); l1.I = ui - 0.55; l1.J = uj + 0.55; l1.Kind = 20; l1.Seed = s & 0xffff;
                     CityProp l2 = new CityProp(); l2.I = ui + 0.55; l2.J = uj + 0.55; l2.Kind = 20; l2.Seed = (s >> 3) & 0xffff;
                     beachProps.Add(l1); beachProps.Add(l2); Loungers.Add(l1); Loungers.Add(l2);
@@ -286,8 +294,8 @@ namespace ClaudeTogether
                     Towels.Add(beachProps[beachProps.Count - 1]);
                 }
                 // the places where the children build their castles, on the damp sand
-                CastleSites.Add(new[] { a + 2.5 + (h % 4) * 0.4, 67.2 + (h >> 5) % 3 * 0.35 });
-                CastleSites.Add(new[] { a + 6.7 + ((h >> 3) % 4) * 0.3, 68.0 + (h >> 7) % 2 * 0.4 });
+                if (!InRiver(a + 2.5 + (h % 4) * 0.4)) CastleSites.Add(new[] { a + 2.5 + (h % 4) * 0.4, 67.2 + (h >> 5) % 3 * 0.35 });
+                if (!InRiver(a + 6.7 + ((h >> 3) % 4) * 0.3)) CastleSites.Add(new[] { a + 6.7 + ((h >> 3) % 4) * 0.3, 68.0 + (h >> 7) % 2 * 0.4 });
             }
         }
 

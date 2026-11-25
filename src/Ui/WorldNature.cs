@@ -116,14 +116,14 @@ namespace ClaudeTogether
                 case 28: return ParkSignSprite();
                 case 40: BridgeRail(s); break;
                 case 47: StopProp(s); break;
-                case 48: Footbridge(s); break;
-                default: if (kind >= 29 && kind <= 39) SiteProp(s, kind, seed); else if (kind >= 41 && kind <= 46) FunProp(s, kind, seed); else if (kind >= 19) BeachProp(s, kind, seed); break;
+                case 48: break;                                              // drawn in pieces by AddFootbridge
+                default: if (kind >= 29 && kind <= 39) SiteProp(s, kind, seed); else if (kind >= 41 && kind <= 46) FunProp(s, kind, seed); else if (kind >= 49 && kind <= 53) PublicProp(s, kind, seed); else if (kind >= 19) BeachProp(s, kind, seed); break;
             }
             return s.Render(true);
         }
 
         /// <summary>How many looks a kind of prop has (the seed of a prop is taken modulo this).</summary>
-        static int PV(int kind) { return kind == 19 ? 5 : (kind == 20 || kind == 24 ? 10 : (kind == 26 || kind == 35 || kind == 36 || kind == 44 ? 2 : (kind == 29 || kind == 33 ? 4 : (kind >= 30 && kind <= 48 ? 1 : 4)))); }
+        static int PV(int kind) { return kind == 19 ? 5 : (kind == 20 || kind == 24 ? 10 : (kind == 26 || kind == 35 || kind == 36 || kind == 44 ? 2 : (kind == 29 || kind == 33 ? 4 : (kind == 52 ? 2 : (kind >= 30 && kind <= 53 ? 1 : 4))))); }
 
         /// <summary>A bench. The seed turns it: 0 faces +j (the usual view), 1 faces -j, 2 faces +i, 3 faces -i.</summary>
         static void Bench(RayScene s, int o)

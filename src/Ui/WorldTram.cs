@@ -15,8 +15,11 @@ namespace ClaudeTogether
         static Sprite MakeTram(int dir)
         {
             RayScene s = new RayScene();
-            if (dir > 0) s.Xf = delegate(double u, double v, double z) { return new[] { u, v, z }; };
-            else s.Xf = delegate(double u, double v, double z) { return new[] { -u, v, z }; };
+            // dir: 0 towards +i, 1 towards -i, 2 towards +j, 3 towards -j
+            if (dir == 0) s.Xf = delegate(double u, double v, double z) { return new[] { u, v, z }; };
+            else if (dir == 1) s.Xf = delegate(double u, double v, double z) { return new[] { -u, v, z }; };
+            else if (dir == 2) s.Xf = delegate(double u, double v, double z) { return new[] { v, u, z }; };
+            else s.Xf = delegate(double u, double v, double z) { return new[] { v, -u, z }; };
             RMat red = RMat.Of(Ramp.Red), white = RMat.Of(Ramp.White), dark = RMat.Of(Ramp.Dark, 1), glass = RMat.Glassy(0), roof = RMat.Of(Ramp.Steel, 1), steel = RMat.Of(Ramp.Steel);
             s.Shadow(0, 0, 36, 9);
             foreach (double u0 in new[] { -31.0, 1.0 })
@@ -63,28 +66,6 @@ namespace ClaudeTogether
             s.Box(RMat.Of(Ramp.White), -9.6, -6.4, 3.7, 4.6, 29.5, 32.5);
         }
 
-        /// <summary>
-        /// The footbridge over the avenue at a stop: a deck at the height of a first floor over the two lanes and the tracks, with rails, two pillars, stairs down along
-        /// the two pavements, and a stair from the middle of the deck down onto the platform. u runs along i, v along j; the middle of the deck is the origin.
-        /// </summary>
-        static void Footbridge(RayScene s)
-        {
-            RMat deck = RMat.Of(Ramp.Concrete), rail = RMat.Of(Ramp.Steel), step = RMat.Of(Ramp.Concrete, 1), post = RMat.Of(Ramp.Steel, -1);
-            s.Shadow(0, 0, 18, 70);
-            s.Box(deck, -9, 9, -66, 66, 24, 27);
-            foreach (double u in new[] { -8.6, 8.6 }) s.Box(rail, u - 0.6, u + 0.6, -66, 66, 27, 38);
-            s.Box(rail, -9, 9, -66.6, -65.4, 27, 38); s.Box(rail, -9, 9, 65.4, 66.6, 27, 38);
-            foreach (double v in new[] { -48.0, 48.0 }) { s.Box(post, -4, 4, v - 2, v + 2, 0, 24); s.Box(deck, -7, 7, v - 3, v + 3, 21, 24); }
-            for (int k = 0; k < 12; k++)                                                          // the stair on the north pavement, down towards -i
-                s.Box(step, -9 - 6 * (k + 1), -9 - 6 * k, -70, -58, 0, 24 - 2 * (k + 1) + 1);
-            for (int k = 0; k < 12; k++)                                                          // and on the south pavement, down towards +i
-                s.Box(step, 9 + 6 * k, 9 + 6 * (k + 1), 58, 70, 0, 24 - 2 * (k + 1) + 1);
-            for (int k = 0; k < 11; k++)                                                          // the middle one, down to the platform
-                s.Box(step, 9 + 5.4 * k, 9 + 5.4 * (k + 1), -4.5, 4.5, 0, 24 - 1.95 * (k + 1) + 1);
-            foreach (double v in new[] { -70.0, -58.0 }) s.Hull(rail, -9, v - 0.5, 38, -9, v + 0.5, 38, -81, v - 0.5, 14, -81, v + 0.5, 14, -9, v - 0.5, 36, -9, v + 0.5, 36, -81, v - 0.5, 12, -81, v + 0.5, 12);
-            foreach (double v in new[] { 58.0, 70.0 }) s.Hull(rail, 9, v - 0.5, 38, 9, v + 0.5, 38, 81, v - 0.5, 14, 81, v + 0.5, 14, 9, v - 0.5, 36, 9, v + 0.5, 36, 81, v - 0.5, 12, 81, v + 0.5, 12);
-        }
-
         static void AddTrams(List<Item> items, Iso g, AnimFrame f)
         {
             if (f.Flow == null) return;
@@ -94,34 +75,59 @@ namespace ClaudeTogether
                 if (!OnScreen(cx - 10, cy - 30, 20, 40)) continue;
                 Commuter c2 = cm;
                 double key = cm.X + cm.Y + 0.3;
-                if (cm.Z > 12) key = Math.Max(key, CityFlow.BridgeI(c2.Stop) + 19.0 + 0.12);
                 items.Add(new Item(key, delegate(Px p)
                 {
                     double di = c2.FaceI, dj = c2.FaceJ;
                     bool moving = !c2.Waiting;
-                    Citizen(p, c2.Style, 0, cx, cy, Math.Abs(di) >= Math.Abs(dj) ? di : 0, Math.Abs(di) >= Math.Abs(dj) ? 0 : dj, c2.Walked, moving);
+                    double fi = Math.Abs(di) >= Math.Abs(dj) ? di : 0, fj = Math.Abs(di) >= Math.Abs(dj) ? 0 : dj;
+                    if (c2.Alpha >= 0.99) { Citizen(p, c2.Style, 0, cx, cy, fi, fj, c2.Walked, moving); return; }
+                    // getting in or out of a tram: the person fades (drawn on its own, then put on the picture a little see-through)
+                    using (Bitmap tb = new Bitmap(40, 50, System.Drawing.Imaging.PixelFormat.Format32bppPArgb))
+                    {
+                        using (Graphics tg = Graphics.FromImage(tb)) using (Px tp = new Px(tg)) Citizen(tp, c2.Style, 0, 20, 44, fi, fj, c2.Walked, moving);
+                        System.Drawing.Imaging.ColorMatrix cmx = new System.Drawing.Imaging.ColorMatrix();
+                        cmx.Matrix33 = (float)Math.Max(0, c2.Alpha);
+                        using (System.Drawing.Imaging.ImageAttributes ia = new System.Drawing.Imaging.ImageAttributes())
+                        {
+                            ia.SetColorMatrix(cmx);
+                            p.G.DrawImage(tb, new Rectangle(cx - 20, cy - 44, 40, 50), 0, 0, 40, 50, GraphicsUnit.Pixel, ia);
+                        }
+                    }
                 }));
             }
             foreach (Tram t in f.Flow.Trams)
             {
-                double ci = t.Centre, cj = CityFlow.TrackJ(t.Dir);
+                double ci = t.Cx, cj = t.Cy;
                 int sx0 = g.X(ci, cj), sy0 = g.Y(ci, cj, 0);
                 if (!OnScreen(sx0 - 70, sy0 - 50, 140, 70)) continue;
-                int dir = t.Dir;
-                Sprite sp = GetSprite("tram" + (dir > 0 ? "P" : "M"), delegate { return MakeTram(dir); }, true);
+                int dir = Math.Abs(t.Hx) >= Math.Abs(t.Hy) ? (t.Hx > 0 ? 0 : 1) : (t.Hy > 0 ? 2 : 3);
+                Sprite sp = GetSprite("tram" + dir, delegate { return MakeTram(dir); }, true);
                 Tram tt = t;
-                items.Add(new Item(ci + cj + 0.4, delegate(Px p)
+                bool edge = NearEdge(ci, cj);
+                double hx = dir < 2 ? (dir == 0 ? 1 : -1) : 0, hy = dir < 2 ? 0 : (dir == 2 ? 1 : -1);
+                // the tram is long: drawn in two halves, each in the depth of its own place, so a car beside it is in front of the half it stands next to and behind the other
+                double ai = ci - hx * 0.65, aj = cj - hy * 0.65, bi = ci + hx * 0.65, bj = cj + hy * 0.65;
+                bool aLeft = g.X(ai, aj) < g.X(bi, bj);
+                for (int half = 0; half < 2; half++)
                 {
-                    p.G.DrawImageUnscaled(sp.Bmp, sx0 - sp.Ax, sy0 - sp.Ay);
-                    if (tt.Braking) { Point b1 = g.Pt3(ci * Iso.HW - tt.Dir * 31.6, cj * Iso.HW - 5, 7); p.RA(b1.X - 2, b1.Y - 2, 5, 5, 0xFF5A4A, 90); }
-                    if (Pal.Night) { Point hl = g.Pt3(ci * Iso.HW + tt.Dir * 33, cj * Iso.HW, 7); Glow(p, hl.X, hl.Y, 14, 0xFFF2C0, 90); }
-                    if (tt.Doors > 0)                                                                                    // the doors stand open: two bright strips
-                        foreach (double du in new[] { -16.0, 16.5 })
-                        {
-                            Point d1 = g.Pt3(ci * Iso.HW + du + 1.7, cj * Iso.HW + 7.2, 15);
-                            p.R(d1.X - 1, d1.Y, 3, 12, Pal.Shift(0xF2D88A));
-                        }
-                }));
+                    bool left = half == 0 ? aLeft : !aLeft;
+                    double ki = half == 0 ? ai : bi, kj = half == 0 ? aj : bj;
+                    Rectangle part = left ? new Rectangle(sx0 - 400, sy0 - 300, 400, 600) : new Rectangle(sx0, sy0 - 300, 400, 600);
+                    items.Add(new Item(ki + kj + 0.4, delegate(Px p)
+                    {
+                        if (edge) { ClipToMap(p, g); p.G.IntersectClip(part); } else p.G.SetClip(part);
+                        p.G.DrawImageUnscaled(sp.Bmp, sx0 - sp.Ax, sy0 - sp.Ay);
+                        if (tt.Braking) { Point b1 = g.Pt3(ci * Iso.HW - hx * 31.6, cj * Iso.HW - hy * 31.6, 7); p.RA(b1.X - 2, b1.Y - 2, 5, 5, 0xFF5A4A, 90); }
+                        if (Pal.Night) { Point hl = g.Pt3(ci * Iso.HW + hx * 33, cj * Iso.HW + hy * 33, 7); Glow(p, hl.X, hl.Y, 14, 0xFFF2C0, 90); }
+                        if (tt.Doors > 0 && dir < 2)                                                                          // the doors stand open: two bright strips
+                            foreach (double du in new[] { -16.0, 16.5 })
+                            {
+                                Point d1 = g.Pt3(ci * Iso.HW + du + 1.7, cj * Iso.HW + 7.2, 15);
+                                p.R(d1.X - 1, d1.Y, 3, 12, Pal.Shift(0xF2D88A));
+                            }
+                        p.G.ResetClip();
+                    }));
+                }
             }
         }
     }

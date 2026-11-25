@@ -42,7 +42,7 @@ namespace ClaudeTogether
                             {
                                 Facing face = FaceOf(pp.FaceI, pp.FaceJ);
                                 int step = (int)(pp.Walked * 2.6) % 4;
-                                FloorNpc.DrawBeacher(p, pp.Style, pp.Kid, sx, sy, face, step);
+                                FloorNpc.DrawBeacher(p, pp.Style, pp.Kid, sx, sy - OnBridge(pp.X, pp.Y), face, step);
                                 if (pp.Wade > 0.03) Wading(p, sx, sy, pp.Wade, ms, pp.Phase);
                             }));
                             break;
@@ -71,7 +71,7 @@ namespace ClaudeTogether
         /// <summary>How high the deck of a bridge over the river is above the ground (pixels) at a place.</summary>
         static int OnBridge(double i, double j)
         {
-            return i >= CityMap.RiverI0 + 0.3 && i <= CityMap.RiverI1 + 0.7 && j < CityMap.PavJ ? 3 : 0;
+            return i >= CityMap.RiverI0 + 0.3 && i <= CityMap.RiverI1 + 0.7 && (j <= CityMap.PavJ || (j >= CityMap.PromJ && j < CityMap.SandJ)) ? 3 : 0;
         }
 
         static Facing FaceOf(double di, double dj)

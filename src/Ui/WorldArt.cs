@@ -16,6 +16,8 @@ namespace ClaudeTogether
     static partial class WorldArt
     {
         public const int CamX = 188, CamY = -193;         // where i = 0, j = 0 lands on the picture when the map has not been dragged
+        /// <summary>Where the street is drawn in the picture: the picture of the street is as big as the window, so this is nearly all of it (empty: the size of the building).</summary>
+        public static Rectangle Area = Rectangle.Empty;
         public static int PanX, PanY;                     // how far the map has been dragged (pixels of the map, whatever the zoom)
 
         static int SX(double i, double j) { return CamX - PanX + (int)Math.Round((i - j) * Iso.HW); }
@@ -32,7 +34,7 @@ namespace ClaudeTogether
         /// <summary>The part of the map (in map pixels, the picture of the building being 0, 0 at its corner) that one can see at the zoom.</summary>
         static void ViewOf(out int x0, out int y0, out int w, out int h)
         {
-            Rectangle clip = FloorArt.Building();
+            Rectangle clip = Area.IsEmpty ? FloorArt.Building() : Area;
             w = (int)Math.Ceiling(clip.Width / Zoom); h = (int)Math.Ceiling(clip.Height / Zoom);
             x0 = -2 + (clip.Width - w) / 2; y0 = -2 + (clip.Height - h) / 2;
         }
@@ -65,7 +67,7 @@ namespace ClaudeTogether
         {
             int ns = Math.Max(0, Math.Min(Zooms.Length - 1, ZoomStep + steps));
             if (ns == ZoomStep) return;
-            Rectangle clip = FloorArt.Building();
+            Rectangle clip = Area.IsEmpty ? FloorArt.Building() : Area;
             double zo = Zoom, zn = Zooms[ns], k = 1.0 / zo - 1.0 / zn;
             PanX += (int)Math.Round((at.X - (clip.X + clip.Width / 2.0)) * k);
             PanY += (int)Math.Round((at.Y - (clip.Y + clip.Height / 2.0)) * k);
@@ -91,7 +93,7 @@ namespace ClaudeTogether
         {
             int x0, y0, bw, bh;
             ViewOf(out x0, out y0, out bw, out bh);
-            Rectangle clip = FloorArt.Building();
+            Rectangle clip = Area.IsEmpty ? FloorArt.Building() : Area;
             double z = Zoom;
             return new Rectangle(clip.X + (int)Math.Round((mx - x0) * z), clip.Y + (int)Math.Round((my - y0) * z), (int)Math.Round(w * z), (int)Math.Round(h * z));
         }
@@ -231,7 +233,7 @@ namespace ClaudeTogether
             frameWatch.Reset(); frameWatch.Start();
             ClampPan();
             EnsureChunks(6, false, 0);
-            Rectangle clip = FloorArt.Building();
+            Rectangle clip = Area.IsEmpty ? FloorArt.Building() : Area;
             int bx0, by0, bw, bh;
             ViewOf(out bx0, out by0, out bw, out bh);
             viewL = bx0; viewT = by0; viewR = bx0 + bw; viewB = by0 + bh;
@@ -248,11 +250,11 @@ namespace ClaudeTogether
                 DrawChunks(bg, bx0, by0, bw, bh);
                 Iso g = new Iso(bp, CamX - PanX, CamY - PanY);
                 DrawSea(bp, g, f.Ms);
-                DrawClouds(bp, g, f.Ms);
                 List<Item> items = new List<Item>();
                 AddLots(items, g, f);
                 BuoyLine(items, g, f.Ms);
                 AddEdges(items, g, f);
+                AddMountains(items, g);
                 AddFlow(items, g, f);
                 AddLights(items, g, f);
                 AddDumpster(items, g, f);
@@ -369,21 +371,22 @@ namespace ClaudeTogether
                         Sprite s = GetSprite(tk, delegate { return MakeTree(tt.Kind, tt.Seed % 3); });
                         if (s == null) continue;
                         int sx = sx0 - s.Ax, sy = sy0 - s.Ay;
-                        items.Add(new Item(tr.I + tr.J, delegate(Px p) { p.G.DrawImageUnscaled(s.Bmp, sx, sy); }));
+                        items.Add(new Item(InFrontOf(lot, tr.I, tr.J, tr.I + tr.J), delegate(Px p) { p.G.DrawImageUnscaled(s.Bmp, sx, sy); }));
                     }
                     foreach (CityProp pr in lot.Props)
                     {
                         int sx0 = g.X(pr.I, pr.J), sy0 = g.Y(pr.I, pr.J, 0);
-                        bool big = pr.Kind == 32 || (pr.Kind >= 41 && pr.Kind <= 48);                 // cranes, the wheel, the coaster, the big top are tall and wide
+                        bool big = pr.Kind == 32 || (pr.Kind >= 41 && pr.Kind <= 48) || pr.Kind == 52;                 // cranes, the wheel, the coaster, the big top are tall and wide
                         int bw = big ? 110 : 40, bt = big ? 190 : 100, bwid = big ? 220 : 80, bh = big ? 220 : 120;
                         bool propSeen = OnScreen(sx0 - bw, sy0 - bt, bwid, bh);
-                        if (!propSeen && pr.Kind != 11)
+                        if (!propSeen && pr.Kind != 11 && pr.Kind != 48)
                         {
                             CityProp pw = pr;
                             string wk = "p" + pr.Kind + "_" + PropVar(pr, f.Ms);
                             if (NearScreen(sx0 - bw, sy0 - bt, bwid, bh) && !sprites.ContainsKey(wk)) warm.Add(new KeyValuePair<double, Action>(FromView(sx0, sy0), delegate { GetSprite(wk, delegate { return MakeProp(pw.Kind, pw.Seed % PV(pw.Kind)); }); }));
                             continue;
                         }
+                        if (pr.Kind == 48) { AddFootbridge(items, g, pr.I, pr.J); continue; }
                         if (!propSeen) continue;
                         if (pr.Kind == 11)                                                   // the patrol car in front of the police station
                         {
@@ -400,7 +403,7 @@ namespace ClaudeTogether
                         Sprite s = GetSprite("p" + pr.Kind + "_" + var, delegate { return MakeProp(pp.Kind, var); });
                         if (s == null) continue;
                         int sx = sx0 - s.Ax, sy = sy0 - s.Ay;
-                        items.Add(new Item(pr.I + pr.J + (pr.Kind == 2 || pr.Kind == 3 ? 0.4 : 0.1), delegate(Px p) { p.G.DrawImageUnscaled(s.Bmp, sx, sy); }));
+                        items.Add(new Item(InFrontOf(lot, pr.I, pr.J, pr.I + pr.J + (pr.Kind == 2 || pr.Kind == 3 ? 0.4 : 0.1)), delegate(Px p) { p.G.DrawImageUnscaled(s.Bmp, sx, sy); }));
                         if (pr.Kind >= 41 && pr.Kind <= 43)                                     // the moving parts of the funfair
                         {
                             double fi = pr.I, fj = pr.J; long fms = f.Ms; int fk = pr.Kind;
@@ -416,17 +419,32 @@ namespace ClaudeTogether
                             int gx = g.X(pr.I + 0.47, pr.J), gy = g.Y(pr.I + 0.47, pr.J, 0);
                             items.Add(new Item(900, delegate(Px p)
                             {
-                                Glow(p, gx, gy - 49, 10, Pal.LampLight, 150);
-                                Glow(p, gx, gy - 49, 20, Pal.LampLight, 60);
-                                Glow(p, gx, gy - 49, 34, Pal.LampLight, 26);
-                                for (int k = 0; k < 46; k += 2) p.RA(gx - 3 - k * 2 / 5, gy - 46 + k, 7 + k * 4 / 5, 2, Pal.LampLight, 13);        // the cone of light
-                                Glow(p, gx, gy + 3, 78, Pal.LampLight, 22);                                                                    // and the pool on the pavement
-                                Glow(p, gx, gy + 3, 54, Pal.LampLight, 26);
-                                Glow(p, gx, gy + 3, 32, Pal.LampLight, 30);
+                                Glow(p, gx, gy - 49, 6, Pal.LampLight, 150);
+                                Glow(p, gx, gy - 49, 12, Pal.LampLight, 45);
+                                for (int k = 0; k < 46; k += 3) p.RA(gx - 3 - k * 2 / 5, gy - 46 + k, 7 + k * 4 / 5, 3, Pal.LampLight, 6);        // a faint cone of light
+                                Glow(p, gx, gy + 3, 38, Pal.LampLight, 13);                                                                    // and a small pool on the pavement
+                                Glow(p, gx, gy + 3, 20, Pal.LampLight, 17);
                             }));
                         }
                     }
                 }
+        }
+
+        /// <summary>
+        /// The depth of a thing of a lot: a building is sorted by its front corner, which is right for things beside it but wrong for what stands in front of one of
+        /// its long faces (a fire engine at the door): that is drawn after the building.
+        /// </summary>
+        static double InFrontOf(CityLot lot, double i, double j, double key)
+        {
+            foreach (CityBuilding b in lot.Buildings)
+            {
+                if (b.Kind == 13) continue;
+                double bk = b.I0 + b.W + b.J0 + b.D - 0.6;
+                bool south = j >= b.J0 + b.D - 0.1 && i > b.I0 - 0.5 && i < b.I0 + b.W + 0.5;
+                bool east = i >= b.I0 + b.W - 0.1 && j > b.J0 - 0.5 && j < b.J0 + b.D + 0.5;
+                if ((south || east) && key <= bk) key = bk + 0.05;
+            }
+            return key;
         }
 
         /// <summary>Which look of a prop is drawn now: the excavator has four poses that follow one another.</summary>
@@ -456,12 +474,13 @@ namespace ClaudeTogether
         {
             if (f.Flow == null) return;
             int a0 = CityFlow.Light(f.Flow.Time, 0), a1 = CityFlow.Light(f.Flow.Time, 1);
-            for (int ki = CityMap.BiMin; ki <= CityMap.BiMax + 1; ki++)
+            for (int ki = CityMap.BiMin; ki <= CityMap.BiMax; ki++)
                 for (int kj = CityMap.BjMin; kj <= CityMap.CoastK; kj++)
                     foreach (double off in new[] { 2.3, -0.3 })
                     {
                         if (!CityMap.IsCarLine(1, ki) && !CityMap.IsCarLine(0, kj)) continue;
                         double pi = ki * City.P + off, pj = kj * City.P + off;
+                        if (ki == CityFlow.TramStreet) pi = off < 0 ? CityFlow.TramStripA - 0.4 : CityFlow.TramStripB + 0.4;       // so do the poles of the tram street
                         if (kj == CityFlow.AvenueK) pj = off < 0 ? CityFlow.AvenueJ0 - 0.4 : CityFlow.AvenueJ1 + 0.4;          // the poles of the avenue stand on its pavements
                         int sx = g.X(pi, pj), sy = g.Y(pi, pj, 0);
                         if (!OnScreen(sx - 20, sy - 76, 40, 90)) continue;
@@ -492,17 +511,21 @@ namespace ClaudeTogether
                 int sx = g.X(c.I, c.J), sy = g.Y(c.I, c.J, 0);
                 if (!OnScreen(sx - 60, sy - 40, 120, 60)) continue;
                 CityCar cc = c;
-                items.Add(new Item(c.I + c.J + 0.45 + (c.Kind == 5 ? 0.5 : 0), delegate(Px p) { int lift = OnBridge(cc.I, cc.J); g.Oy -= lift; Vehicle(g, cc, f.Ms); g.Oy += lift; }));
+                bool edge = NearEdge(c.I, c.J);
+                items.Add(new Item(c.I + c.J + 0.45 + (c.Kind == 5 ? 0.5 : 0), delegate(Px p) { int lift = OnBridge(cc.I, cc.J); if (edge) ClipToMap(p, g); g.Oy -= lift; Vehicle(g, cc, f.Ms); g.Oy += lift; if (edge) p.G.ResetClip(); }));
             }
             foreach (CityWalker w in f.Flow.Walkers)
             {
                 int sx = g.X(w.I, w.J), sy = g.Y(w.I, w.J, 0);
                 if (!OnScreen(sx - 14, sy - 34, 28, 40)) continue;
                 CityWalker ww = w;
+                bool wedge = NearEdge(w.I, w.J);
                 items.Add(new Item(w.I + w.J + 0.2, delegate(Px p)
                 {
                     double di = ww.Axis == 0 ? ww.Dir : 0, dj = ww.Axis == 0 ? 0 : ww.Dir;
+                    if (wedge) ClipToMap(p, g);
                     Citizen(p, ww.Style, 0, sx, sy - OnBridge(ww.I, ww.J), di, dj, ww.Walked, !ww.Waiting);
+                    if (wedge) p.G.ResetClip();
                 }));
             }
             AddBeach(items, g, f);
@@ -696,7 +719,7 @@ namespace ClaudeTogether
 
         static void Weather(Px p, AnimFrame f)
         {
-            Rectangle clip = FloorArt.Building();
+            Rectangle clip = Area.IsEmpty ? FloorArt.Building() : Area;
             switch (f.Sky)
             {
                 case Sky.Cloudy: p.RA(clip.X, clip.Y, clip.Width, clip.Height, 0x8A93A0, 36); break;
@@ -714,8 +737,7 @@ namespace ClaudeTogether
         {
             // the bubbles are drawn on the picture itself, so they stay the same size whatever the zoom
             if (!OfficeRect.IsEmpty) BubbleOver(p, f, "office", Loc.T("Office"), OfficeRect.X + OfficeRect.Width / 2 - 8, OfficeRect.Y + 18);
-            if (f.Truck == null || !f.Truck.Active || f.Truck.BinTilt < 0.2)
-                BubbleOver(p, f, "bin", Loc.T("Dumpster"), BinRect.X + BinRect.Width / 2, BinRect.Y + 2);
+
         }
 
         /// <summary>

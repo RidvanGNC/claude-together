@@ -8,9 +8,9 @@ namespace ClaudeTogether
     // parks), and the cars and people that move through it. Plain data; the cars and people are functions of the time, so the city goes on
     // flowing whether or not anybody looks at it. WorldArt.cs draws it (isometric: i to the lower right, j to the lower left).
 
-    enum Ground { Grass, Road, Sidewalk, Path, Plaza, Water, Flowers, Walk, Parking, Boardwalk, Sand, WetSand, Sea, Cloud, Dirt, Pit, Slab, Tram }
+    enum Ground { Grass, Road, Sidewalk, Path, Plaza, Water, Flowers, Walk, Parking, Boardwalk, Sand, WetSand, Sea, Rock, Dirt, Pit, Slab, Tram, Court }
 
-    enum LotKind { Ours, House, Houses, Apartment, Office, Shop, Park, Pond, Bank, Mosque, Police, Doner, Coffee, Wing, Plaza, Beach, Part, Site, Mall, Garage, Funfair, Library, River }
+    enum LotKind { Ours, House, Houses, Apartment, Office, Shop, Park, Pond, Bank, Mosque, Police, Doner, Coffee, Wing, Plaza, Beach, Part, Site, Mall, Garage, Funfair, Library, River, School, Yard, Gym, Fire, Hospital, Post, Station }
 
     /// <summary>A building. (I0, J0) is its back corner (the smallest i and j), W along i, D along j; its front and door look towards +j.</summary>
     sealed class CityBuilding
@@ -74,8 +74,31 @@ namespace ClaudeTogether
             CityLot l;
             if (lots.TryGetValue(key, out l)) return l;
             l = Make(bi, bj);
+            ClampToTramStreet(l);
             lots[key] = l;
             return l;
+        }
+
+        /// <summary>The tram street is as wide as the avenue and takes the pavement column of each side: the buildings of the two lots beside it keep one column free, and no tree stands on that pavement.</summary>
+        static void ClampToTramStreet(CityLot l)
+        {
+            if ((l.Bi != CityFlow.TramStreet - 1 && l.Bi != CityFlow.TramStreet) || l.Bj >= CityMap.BeachBj || l.Kind == LotKind.River || l.Kind == LotKind.Part) return;
+            bool west = l.Bi == CityFlow.TramStreet - 1;                                   // the lot on the west side (its last column, i = 43) or on the east side (its first, i = 48)
+            bool tooWide = false;
+            foreach (CityBuilding b in l.Buildings)
+                if (b.Kind != 13 && (west ? b.I0 + b.W > l.A + 4.0 + 1e-6 : b.I0 < l.A + 1.0 - 1e-6)) tooWide = true;
+            if (tooWide)                                                                   // the whole row of buildings is squeezed into the four columns that are left (so nothing overlaps)
+                foreach (CityBuilding b in l.Buildings)
+                {
+                    if (b.Kind == 13) continue;
+                    double old = b.DoorI, o = l.A + (west ? 0 : 1), f = 0.8;
+                    b.I0 = o + (b.I0 - l.A) * f; b.W = b.W * f;
+                    if (west && b.I0 + b.W > l.A + 4.0) b.W = l.A + 4.0 - b.I0;
+                    b.DoorI = o + (old - l.A) * f;
+                    int di = (int)Math.Floor(b.DoorI) - l.A, dj = (int)Math.Ceiling(b.J0 + b.D) - l.B;
+                    if (di >= 0 && di < 5 && dj >= 0 && dj < 5) l.Tiles[di, dj] = Ground.Path;
+                }
+            l.Trees.RemoveAll(delegate(CityTree t) { return west ? t.I >= l.A + 4.0 : t.I < l.A + 1.0; });
         }
 
         static readonly LotKind[] Table = { LotKind.House, LotKind.Houses, LotKind.Apartment, LotKind.Park, LotKind.House, LotKind.Office, LotKind.Houses, LotKind.Shop, LotKind.Apartment, LotKind.Pond, LotKind.House, LotKind.Office };
@@ -106,6 +129,13 @@ namespace ClaudeTogether
             if (bi == CityMap.RiverBi) return LotKind.River;
             if (k == LotKind.Ours || k == LotKind.Bank || k == LotKind.Mosque || k == LotKind.Police || k == LotKind.Doner || k == LotKind.Coffee) return k;
             // the big places of the city are in the same lots on every map; the edge to the north is one big building site
+            if (bi == 0 && bj == 0) return LotKind.School;                   // the school with its yard (to the west) and its gym (to the north), side by side across walks
+            if (bi == -1 && bj == 0) return LotKind.Yard;
+            if (bi == 0 && bj == -1) return LotKind.Gym;
+            if (bi == 2 && bj == 0) return LotKind.Post;
+            if (bi == 5 && bj == 1) return LotKind.Fire;
+            if (bi == 5 && bj == 0) return LotKind.Hospital;
+            if (bj == -4 && bi == 5) return LotKind.Station;                                              // the train station (the lines run below the city; one will go down into the station)
             if (bi == 3 && bj == 1) return LotKind.Mall;
             if (bi == 4 && bj == 1) return LotKind.Garage;
             if (bi == 3 && bj == 0) return LotKind.Library;
@@ -132,6 +162,76 @@ namespace ClaudeTogether
             int a = l.A, b = l.B;
             switch (l.Kind)
             {
+                case LotKind.School:
+                    {
+                        CityBuilding sc = new CityBuilding();
+                        sc.I0 = a + 0.1; sc.J0 = b + 0.5; sc.W = 4.8; sc.D = 3.2; sc.Floors = 3; sc.FloorH = 12; sc.Kind = 20;
+                        sc.Wall = 0xB05642; sc.Roof = 0x5A5560; sc.Trim = 0xF2EEE6; sc.Seed = h; sc.DoorI = sc.I0 + 2.4;
+                        l.Buildings.Add(sc);
+                        FrontPlaza(l, sc);
+                        AddProp(l, a + 0.4, b + 4.4, 12, 1); AddTree(l, a + 4.7, b + 4.5, 0, h); AddProp(l, a + 4.1, b + 4.3, 0, 0); AddProp(l, a + 1.0, b + 4.5, 6, h);
+                        break;
+                    }
+                case LotKind.Yard:
+                    // the school yard: a court with lines, hoops, a climbing frame and swings, a low fence, trees
+                    for (int x = 0; x < 5; x++) for (int y = 0; y < 5; y++) l.Tiles[x, y] = (x >= 1 && x <= 3 && y >= 1 && y <= 3) ? Ground.Court : Ground.Grass;
+                    AddProp(l, a + 1.1, b + 2.0, 49, 0); AddProp(l, a + 3.9, b + 2.0, 49, 1); AddProp(l, a + 0.5, b + 0.6, 50, 0); AddProp(l, a + 4.4, b + 0.7, 51, 0);
+                    AddTree(l, a + 0.4, b + 4.4, 0, h); AddTree(l, a + 4.6, b + 4.4, 4, h >> 2); AddProp(l, a + 2.5, b + 4.5, 0, 0);
+                    for (int x = 0; x < 5; x++) AddProp(l, a + x + 0.5, b + 4.75, 2, h + x);
+                    break;
+                case LotKind.Gym:
+                    {
+                        CityBuilding gy = new CityBuilding();
+                        gy.I0 = a + 0.2; gy.J0 = b + 0.3; gy.W = 4.6; gy.D = 4.0; gy.Floors = 1; gy.FloorH = 28; gy.Kind = 21;
+                        gy.Wall = 0xC9C2B0; gy.Roof = 0x3F68CC; gy.Trim = 0xF2EEE6; gy.Seed = h; gy.DoorI = gy.I0 + 2.3;
+                        l.Buildings.Add(gy);
+                        for (int x = 0; x < 5; x++) l.Tiles[x, 4] = Ground.Plaza;
+                        l.Tiles[2, 4] = Ground.Path;
+                        AddTree(l, a + 0.3, b + 4.5, 3, h); AddTree(l, a + 4.7, b + 4.5, 3, h >> 3); AddProp(l, a + 4.0, b + 4.5, 0, 0);
+                        break;
+                    }
+                case LotKind.Fire:
+                    {
+                        CityBuilding fs = new CityBuilding();
+                        fs.I0 = a + 0.2; fs.J0 = b + 0.3; fs.W = 4.6; fs.D = 3.2; fs.Floors = 2; fs.FloorH = 14; fs.Kind = 22;
+                        fs.Wall = 0xB05642; fs.Roof = 0x5A5560; fs.Trim = 0xF2EEE6; fs.Seed = h; fs.DoorI = fs.I0 + 2.3;
+                        l.Buildings.Add(fs);
+                        for (int x = 0; x < 5; x++) { l.Tiles[x, 3] = Ground.Slab; l.Tiles[x, 4] = Ground.Slab; }
+                        AddProp(l, a + 1.4, b + 4.1, 52, 0); AddProp(l, a + 4.5, b + 4.4, 12, 0); AddProp(l, a + 3.3, b + 4.6, 38, 0);
+                        break;
+                    }
+                case LotKind.Hospital:
+                    {
+                        CityBuilding hp = new CityBuilding();
+                        hp.I0 = a + 0.1; hp.J0 = b + 0.3; hp.W = 4.8; hp.D = 3.7; hp.Floors = 5; hp.FloorH = 10; hp.Kind = 23;
+                        hp.Wall = 0xE8ECEE; hp.Roof = 0x6A7078; hp.Trim = 0xF2EEE6; hp.Seed = h; hp.DoorI = hp.I0 + 2.4;
+                        l.Buildings.Add(hp);
+                        FrontPlaza(l, hp);
+                        AddProp(l, a + 4.5, b + 4.4, 52, 1); AddTree(l, a + 0.4, b + 4.5, 5, h); AddProp(l, a + 1.1, b + 4.3, 0, 0);
+                        break;
+                    }
+                case LotKind.Post:
+                    {
+                        CityBuilding po = new CityBuilding();
+                        po.I0 = a + 0.6; po.J0 = b + 0.6; po.W = 3.8; po.D = 3.0; po.Floors = 2; po.FloorH = 12; po.Kind = 24;
+                        po.Wall = 0xE2CFA6; po.Roof = 0x7A3B34; po.Trim = 0xF2EEE6; po.Seed = h; po.DoorI = po.I0 + 1.9;
+                        l.Buildings.Add(po);
+                        FrontPlaza(l, po);
+                        AddProp(l, a + 0.4, b + 4.2, 53, 0); AddProp(l, a + 4.5, b + 4.2, 53, 1); AddTree(l, a + 0.3, b + 0.3, 0, h); AddTree(l, a + 4.7, b + 0.4, 3, h >> 3);
+                        break;
+                    }
+                case LotKind.Station:
+                    {
+                        for (int x = 0; x < 5; x++) for (int y = 0; y < 5; y++) l.Tiles[x, y] = Ground.Plaza;
+                        CityBuilding st = new CityBuilding();
+                        st.I0 = a + 0.1; st.J0 = b + 0.1; st.W = 4.8; st.D = 3.9; st.Floors = 2; st.FloorH = 15; st.Kind = 25;
+                        st.Wall = 0xC9C2B0; st.Roof = 0x6A7078; st.Trim = 0xF2EEE6; st.Seed = h; st.DoorI = st.I0 + 2.4;
+                        l.Buildings.Add(st);
+                        for (int x = 0; x < 5; x++) l.Tiles[x, 4] = Ground.Plaza;
+                        l.Tiles[2, 4] = Ground.Path;
+                        AddProp(l, a + 0.4, b + 4.5, 12, 0); AddProp(l, a + 4.6, b + 4.5, 0, 0); AddTree(l, a + 1.0, b + 4.6, 0, h);
+                        break;
+                    }
                 case LotKind.River:
                     // the parapets of the bridges where the streets along i cross the river
                     for (int kk = bj + 1; kk >= (bj == CityMap.BjMin ? bj : bj + 1); kk--)
@@ -384,8 +484,8 @@ namespace ClaudeTogether
         {
             int v = (h >> 2) % 4;
             for (int x = 0; x < 5; x++) for (int y = 0; y < 5; y++) l.Tiles[x, y] = Ground.Dirt;
-            for (int x = 0; x < 5; x++) AddProp(l, a + x + 0.5, b + 4.78, 35, h + x);
-            for (int y = 0; y < 4; y++) { AddProp(l, a + 5.0, b + y + 0.5, 35, 2); }
+            for (int x = 0; x < 5; x++) AddProp(l, a + x + 0.5, b + 4.78, 35, 0);
+            for (int y = 0; y < 4; y++) { AddProp(l, a + 5.0, b + y + 0.5, 35, 1); }
             switch (v)
             {
                 case 0:
@@ -403,11 +503,11 @@ namespace ClaudeTogether
                     }
                 case 2:
                     for (int x = 0; x < 3; x++) for (int y = 1; y < 4; y++) l.Tiles[x, y] = (x + y) % 2 == 0 ? Ground.Slab : Ground.Pit;
-                    AddProp(l, a + 4.0, b + 0.9, 32, h); AddProp(l, a + 3.4, b + 3.7, 34, h); AddProp(l, a + 4.3, b + 2.4, 37, h); AddProp(l, a + 0.4, b + 0.4, 38, 0);
+                    AddProp(l, a + 4.0, b + 0.9, 32, h); AddProp(l, a + 3.2, b + 3.8, 34, h); AddProp(l, a + 3.7, b + 1.9, 37, h); AddProp(l, a + 0.4, b + 0.4, 38, 0);
                     break;
                 default:
-                    AddProp(l, a + 0.9, b + 0.9, 33, h); AddProp(l, a + 2.6, b + 0.9, 33, h >> 3); AddProp(l, a + 4.1, b + 1.0, 39, h); AddProp(l, a + 1.0, b + 2.6, 31, h);
-                    AddProp(l, a + 3.2, b + 2.8, 36, h); AddProp(l, a + 4.2, b + 3.4, 37, h); AddProp(l, a + 2.0, b + 4.0, 38, 1);
+                    AddProp(l, a + 0.9, b + 0.9, 33, h); AddProp(l, a + 2.6, b + 0.9, 33, h >> 3); AddProp(l, a + 3.8, b + 1.0, 39, h); AddProp(l, a + 1.0, b + 2.6, 31, h);
+                    AddProp(l, a + 2.5, b + 2.6, 36, h); AddProp(l, a + 3.8, b + 3.0, 37, h); AddProp(l, a + 2.0, b + 4.0, 38, 1);
                     break;
             }
         }
@@ -497,25 +597,30 @@ namespace ClaudeTogether
         public static Ground GroundAt(int i, int j)
         {
             CityMap.Ensure();
-            if (i < CityMap.IMin || i >= CityMap.IMax) return Ground.Cloud;                                  // the clouds round the map
-            if (j >= CityMap.JMax) return Ground.Cloud;
+            if (j >= CityMap.JMax) return Ground.Sea;                                                       // the sea goes on beyond the coast
+            if (i < CityMap.IMin || i >= CityMap.IMax) return Ground.Rock;                                  // the mountains round the map
             if (j >= CityMap.PavJ) return CityMap.BeachGround(i, j);                                         // the coast
-            if (i < CityMap.IMin || i >= CityMap.IMax || j < CityMap.JMin) return Ground.Cloud;
+            if (i < CityMap.IMin || i >= CityMap.IMax || j < CityMap.JMin) return Ground.Rock;
             int li = Loc(i), lj = Loc(j), bi = Block(i), bj = Block(j);
             if (CityMap.AvenueRow(j))                                                                         // the main avenue: lanes, the tracks of the tram between them
             {
                 if (li < 2) return Ground.Road;
-                return j == 18 || j == 19 ? Ground.Tram : Ground.Road;
+                return (j == 18 || j == 19) && i < CityFlow.TramStripA ? Ground.Tram : Ground.Road;          // the tracks end where the line turns into its street
+            }
+            if (i >= CityFlow.TramStripA && i < CityFlow.TramStripB)                                          // the tram street, as wide as the avenue: a lane at each side, between them the gravel with the two tracks
+            {
+                if (lj < 2 || lj == 2 || lj == 8) return Ground.Road;                                         // the junctions with the streets along i and the crossings of the people
+                return i == CityFlow.TramStripA || i == CityFlow.TramStripB - 1 ? Ground.Road : Ground.Tram;
             }
             bool stripI = li < 2, stripJ = lj < 2;
             if (stripI && stripJ) return CityMap.IsCarLine(1, bi) || CityMap.IsCarLine(0, bj) ? Ground.Road : Ground.Walk;
             if (stripI) return CityMap.IsCarLine(1, bi) ? Ground.Road : Ground.Walk;
             if (stripJ) return CityMap.IsCarLine(0, bj) ? Ground.Road : Ground.Walk;                       // (over the river it is a bridge)
-            if (i >= CityMap.RiverI0 && i <= CityMap.RiverI1) return lj == 2 || lj == 8 ? Ground.Sidewalk : Ground.Water;
+            if (i >= CityMap.RiverI0 && i <= CityMap.RiverI1) return lj == 2 || lj == 8 || j == 16 || j == 21 ? Ground.Sidewalk : Ground.Water;
             if (li == 2 || li == 8 || lj == 2 || lj == 8) return Ground.Sidewalk;
             CityLot l = Lot(bi, bj);
             Ground tg = l.Tiles[li - 3, lj - 3];
-            if ((j == 16 || j == 21) && (tg == Ground.Grass || tg == Ground.Flowers || tg == Ground.Dirt)) return Ground.Sidewalk;       // the pavements of the avenue
+            if ((j == 16 || j == 21 || i == CityFlow.TramStripA - 1 || i == CityFlow.TramStripB) && (tg == Ground.Grass || tg == Ground.Flowers || tg == Ground.Dirt)) return Ground.Sidewalk;       // the pavements of the avenue and of the tram street
             return tg;
         }
 

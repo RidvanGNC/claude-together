@@ -97,12 +97,18 @@ namespace ClaudeTogether
         public const double AvenueJ0 = 17, AvenueJ1 = 21;
 
         /// <summary>Where the middle of a lane is across its street (j for the streets along i, i for the streets along j).</summary>
-        public static double LaneAcross(int axis, int road, int lane) { return axis == 0 && road == AvenueK ? AvenueJ0 + 0.5 + lane * 3.0 : road * City.P + 0.5 + lane; }
+        public static double LaneAcross(int axis, int road, int lane)
+        {
+            if (axis == 0 && road == AvenueK) return AvenueJ0 + 0.5 + lane * 3.0;
+            if (axis == 1 && road == TramStreet) return TramStripA + 0.5 + lane * 3.0;                // as wide as the avenue: a lane for cars, the two tracks of the tram, a lane
+            return road * City.P + 0.5 + lane;
+        }
 
         /// <summary>Where the strip of the street k lies (the junction) when one travels along the other axis: the streets along i are crossed when travelling along j.</summary>
         public static void StripOf(int travelAxis, int k, out double a, out double b)
         {
             if (travelAxis == 1 && k == AvenueK) { a = AvenueJ0; b = AvenueJ1; }
+            else if (travelAxis == 0 && k == TramStreet) { a = TramStripA; b = TramStripB; }
             else { a = k * City.P; b = a + 2; }
         }
 
@@ -230,7 +236,7 @@ namespace ClaudeTogether
                 if (toLine > -0.05)
                 {
                     int light = Light(Time, axis);
-                    bool avenueAhead = axis == 1 && (Math.Abs(sl - (AvenueJ0 - 1.3)) < 1e-6 || Math.Abs(sl - (AvenueJ1 + 1.3)) < 1e-6);        // the avenue is wide: it takes longer to cross
+                    bool avenueAhead = (axis == 1 && (Math.Abs(sl - (AvenueJ0 - 1.3)) < 1e-6 || Math.Abs(sl - (AvenueJ1 + 1.3)) < 1e-6)) || (axis == 0 && (Math.Abs(sl - (TramStripA - 1.3)) < 1e-6 || Math.Abs(sl - (TramStripB + 1.3)) < 1e-6));        // the avenue and the tram street are wide: it takes longer to cross
                     if (avenueAhead && light == 0 && Phase(Time, axis) > GreenEnd - 1.4) light = 1;
                     bool canStop = toLine > c.V * c.V / (2 * Comfort) + (avenueAhead ? -0.04 : 0.2);
                     // never drive into a junction that one cannot leave: there must be room for the whole car (and the crossing) on the other side
@@ -249,7 +255,9 @@ namespace ClaudeTogether
                     double room = dir > 0 ? rearAhead - zoneExit : rearAhead + zoneExit;
                     bool blocked = room < c.Len + 1.2;
                     bool coastBlock = false;
-                    if (light == 2 || (light == 1 && canStop) || blocked || coastBlock) stopGap = Math.Max(0, toLine - 0.05);
+                    bool tramBlock = axis == 0 && road == AvenueK && lane == 0 && Math.Abs(sl - (TramStripB + 1.3)) < 1e-6 && TramTurning();         // the tram turns across this lane
+                    if (axis == 1 && road == TramStreet && lane == 0 && Math.Abs(sl - (AvenueJ0 - 1.3)) < 1e-6 && TramComingDown()) tramBlock = true;      // the tram turns across this lane
+                    if (light == 2 || (light == 1 && canStop) || blocked || coastBlock || tramBlock) stopGap = Math.Max(0, toLine - 0.05);
                 }
                 double allowedLead = Math.Sqrt(leadV * leadV + 2 * Comfort * Math.Max(0.0, gap - MinGap));
                 double allowedStop = Math.Sqrt(2 * Comfort * stopGap);
@@ -404,7 +412,7 @@ namespace ClaudeTogether
                 w.Waiting = false;
                 if (!inside && toRoad < 1.0)
                 {
-                    bool go = !CityMap.IsCarLine(1 - w.Axis, crossRoad) || CrossAllowed(Time, 1 - w.Axis, (sb - sa) / CrossSpeed + 0.5);
+                    bool go = !CityMap.IsCarLine(1 - w.Axis, crossRoad) || CrossAllowed(Time, 1 - w.Axis, (sb - sa) / CrossSpeed + 1.2);
                     if (!go)
                     {
                         speed = WalkSpeed * Math.Max(0.0, Math.Min(1.0, (toRoad - 0.12) / 0.8));
@@ -418,6 +426,11 @@ namespace ClaudeTogether
                 double across = w.Road * City.P + (CityMap.IsCarLine(w.Axis, w.Road) ? (w.Side == 0 ? 2.3 : 8.7) : 0.5 + w.Side);
                 if (w.Axis == 0 && w.Road == AvenueK - 1 && w.Side == 1) across = AvenueJ0 - 0.5;                    // the pavements of the avenue are the rows beside it
                 if (w.Axis == 0 && w.Road == AvenueK && w.Side == 0) across = AvenueJ1 + 0.5;
+                if (w.Axis == 1 && ((w.Road == TramStreet - 1 && w.Side == 1) || (w.Road == TramStreet && w.Side == 0)))              // the pavements of the tram street are the columns beside it (and go back to the usual ones at the coast, where the car park is)
+                {
+                    double beside = w.Road == TramStreet ? TramStripB + 0.5 : TramStripA - 0.5, t = Math.Max(0.0, Math.Min(1.0, (w.S - (CityMap.PavJ - 3.0)) / 2.5));
+                    across = beside * (1 - t) + across * t;
+                }
                 if (w.Axis == 0) { w.I = w.S; w.J = across; } else { w.I = across; w.J = w.S; }
                 if (w.S < WalkLo(w.Axis) - 2 || w.S > WalkHi(w.Axis) + 2) Walkers.RemoveAt(k);
             }

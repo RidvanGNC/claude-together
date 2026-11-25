@@ -15,10 +15,19 @@ namespace ClaudeTogether
     {
         public const int ColW = 132;                      // width of the header column beside a standing building
         public readonly int R, Ox, Oy, W, H, ColX;
+        readonly int headerRight = -1;                   // set for the picture of the street, which is as big as the window
 
         static readonly ViewGeo[] all = { new ViewGeo(0), new ViewGeo(1), new ViewGeo(2), new ViewGeo(3) };
 
         public static ViewGeo Of(int r) { return all[ViewMap.Norm(r)]; }
+
+        /// <summary>The picture of the street outside: it has the size the window gives it (the header at the right edge).</summary>
+        public static ViewGeo Custom(int w, int h) { return new ViewGeo(w, h); }
+
+        ViewGeo(int w, int h)
+        {
+            R = 0; Ox = FloorArt.Ox; Oy = FloorArt.Oy; W = w; H = h; ColX = -1; headerRight = w - 8;
+        }
 
         public bool Portrait { get { return (R & 1) == 1; } }
 
@@ -55,7 +64,7 @@ namespace ClaudeTogether
         }
 
         /// <summary>The right edge of the header (where its buttons end).</summary>
-        public int HeaderRight { get { return Portrait ? ColX + ColW : Ox + FloorPlan.Cols * 16 - 2; } }
+        public int HeaderRight { get { return headerRight >= 0 ? headerRight : (Portrait ? ColX + ColW : Ox + FloorPlan.Cols * 16 - 2); } }
 
         /// <summary>Width of the picture when only the office is shown (the columns of the office, the walls round it): the rooms on the right are hidden.</summary>
         public static int CompactW { get { return FloorArt.Ox + 18 * 16 + 3; } }

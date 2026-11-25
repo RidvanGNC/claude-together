@@ -65,8 +65,8 @@ namespace ClaudeTogether
                     continue;
                 }
                 if (centre < TurnY) continue;
-                double x = road * 9 + 0.5;
-                c.Path = new CarPath(0.5, new[] { x, TurnY, x, TurnY + 1.0, x + 1.0, TurnY + 1.0, x + 1.0, TurnY - 1.5 });
+                double x = LaneAcross(1, road, 0), x1 = LaneAcross(1, road, 1);
+                c.Path = new CarPath(0.5, new[] { x, TurnY, x, TurnY + 1.0, x1, TurnY + 1.0, x1, TurnY - 1.5 });
                 c.Mode = MTurnU; c.Road = road;
                 LeaveLane(c, cars);
                 PlaceOnPath(c);

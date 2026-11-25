@@ -125,7 +125,7 @@ namespace ClaudeTogether
         {
             Ground k = City.GroundAt(i, j);
             // a bridge over the river: water below, the deck a little higher with a concrete edge
-            if (i >= CityMap.RiverI0 && i <= CityMap.RiverI1 && j < CityMap.PavJ && (k == Ground.Road || k == Ground.Walk || k == Ground.Sidewalk || k == Ground.Tram))
+            if (i >= CityMap.RiverI0 && i <= CityMap.RiverI1 && (j <= CityMap.PavJ || (j >= CityMap.PromJ && j < CityMap.SandJ)) && (k == Ground.Road || k == Ground.Walk || k == Ground.Sidewalk || k == Ground.Tram || k == Ground.Boardwalk))
             {
                 Tile(p, cx, cy, C(Ramp.Water, 2), -1, C(Ramp.Water, 3), City.Hash(i, j, 9));
                 Tile(p, cx, cy, C(Ramp.Concrete, 1), -1, -1, 0);
@@ -135,6 +135,7 @@ namespace ClaudeTogether
                 return;
             }
             PaintTileKind(p, g, i, j, k, cx, cy);
+            RouteRails(g, i, j);
         }
 
         static void PaintTileKind(Px p, Iso g, int i, int j, Ground k, int cx, int cy)
@@ -142,17 +143,19 @@ namespace ClaudeTogether
             int seed = City.Hash(i, j, 9);
             switch (k)
             {
-                case Ground.Cloud:
+                case Ground.Rock:
                     {
-                        // the clouds that hide what is outside the map: pale blue-white with rounded puffs, darker underneath
-                        Tile(p, cx, cy, Pal.Shift(((i + j) & 1) == 0 ? 0xDCE8F4 : 0xD0DFEE), -1, -1, seed);
-                        for (int q = 0; q < 4; q++)
+                        // the foot of the mountains round the map: brown earth and grass in patches, pebbles, tufts, now and then a small pine
+                        bool grassy = City.Hash(i / 4, j / 4, 77) % 5 < 3;
+                        Tile(p, cx, cy, C(grassy ? Ramp.Grass : Ramp.Wood, seed % 5 == 0 ? 2 : 1), -1, -1, seed);
+                        for (int q = 0; q < 7; q++)
                         {
-                            int px = cx - 18 + City.Hash(seed, q, 51) % 36, py = cy + 3 + City.Hash(seed, q, 52) % 17, w = 12 + City.Hash(seed, q, 53) % 14;
-                            p.E(px - 1, py + 2, w + 2, w / 2 + 2, Pal.Shift(0xB6C8DC));
-                            p.E(px, py, w, w / 2 + 1, Pal.Shift(0xFFFFFF));
-                            p.E(px + 2, py - 1, w - 5, w / 2 - 1, Pal.Shift(0xF6FAFE));
+                            int px = cx - 16 + City.Hash(seed, q, 51) % 32, py = cy + 4 + City.Hash(seed, q, 52) % 16;
+                            if (q % 3 == 0) { p.R(px, py, 2, 1, C(Ramp.Stone, 3)); p.R(px, py + 1, 2, 1, C(Ramp.Stone, 0)); }
+                            else p.R(px, py, 1, 2, grassy ? C(Ramp.Grass, 3) : C(Ramp.Sand, 1));
                         }
+                        if (seed % 6 == 0) { int gx = cx - 8 + seed % 12, gy = cy + 8 + (seed >> 4) % 6; p.E(gx, gy, 10, 5, C(Ramp.Leaf, 1)); p.E(gx + 2, gy + 1, 6, 3, C(Ramp.Leaf, 2)); p.R(gx + 3, gy + 1, 2, 1, C(Ramp.Leaf, 3)); }
+                        if (seed % 11 == 3) { int tx = cx - 3 + (seed >> 3) % 6, ty = cy + 14; p.R(tx + 1, ty - 8, 2, 8, C(Ramp.Wood, 0)); p.E(tx - 3, ty - 18, 9, 12, C(Ramp.Pine, 1)); p.E(tx - 2, ty - 20, 7, 9, C(Ramp.Pine, 2)); }
                         break;
                     }
                 case Ground.Tram:
@@ -160,6 +163,14 @@ namespace ClaudeTogether
                     Tile(p, cx, cy, C(Ramp.Stone, 1), -1, C(Ramp.Stone, 2), seed);
                     for (int q = 0; q < 3; q++) p.P(cx - 12 + City.Hash(seed, q, 71) % 24, cy + 6 + City.Hash(seed, q, 72) % 12, C(Ramp.Stone, 0));
                     TramRails(g, i, j);
+                    break;
+                case Ground.Court:
+                    // the school yard: rubber court in two oranges, with white lines along its edges
+                    Tile(p, cx, cy, Pal.Shift(((i + j) & 1) == 0 ? 0xC4673E : 0xB85C36), -1, -1, seed);
+                    if (City.GroundAt(i - 1, j) != Ground.Court) g.Line(g.X(i + 0.06, j), g.Y(i + 0.06, j, 0), g.X(i + 0.06, j + 1), g.Y(i + 0.06, j + 1, 0), C(Ramp.White, 3), 1);
+                    if (City.GroundAt(i + 1, j) != Ground.Court) g.Line(g.X(i + 0.94, j), g.Y(i + 0.94, j, 0), g.X(i + 0.94, j + 1), g.Y(i + 0.94, j + 1, 0), C(Ramp.White, 3), 1);
+                    if (City.GroundAt(i, j - 1) != Ground.Court) g.Line(g.X(i, j + 0.06), g.Y(i, j + 0.06, 0), g.X(i + 1, j + 0.06), g.Y(i + 1, j + 0.06, 0), C(Ramp.White, 3), 1);
+                    if (City.GroundAt(i, j + 1) != Ground.Court) g.Line(g.X(i, j + 0.94), g.Y(i, j + 0.94, 0), g.X(i + 1, j + 0.94), g.Y(i + 1, j + 0.94, 0), C(Ramp.White, 3), 1);
                     break;
                 case Ground.Dirt:
                     Tile(p, cx, cy, Pal.Shift(((i + j) & 1) == 0 ? 0x8E6C48 : 0x86643F), -1, -1, seed);
@@ -271,9 +282,49 @@ namespace ClaudeTogether
         static bool Car1(int bi) { return CityMap.IsCarLine(1, bi); }
 
         /// <summary>The rails of the tram in a row of the median (row 18 carries the track towards -i, row 19 the one towards +i).</summary>
+        /// <summary>The rails of the tram where the line leaves the avenue: the two curves in the junction, the two straight tracks in the gravel of the tram street, the U-turn at its end.</summary>
+        static void RouteRails(Iso g, int i, int j)
+        {
+            if (i < 44 || i > 47 || j < CityMap.JMin) return;
+            int endJ = (int)Math.Floor(CityFlow.TerminalJ);
+            if ((j >= 16 && j <= 21) || j == endJ) { SampleRails(g, i, j); return; }
+            if ((i != 45 && i != 46) || j > 15 || j < endJ) return;
+            double c = i == 45 ? 0.4 : 0.6;                                                   // the straight tracks, like those of the avenue turned round
+            for (int q = 0; q < 2; q++) { double o = i + c + (q == 0 ? -0.13 : 0.13); g.Line(g.X(o, j), g.Y(o, j, 0), g.X(o, j + 1), g.Y(o, j + 1, 0), C(Ramp.Steel, 3), 1); }
+            for (int q = 0; q < 2; q++) { double jj = j + 0.2 + q * 0.5; g.Line(g.X(i + c - 0.2, jj), g.Y(i + c - 0.2, jj, 0), g.X(i + c + 0.2, jj), g.Y(i + c + 0.2, jj, 0), C(Ramp.Wood, 0), 1); }
+        }
+
+        /// <summary>Rails along the route where it is not straight in a tile of the avenue or of the street: two rails and sleepers, followed along the path.</summary>
+        static void SampleRails(Iso g, int i, int j)
+        {
+            CarPath path = CityFlow.RoutePath();
+            double sx, sy, hx, hy, ex, ey, ux, uy, wood = 0;
+            double s0 = 0;
+            if (j >= 16) s0 = Math.Max(0, path.Total * 0.0);
+            for (double s = s0; s < path.Total; s += 0.12)
+            {
+                path.At(s, out sx, out sy, out hx, out hy);
+                if (sx < 44.0 || sx >= 48.0 || sy < -33.0 || (sy > 22.0)) continue;
+                if ((int)Math.Floor(sx) != i || (int)Math.Floor(sy) != j) continue;
+                path.At(s + 0.14, out ex, out ey, out ux, out uy);
+                for (int q = 0; q < 2; q++)
+                {
+                    double o = q == 0 ? -0.13 : 0.13;
+                    g.Line(g.X(sx - hy * o, sy + hx * o), g.Y(sx - hy * o, sy + hx * o, 0), g.X(ex - uy * o, ey + ux * o), g.Y(ex - uy * o, ey + ux * o, 0), C(Ramp.Steel, 3), 1);
+                }
+                wood += 0.12;
+                if (wood >= 0.5)
+                {
+                    wood = 0;
+                    g.Line(g.X(sx + hy * 0.2, sy - hx * 0.2), g.Y(sx + hy * 0.2, sy - hx * 0.2, 0), g.X(sx - hy * 0.2, sy + hx * 0.2), g.Y(sx - hy * 0.2, sy + hx * 0.2, 0), C(Ramp.Wood, 0), 1);
+                }
+            }
+        }
+
         static void TramRails(Iso g, int i, int j)
         {
             if (j != 18 && j != 19) return;
+            if (i >= 44) return;                                              // from here the rails follow the routes (RouteRails)
             double c = j == 18 ? 0.4 : 0.6;
             for (int q = 0; q < 2; q++) { double o = j + c + (q == 0 ? -0.13 : 0.13); g.Line(g.X(i, o), g.Y(i, o, 0), g.X(i + 1, o), g.Y(i + 1, o, 0), C(Ramp.Steel, 3), 1); }
             for (int q = 0; q < 2; q++) { double ii = i + 0.2 + q * 0.5; g.Line(g.X(ii, j + c - 0.2), g.Y(ii, j + c - 0.2, 0), g.X(ii, j + c + 0.2), g.Y(ii, j + c + 0.2, 0), C(Ramp.Wood, 0), 1); }
@@ -287,9 +338,10 @@ namespace ClaudeTogether
             Px p = g.P;
             // the dashed line in the middle of a street with cars (not in the junctions)
             if (lj == 0 && li >= 2 && Car0(bj) && !CityMap.AvenueRow(j)) g.Line(g.X(i, j + 1.0), g.Y(i, j + 1.0, 0), g.X(i + 0.5, j + 1.0), g.Y(i + 0.5, j + 1.0, 0), C(Ramp.Yellow, 2), 1);
-            if (li == 0 && lj >= 2 && Car1(bi)) g.Line(g.X(i + 1.0, j), g.Y(i + 1.0, j, 0), g.X(i + 1.0, j + 0.5), g.Y(i + 1.0, j + 0.5, 0), C(Ramp.Yellow, 2), 1);
+            if (li == 0 && lj >= 2 && Car1(bi) && bi != CityFlow.TramStreet) g.Line(g.X(i + 1.0, j), g.Y(i + 1.0, j, 0), g.X(i + 1.0, j + 0.5), g.Y(i + 1.0, j + 0.5, 0), C(Ramp.Yellow, 2), 1);
             // the crossings: stripes where people cross a street with cars, and a stop line on each side
-            if (li < 2 && Car1(bi))                      // the street along j (the strip at i): people walking along i cross it on the rows where they walk
+            bool tramCol = i >= CityFlow.TramStripA && i < CityFlow.TramStripB;
+            if ((li < 2 && bi != CityFlow.TramStreet && Car1(bi)) || tramCol)                      // the street along j (the strip at i): people walking along i cross it on the rows where they walk
             {
                 bool north = false, south = false;
                 if (!CityMap.AvenueRow(j))
@@ -312,8 +364,10 @@ namespace ClaudeTogether
             if ((CityMap.AvenueRow(j) || lj < 2) && Car0(kk))                      // the street along i: people walking along j cross it
             {
                 bool west = false, east = false;
-                if (li == 2 && Car1(bi)) east = true;
-                if (li == 8 && Car1(bi + 1)) west = true;
+                if (li == 2 && Car1(bi) && bi != CityFlow.TramStreet) east = true;
+                if (li == 8 && Car1(bi + 1) && bi + 1 != CityFlow.TramStreet) west = true;
+                if (i == CityFlow.TramStripA - 1) west = true;                                         // the pavements of the tram street
+                if (i == CityFlow.TramStripB) east = true;
                 if (li == 0 && !Car1(bi)) west = true;
                 if (li == 1 && !Car1(bi)) east = true;
                 if (west || east)

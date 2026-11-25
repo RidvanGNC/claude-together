@@ -144,7 +144,7 @@ namespace ClaudeTogether
         /// <summary>A barrier round the site: red and white boards on posts, a mesh above; one tile long along i (the seed turns some the other way).</summary>
         static void SiteFence(RayScene s, int seed)
         {
-            if (seed % 2 == 1 && false) { }
+            if (seed % 2 == 1) s.Xf = delegate(double u, double v, double z) { return new[] { v, u, z }; };          // variant 1 runs along j
             RMat post = RMat.Of(Ramp.Steel), red = RMat.Of(Ramp.Red), white = RMat.Of(Ramp.White), mesh = RMat.Of(Ramp.Orange);
             mesh.NoOutline = true;
             foreach (double u in new[] { -11.5, 0.0, 11.5 }) s.Box(post, u - 0.7, u + 0.7, -0.7, 0.7, 0, 15);

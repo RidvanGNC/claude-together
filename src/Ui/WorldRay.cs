@@ -217,14 +217,76 @@ namespace ClaudeTogether
         }
 
         /// <summary>Renders the scene to a sprite. The anchor of the sprite is the point (0, 0, 0) of the world.</summary>
+        /// <summary>The solids added from now on belong to a group (see <see cref="RenderGroups"/>).</summary>
+        public void BeginGroup(int group) { groupStarts.Add(shapes.Count); groupIds.Add(group); }
+        readonly List<int> groupStarts = new List<int>(), groupIds = new List<int>();
+
+        int GroupOf(int shape)
+        {
+            int g = 0;
+            for (int k = 0; k < groupStarts.Count; k++) if (groupStarts[k] <= shape) g = groupIds[k];
+            return g;
+        }
+
         public Sprite Render(bool outline)
+        {
+            int[] pix, own; int w, h, x0, y0;
+            Raster(outline, out pix, out own, out w, out h, out x0, out y0);
+            return Make(pix, null, 0, w, h, x0, y0, 0, 0, w, h);
+        }
+
+        /// <summary>
+        /// Renders the whole scene once (with one outline round it) and cuts the picture into <paramref name="count"/> sprites by group: a pixel goes to the sprite of the
+        /// group of the solid that shows there. All sprites have the origin of the scene; seen together they are the picture of the whole, without seams.
+        /// </summary>
+        public Sprite[] RenderGroups(bool outline, int count)
+        {
+            int[] pix, own; int w, h, x0, y0;
+            Raster(outline, out pix, out own, out w, out h, out x0, out y0);
+            int[] grp = new int[own.Length];
+            for (int k = 0; k < own.Length; k++) grp[k] = own[k] < 0 ? -1 : GroupOf(own[k]);
+            Sprite[] list = new Sprite[count];
+            for (int g = 0; g < count; g++)
+            {
+                int bx0 = w, by0 = h, bx1 = -1, by1 = -1;
+                for (int py = 0; py < h; py++)
+                    for (int px = 0; px < w; px++)
+                        if (grp[py * w + px] == g && (pix[py * w + px] >> 24) != 0) { if (px < bx0) bx0 = px; if (px > bx1) bx1 = px; if (py < by0) by0 = py; if (py > by1) by1 = py; }
+                if (bx1 < 0) { bx0 = by0 = 0; bx1 = by1 = 0; }
+                list[g] = Make(pix, grp, g, w, h, x0, y0, bx0, by0, bx1 - bx0 + 1, by1 - by0 + 1);
+            }
+            return list;
+        }
+
+        static Sprite Make(int[] pix, int[] grp, int g, int w, int h, int x0, int y0, int bx, int by, int bw, int bh)
+        {
+            int[] part = new int[bw * bh];
+            for (int py = 0; py < bh; py++)
+                for (int px = 0; px < bw; px++)
+                {
+                    int at = (py + by) * w + px + bx;
+                    if (grp == null || grp[at] == g) part[py * bw + px] = pix[at];
+                }
+            Sprite sp = new Sprite();
+            sp.Bmp = new Bitmap(bw, bh, PixelFormat.Format32bppPArgb);
+            BitmapData bd = sp.Bmp.LockBits(new Rectangle(0, 0, bw, bh), ImageLockMode.WriteOnly, PixelFormat.Format32bppPArgb);
+            Marshal.Copy(part, 0, bd.Scan0, part.Length);
+            sp.Bmp.UnlockBits(bd);
+            sp.Ax = -x0 - bx; sp.Ay = -y0 - by;
+            sp.Step = WorldArt.CacheStep;
+            return sp;
+        }
+
+        void Raster(bool outline, out int[] pixOut, out int[] ownOut, out int w, out int h, out int x0o, out int y0o)
         {
             int x0 = int.MaxValue, y0 = int.MaxValue, x1 = int.MinValue, y1 = int.MinValue;
             foreach (RShape s in shapes) { x0 = Math.Min(x0, s.X0); y0 = Math.Min(y0, s.Y0); x1 = Math.Max(x1, s.X1); y1 = Math.Max(y1, s.Y1); }
             if (x0 > x1) { x0 = y0 = 0; x1 = y1 = 1; }
-            int w = x1 - x0 + 2, h = y1 - y0 + 2;
+            w = x1 - x0 + 2; h = y1 - y0 + 2;
             int[] pix = new int[w * h];
             int[] who = new int[w * h];
+            int[] own = new int[w * h];
+            for (int k = 0; k < own.Length; k++) own[k] = -1;
             for (int k = 0; k < who.Length; k++) who[k] = -1;
             double sumDir = 3.0;
             for (int py = 0; py < h; py++)
@@ -271,6 +333,7 @@ namespace ClaudeTogether
                     if (bs < 0) continue;
                     RMat m = shapes[bs].M;
                     int at = py * w + px;
+                    own[at] = bs;
                     if (m.Shadow) { pix[at] = 0x38000000; who[at] = -2; continue; }
                     if (m.Rough)
                     {
@@ -299,14 +362,7 @@ namespace ClaudeTogether
                     }
                 pix = edged;
             }
-            Sprite sp = new Sprite();
-            sp.Bmp = new Bitmap(w, h, PixelFormat.Format32bppPArgb);
-            BitmapData bd = sp.Bmp.LockBits(new Rectangle(0, 0, w, h), ImageLockMode.WriteOnly, PixelFormat.Format32bppPArgb);
-            Marshal.Copy(pix, 0, bd.Scan0, pix.Length);
-            sp.Bmp.UnlockBits(bd);
-            sp.Ax = -x0; sp.Ay = -y0;
-            sp.Step = WorldArt.CacheStep;
-            return sp;
+            pixOut = pix; ownOut = own; x0o = x0; y0o = y0;
         }
     }
 }

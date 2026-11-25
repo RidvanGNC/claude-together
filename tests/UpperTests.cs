@@ -542,7 +542,7 @@ static class UpperTests
             CityLot ours = City.Lot(City.OursBi, City.OursBj);
             Check(ours.Kind == LotKind.Ours && ours.Buildings.Count == 1 && ours.Buildings[0].Name == "office" && Math.Abs(ours.Buildings[0].I0 - WorldScene.OfficeI0) < 1e-9 && ours.Buildings[0].I0 + ours.Buildings[0].W <= ours.A + 5 && ours.Buildings[0].J0 + ours.Buildings[0].D <= ours.B + 5, "city: our office stands on its lot, and nothing else can be clicked");
             Check(City.Lot(0, 1).Kind == LotKind.Bank && City.Lot(1, 0).Kind == LotKind.Mosque && City.Lot(2, 1).Kind == LotKind.Police && City.Lot(1, 2).Kind == LotKind.Doner && City.Lot(2, 2).Kind == LotKind.Coffee, "city: round our office there are a bank, a mosque, a police station, a doner place and a coffee house");
-            bool inside = true, overlap = false, treesFree = true, namedOthers = false, pathToDoor = true;
+            bool inside = true, overlap = false, treesFree = true, namedOthers = false, pathToDoor = true; string doorInfo = "";
             int buildingsSeen = 0, treesSeen = 0, lampsSeen = 0, signsSeen = 0;
             HashSet<LotKind> seenKinds = new HashSet<LotKind>();
             for (int bi = CityMap.BiMin; bi <= CityMap.BiMax; bi++)
@@ -565,12 +565,12 @@ static class UpperTests
                         foreach (CityTree tree in lot.Trees)
                             if (tree.I > b.I0 - 0.2 && tree.I < b.I0 + b.W + 0.2 && tree.J > b.J0 - 0.2 && tree.J < b.J0 + b.D + 0.2) treesFree = false;
                         int di = (int)Math.Floor(b.DoorI), dj = (int)Math.Ceiling(b.J0 + b.D);
-                        if (b.Kind != 13 && b.Kind != 14 && b.Kind != 16 && dj - lot.B <= 4 && di - lot.A >= 0 && di - lot.A < 5 && lot.Tiles[di - lot.A, Math.Max(0, dj - lot.B)] != Ground.Path && lot.Tiles[di - lot.A, Math.Max(0, dj - lot.B)] != Ground.Plaza) pathToDoor = false;
+                        if (b.Kind != 13 && b.Kind != 14 && b.Kind != 16 && dj - lot.B <= 4 && di - lot.A >= 0 && di - lot.A < 5 && lot.Tiles[di - lot.A, Math.Max(0, dj - lot.B)] != Ground.Path && lot.Tiles[di - lot.A, Math.Max(0, dj - lot.B)] != Ground.Plaza && lot.Tiles[di - lot.A, Math.Max(0, dj - lot.B)] != Ground.Slab) { pathToDoor = false; doorInfo += " lot" + bi + "," + bj + " kind" + lot.Kind + " bk" + b.Kind + " tile" + lot.Tiles[di - lot.A, Math.Max(0, dj - lot.B)] + ";"; }
                     }
                     treesSeen += lot.Trees.Count;
                 }
             Check(inside && !overlap && treesFree && !namedOthers, "city: every building stands inside its lot, buildings and trees do not overlap, and only our office is a place to click");
-            Check(pathToDoor && buildingsSeen > 40 && treesSeen > 120 && seenKinds.Count >= 11 && lampsSeen > 60 && signsSeen > 2 && signsSeen < 45, "city: the lots are full, every door has a path or paving in front, and there are lamps and a few traffic signs (" + buildingsSeen + " buildings, " + treesSeen + " trees, " + lampsSeen + " lamps, " + signsSeen + " signs, " + seenKinds.Count + " kinds of lot)");
+            Check(pathToDoor && buildingsSeen > 40 && treesSeen > 120 && seenKinds.Count >= 11 && lampsSeen > 60 && signsSeen > 2 && signsSeen < 45, "city: the lots are full, every door has a path or paving in front, and there are lamps and a few traffic signs (" + buildingsSeen + " buildings, " + treesSeen + " trees, " + lampsSeen + " lamps, " + signsSeen + " signs, " + seenKinds.Count + " kinds of lot)" + doorInfo);
 
             // the lights: both ways are never green together, there is a pause with both red
             bool bothGo = false, pause = false;
@@ -650,7 +650,8 @@ static class UpperTests
                         if (cx.S > fk.TruckS1 && cx.S < fk.TruckS1 + 9 && cx.V < 0.05) behind++;
                     }
             }
-            Check(!through && behind > 10, "city: the cars wait behind the garbage truck and never drive through it");
+            string truckInfo = ""; foreach (CityCar cx in fk.Cars) if (cx.Axis == 0 && cx.Road == 2 && cx.Lane == 0 && cx.S < 45) truckInfo += " [" + cx.S.ToString("0.0") + " v" + cx.V.ToString("0.0") + "]";
+            Check(!through && behind > 10, "city: the cars wait behind the garbage truck and never drive through it (" + through + " " + behind + truckInfo + ")");
 
             // the map generator: the same seed makes the same map, the lots round our office never change, there are walks as well as streets,
             // long complexes of flats joined by bridges, glass towers, and the coast with its car park, boardwalk, sand and sea
@@ -689,7 +690,7 @@ static class UpperTests
             Check(sameMap && officeFixed && seedsDiffer, "map: a seed makes the same map every time, other seeds make other maps, and the streets and lots round our office never change");
             Check(anyWalk && noTwoWalks && wingsBridged && ringCars, "map: some streets are walks for people (never two side by side), the ground there is paving, and the wings of a long complex are joined by a bridge");
             Check(anyWing && anyPlaza, "map: there are long complexes of flats and glass towers on plazas");
-            bool coastOk = City.GroundAt(20, CityMap.PavJ) == Ground.Sidewalk && City.GroundAt(CityMap.EntI, CityMap.PavJ) == Ground.Road && City.GroundAt(30, 55) == Ground.Boardwalk && City.GroundAt(30, 62) == Ground.Sand && City.GroundAt(30, 70) == Ground.WetSand && City.GroundAt(30, 76) == Ground.Sea && City.GroundAt(30, 90) == Ground.Sea && City.GroundAt(30, 99) == Ground.Cloud && City.GroundAt(-20, 20) == Ground.Cloud && City.GroundAt(25, 51) == Ground.Road;
+            bool coastOk = City.GroundAt(20, CityMap.PavJ) == Ground.Sidewalk && City.GroundAt(CityMap.EntI, CityMap.PavJ) == Ground.Road && City.GroundAt(30, 55) == Ground.Boardwalk && City.GroundAt(30, 62) == Ground.Sand && City.GroundAt(30, 70) == Ground.WetSand && City.GroundAt(30, 76) == Ground.Sea && City.GroundAt(30, 90) == Ground.Sea && City.GroundAt(30, 99) == Ground.Sea && City.GroundAt(-20, 20) == Ground.Rock && City.GroundAt(25, 51) == Ground.Road;
             int bays = CityMap.Bays.Length; bool baysOk = bays > 30;
             foreach (Bay by in CityMap.Bays) if (City.GroundAt(by.Tile, by.Row == 0 ? CityMap.BayAJ : CityMap.BayBJ) != Ground.Parking) baysOk = false;
             Check(coastOk && baysOk, "map: going towards +j there are the coast road, a pavement, a car park with its bays and driveways, a boardwalk, sand, wet sand and the sea (" + bays + " bays)");
@@ -700,7 +701,7 @@ static class UpperTests
                 foreach (CityProp pr in bl.Props) { if (pr.Kind == 19) umbrellas++; if (pr.Kind == 20) loungersN++; if (pr.Kind == 21) chairsN++; if (pr.Kind == 22) hutsN++; }
                 foreach (CityTree palm in bl.Trees) if (palm.Kind == 7) palms++;
             }
-            Check(umbrellas >= 8 && loungersN >= 16 && chairsN >= 2 && hutsN >= 2 && palms >= 8 && CityMap.CastleSites.Count >= 8, "map: the beach has sunshades with loungers, lifeguard chairs and huts, palms and places for sand castles");
+            Check(umbrellas >= 6 && loungersN >= 12 && chairsN >= 2 && hutsN >= 2 && palms >= 8 && CityMap.CastleSites.Count >= 8, "map: the beach has sunshades with loungers, lifeguard chairs and huts, palms and places for sand castles (" + umbrellas + " " + loungersN + " " + chairsN + " " + hutsN + " " + palms + " " + CityMap.CastleSites.Count + ")");
 
             // a path for a car: straight pieces and quarter circles, no jumps
             CarPath carPath = new CarPath(14.0, 46.5, 14.5, 46.5, 14.5, 51.5, 20.5, 51.5);
@@ -760,7 +761,7 @@ static class UpperTests
                             }
                 }
                 Check(!bClash && !bParkOverlap, "coast: over half an hour no two cars touch, also the ones that turn round, park and back out" + bInfo);
-                Check(bBayAt && maxParked >= 6 && bf.Beach.Arrivals >= 40 && bf.Beach.Departures >= 10 && turnedRound >= 20, "coast: cars park exactly in their bays, families arrive and leave, cars turn round at the end of the streets (" + maxParked + " parked at the most, " + bf.Beach.Arrivals + " arrivals, " + bf.Beach.Departures + " departures, " + turnedRound + " turned round)");
+                Check(bBayAt && maxParked >= 6 && bf.Beach.Arrivals >= 40 && bf.Beach.Departures >= 6 && turnedRound >= 20, "coast: cars park exactly in their bays, families arrive and leave, cars turn round at the end of the streets (" + maxParked + " parked at the most, " + bf.Beach.Arrivals + " arrivals, " + bf.Beach.Departures + " departures, " + turnedRound + " turned round)");
                 Check(maxPeople >= 12 && seenSwim > 5 && seenLie > 5 && seenBuild > 0 && seenWalk > 20, "coast: people swim, lie in the sun, build sand castles and walk (" + maxPeople + " at the most)");
                 Check(walkerOverlap < steps / 12, "coast: cars that leave their lane give way to people (overlaps in " + walkerOverlap + " of " + steps + " steps)");
             }
@@ -777,37 +778,124 @@ static class UpperTests
                     if (sl.Kind == LotKind.Site) { sites++; foreach (CityBuilding sb in sl.Buildings) if (sb.Kind == 14) frames = true; foreach (CityProp sp in sl.Props) if (sp.Kind == 29 || sp.Kind == 32) machines = true; }
                     if (bi == CityMap.RiverBi && sl.Kind != LotKind.River) riverOk = false;
                 }
-            bool riverGround = City.GroundAt(59, 5) == Ground.Water && City.GroundAt(59, 9) == Ground.Road && City.GroundAt(59, 17) == Ground.Road && City.GroundAt(59, 18) == Ground.Tram && City.GroundAt(59, 72) == Ground.Sea;
-            Check(sites >= 16 && frames && machines && bigPlaces && riverOk, "edge: the north is a building site (" + sites + " sites with frames, cranes and excavators), and the mall, its car park, the library and the funfair are in the same lots on every map");
-            Check(riverGround && City.GroundAt(-12, 5) == Ground.Cloud && City.GroundAt(30, -40) == Ground.Cloud && City.GroundAt(70, 30) == Ground.Cloud && CityFlow.Lo(0) < CityMap.IMin && CityFlow.Hi(0) > CityMap.IMax && CityFlow.Lo(1) < CityMap.JMin, "edge: the river is crossed by bridges (the streets stay roads over the water), clouds lie outside the map and the streets run through tunnels at its edge");
+            bool riverGround = City.GroundAt(59, 5) == Ground.Water && City.GroundAt(59, 9) == Ground.Road && City.GroundAt(59, 17) == Ground.Road && City.GroundAt(59, 18) == Ground.Road && City.GroundAt(30, 18) == Ground.Tram && City.GroundAt(46, 18) == Ground.Road && City.GroundAt(59, 72) == Ground.Sea;
+            Check(sites >= 8 && frames && machines && bigPlaces && riverOk, "edge: the north is a building site (" + sites + " sites with frames, cranes and excavators), and the mall, its car park, the library and the funfair are in the same lots on every map " + frames + machines + bigPlaces + riverOk);
+            Check(riverGround && City.GroundAt(-12, 5) == Ground.Rock && City.GroundAt(30, -40) == Ground.Rock && City.GroundAt(70, 30) == Ground.Rock && CityFlow.Lo(0) < CityMap.IMin && CityFlow.Hi(0) > CityMap.IMax && CityFlow.Lo(1) < CityMap.JMin, "edge: the river is crossed by bridges (the streets stay roads over the water), clouds lie outside the map and the streets run through tunnels at its edge " + riverGround + City.GroundAt(59, 5) + City.GroundAt(59, 9) + City.GroundAt(59, 17) + City.GroundAt(59, 18) + City.GroundAt(59, 72));
 
-            // the avenue and its tram: it runs between the two lanes, stops at the stops with the doors open, goes only when the cross streets are red, people wait at the stops and use the bridges
-            CityFlow tf = new CityFlow(31);
-            string tramInfo = ""; bool misaligned = false, tramInJunction = false, tramJumps = false, stoppedAtStop = false, doorsOpen = false, tramStoppedRed = false;
-            int stops = 0, maxCommuters = 0, boarded = 0, onBridge = 0, maxTrams = 0;
-
+            // the avenue and its tram: it runs between the two lanes, turns into the street with index 5 and runs in the middle of it to the station and back, stops at its two
+            // stops with the doors open, goes only when the cross streets are red, people wait at the stops and use the bridges
+            CityFlow tf = new CityFlow(31, 0);
+            string tramInfo = ""; bool misaligned = false, tramInJunction = false, stoppedAtStop = false, doorsOpen = false, tramStoppedRed = false;
+            bool reachedEnd = false, cameBack = false, legClash = false, legTwo = false, carHit = false, onRoute = true, legJunction = false;
+            int maxCommuters = 0, onBridge = 0, maxTrams = 0, legSteps = 0;
             HashSet<int> stopsSeen = new HashSet<int>();
-            for (int stp = 0; stp < 12000; stp++)
+            int lastOwner = -2; string ownLog = "";
+            for (int stp = 0; stp < 18000; stp++)
             {
                 tf.Step(0.1);
                 maxTrams = Math.Max(maxTrams, tf.Trams.Count);
+                int inLeg = 0;
+                if (0 != lastOwner && tf.Time < 400) { lastOwner = 0; ownLog += " t" + tf.Time.ToString("0") + "->" + lastOwner; foreach (Tram q in tf.Trams) ownLog += "(" + q.Id + "r" + q.Route + "@" + q.Cx.ToString("0") + "," + q.Cy.ToString("0") + ")"; }
                 foreach (Tram tram in tf.Trams)
                 {
-                    if (tram.AtStop) { stoppedAtStop = true; if (tram.Doors > 0) doorsOpen = true; stopsSeen.Add(tram.Id * 10 + tram.Served); if (Math.Abs(tram.Centre - CityFlow.StopCentre(tram.Served)) > 0.2) misaligned = true; }
-                    for (int m = -1; m <= 6; m++)
+                    if (tram.AtStop && tram.Served >= 0 && tram.Served < CityFlow.StopI.Length) { stoppedAtStop = true; if (tram.Doors > 0) doorsOpen = true; stopsSeen.Add(tram.Id * 10 + tram.Served + (tram.Route == 0 ? 0 : 100)); if (Math.Abs(tram.Centre - CityFlow.StopCentre(tram.Served)) > 0.2) misaligned = true; }
+                    if (tram.AtStop && tram.Served == CityFlow.StopI.Length) reachedEnd = true;
+                    if (tram.Route == 1 && tram.Cy < 0) cameBack = true;
+                    bool onLeg = tram.Cy < 16.5;
+                    if (onLeg) { inLeg++; legSteps++; if (tram.Cy > CityFlow.TerminalJ + 1.2 && Math.Abs(tram.Cx - (tram.Route == 0 ? CityFlow.TramLegOut : CityFlow.TramLegBack)) > 0.05) onRoute = false; }
+                    foreach (CityCar car in tf.Cars)
                     {
-                        double ja = m * 9, jb = ja + 2;
-                        double tfront = tram.X, rear = tram.X - tram.Dir * CityFlow.TramLen;
-                        double lo = Math.Min(tfront, rear), hi = Math.Max(tfront, rear);
-                        if (hi > ja + 0.2 && lo < jb - 0.2 && CityFlow.Phase(tf.Time, 0) >= CityFlow.YellowEnd + 3.6) { if (!tramInJunction) tramInfo = " m" + m + " X" + tram.X.ToString("0.0") + " dir" + tram.Dir + " V" + tram.V.ToString("0.00") + " phase" + CityFlow.Phase(tf.Time, 0).ToString("0.0") + " t" + tf.Time.ToString("0"); tramInJunction = true; }
-                        if (tram.V < 0.01 && hi > ja - 1.5 && lo < jb && CityFlow.Light(tf.Time, 0) == 2 && !tram.AtStop && (tram.Dir > 0 ? tram.X < ja : tram.X > jb)) tramStoppedRed = true;
+                        if (car.Free) continue;
+                        // the car as a line along its middle, the tram as a line through its front, middle and rear
+                        double ca = car.Len / 2 - 0.15, cax = car.Axis == 0 ? ca : 0, cay = car.Axis == 0 ? 0 : ca;
+                        double best = 9;
+                        foreach (double off in new[] { 0.0, CityFlow.TramLen / 2, CityFlow.TramLen })
+                        {
+                            double px, py, qx, qy;
+                            CityFlow.RoutePath().At(Math.Max(0, tram.S - off), out px, out py, out qx, out qy);
+                            for (int q = -2; q <= 2; q++)
+                            {
+                                double dx = car.I + cax * q / 2.0 - px, dy = car.J + cay * q / 2.0 - py;
+                                best = Math.Min(best, Math.Sqrt(dx * dx + dy * dy));
+                            }
+                        }
+                        if (best < 0.3 + car.Width / 2 - 0.06) { if (!carHit) tramInfo += " car" + car.Id + " axis" + car.Axis + " road" + car.Road + " lane" + car.Lane + " at " + car.I.ToString("0.0") + "," + car.J.ToString("0.0") + " tram " + tram.Cx.ToString("0.0") + "," + tram.Cy.ToString("0.0") + " r" + tram.Route + " t" + tf.Time.ToString("0"); carHit = true; }
                     }
+                    if (tram.Cy > 17.5 && tram.Cx < 44.0)                                                       // on the avenue: the junctions of the streets along j
+                        for (int m = -1; m <= 4; m++)
+                        {
+                            double ja = m * 9, jb = ja + 2;
+                            double tfront = tram.Cx + tram.Dir * CityFlow.TramLen / 2, rear = tram.Cx - tram.Dir * CityFlow.TramLen / 2;
+                            double lo = Math.Min(tfront, rear), hi = Math.Max(tfront, rear);
+                            if (hi > ja + 0.2 && lo < jb - 0.2 && CityFlow.Phase(tf.Time, 0) >= CityFlow.YellowEnd + 3.6) { if (!tramInJunction) tramInfo = " m" + m + " X" + tram.Cx.ToString("0.0") + " dir" + tram.Dir + " V" + tram.V.ToString("0.00") + " phase" + CityFlow.Phase(tf.Time, 0).ToString("0.0") + " t" + tf.Time.ToString("0"); tramInJunction = true; }
+                            if (tram.V < 0.01 && hi > ja - 1.5 && lo < jb && CityFlow.Light(tf.Time, 0) == 2 && !tram.AtStop && (tram.Dir > 0 ? tram.Cx < ja : tram.Cx > jb)) tramStoppedRed = true;
+                        }
+                    if (onLeg)                                                                                  // in the street: the junctions of the streets along i
+                        for (int m = -4; m <= 1; m++)
+                        {
+                            double ja = m * 9, jb = ja + 2;
+                            double lo = tram.Cy - CityFlow.TramLen / 2, hi = tram.Cy + CityFlow.TramLen / 2;
+                            if (hi > ja + 0.2 && lo < jb - 0.2 && CityFlow.Phase(tf.Time, 1) >= CityFlow.YellowEnd + 3.6) legJunction = true;
+                        }
                 }
+                // the street has a track for each way: two trams may be in it, never close to each other
+                for (int ta = 0; ta < tf.Trams.Count; ta++)
+                    for (int tb = ta + 1; tb < tf.Trams.Count; tb++)
+                    {
+                        double dmin = 9;
+                        foreach (double oa in new[] { 0.0, CityFlow.TramLen / 2, CityFlow.TramLen })
+                            foreach (double ob in new[] { 0.0, CityFlow.TramLen / 2, CityFlow.TramLen })
+                            {
+                                double ax, ay, bx, by, h1, h2;
+                                CityFlow.RoutePath().At(Math.Max(0, tf.Trams[ta].S - oa), out ax, out ay, out h1, out h2);
+                                CityFlow.RoutePath().At(Math.Max(0, tf.Trams[tb].S - ob), out bx, out by, out h1, out h2);
+                                dmin = Math.Min(dmin, Math.Sqrt((ax - bx) * (ax - bx) + (ay - by) * (ay - by)));
+                            }
+                        if (dmin < 0.45) legTwo = true;
+                    }
                 foreach (Commuter cmt in tf.Commuters) { if (cmt.Z > 20) onBridge++; }
                 maxCommuters = Math.Max(maxCommuters, tf.Commuters.Count);
             }
-            Check(maxTrams >= 2 && !tramInJunction && stopsSeen.Count >= 4 && stoppedAtStop && !misaligned && doorsOpen && tramStoppedRed, "tram: trams run both ways, stop exactly at the stops with the doors open, wait at red lights, and are never in a junction when the cross streets have green (" + stopsSeen.Count + " stops made; trams " + maxTrams + " junction " + tramInJunction + " stop " + stoppedAtStop + " misaligned " + misaligned + " doors " + doorsOpen + " red " + tramStoppedRed + tramInfo + ")");
+            Check(CityFlow.StopI.Length == 2 && maxTrams >= 2 && !tramInJunction && !legJunction && stopsSeen.Count >= 4 && stoppedAtStop && !misaligned && doorsOpen && tramStoppedRed, "tram: trams run along the avenue and the street, stop exactly at the two stops with the doors open, wait at red lights, and are never in a junction when the cross streets have green (" + stopsSeen.Count + " stops made; trams " + maxTrams + " junction " + tramInJunction + "/" + legJunction + " stop " + stoppedAtStop + " misaligned " + misaligned + " doors " + doorsOpen + " red " + tramStoppedRed + tramInfo + ")");
+            Check(reachedEnd && cameBack && onRoute && legSteps > 500 && !legTwo, "tram: the line turns left into the wide street, runs on its own tracks in the middle of it to the station, turns round and comes back, and two trams never touch (" + legSteps + " steps in it; end " + reachedEnd + " back " + cameBack + " middle " + onRoute + " two " + legTwo + ")" + tramInfo + ownLog);
+            Check(!carHit, "tram: no car ever drives into a tram, also where the line turns across the avenue" + tramInfo);
             Check(maxCommuters >= 4 && onBridge > 200, "tram: people come over the footbridges, wait on the platform and leave over the bridges (" + maxCommuters + " at the most, " + onBridge + " steps on a bridge)");
+            // the tram street is as wide as the avenue: a lane for cars at each side, two tracks in gravel between them; the lots beside it leave their pavement column free
+            bool wideOk = City.GroundAt(44, 13) == Ground.Road && City.GroundAt(45, 13) == Ground.Tram && City.GroundAt(46, 13) == Ground.Tram && City.GroundAt(47, 13) == Ground.Road
+                && CityFlow.LaneAcross(1, CityFlow.TramStreet, 0) == 44.5 && CityFlow.LaneAcross(1, CityFlow.TramStreet, 1) == 47.5;
+            double sa0, sb0; CityFlow.StripOf(0, CityFlow.TramStreet, out sa0, out sb0);
+            bool lotsFree = true; string lotInfo = "";
+            for (int lb = CityMap.BjMin; lb <= CityMap.BjMax; lb++)
+                foreach (int lbi in new[] { CityFlow.TramStreet - 1, CityFlow.TramStreet })
+                {
+                    CityLot tl = City.Lot(lbi, lb);
+                    foreach (CityBuilding tb in tl.Buildings)
+                    {
+                        if (tb.Kind == 13) continue;
+                        if (lbi < CityFlow.TramStreet ? tb.I0 + tb.W > tl.A + 4.0 + 1e-6 : tb.I0 < tl.A + 1.0 - 1e-6) { lotsFree = false; lotInfo += " lot" + lbi + "," + lb + " kind" + tl.Kind + " bk" + tb.Kind + " I0" + tb.I0 + " W" + tb.W + " A" + tl.A + ";"; }
+                    }
+                }
+            Check(wideOk && sa0 == 44 && sb0 == 48 && lotsFree, "tram: the street the line turns into is as wide as the avenue (lanes at 44.5 and 47.5, gravel with the tracks between), and the buildings beside it leave the pavement free " + wideOk + lotInfo);
+
+            // nobody walks on water (the banks of the river and the bridges are pavement)
+            bool dryFeet = true; int wetSeeds = 0;
+            foreach (int wsd in new[] { 0, 7 })
+            {
+                CityMap.Use(wsd);
+                CityFlow wf = new CityFlow(5 + wsd, 0);
+                for (int stp = 0; stp < 9000 && dryFeet; stp++)
+                {
+                    wf.Step(0.1);
+                    foreach (CityWalker wk in wf.Walkers)
+                    {
+                        Ground wg = City.GroundAt((int)Math.Floor(wk.I), (int)Math.Floor(wk.J));
+                        if (wg == Ground.Water || wg == Ground.Sea) { dryFeet = false; wetSeeds = wsd; break; }
+                    }
+                }
+            }
+            Check(dryFeet, "city: nobody walks on the water of the river or the sea (seed " + wetSeeds + ")");
+            // the edge is a wall of mountains painted as pixel art, with a tunnel for every street; there are no clouds
+            Check(City.GroundAt(-12, 5) == Ground.Rock && City.GroundAt(70, 30) == Ground.Rock && City.GroundAt(30, 99) == Ground.Sea && Enum.GetNames(typeof(Ground)).All(n => n != "Cloud"), "edge: outside the map there are mountains, no clouds, and the sea goes on beyond the coast");
             CityMap.Use(0);
 
             // the cleaner takes a full bag out

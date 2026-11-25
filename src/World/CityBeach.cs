@@ -173,15 +173,15 @@ namespace ClaudeTogether
             {
                 p.Seat = FreeSeat(ci, 62);
                 if (p.Seat != null) { taken.Add(p.Seat); p.AlongJ = p.Seat.Kind == 20 || (p.Seat.Seed % 10) % 2 == 0; }
-                else { p.OnOwnTowel = true; p.AlongJ = rng.Next(2) == 0; p.TowelI = Between(CityMap.IMin + 3, CityMap.IMax - 3); p.TowelJ = Between(60, 67); }
+                else { p.OnOwnTowel = true; p.AlongJ = rng.Next(2) == 0; p.TowelI = Between(CityMap.IMin + 3, CityMap.RiverI0 - 2); p.TowelJ = Between(60, 67); }
             }
             double tx, ty;
             switch (p.Plan)
             {
-                case 0: tx = Math.Max(CityMap.IMin + 2, Math.Min(CityMap.IMax - 2, ci + Between(-10, 10))); ty = CityMap.ShoreJ - 0.6; break;
+                case 0: tx = Math.Max(CityMap.IMin + 2, Math.Min(CityMap.RiverI0 - 2, ci + Between(-10, 10))); ty = CityMap.ShoreJ - 0.6; break;
                 case 1: if (p.Seat != null) { tx = p.Seat.I; ty = p.Seat.J; } else { tx = p.TowelI; ty = p.TowelJ; } break;
                 case 2: tx = p.Castle.I - 0.5; ty = p.Castle.J - 0.3; break;
-                default: tx = Math.Max(CityMap.IMin + 3, Math.Min(CityMap.IMax - 3, ci + Between(-18, 18))); ty = CityMap.ShoreJ - 2.2; break;
+                default: tx = Math.Max(CityMap.IMin + 3, Math.Min(CityMap.RiverI0 - 2, ci + Between(-18, 18))); ty = CityMap.ShoreJ - 2.2; break;
             }
             p.Way.Clear();
             RouteOut(g, p, tx, ty);
@@ -311,7 +311,7 @@ namespace ClaudeTogether
                     {
                         p.Timer -= dt;
                         double dx = p.SwimTx - p.X, dy = p.SwimTy - p.Y, d = Math.Sqrt(dx * dx + dy * dy);
-                        if (d < 0.2) { p.SwimTx = Math.Max(CityMap.IMin + 2, Math.Min(CityMap.IMax - 2, p.X + Between(-3, 3))); p.SwimTy = Between(CityMap.ShoreJ + 1.6, CityMap.BuoyJ - 0.8); }
+                        if (d < 0.2) { p.SwimTx = Math.Max(CityMap.IMin + 2, Math.Min(CityMap.RiverI0 - 2, p.X + Between(-3, 3))); p.SwimTy = Between(CityMap.ShoreJ + 1.6, CityMap.BuoyJ - 0.8); }
                         else { double sp = 0.3 * dt; p.X += dx / d * sp; p.Y += dy / d * sp; p.FaceI = dx / d; p.FaceJ = dy / d; p.Walked += sp; }
                         p.Wade = Math.Min(1.0, Math.Max(0.0, (p.Y - CityMap.ShoreJ) / 1.5));
                         if (p.Timer <= 0) GoHome(g, p);
@@ -369,11 +369,11 @@ namespace ClaudeTogether
                     break;
                 case 2:
                     if (p.Castle != null && p.Castle.Builder == null) { p.Castle.Builder = p; p.State = BState.Build; p.Timer = Between(90, 190); p.FaceI = 0.5; p.FaceJ = 0.3; }
-                    else { p.Plan = 3; p.Way.Add(new[] { Math.Max(CityMap.IMin + 3, Math.Min(CityMap.IMax - 3, p.X + Between(-8, 8))), CityMap.ShoreJ - 2.0 }); }
+                    else { p.Plan = 3; p.Way.Add(new[] { Math.Max(CityMap.IMin + 3, Math.Min(CityMap.RiverI0 - 2, p.X + Between(-8, 8))), CityMap.ShoreJ - 2.0 }); }
                     break;
                 default:
                     if (p.Timer > 0) { GoHome(g, p); break; }                // the second end of the stroll: back
-                    p.Way.Add(new[] { Math.Max(CityMap.IMin + 3, Math.Min(CityMap.IMax - 3, p.X + Between(-12, 12))), CityMap.ShoreJ - 1.8 });
+                    p.Way.Add(new[] { Math.Max(CityMap.IMin + 3, Math.Min(CityMap.RiverI0 - 2, p.X + Between(-12, 12))), CityMap.ShoreJ - 1.8 });
                     p.Timer = 0.5;
                     break;
             }

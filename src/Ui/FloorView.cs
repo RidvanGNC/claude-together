@@ -838,6 +838,29 @@ namespace ClaudeTogether
         /// <summary>The fade as 0 (clear) to 1 (black).</summary>
         double FadeAmount { get { return fadePhase == 1 ? Math.Min(1.0, fadeT) : fadePhase == 2 ? Math.Max(0.0, 1.0 - fadeT) : 0.0; } }
 
+        /// <summary>
+        /// The street fills the whole window: the picture has as many pixels as the window has at the scale it would have anyway (the width gives more of the street
+        /// when the window is wide, the height more when it is tall), instead of a fixed picture with walls left round it.
+        /// </summary>
+        void FitWorld()
+        {
+            if (level != 2 || Width < 64 || Height < 64) return;
+            int s = Math.Max(1, Math.Min(Width / FloorArt.W, Height / FloorArt.H));
+            int w = Math.Max(240, Width / s), h = Math.Max(150, Height / s);
+            if (geo.W == w && geo.H == h && WorldArt.Area.Width == w) return;
+            geo = ViewGeo.Custom(w, h);
+            int top = FloorArt.Oy - 2;
+            WorldArt.Area = new Rectangle(0, top, w, h - top);
+            if (composite != null) { composite.Dispose(); composite = null; }
+            card = null; menu = null;
+        }
+
+        protected override void OnResize(EventArgs e)
+        {
+            base.OnResize(e);
+            if (level == 2) { FitWorld(); Invalidate(); }
+        }
+
         void SwitchFloor(int to)
         {
             if (to == level) return;
@@ -845,11 +868,13 @@ namespace ClaudeTogether
             {
                 if (level == 0) { rotBeforeStairs = rot; if (rot != 0) SetRotation(0); }
                 level = to;
-                if (to == 2) WorldArt.ResetPan();
+                if (to == 2) { WorldArt.ResetPan(); FitWorld(); }
             }
             else
             {
                 level = 0;
+                geo = ViewGeo.Of(rot);
+                WorldArt.Area = Rectangle.Empty;
                 if (rotBeforeStairs != 0) SetRotation(rotBeforeStairs);
             }
             hover = -1;
@@ -872,7 +897,7 @@ namespace ClaudeTogether
         {
             double a = FadeAmount;
             if (a <= 0.0) return;
-            Rectangle r = rot == 0 ? FloorArt.Building() : geo.Rect(0, 0, FloorPlan.Cols * 16, FloorPlan.Rows * 16);
+            Rectangle r = level == 2 ? WorldArt.Area : (rot == 0 ? FloorArt.Building() : geo.Rect(0, 0, FloorPlan.Cols * 16, FloorPlan.Rows * 16));
             p.RA(r.X, r.Y, r.Width, r.Height, 0x000000, (int)Math.Round(255 * Math.Min(1.0, a)));
         }
 
