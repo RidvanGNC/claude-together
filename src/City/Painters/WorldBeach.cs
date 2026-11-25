@@ -320,7 +320,7 @@ namespace ClaudeTogether
                 double bi = i, bob = Math.Sin(t * 1.3 + i * 0.7) * 1.2;
                 int sx = g.X(bi, jb), sy = g.Y(bi, jb, 0);
                 if (!OnScreen(sx - 8, sy - 14, 16, 22)) continue;
-                items.Add(new Item(bi + jb, delegate(Px p)
+                items.Add(MkAt(g, ItemKind.Buoy, bi, jb, delegate(Px p)
                 {
                     int by = sy - 2 + (int)Math.Round(bob);
                     p.RA(sx - 3, sy + 1, 7, 2, 0x000000, 40);
@@ -329,7 +329,7 @@ namespace ClaudeTogether
                 }));
             }
             // the rope between them, a thin line on the water
-            items.Add(new Item(CityMap.IMin + jb, delegate(Px p)
+            items.Add(MkAt(g, ItemKind.GroundDecal, CityMap.IMin + 2, jb, delegate(Px p)
             {
                 double iA = CityMap.IMin + 2, iB = CityMap.IMax;
                 Point prev = Point.Empty;

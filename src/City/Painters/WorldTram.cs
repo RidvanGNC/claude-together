@@ -74,8 +74,7 @@ namespace ClaudeTogether
                 int cx = g.X(cm.X, cm.Y), cy = g.Y(cm.X, cm.Y, cm.Z);
                 if (!OnScreen(cx - 10, cy - 30, 20, 40)) continue;
                 Commuter c2 = cm;
-                double key = cm.X + cm.Y + 0.3;
-                items.Add(new Item(key, delegate(Px p)
+                items.Add(MkBox(g, ItemKind.Commuter, Box3.Around(cm.X, cm.Y, 0.12, 0.12, cm.Z + 0.5, cm.Z + 16), delegate(Px p)
                 {
                     double di = c2.FaceI, dj = c2.FaceJ;
                     bool moving = !c2.Waiting;
@@ -113,7 +112,8 @@ namespace ClaudeTogether
                     bool left = half == 0 ? aLeft : !aLeft;
                     double ki = half == 0 ? ai : bi, kj = half == 0 ? aj : bj;
                     Rectangle part = left ? new Rectangle(sx0 - 400, sy0 - 300, 400, 600) : new Rectangle(sx0, sy0 - 300, 400, 600);
-                    items.Add(new Item(ki + kj + 0.4, delegate(Px p)
+                    bool alongI = Math.Abs(hx) > Math.Abs(hy);
+                    items.Add(MkBox(g, ItemKind.Tram, Box3.Around(ki, kj, alongI ? 0.65 : 0.3, alongI ? 0.3 : 0.65, 0, 21), delegate(Px p)
                     {
                         if (edge) { ClipToMap(p, g); p.G.IntersectClip(part); } else p.G.SetClip(part);
                         p.G.DrawImageUnscaled(sp.Bmp, sx0 - sp.Ax, sy0 - sp.Ay);

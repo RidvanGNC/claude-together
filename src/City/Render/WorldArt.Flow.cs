@@ -28,7 +28,7 @@ namespace ClaudeTogether
                         if (!OnScreen(sx - 20, sy - 76, 40, 90)) continue;
                         string lk = "tl" + a0 + "_" + a1;
                         Sprite s = GetSprite(lk, delegate { return MakeLightPole(a0, a1); }, true);
-                        items.Add(new Item(pi + pj + 0.3, delegate(Px p)
+                        items.Add(MkAt(g, ItemKind.LightPole, pi, pj, delegate(Px p)
                         {
                             p.G.DrawImageUnscaled(s.Bmp, sx - s.Ax, sy - s.Ay);
                             if (Pal.Night)
@@ -54,7 +54,7 @@ namespace ClaudeTogether
                 if (!OnScreen(sx - 60, sy - 40, 120, 60)) continue;
                 CityCar cc = c;
                 bool edge = NearEdge(c.I, c.J);
-                items.Add(new Item(c.I + c.J + 0.45 + (c.Kind == 5 ? 0.5 : 0), delegate(Px p) { int lift = OnBridge(cc.I, cc.J); if (edge) ClipToMap(p, g); g.Oy -= lift; Vehicle(g, cc, f.Ms); g.Oy += lift; if (edge) p.G.ResetClip(); }));
+                items.Add(MkBox(g, c.Kind == 5 ? ItemKind.Bus : ItemKind.Car, CarBox(c), delegate(Px p) { int lift = OnBridge(cc.I, cc.J); if (edge) ClipToMap(p, g); g.Oy -= lift; Vehicle(g, cc, f.Ms); g.Oy += lift; if (edge) p.G.ResetClip(); }));
             }
             foreach (CityWalker w in f.Flow.Walkers)
             {
@@ -62,7 +62,8 @@ namespace ClaudeTogether
                 if (!OnScreen(sx - 14, sy - 34, 28, 40)) continue;
                 CityWalker ww = w;
                 bool wedge = NearEdge(w.I, w.J);
-                items.Add(new Item(w.I + w.J + 0.2, delegate(Px p)
+                int lift = OnBridge(w.I, w.J);
+                items.Add(MkBox(g, ItemKind.Walker, Box3.Around(w.I, w.J, 0.12, 0.12, lift, lift + 16), delegate(Px p)
                 {
                     double di = ww.Axis == 0 ? ww.Dir : 0, dj = ww.Axis == 0 ? 0 : ww.Dir;
                     if (wedge) ClipToMap(p, g);

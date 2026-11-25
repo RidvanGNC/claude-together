@@ -19,17 +19,17 @@ namespace ClaudeTogether
             double tilt = t != null ? t.BinTilt : 0, zb = t != null ? t.BinZ : 0;
             double lid = Math.Max(f.BinLid, Math.Max(t != null ? t.Lid : 0, f.Trip != null && f.Trip.Shown ? f.Trip.Lid : 0));
             int bags = f.StreetBags;
-            items.Add(new Item(di + dj + 0.5 + (tilt > 0.1 ? 3 : 0), delegate(Px p) { Dumpster(g, di, dj, zb, tilt, lid, bags, f); }));
+            items.Add(MkAt(g, ItemKind.Dumpster, di, dj, delegate(Px p) { Dumpster(g, di, dj, zb, tilt, lid, bags, f); }));
             int bx = g.X(di, dj), by = g.Y(di, dj, zb);
             BinRect = ToPicture(bx - 20, by - 36, 40, 44);
             // the small bin beside it, and rubbish on the ground
             double ci = WorldScene.BinI - 0.75, cj = WorldScene.BinJ + 0.25;
-            items.Add(new Item(ci + cj, delegate(Px p) { TrashCan(g, ci, cj, bags); }));
-            items.Add(new Item(0.1, delegate(Px p) { Papers(g, WorldScene.BinI, WorldScene.BinJ, bags); }));
+            items.Add(MkAt(g, ItemKind.TrashCan, ci, cj, delegate(Px p) { TrashCan(g, ci, cj, bags); }));
+            items.Add(MkAt(g, ItemKind.GroundDecal, WorldScene.BinI, WorldScene.BinJ, delegate(Px p) { Papers(g, WorldScene.BinI, WorldScene.BinJ, bags); }));
             if (f.Trip != null && f.Trip.Shown && f.Trip.Throwing)
             {
                 TripPose tp = f.Trip;
-                items.Add(new Item(900, delegate(Px p) { Bag(p, g.X(tp.BagI, tp.BagJ), g.Y(tp.BagI, tp.BagJ, tp.BagZ)); }));
+                items.Add(MkAt(g, ItemKind.Floating, tp.BagI, tp.BagJ, delegate(Px p) { Bag(p, g.X(tp.BagI, tp.BagJ), g.Y(tp.BagI, tp.BagJ, tp.BagZ)); }));
             }
         }
 
@@ -113,14 +113,14 @@ namespace ClaudeTogether
         {
             TruckPose t = f.Truck;
             if (t == null || !t.Active) return;
-            items.Add(new Item(t.X + WorldScene.TruckLength + WorldScene.LaneJ + 0.2, delegate(Px p) { Truck(g, t, f); }));
+            items.Add(MkBox(g, ItemKind.Truck, new Box3(t.X, t.X + WorldScene.TruckLength, WorldScene.LaneJ - 0.45, WorldScene.LaneJ + 0.45, 0, 34), delegate(Px p) { Truck(g, t, f); }));
             if (t.LoadersShown)
             {
                 Loader(items, g, t.AI, t.AJ, t.AFace, t.AWalk, 1, f);
                 Loader(items, g, t.BI, t.BJ, t.BFace, t.BWalk, 2, f);
             }
             if (t.Pouring)
-                items.Add(new Item(950, delegate(Px p)
+                items.Add(MkAt(g, ItemKind.Floating, t.BinI, t.BinJ, delegate(Px p)
                 {
                     double dep = WorldScene.BinDep * Iso.HW, len = WorldScene.BinLen * Iso.HW;
                     Iso.Turned tt = new Iso.Turned(); tt.G = g; tt.Ci = t.BinI; tt.Cj = t.BinJ; tt.ZBase = t.BinZ + 2; tt.Tilt = t.BinTilt; tt.Dep = dep; tt.Len = len; tt.Height = 15;
@@ -139,7 +139,7 @@ namespace ClaudeTogether
 
         static void Loader(List<Item> items, Iso g, double i, double j, Facing face, bool walk, int id, AnimFrame f)
         {
-            items.Add(new Item(i + j + 0.5, delegate(Px p)
+            items.Add(MkAt(g, ItemKind.Cleaner, i, j, delegate(Px p)
             {
                 double di = face == Facing.Right ? 1 : (face == Facing.Left ? -1 : 0);
                 Citizen(p, 7000 + id * 4133, 1, g.X(i, j), g.Y(i, j, 0), di, 0, f.Ms / 1000.0 * 1.4 + id, walk);
@@ -185,7 +185,7 @@ namespace ClaudeTogether
         {
             TripPose t = f.Trip;
             if (t == null || !t.Shown) return;
-            items.Add(new Item(t.I + t.J + 0.4, delegate(Px p)
+            items.Add(MkAt(g, ItemKind.Cleaner, t.I, t.J, delegate(Px p)
             {
                 int cx = g.X(t.I, t.J), cy = g.Y(t.I, t.J, 0);
                 Citizen(p, 424242, 2, cx, cy, t.Face == Facing.Right ? 1 : -1, 0, f.Ms / 1000.0 * 1.4, t.Walking);

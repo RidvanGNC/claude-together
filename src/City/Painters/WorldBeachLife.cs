@@ -18,7 +18,7 @@ namespace ClaudeTogether
                 int sx = g.X(c.I, c.J), sy = g.Y(c.I, c.J, 0);
                 if (!OnScreen(sx - 60, sy - 40, 120, 60)) continue;
                 CityCar cc = c;
-                items.Add(new Item(c.I + c.J + 0.45, delegate(Px p) { Vehicle(g, cc, ms); }));
+                items.Add(MkBox(g, ItemKind.BeachCar, CarBox(c), delegate(Px p) { Vehicle(g, cc, ms); }));
             }
             foreach (Castle ca in b.Castles)
             {
@@ -26,7 +26,7 @@ namespace ClaudeTogether
                 int sx = g.X(ca.I, ca.J), sy = g.Y(ca.I, ca.J, 0);
                 if (!OnScreen(sx - 20, sy - 30, 40, 40)) continue;
                 Castle cc = ca;
-                items.Add(new Item(ca.I + ca.J + 0.05, delegate(Px p) { SandCastle(p, sx, sy, cc.Built, cc.Gone > 40 ? 1.0 - (cc.Gone - 40) / 40.0 : 1.0); }));
+                items.Add(MkAt(g, ItemKind.Castle, ca.I, ca.J, delegate(Px p) { SandCastle(p, sx, sy, cc.Built, cc.Gone > 40 ? 1.0 - (cc.Gone - 40) / 40.0 : 1.0); }));
             }
             foreach (BeachGroup grp in b.Groups)
                 foreach (BeachPerson per in grp.People)
@@ -38,7 +38,7 @@ namespace ClaudeTogether
                     switch (per.State)
                     {
                         case BState.Walk:
-                            items.Add(new Item(per.X + per.Y + 0.2, delegate(Px p)
+                            items.Add(MkBox(g, ItemKind.BeachPerson, Box3.Around(per.X, per.Y, 0.12, 0.12, OnBridge(per.X, per.Y), OnBridge(per.X, per.Y) + 16), delegate(Px p)
                             {
                                 Facing face = FaceOf(pp.FaceI, pp.FaceJ);
                                 int step = (int)(pp.Walked * 2.6) % 4;
@@ -47,14 +47,14 @@ namespace ClaudeTogether
                             }));
                             break;
                         case BState.Swim:
-                            items.Add(new Item(per.X + per.Y, delegate(Px p) { FloorNpc.DrawSwimmer(p, pp.Style, pp.Kid, sx, sy, ms, pp.Phase, pp.FaceI, pp.FaceJ); }));
+                            items.Add(MkAt(g, ItemKind.BeachPerson, per.X, per.Y, delegate(Px p) { FloorNpc.DrawSwimmer(p, pp.Style, pp.Kid, sx, sy, ms, pp.Phase, pp.FaceI, pp.FaceJ); }));
                             break;
                         case BState.Lie:
                         case BState.Sit:
                             {
                                 double z = pp.Seat != null && pp.Seat.Kind == 20 ? 6 : 1.5;
                                 int ly = sy - (int)z;
-                                items.Add(new Item(per.X + per.Y + 0.16, delegate(Px p)
+                                items.Add(MkBox(g, ItemKind.BeachLier, Box3.Around(per.X, per.Y, per.AlongJ ? 0.2 : 0.45, per.AlongJ ? 0.45 : 0.2, 0, 8), delegate(Px p)
                                 {
                                     if (pp.OnOwnTowel) Towel(p, sx, sy, pp.AlongJ, pp.Style);
                                     FloorNpc.DrawLying(p, pp.Style, pp.Kid, sx, ly, pp.AlongJ, pp.State == BState.Sit, ms);
@@ -62,7 +62,7 @@ namespace ClaudeTogether
                                 break;
                             }
                         case BState.Build:
-                            items.Add(new Item(per.X + per.Y + 0.2, delegate(Px p) { FloorNpc.DrawBuilder(p, pp.Style, sx, sy, ms); }));
+                            items.Add(MkAt(g, ItemKind.BeachPerson, per.X, per.Y, delegate(Px p) { FloorNpc.DrawBuilder(p, pp.Style, sx, sy, ms); }));
                             break;
                     }
                 }

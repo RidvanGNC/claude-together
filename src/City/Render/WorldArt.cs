@@ -112,13 +112,6 @@ namespace ClaudeTogether
             return null;
         }
 
-        sealed class Item
-        {
-            public double Key;
-            public Action<Px> Draw;
-            public Item(double key, Action<Px> draw) { Key = key; Draw = draw; }
-        }
-
         static readonly System.Diagnostics.Stopwatch frameWatch = new System.Diagnostics.Stopwatch();
 
         static Sprite GetSprite(string key, Func<Sprite> make) { return GetSprite(key, make, false); }

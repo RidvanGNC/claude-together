@@ -47,7 +47,7 @@ namespace ClaudeTogether
             double rv = roadV0, rw = roadW;
             Sprite sp = GetSprite("wall" + o + "_" + a + "_" + (int)rv + "_" + (int)rw + "_" + sd, delegate { return MakeEdgeWall(o, a, rv, rw, sd); });
             if (sp == null) return;
-            items.Add(new Item(-500 + (ai + aj) * 0.001, delegate(Px p) { p.G.DrawImageUnscaled(sp.Bmp, sx0 - sp.Ax, sy0 - sp.Ay); }));
+            items.Add(Mk(ItemKind.EdgeWall, Box3.Around(ai, aj, 0, 0, 0, 0), sx0 - sp.Ax, sy0 - sp.Ay, sx0 - sp.Ax + sp.Bmp.Width, sy0 - sp.Ay + sp.Bmp.Height, delegate(Px p) { p.G.DrawImageUnscaled(sp.Bmp, sx0 - sp.Ax, sy0 - sp.Ay); }));
         }
 
         // ---------- the bridge rails ----------
@@ -113,7 +113,7 @@ namespace ClaudeTogether
                 if (!OnScreen(sx - 200, sy - 260, 400, 400)) continue;
                 Sprite sp = GetSprite("mtn" + v + "_" + pct, delegate { return MakeMountain(v, pct); });
                 if (sp == null) continue;
-                items.Add(new Item(-1000 + (m[0] + m[1]) * 0.001, delegate(Px p) { p.G.DrawImageUnscaled(sp.Bmp, sx - sp.Ax, sy - sp.Ay); }));
+                items.Add(Mk(ItemKind.Mountain, Box3.Around(m[0], m[1], 0, 0, 0, 0), sx - sp.Ax, sy - sp.Ay, sx - sp.Ax + sp.Bmp.Width, sy - sp.Ay + sp.Bmp.Height, delegate(Px p) { p.G.DrawImageUnscaled(sp.Bmp, sx - sp.Ax, sy - sp.Ay); }));
             }
         }
     }

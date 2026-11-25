@@ -12,6 +12,7 @@ namespace ClaudeTogether
     {
         // ---------- the picture ----------
 
+        static readonly List<SortItem> sortIn = new List<SortItem>(), sortOut = new List<SortItem>();
         static int viewL, viewT, viewR, viewB;                    // the part of the map in view (map pixels)
         static readonly List<KeyValuePair<double, Action>> warm = new List<KeyValuePair<double, Action>>();
 
@@ -50,7 +51,10 @@ namespace ClaudeTogether
                 AddDumpster(items, g, f);
                 AddTruck(items, g, f);
                 AddCleaner(items, g, f);
-                foreach (Item it in items.OrderBy(q => q.Key)) it.Draw(bp);
+                sortIn.Clear();
+                foreach (Item it in items) sortIn.Add(it);
+                DepthSorter.Order(sortIn, sortOut);
+                foreach (SortItem it in sortOut) ((Item)it).Draw(bp);
                 bg.ResetTransform();
             }
             // the bitmap goes on the picture, every pixel of it a whole number of pixels large (or every other pixel when zoomed out)

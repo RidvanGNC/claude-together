@@ -50,12 +50,13 @@ namespace ClaudeTogether
                         if (s == null) continue;
                         int sx = g.X(b.I0, b.J0) - s.Ax, sy = g.Y(b.I0, b.J0, 0) - s.Ay;
                         if (b.Name == "office") OfficeRect = ToPicture(sx + 8, sy + 60, s.Bmp.Width - 16, s.Bmp.Height - 64);
-                        double key = b.I0 + b.W + b.J0 + b.D - 0.6;
-                        items.Add(new Item(key, delegate(Px p) { p.G.DrawImageUnscaled(s.Bmp, sx, sy); }));
+                        Box3 bb3 = new Box3(b.I0, b.I0 + b.W, b.J0, b.J0 + b.D, 0, H);
+                        int bsx1 = sx + s.Bmp.Width, bsy1 = sy + s.Bmp.Height;
+                        items.Add(Mk(ItemKind.Building, bb3, sx, sy, bsx1, bsy1, delegate(Px p) { p.G.DrawImageUnscaled(s.Bmp, sx, sy); }));
                         if (night)
                         {
                             Sprite ss = s;
-                            items.Add(new Item(900, delegate(Px p) { foreach (int[] gl in ss.Glows) Halo(p, sx + gl[0], sy + gl[1], gl[2], gl[3], gl[4]); }));
+                            items.Add(Mk(ItemKind.Glow, bb3, sx, sy, bsx1, bsy1, delegate(Px p) { foreach (int[] gl in ss.Glows) Halo(p, sx + gl[0], sy + gl[1], gl[2], gl[3], gl[4]); }));
                         }
                     }
                     foreach (CityTree tr in lot.Trees)
@@ -71,7 +72,7 @@ namespace ClaudeTogether
                         Sprite s = GetSprite(tk, delegate { return MakeTree(tt.Kind, tt.Seed % 3); });
                         if (s == null) continue;
                         int sx = sx0 - s.Ax, sy = sy0 - s.Ay;
-                        items.Add(new Item(InFrontOf(lot, tr.I, tr.J, tr.I + tr.J), delegate(Px p) { p.G.DrawImageUnscaled(s.Bmp, sx, sy); }));
+                        items.Add(Mk(ItemKind.Tree, Box3.Around(tr.I, tr.J, 0.3, 0.3, 0, 36), sx, sy, sx + s.Bmp.Width, sy + s.Bmp.Height, delegate(Px p) { p.G.DrawImageUnscaled(s.Bmp, sx, sy); }));
                     }
                     foreach (CityProp pr in lot.Props)
                     {
@@ -91,7 +92,7 @@ namespace ClaudeTogether
                         if (pr.Kind == 11)                                                   // the patrol car in front of the police station
                         {
                             CityProp pp2 = pr;
-                            items.Add(new Item(pr.I + pr.J + 0.45, delegate(Px p)
+                            items.Add(MkAt(g, ItemKind.Car, pr.I, pr.J, delegate(Px p)
                             {
                                 CityCar car = new CityCar(); car.Kind = 4; car.Axis = 0; car.Dir = 1; car.Len = 1.4; car.Width = 0.62; car.I = pp2.I; car.J = pp2.J; car.Style = 4;
                                 Vehicle(g, car, f.Ms);
@@ -103,21 +104,23 @@ namespace ClaudeTogether
                         Sprite s = GetSprite("p" + pr.Kind + "_" + var, delegate { return MakeProp(pp.Kind, var); });
                         if (s == null) continue;
                         int sx = sx0 - s.Ax, sy = sy0 - s.Ay;
-                        items.Add(new Item(InFrontOf(lot, pr.I, pr.J, pr.I + pr.J + (pr.Kind == 2 || pr.Kind == 3 ? 0.4 : 0.1)), delegate(Px p) { p.G.DrawImageUnscaled(s.Bmp, sx, sy); }));
+                        Box3 pb = PropBox(pr);
+                        int psx1 = sx + s.Bmp.Width, psy1 = sy + s.Bmp.Height;
+                        items.Add(Mk(PropItemKind(pr.Kind), pb, sx, sy, psx1, psy1, delegate(Px p) { p.G.DrawImageUnscaled(s.Bmp, sx, sy); }));
                         if (pr.Kind >= 41 && pr.Kind <= 43)                                     // the moving parts of the funfair
                         {
                             double fi = pr.I, fj = pr.J; long fms = f.Ms; int fk = pr.Kind;
-                            items.Add(new Item(pr.I + pr.J + 0.2, delegate(Px p) { FunMotion(p, g, fk, fi, fj, fms); }));
+                            items.Add(Mk(ItemKind.PropMotion, pb, sx, sy, psx1, psy1, delegate(Px p) { FunMotion(p, g, fk, fi, fj, fms); }));
                         }
                         if (pr.Kind == 13)
                         {
                             double fi = pr.I, fj = pr.J; long fms = f.Ms;
-                            items.Add(new Item(pr.I + pr.J + 0.15, delegate(Px p) { FountainSpray(p, g, fi, fj, fms); }));
+                            items.Add(Mk(ItemKind.PropMotion, pb, sx, sy, psx1, psy1, delegate(Px p) { FountainSpray(p, g, fi, fj, fms); }));
                         }
                         if (pr.Kind == 1 && night)
                         {
                             int gx = g.X(pr.I + 0.47, pr.J), gy = g.Y(pr.I + 0.47, pr.J, 0);
-                            items.Add(new Item(900, delegate(Px p)
+                            items.Add(Mk(ItemKind.Glow, pb, gx - 60, gy - 80, gx + 60, gy + 40, delegate(Px p)
                             {
                                 Glow(p, gx, gy - 49, 6, Pal.LampLight, 150);
                                 Glow(p, gx, gy - 49, 12, Pal.LampLight, 45);
@@ -128,23 +131,6 @@ namespace ClaudeTogether
                         }
                     }
                 }
-        }
-
-        /// <summary>
-        /// The depth of a thing of a lot: a building is sorted by its front corner, which is right for things beside it but wrong for what stands in front of one of
-        /// its long faces (a fire engine at the door): that is drawn after the building.
-        /// </summary>
-        static double InFrontOf(CityLot lot, double i, double j, double key)
-        {
-            foreach (CityBuilding b in lot.Buildings)
-            {
-                if (b.Kind == 13) continue;
-                double bk = b.I0 + b.W + b.J0 + b.D - 0.6;
-                bool south = j >= b.J0 + b.D - 0.1 && i > b.I0 - 0.5 && i < b.I0 + b.W + 0.5;
-                bool east = i >= b.I0 + b.W - 0.1 && j > b.J0 - 0.5 && j < b.J0 + b.D + 0.5;
-                if ((south || east) && key <= bk) key = bk + 0.05;
-            }
-            return key;
         }
 
         /// <summary>Which look of a prop is drawn now: the excavator has four poses that follow one another.</summary>

@@ -814,5 +814,6 @@ static class FloorTests
         Check(tbl.W == 2 && tbl.H == 5 && tbl3.W == 2 && tbl3.H == 5 && tbl2.W == 5 && tbl2.H == 2 && ViewMap.ViewCols(1) == 17 && ViewMap.ViewRows(1) == 30 && ViewMap.ViewCols(2) == 30, "turn: a table of 5 x 2 tiles stands as 2 x 5 after a quarter turn; the building 30 x 17 stands as 17 x 30");
         Check(ViewMap.Face(1, Facing.Down) == Facing.Left && ViewMap.Face(2, Facing.Down) == Facing.Up && ViewMap.Face(3, Facing.Down) == Facing.Right && ViewMap.Face(4, Facing.Right) == Facing.Right && ViewMap.Face(1, Facing.Up) == Facing.Right && ViewMap.Face(-1, Facing.Down) == Facing.Right && ViewMap.Norm(-1) == 3, "turn: what faced south faces west, north and east after one, two and three quarter turns");
         UpperTests.Run(Check);
+        LayerTests.Run(Check);
     }
 }

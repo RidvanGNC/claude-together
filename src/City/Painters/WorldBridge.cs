@@ -106,6 +106,25 @@ namespace ClaudeTogether
             return s.RenderGroups(true, BridgeParts * 2);
         }
 
+        /// <summary>The box of a piece of the bridge in one of its two layers (the solid part with the far rail, or the near rail).</summary>
+        static Box3 BridgePieceBox(int p, int layer, double ib, double jb)
+        {
+            if (p < DeckParts)
+            {
+                double j0 = jb + (-66 + 12 * p) / 24.0, j1 = j0 + 0.5;
+                bool pillar = p == 1 || p == 9;
+                return layer == 0 ? new Box3(ib - 0.375, ib + 0.375, j0, j1, pillar ? 0 : 24, 38) : new Box3(ib + 0.33, ib + 0.40, j0, j1, 27, 38);
+            }
+            int t = (p - DeckParts) / StairParts, n = (p - DeckParts) % StairParts;
+            double len = t == 2 ? 5.4 : 6, a = (9 + len * 2 * n) / 24.0, b = (9 + len * 2 * (n + 1)) / 24.0;
+            if (t == 2) b = Math.Min(b, (9 + 5.4 * 11) / 24.0);
+            if (t == 0)
+                return layer == 0 ? new Box3(ib - b, ib - a, jb - 70 / 24.0, jb - 58 / 24.0, 0, 25) : new Box3(ib - b, ib - a, jb - 58.5 / 24 - 0.03, jb - 58.5 / 24 + 0.03, 6, 38);
+            if (t == 1)
+                return layer == 0 ? new Box3(ib + a, ib + b, jb + 58 / 24.0, jb + 70 / 24.0, 0, 25) : new Box3(ib + a, ib + b, jb + 69.5 / 24 - 0.03, jb + 69.5 / 24 + 0.03, 6, 38);
+            return layer == 0 ? new Box3(ib + a, ib + b, jb - 4.5 / 24.0, jb + 4.5 / 24.0, 0, 25) : new Box3(ib + a, ib + b, jb + 4.0 / 24 - 0.03, jb + 4.0 / 24 + 0.03, 4, 38);
+        }
+
         /// <summary>Puts the pieces of the footbridge whose middle (on the avenue) is at tile (ib, jb) among the things to draw.</summary>
         static void AddFootbridge(List<Item> items, Iso g, double ib, double jb)
         {
@@ -134,7 +153,9 @@ namespace ClaudeTogether
                     Sprite q = sp[p * 2 + layer];
                     if (q == null || q.Bmp.Width <= 1) continue;
                     int bx = sx0 - q.Ax, by = sy0 - q.Ay;
-                    items.Add(new Item(layer == 0 ? k0 : k1, delegate(Px px) { px.G.DrawImageUnscaled(q.Bmp, bx, by); }));
+                    Item it = Mk(ItemKind.BridgePiece, BridgePieceBox(p, layer, ib, jb), bx, by, bx + q.Bmp.Width, by + q.Bmp.Height, delegate(Px px) { px.G.DrawImageUnscaled(q.Bmp, bx, by); });
+                    it.Key = layer == 0 ? k0 : k1;                                                       // where the boxes do not decide, the depth of the piece does
+                    items.Add(it);
                 }
             }
         }
