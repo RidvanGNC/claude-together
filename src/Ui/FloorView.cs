@@ -216,14 +216,24 @@ namespace ClaudeTogether
             anim.Enabled = Visible && !frozen;     // nothing runs while the classic view is shown
         }
 
+        long lastDragDraw;
+
         void OnTick(object sender, EventArgs e)
         {
             if (frozen || !Visible || !IsHandleCreated) return;
             Form owner = FindForm();
             if (owner != null && owner.WindowState == FormWindowState.Minimized) return;
             Advance();
+            if (level != 2 && !editing) GetCityReady();
             Compose();
             Invalidate();
+        }
+
+        /// <summary>While the office is shown the city outside is made ready in the time that is left (a few milliseconds a picture).</summary>
+        void GetCityReady()
+        {
+            AnimFrame f = Frame();
+            WorldArt.GetReady(clockNow.TimeOfDay.TotalHours, f.Level, f.Warmth, 5);
         }
 
         void Advance()
@@ -1015,14 +1025,18 @@ namespace ClaudeTogether
             if (composite == null) Compose();
             int s = Scale();
             Point o = Origin();
+            Rectangle view = ViewRect;
+            Rectangle dest = new Rectangle(o.X, o.Y, view.Width * s, view.Height * s);
+            g.SetClip(dest, CombineMode.Exclude);                  // the walls are only painted where the picture does not cover them
             PaintWalls(g, s, o);
+            g.ResetClip();
             g.InterpolationMode = InterpolationMode.NearestNeighbor;
             g.PixelOffsetMode = PixelOffsetMode.Half;
+            g.CompositingQuality = CompositingQuality.HighSpeed;
             using (ImageAttributes ia = new ImageAttributes())
             {
                 ia.SetWrapMode(WrapMode.TileFlipXY);
-                Rectangle v = ViewRect;
-                g.DrawImage(composite, new Rectangle(o.X, o.Y, v.Width * s, v.Height * s), v.X, v.Y, v.Width, v.Height, GraphicsUnit.Pixel, ia);
+                g.DrawImage(composite, dest, view.X, view.Y, view.Width, view.Height, GraphicsUnit.Pixel, ia);
             }
         }
 
@@ -1132,8 +1146,12 @@ namespace ClaudeTogether
                 {
                     WorldArt.Drag(mouseLogical.Value.X - panLast.X, mouseLogical.Value.Y - panLast.Y);
                     Cursor = Cursors.SizeAll;
-                    Compose();
-                    Invalidate();
+                    if (watch.ElapsedMilliseconds - lastDragDraw >= 16)              // a mouse can send a thousand moves a second: draw at most about 60 a second
+                    {
+                        lastDragDraw = watch.ElapsedMilliseconds;
+                        Compose();
+                        Invalidate();
+                    }
                 }
                 panLast = mouseLogical.Value;
                 return;
@@ -1556,6 +1574,19 @@ namespace ClaudeTogether
             if (gx == ghostX && gy == ghostY && why == ghostWhy) return;
             ghostX = gx; ghostY = gy; ghostWhy = why;
             Compose();
+            Invalidate();
+        }
+
+        /// <summary>The mouse wheel zooms the city in and out, round the place under the mouse.</summary>
+        protected override void OnMouseWheel(MouseEventArgs e)
+        {
+            base.OnMouseWheel(e);
+            if (level != 2 || fadePhase != 0 || menu != null || e.Delta == 0) return;
+            WorldArt.ZoomAt(e.Delta > 0 ? 1 : -1, Logical(e.Location));
+            mouseLogical = Logical(e.Location);
+            Compose();
+            string hot = WorldArt.HotAt(mouseLogical.Value);
+            if (hot != worldHover) { worldHover = hot; Compose(); }
             Invalidate();
         }
 

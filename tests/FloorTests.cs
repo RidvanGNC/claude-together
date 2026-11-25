@@ -620,7 +620,7 @@ static class FloorTests
         Crowd bz = new Crowd(pl, 3);
         Dictionary<string, Presence> st = new Dictionary<string, Presence>(); st["a"] = Presence.Idle;
         bool gotCue = false;
-        for (int i = 0; i < 20 * 60 * 8 && !gotCue; i++) { bz.Update(0.05, st, idleDesk, null); gotCue = bz.CuesTaken() == 1 && bz.PlayersAtTable() == 1; }
+        for (int i = 0; i < 20 * 60 * 60 && !gotCue; i++) { bz.Update(0.05, st, idleDesk, null); gotCue = bz.CuesTaken() == 1 && bz.PlayersAtTable() == 1; }
         st["a"] = Presence.Busy;
         for (int i = 0; i < 20 * 60; i++) bz.Update(0.05, st, idleDesk, null);
         Npc deskWorker = bz.Find("a");
@@ -680,7 +680,7 @@ static class FloorTests
         Check(da != null && db != null && !da.Walking && !db.Walking && da.At != null && da.At.Desk == 0 && db.At != null && db.At.Desk == 1 && office.SeatedAtDesk("a"), "day: workers whose accounts are already open are at their desks at the first look (no walking in)");
 
         // an account that opens later: the worker comes in through the front door, from outside, and walks to the desk
-        Dictionary<string, Presence> withC = new Dictionary<string, Presence>(aAndB); withC["c"] = Presence.Idle;
+        Dictionary<string, Presence> withC = new Dictionary<string, Presence>(aAndB); withC["c"] = Presence.Busy;
         office.Update(0.05, withC, dDesk, null);
         Npc dc = office.Find("c");
         bool cameFromDoor = dc != null && dc.Y < 0.6 && dc.Walking;
@@ -728,7 +728,8 @@ static class FloorTests
         HashSet<string> everUsed = new HashSet<string>();
         order.Visited = delegate(Npc w, Spot sp)
         {
-            if (sp.Id == "desk") { CheckTrip(trip, ref washFirst, ref afterToilet, ref noCabinTwice, ref meals, ref toilets); trip.Clear(); }
+            if (w.Repairman) return;                               // the repairman walks into a cabin to mend it: that is not a visit of the worker
+            if (sp.Id == "desk" || sp.Id == "rest") { CheckTrip(trip, ref washFirst, ref afterToilet, ref noCabinTwice, ref meals, ref toilets); trip.Clear(); }
             else if (sp.Id != "rack") { trip.Add(sp.Id); everUsed.Add(sp.Id); }
         };
         order.Update(0.05, oneIdle, soloDesk, null);
@@ -740,7 +741,7 @@ static class FloorTests
             if (o != null && !o.Walking && o.At != null && o.At.Desk >= 0) atDeskTime += 0.05;
         }
         Check(washFirst && afterToilet && noCabinTwice && meals > 5 && toilets > 5, "day: the hands are washed before cooking or eating and after the toilet, and nobody goes from one cabin into another (" + meals + " meals, " + toilets + " toilet visits)");
-        Check(atDeskTime / totalTime > 0.82, "day: a free worker is at its desk most of the time (" + (100 * atDeskTime / totalTime).ToString("F0") + " percent of four hours)");
+        Check(atDeskTime / totalTime < 0.06, "day: a free worker does not sit at its desk: it walks about the office (at the desk " + (100 * atDeskTime / totalTime).ToString("F1") + " percent of four hours)");
         string[] things = { "fridge", "stove", "oven", "micro", "toaster", "cooler", "coffee", "vending", "ksink", "hbasin", "cabin", "table", "arcade", "pool", "sofa" };
         Check(things.All(t => everUsed.Contains(t)), "day: they use every thing of the kitchen (fridge, hob, oven, microwave, toaster, water, coffee), the toilets and the game room");
 

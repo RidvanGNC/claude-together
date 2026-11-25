@@ -49,13 +49,13 @@ namespace ClaudeTogether
                 double wait;
                 if (!lunchDelay.TryGetValue(n, out wait)) { wait = Between(0, 420); lunchDelay[n] = wait; }       // not all at the stroke of twelve
                 if (elapsed < wait) continue;
-                if (n.Plan.Count > 0 || n.Walking || n.Riding || n.Meeting != null || n.Praying || n.Delivery || n.Queueing || n.HasCue || (n.Goal != null && n.Goal.Inside)) continue;
+                if ((n.Plan.Count > 0 && n.Presence != Presence.Idle) || n.Walking || n.Riding || n.Meeting != null || n.Praying || n.Delivery || n.Queueing || n.HasCue || (n.Goal != null && n.Goal.Inside)) continue;
                 lunchDone.Add(n);
                 if (n.Presence == Presence.Busy && rng.NextDouble() < 0.5) continue;                              // some of the busy ones work through
                 n.Lunching = true;
                 n.Dozing = false;
                 n.Plan.Clear();
-                n.Plan.Add("tray"); n.Plan.Add("serve"); n.Plan.Add("dine"); n.Plan.Add("trayback"); n.Plan.Add("desk");
+                n.Plan.Add("tray"); n.Plan.Add("serve"); n.Plan.Add("dine"); n.Plan.Add("trayback"); n.Plan.Add(EndStep(n));
                 n.Wait = 0;
             }
         }

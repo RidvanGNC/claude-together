@@ -8,13 +8,7 @@ namespace ClaudeTogether
 {
     static partial class WorldArt
     {
-        sealed class Sprite
-        {
-            public Bitmap Bmp;
-            public int Ax, Ay;                 // where the reference point lies in the bitmap
-            public int Step;                   // the light it was drawn for
-            public List<int[]> Glows = new List<int[]>();     // lit signs and windows: x, y, width, height, colour (relative to the bitmap)
-        }
+        internal static int CacheStep { get { return cacheStep; } }
 
         static int C(Ramp r, int tone) { return Pal.C(r, tone); }
 
@@ -68,6 +62,80 @@ namespace ClaudeTogether
             };
         }
 
+        // ---------- reliefs: things that stand out of the walls ----------
+
+        /// <summary>
+        /// A frame for a window, drawn once for each size and wall: a lintel above, a sill below that stands out further, and a jamb at each side. The
+        /// model's u runs along the wall, v out of it, z up; its origin is the bottom left corner of the window.
+        /// </summary>
+        static Sprite MakeWindowFrame(bool left, int ww, int hh)
+        {
+            RayScene s = new RayScene();
+            if (left) s.Xf = delegate(double u, double v, double z) { return new[] { u, v, z }; };
+            else s.Xf = delegate(double u, double v, double z) { return new[] { v, -u, z }; };
+            RMat trim = RMat.Of(Ramp.White); trim.NoOutline = true;
+            RMat under = RMat.Of(Ramp.White, -1); under.NoOutline = true;
+            s.Box(trim, -1.6, ww + 1.6, 0, 1.9, hh, hh + 2.4);
+            s.Box(under, -1.1, ww + 1.1, 0, 1.2, hh - 0.2, hh);
+            s.Box(trim, -1.3, ww + 1.3, 0, 2.5, -1.9, 0);
+            s.Box(trim, -1.2, 0.3, 0, 1.2, 0, hh);
+            s.Box(trim, ww - 0.3, ww + 1.2, 0, 1.2, 0, hh);
+            return s.Render(false);
+        }
+
+        /// <summary>The same for a door: jambs, a lintel and a small cornice over it.</summary>
+        static Sprite MakeDoorFrame(int ww, int hh)
+        {
+            RayScene s = new RayScene();
+            s.Xf = delegate(double u, double v, double z) { return new[] { u, v, z }; };
+            RMat trim = RMat.Of(Ramp.White); trim.NoOutline = true;
+            s.Box(trim, -1.8, 0.4, 0, 1.6, 0, hh);
+            s.Box(trim, ww - 0.4, ww + 1.8, 0, 1.6, 0, hh);
+            s.Box(trim, -2.2, ww + 2.2, 0, 2.0, hh, hh + 2.2);
+            s.Box(trim, -3.0, ww + 3.0, 0, 3.0, hh + 2.2, hh + 3.6);
+            return s.Render(false);
+        }
+
+        static void BlitRelief(Iso g, string key, Func<Sprite> make, int x, int y)
+        {
+            Sprite sp = GetSprite(key, make, true);
+            g.P.G.DrawImageUnscaled(sp.Bmp, x - sp.Ax, y - sp.Ay);
+        }
+
+        /// <summary>
+        /// What stands out of the walls of a building: a plinth, a belt of stone between the floors, ribs between the windows, stones at the corners and a
+        /// cornice under the roof. Drawn as solids in the light and shade of the walls; <paramref name="ribsL"/> and <paramref name="ribsR"/> are the numbers of
+        /// equal parts the two walls are divided into by ribs (0 for none).
+        /// </summary>
+        static void WallRelief(Iso g, CityBuilding b, double H, Ramp wall, int ribsL, int ribsR, bool cornice)
+        {
+            RayScene s = new RayScene();
+            double W = b.W * Iso.HW, D = b.D * Iso.HW;
+            RMat trim = RMat.Of(Ramp.White, -1); trim.NoOutline = true;
+            RMat plinth = RMat.Of(Ramp.Stone, 1); plinth.NoOutline = true;
+            RMat belt = RMat.Of(wall, 1); belt.NoOutline = true;
+            for (int side = 0; side < 2; side++)
+            {
+                double len = side == 0 ? W : D;
+                int ribs = side == 0 ? ribsL : ribsR;
+                if (side == 0) s.Xf = delegate(double u, double v, double z) { return new[] { u, D + v, z }; };
+                else s.Xf = delegate(double u, double v, double z) { return new[] { W + v, D - u, z }; };
+                s.Box(plinth, -0.8, len + 0.8, 0, 1.5, 0, 3.5);
+                for (int f = 1; f < b.Floors; f++) { double z = f * b.FloorH; s.Box(belt, 0, len, 0, 0.9, z - 0.8, z + 0.8); }
+                if (cornice) { s.Box(trim, -1.2, len + 1.2, 0, 2.4, H - 2.2, H - 0.4); s.Box(trim, -1.6, len + 1.6, 0, 3.0, H - 0.4, H + 0.8); }
+                for (int k = 1; k < ribs; k++) { double u = len * k / ribs; s.Box(belt, u - 1.0, u + 1.0, 0, 0.8, 3.5, H - (cornice ? 2.2 : 0.5)); }
+                for (double z = 3.5, n = 0; z < H - 3; z += 5.0, n++)                // stones at the corners: long and short, one after the other
+                {
+                    double l = (n % 2 == 0) ? 3.6 : 2.4;
+                    s.Box(belt, 0, l, 0, 0.8, z, z + 4.2);
+                    if (side == 0) s.Box(belt, len - l, len, 0, 0.8, z, z + 4.2);
+                }
+            }
+            Sprite sp = s.Render(false);
+            g.P.G.DrawImageUnscaled(sp.Bmp, g.X(b.I0, b.J0) - sp.Ax, g.Y(b.I0, b.J0, 0) - sp.Ay);
+            sp.Bmp.Dispose();
+        }
+
         // ---------- windows, doors, roofs ----------
 
         static bool LitWindow(CityBuilding b, int floor, int k)
@@ -115,6 +183,9 @@ namespace ClaudeTogether
                 g.P.P(x, top + hh - 1, frameDark);
             }
             if (lit && curGlows != null) curGlows.Add(new[] { xBase + c0, yBase + dyStep * (c0 / 2) - z0 - hh, ww, hh, Pal.WarmLight });
+            int fw = ww, fh = hh;
+            bool fl = left;
+            BlitRelief(g, "wf" + (left ? "L" : "R") + ww + "_" + hh, delegate { return MakeWindowFrame(fl, fw, fh); }, xBase + c0, yBase + dyStep * (c0 / 2) - z0);
         }
 
         static void WindowsRow(Iso g, CityBuilding b, bool left, int floor, int n, int ww, int hh, int sill, bool shutters)
@@ -151,6 +222,8 @@ namespace ClaudeTogether
                 }
             }
             g.Box(b.DoorI - ww / 48.0 - 0.07, b.J0 + b.D, 0, ww / 24.0 + 0.14, 0.12, 2, Ramp.Concrete);
+            int dw = ww, dh = hh;
+            BlitRelief(g, "df" + ww + "_" + hh, delegate { return MakeDoorFrame(dw, dh); }, xW + cols0, yW + cols0 / 2);
         }
 
         /// <summary>A striped awning over the front wall: stripes in two colours, a scalloped edge, a shadow on the wall.</summary>
@@ -183,7 +256,8 @@ namespace ClaudeTogether
             int tw = PixelFont.Width(text);
             bool on = glows && Pal.Night;
             int rgb = on ? letter : Pal.Shift(letter);
-            g.ShearText(text, xW + c0 + (cols - tw) / 2, yW + (c0 + (cols - tw) / 2) / 2 - z - h + (h - 6) / 2, rgb);
+            int xs = tw * 2 <= cols - 4 ? 2 : 1;
+            g.WallText(text, xW, yW - z - h + (h - 5) / 2, c0 + (cols - tw * xs) / 2, rgb, xs, false);
             if (glows && curGlows != null) curGlows.Add(new[] { xW + c0, yW + c0 / 2 - z - h, cols, h + 2, letter });
         }
 
@@ -258,25 +332,6 @@ namespace ClaudeTogether
             for (int k = 0; k < 3; k++) g.P.R(x - 3 + k, y - h + 4 + k * 4, 7 - 2 * k, 1, C(Ramp.Steel, 2));
         }
 
-        /// <summary>A round dish or dome: rows of a half circle, light on the left and dark on the right.</summary>
-        static void Dome(Iso g, double i, double j, double z, int radius, Ramp ramp, bool rib)
-        {
-            int cx = g.X(i, j), cy = g.Y(i, j, z);
-            for (int r = 0; r <= radius; r++)
-            {
-                int hw = (int)Math.Round(Math.Sqrt((double)radius * radius - (double)r * r) * 1.0);
-                int y = cy - (int)Math.Round(r * 0.92);
-                if (hw <= 0) continue;
-                g.P.R(cx - hw, y, hw * 2, 1, C(ramp, 2));
-                g.P.R(cx - hw, y, Math.Max(1, hw * 6 / 10), 1, C(ramp, 3));
-                g.P.R(cx + hw * 4 / 10, y, hw - hw * 4 / 10, 1, C(ramp, 1));
-                if (hw > 2) g.P.P(cx + hw - 1, y, C(ramp, 0));
-                if (rib && r % 6 == 3) g.P.R(cx - hw, y, hw * 2, 1, C(ramp, 1));
-            }
-            g.P.R(cx - radius, cy, radius * 2, 2, C(ramp, 1));
-            g.P.R(cx - radius + 2, cy + 1, radius * 2 - 4, 2, C(ramp, 0));
-        }
-
         // ---------- the sprites ----------
 
         static Sprite MakeBuilding(CityBuilding b)
@@ -284,6 +339,8 @@ namespace ClaudeTogether
             double H = b.Floors * b.FloorH;
             int extra = b.Kind == 6 ? 140 : (b.Kind == 4 ? 80 : (b.Kind == 5 ? 70 : (b.Kind == 0 ? 54 : 58)));
             int left = -(int)(b.D * Iso.HW) - 14, right = (int)(b.W * Iso.HW) + 14, top = -(int)(H + extra), bottom = (int)((b.W + b.D) * Iso.HH) + 10;
+            if (b.Kind == 6) return MakeMosque(b);
+            if (b.Kind == 5) return MakeBank(b);
             Iso g; Graphics gr; Px p;
             Sprite s = NewSprite(left, top, right, bottom, out g, out gr, out p);
             g.Ox = s.Ax - (int)Math.Round((b.I0 - b.J0) * Iso.HW);
@@ -294,8 +351,6 @@ namespace ClaudeTogether
                 case 1: Flats(g, b, H); break;
                 case 2: OfficeBlock(g, b, H); break;
                 case 3: ShopRow(g, b, H); break;
-                case 5: Bank(g, b, H); break;
-                case 6: Mosque(g, b, H); break;
                 case 7: Police(g, b, H); break;
                 case 8: Doner(g, b, H); break;
                 case 9: CoffeeHouse(g, b, H); break;
@@ -306,7 +361,9 @@ namespace ClaudeTogether
         }
 
         /// <summary>A wall box with its texture, a dark foot where it meets the ground and floor lines.</summary>
-        static void Walls(Iso g, CityBuilding b, double H, Ramp r, Func<Ramp, int, Func<int, int, int>> tex)
+        static void Walls(Iso g, CityBuilding b, double H, Ramp r, Func<Ramp, int, Func<int, int, int>> tex) { Walls(g, b, H, r, tex, 0, 0); }
+
+        static void Walls(Iso g, CityBuilding b, double H, Ramp r, Func<Ramp, int, Func<int, int, int>> tex, int ribsL, int ribsR)
         {
             int hl = (int)H;
             g.FaceL(b.I0, b.J0 + b.D, 0, b.W, hl, C(r, 2), tex(r, 2));
@@ -317,6 +374,7 @@ namespace ClaudeTogether
             for (int c = 0; c < colsL; c++) g.P.RA(xW + c, yW + c / 2 - 3, 1, 3, 0x000000, 50);
             int xS = g.X(b.I0 + b.W, b.J0 + b.D), yS = g.Y(b.I0 + b.W, b.J0 + b.D, 0), colsR = (int)Math.Round(b.D * Iso.HW);
             for (int c = 0; c < colsR; c++) g.P.RA(xS + c, yS - c / 2 - 3, 1, 3, 0x000000, 60);
+            WallRelief(g, b, H, r, ribsL, ribsR, b.Kind != 0);
             // the line between floors
             for (int f = 1; f < b.Floors; f++)
             {
@@ -375,7 +433,7 @@ namespace ClaudeTogether
         static void Flats(Iso g, CityBuilding b, double H)
         {
             Ramp wall = WallRamp(b.Wall);
-            Walls(g, b, H, wall, TexFor(wall));
+            Walls(g, b, H, wall, TexFor(wall), 4, 4);
             for (int f = 0; f < b.Floors; f++)
             {
                 WindowsRow(g, b, true, f, 4, 10, 11, 6, false);
@@ -453,102 +511,239 @@ namespace ClaudeTogether
             FlatRoof(g, b, H, Ramp.Brick, true);
             {
                 double si = b.I0 + 0.3, sj = b.J0 + b.D - 0.18, sw = b.W - 0.6;
-                g.Box(si, sj, H + 3, sw, 0.1, 22, Ramp.Blue);
-                g.Box(si - 0.05, sj, H + 3, 0.05, 0.1, 22, Ramp.Steel);
-                g.Box(si + sw, sj, H + 3, 0.05, 0.1, 22, Ramp.Steel);
+                g.Box(si, sj, H + 3, sw, 0.1, 26, Ramp.Blue);
+                g.Box(si - 0.05, sj, H + 3, 0.05, 0.1, 26, Ramp.Steel);
+                g.Box(si + sw, sj, H + 3, 0.05, 0.1, 26, Ramp.Steel);
                 int cols = (int)Math.Round(sw * Iso.HW);
-                int tx = g.X(si, sj + 0.1), ty = g.Y(si, sj + 0.1, H + 3 + 20);
-                string l1 = "MY LITTLE", l2 = "AGENT UNIVERSE";
-                int o1 = (cols - PixelFont.Width(l1)) / 2, o2 = (cols - PixelFont.Width(l2)) / 2;
-                g.ShearText(l1, tx + o1, ty + o1 / 2, Pal.NeonYellow);
-                g.ShearText(l2, tx + o2, ty + 9 + o2 / 2, Pal.NeonYellow);
-                if (curGlows != null) curGlows.Add(new[] { tx, ty, cols, 24, Pal.NeonYellow });
+                int tx = g.X(si, sj + 0.1), ty = g.Y(si, sj + 0.1, H + 3 + 26);
+                // three lines, the letters lying in the face of the sign
+                string[] lines = { "MY LITTLE", "AGENT", "UNIVERSE" };
+                for (int k = 0; k < 3; k++)
+                {
+                    int tw = PixelFont.Width(lines[k]) * 2;
+                    g.WallText(lines[k], tx, ty + 3 + k * 7, (cols - tw) / 2, Pal.NeonYellow, 2, false);
+                }
+                if (curGlows != null) curGlows.Add(new[] { tx, ty, cols, 28, Pal.NeonYellow });
             }
             int dx = g.X(b.I0 + 1.6, b.J0 + 0.8), dy = g.Y(b.I0 + 1.6, b.J0 + 0.8, H);
             g.P.E(dx - 8, dy - 18, 17, 14, C(Ramp.Steel, 3)); g.P.E(dx - 6, dy - 17, 13, 10, C(Ramp.White, 3)); g.P.R(dx, dy - 5, 2, 5, C(Ramp.Steel, 1));
             Antenna(g, b.I0 + 3.2, b.J0 + 0.8, H, 34);
         }
 
-        static void Bank(Iso g, CityBuilding b, double H)
+        /// <summary>A tall window with a frame and a rounded or pointed head, standing proud of a wall that faces +j (front) or +i, at the distance wf from the corner.</summary>
+        static void ArchWin(RayScene s, bool front, double wf, double at, double z0, double w, double h, RMat frame, RMat glass, bool round)
         {
-            double portico = 0.45;
-            CityBuilding main = new CityBuilding();
-            main.I0 = b.I0; main.J0 = b.J0; main.W = b.W; main.D = b.D - portico; main.Floors = b.Floors; main.FloorH = b.FloorH; main.Seed = b.Seed; main.DoorI = b.DoorI;
-            Walls(g, main, H, Ramp.Stone, delegate(Ramp r, int tone) { return Blocks(C(r, tone - 1), C(r, Math.Min(3, tone + 1))); });
-            for (int f = 0; f < b.Floors; f++)
+            for (int layer = 0; layer < 2; layer++)
             {
-                for (int k = 0; k < 2; k++) Window(g, main, true, (int)Math.Round(main.W * Iso.HW * (k == 0 ? 0.08 : 0.82)), 14, (int)(f * b.FloorH + 10), 18, b.Seed + k + f * 5, false, true);
-                for (int k = 0; k < 3; k++) Window(g, main, false, (int)Math.Round(main.D * Iso.HW * (k + 0.5) / 3) - 6, 12, (int)(f * b.FloorH + 10), 18, b.Seed + 30 + k + f * 5, false, true);
+                double ww = layer == 0 ? w / 2 + 1.0 : w / 2, hh = layer == 0 ? h + 1.0 : h, z00 = layer == 0 ? z0 - 1.0 : z0;
+                double d0 = layer == 0 ? 0.0 : 0.15, d1 = layer == 0 ? 0.9 : 1.1;
+                List<double> f = new List<double>();
+                for (int sd = 0; sd < 2; sd++)
+                {
+                    double d = wf + (sd == 0 ? d0 : d1);
+                    List<double[]> pts = new List<double[]>();
+                    pts.Add(new[] { at - ww, z00 }); pts.Add(new[] { at + ww, z00 }); pts.Add(new[] { at - ww, z0 + hh }); pts.Add(new[] { at + ww, z0 + hh });
+                    if (round) for (int k = 1; k < 6; k++) { double an = Math.PI * k / 6.0; pts.Add(new[] { at + ww * Math.Cos(an), z0 + hh + ww * Math.Sin(an) }); }
+                    else pts.Add(new[] { at, z0 + hh + ww * 0.9 });
+                    foreach (double[] q in pts)
+                    {
+                        if (front) { f.Add(q[0]); f.Add(d); } else { f.Add(d); f.Add(q[0]); }
+                        f.Add(q[1]);
+                    }
+                }
+                s.Hull(layer == 0 ? frame : glass, f.ToArray());
             }
-            // the porch: steps, six columns, a beam, a pediment with a sign on it
-            double pj = b.J0 + b.D - portico, pi0 = b.I0 + 0.5, pw = b.W - 1.0;
-            g.Box(pi0 - 0.1, pj - 0.02, 0, pw + 0.2, portico + 0.14, 3, Ramp.Concrete);
-            g.Box(pi0 - 0.05, pj + 0.0, 3, pw + 0.1, portico + 0.06, 3, Ramp.Concrete);
-            DoorOnL(g, main, 20, 24, Ramp.Wood, false);
-            for (int k = 0; k < 6; k++)
-            {
-                double ci = pi0 + 0.07 + k * ((pw - 0.3) / 5.0);
-                g.Box(ci, pj + portico - 0.18, 6, 0.17, 0.17, 38, Ramp.White);
-                g.Box(ci - 0.02, pj + portico - 0.2, 6, 0.21, 0.21, 2, Ramp.White);
-                g.Box(ci - 0.02, pj + portico - 0.2, 42, 0.21, 0.21, 2, Ramp.White);
-            }
-            g.Box(pi0 - 0.05, pj, 44, pw + 0.1, portico + 0.06, 7, Ramp.Cream);
-            double zb = 51, apex = 69;
-            g.Poly(C(Ramp.Cream, 2), g.Pt(pi0 - 0.08, pj + portico + 0.05, zb), g.Pt(pi0 + pw + 0.08, pj + portico + 0.05, zb), g.Pt(pi0 + pw / 2, pj + portico + 0.05, apex));
-            g.Poly(C(Ramp.Cream, 3), g.Pt(pi0 + 0.15, pj + portico + 0.05, zb + 2), g.Pt(pi0 + pw - 0.15, pj + portico + 0.05, zb + 2), g.Pt(pi0 + pw / 2, pj + portico + 0.05, apex - 4));
-            int cx = g.X(pi0 + pw / 2, pj + portico + 0.05), cy = g.Y(pi0 + pw / 2, pj + portico + 0.05, zb + 4);
-            g.P.E(cx - 5, cy - 2, 10, 10, C(Ramp.Yellow, 2)); g.P.E(cx - 3, cy, 6, 6, C(Ramp.Yellow, 3));
-            g.ShearText(Loc.T("BANK"), g.X(pi0 + 0.55, pj + portico + 0.06) + 2, g.Y(pi0 + 0.55, pj + portico + 0.06, 49) - 2, Pal.Shift(Pal.Raw(Ramp.Yellow, 1)));
-            g.Top(main.I0, main.J0, H, main.W, main.D, C(Ramp.Slate, 2));
-            g.Top(main.I0 + 0.1, main.J0 + 0.1, H, main.W - 0.2, main.D - 0.2, C(Ramp.Asphalt, 2));
-            g.Box(b.I0 + 2.5, b.J0 + 0.6, H, 0.8, 0.7, 8, Ramp.Steel);
         }
 
-        static void Mosque(Iso g, CityBuilding b, double H)
+        /// <summary>
+        /// The bank: a stone building on a stepped podium. Two wings with tall arched windows between pilasters and a cornice; between them the grand
+        /// entrance, a porch of six columns carrying an entablature with the name of the bank and a pediment with a coin; behind the columns, where
+        /// the door is, the wall has no windows. A parapet and a skylight on the roof. Its walls are 38 high, the door 17, the columns 30.
+        /// </summary>
+        static Sprite MakeBank(CityBuilding b)
         {
-            CityBuilding hall = new CityBuilding();
-            hall.I0 = b.I0; hall.J0 = b.J0; hall.W = 3.0; hall.D = b.D; hall.Floors = 1; hall.FloorH = H; hall.Seed = b.Seed; hall.DoorI = b.I0 + 1.5;
-            Walls(g, hall, H, Ramp.Cream, delegate(Ramp r, int tone) { return Stucco(C(r, tone - 1), C(r, Math.Min(3, tone + 1))); });
-            for (int k = 0; k < 3; k++) Window(g, hall, true, (int)Math.Round(hall.W * Iso.HW * (k + 0.5) / 3) - 5 + (k == 1 ? 0 : 0), 10, 8, 14, b.Seed + k, false, true);
-            for (int k = 0; k < 2; k++) Window(g, hall, false, (int)Math.Round(hall.D * Iso.HW * (k + 0.5) / 2) - 5, 10, 8, 14, b.Seed + 9 + k, false, true);
-            // the entrance: a deep arch
+            RayScene s = new RayScene();
+            RMat stone = RMat.Of(Ramp.Concrete, 1), light = RMat.Of(Ramp.Cream), dark = RMat.Of(Ramp.Stone, 1), glass = RMat.Glassy(0), frame = RMat.Of(Ramp.White);
+            RMat gold = RMat.Of(Ramp.Yellow), door = RMat.Of(Ramp.Wood), roof = RMat.Of(Ramp.Asphalt, 1);
+            double wi0 = 6, wi1 = 99, wj0 = 4, wj1 = 50, zb = 3, zt = 38;
+            s.Shadow(52, 38, 62, 44);
+            // the podium and the steps in front of the porch
+            s.Box(RMat.Of(Ramp.Concrete), 2, 103, 2, 72, 0, zb);
+            for (int k = 0; k < 3; k++) s.Box(RMat.Of(Ramp.Concrete, k == 1 ? 0 : 1), 29 - k, 77 + k, 66, 66 + (3 - k) * 2.2, k, k + 1);
+            // the body with its plinth, a band of stone under the windows and the cornice
+            s.Box(stone, wi0, wi1, wj0, wj1, zb, zt);
+            s.Box(dark, wi0 - 1, wi1 + 1, wj0 - 1, wj1 + 1, zb, zb + 3.5);
+            s.Box(light, wi0 - 0.6, wi1 + 0.6, wj0 - 0.6, wj1 + 0.6, zb + 3.5, zb + 4.6);
+            s.Box(light, wi0 - 0.8, wi1 + 0.8, wj0 - 0.8, wj1 + 0.8, 31.5, 33.0);
+            s.Box(light, wi0 - 2.0, wi1 + 2.0, wj0 - 2.0, wj1 + 2.0, 35.2, 38.2);
+            s.Box(light, wi0 - 3.2, wi1 + 3.2, wj0 - 3.2, wj1 + 3.2, 38.2, 40.0);
+            // the roof inside the parapet and a skylight
+            s.Box(roof, wi0 + 1, wi1 - 1, wj0 + 1, wj1 - 1, 38.2, 38.8);
+            s.Box(light, wi0 - 2.0, wi1 + 2.0, wj1 - 0.5, wj1 + 2.0, 40.0, 43.0);
+            s.Box(light, wi0 - 2.0, wi1 + 2.0, wj0 - 2.0, wj0, 40.0, 43.0);
+            s.Box(light, wi0 - 2.0, wi0, wj0 - 2.0, wj1 + 2.0, 40.0, 43.0);
+            s.Box(light, wi1, wi1 + 2.0, wj0 - 2.0, wj1 + 2.0, 40.0, 43.0);
+            s.Hull(glass, 40, 14, 38.8, 66, 14, 38.8, 40, 34, 38.8, 66, 34, 38.8, 44, 18, 45, 62, 18, 45, 44, 30, 45, 62, 30, 45);
+            s.Box(RMat.Of(Ramp.Steel), 14, 26, 36, 44, 38.8, 44);
+            // pilasters and tall arched windows on the two wings (the front wall, j = 50) and on the right side (i = 99)
+            foreach (double u in new[] { 8.5, 20.0, 32.0, 73.0, 85.0, 96.5 }) s.Box(light, u - 1.8, u + 1.8, wj1, wj1 + 1.5, zb + 4.6, 35.2);
+            foreach (double u in new[] { 14.0, 26.0, 79.0, 91.0 }) ArchWin(s, true, wj1, u, 11, 8, 17, frame, glass, true);
+            foreach (double u in new[] { 6.5, 21.0, 35.5, 49.0 }) s.Box(light, wi1, wi1 + 1.5, u - 1.8, u + 1.8, zb + 4.6, 35.2);
+            foreach (double u in new[] { 13.5, 28.0, 42.5 }) ArchWin(s, false, wi1, u, 11, 8, 17, frame, glass, true);
+            // the entrance: no windows behind the columns, a deep door with a stone frame and a lamp each side
+            s.Box(dark, 44, 62, wj1, wj1 + 1.2, zb + 4.6, 24);
+            s.Box(door, 46.5, 59.5, wj1 + 1.2, wj1 + 2.0, zb + 4.6, 21);
+            s.Box(RMat.Of(Ramp.Wood, -1), 52.5, 53.5, wj1 + 2.0, wj1 + 2.4, zb + 4.6, 21);
+            s.Box(gold, 51.0, 51.6, wj1 + 2.2, wj1 + 2.8, 12, 14); s.Box(gold, 54.4, 55.0, wj1 + 2.2, wj1 + 2.8, 12, 14);
+            s.Box(light, 44, 62, wj1 + 1.2, wj1 + 2.4, 21, 23.5);
+            foreach (double u in new[] { 42.5, 63.5 }) { s.Frustum(RMat.Of(Ramp.Steel), 'z', u, wj1 + 1.5, 12, 4, 0.5, 0.5, 5); s.Sphere(RMat.Lamp(Pal.Night ? Pal.WarmLight : 0xF4EEDC), u, wj1 + 1.5, 17.0, 1.5); }
+            // the porch: six columns on bases, an entablature and a pediment
+            double pj0 = 50, pj1 = 67, pi0 = 29, pi1 = 78;
+            s.Box(RMat.Of(Ramp.Concrete), pi0 - 1, pi1 + 1, pj0, pj1 + 1.5, zb, zb + 1.0);
+            for (int k = 0; k < 6; k++)
             {
-                int cols0 = (int)Math.Round(1.5 * Iso.HW) - 8;
-                int xW = g.X(hall.I0, hall.J0 + hall.D), yW = g.Y(hall.I0, hall.J0 + hall.D, 0);
-                for (int c = 0; c < 16; c++)
-                {
-                    int x = xW + cols0 + c, yb = yW + (cols0 + c) / 2;
-                    int hh = 20 - (c < 3 ? 3 - c : 0) * 2 - (c > 12 ? c - 12 : 0) * 2;
-                    g.P.R(x, yb - hh, 1, hh, C(Ramp.Dark, 2));
-                    g.P.R(x, yb - hh - 1, 1, 1, C(Ramp.Stone, 3));
-                    if (c > 2 && c < 13) g.P.R(x, yb - hh + 2, 1, hh - 3, c % 4 < 2 ? C(Ramp.Wood, 1) : C(Ramp.Wood, 2));
-                }
+                double cu = 33.5 + k * 8.4;
+                s.Box(light, cu - 3.0, cu + 3.0, pj1 - 5.0, pj1 + 1.0, zb + 1.0, zb + 3.6);
+                s.Frustum(light, 'z', cu, pj1 - 2.0, zb + 3.6, 28, 2.5, 2.1, 10);
+                s.Box(light, cu - 3.0, cu + 3.0, pj1 - 5.0, pj1 + 1.0, zb + 31.6, zb + 33.6);
             }
-            g.Box(hall.I0 + 0.5, hall.J0 + hall.D, 0, 2.0, 0.2, 3, Ramp.Concrete);
-            // the roof: a low roof with small domes at the corners and the big dome on a drum
-            g.Top(hall.I0, hall.J0, H, hall.W, hall.D, C(Ramp.Stone, 2));
-            g.FaceL(hall.I0, hall.J0 + hall.D, H, hall.W, 3, C(Ramp.Cream, 3));
-            g.FaceR(hall.I0 + hall.W, hall.J0 + hall.D, H, hall.D, 3, C(Ramp.Cream, 2));
-            g.Box(hall.I0 + 0.5, hall.J0 + 0.5, H, 2.0, 2.0, 12, Ramp.Cream);
-            for (int k = 0; k < 3; k++) Window(g, new CityBuilding { I0 = hall.I0 + 0.5, J0 = hall.J0 + 0.5, W = 2.0, D = 2.0, Seed = b.Seed + 5 }, true, 6 + k * 14, 8, (int)(H + 3), 7, b.Seed + 40 + k, false, true);
-            double zd = H + 12;
-            Dome(g, hall.I0 + 1.5, hall.J0 + 1.5, zd, 28, Ramp.Green, true);
-            int fx = g.X(hall.I0 + 1.5, hall.J0 + 1.5), fy = g.Y(hall.I0 + 1.5, hall.J0 + 1.5, zd) - 28;
-            g.P.R(fx, fy - 9, 1, 9, C(Ramp.Yellow, 2));
-            g.P.E(fx - 3, fy - 15, 7, 7, C(Ramp.Yellow, 3)); g.P.E(fx - 1, fy - 15, 6, 6, C(Ramp.Green, 1)); g.P.R(fx + 2, fy - 13, 2, 2, C(Ramp.Yellow, 3));
-            foreach (double[] pt in new[] { new[] { 0.3, 0.3 }, new[] { 2.7, 0.3 }, new[] { 0.3, 2.7 }, new[] { 2.7, 2.7 } })
-                Dome(g, hall.I0 + pt[0], hall.J0 + pt[1], H + 3, 7, Ramp.Green, false);
-            // the minaret: slender, with a balcony and a pointed cap and a crescent
-            double mi = b.I0 + 3.4, mj = b.J0 + 2.3;
-            g.Box(mi, mj, 0, 0.5, 0.5, 66, Ramp.Cream);
-            g.Box(mi - 0.06, mj - 0.06, 66, 0.62, 0.62, 5, Ramp.Stone);
-            g.Box(mi + 0.07, mj + 0.07, 71, 0.36, 0.36, 24, Ramp.Cream);
-            g.Box(mi + 0.03, mj + 0.03, 95, 0.44, 0.44, 3, Ramp.Stone);
-            int mx = g.X(mi + 0.25, mj + 0.25), my = g.Y(mi + 0.25, mj + 0.25, 98);
-            for (int r = 0; r < 24; r++) { int hw = (23 - r) / 3; g.P.R(mx - hw, my - r, hw * 2 + 1, 1, C(Ramp.Green, r < 10 ? 2 : 1)); g.P.P(mx - hw, my - r, C(Ramp.Green, 3)); }
-            g.P.R(mx, my - 31, 1, 8, C(Ramp.Yellow, 2));
-            g.P.E(mx - 2, my - 34, 5, 5, C(Ramp.Yellow, 3));
-            for (int k = 0; k < 3; k++) { int wy = g.Y(mi, mj + 0.5, 22 + k * 20); g.P.R(g.X(mi, mj + 0.5) + 7, wy - 2 + 3, 2, 6, C(Ramp.Dark, 2)); }
+            s.Box(light, pi0 - 1.5, pi1 + 1.5, pj0 - 0.5, pj1 + 1.8, 36.6, 41.4);
+            s.Box(light, pi0 - 3.0, pi1 + 3.0, pj0 - 1.0, pj1 + 3.4, 41.4, 43.4);
+            s.Hull(light, pi0 - 3.0, pj0 - 1.0, 43.4, pi1 + 3.0, pj0 - 1.0, 43.4, pi0 - 3.0, pj1 + 3.4, 43.4, pi1 + 3.0, pj1 + 3.4, 43.4,
+                          (pi0 + pi1) / 2, pj0 - 1.0, 55.0, (pi0 + pi1) / 2, pj1 + 3.4, 55.0);
+            s.Hull(RMat.Of(Ramp.Cream, 1), pi0 + 3.0, pj1 + 3.4, 43.9, pi1 - 3.0, pj1 + 3.4, 43.9, (pi0 + pi1) / 2, pj1 + 3.4, 52.6,
+                                           pi0 + 3.0, pj1 + 3.0, 43.9, pi1 - 3.0, pj1 + 3.0, 43.9, (pi0 + pi1) / 2, pj1 + 3.0, 52.6);
+            s.Frustum(gold, 'v', (pi0 + pi1) / 2, 47.6, pj1 + 3.4, 0.6, 3.6, 3.6, 12);
+            s.Frustum(RMat.Of(Ramp.Yellow, 1), 'v', (pi0 + pi1) / 2, 47.6, pj1 + 3.4, 0.9, 2.4, 2.4, 12);
+            s.Box(gold, pi0 - 1.0, pi0 + 1.5, pj1 + 1.0, pj1 + 3.0, 43.4, 46.5); s.Box(gold, pi1 - 1.5, pi1 + 1.0, pj1 + 1.0, pj1 + 3.0, 43.4, 46.5);
+            Sprite sp = s.Render(true);
+            string name = Loc.T("BANK");
+            int tw = PixelFont.Width(name) * 2;
+            FaceText(sp, name, (pi0 + pi1) / 2.0 - tw / 2.0, pj1 + 1.9, 40.2, Pal.Shift(0xF2C838), 2, false);
+            return sp;
+        }
+
+        /// <summary>
+        /// The mosque as one solid piece of architecture: a square prayer hall with pointed windows, an octagonal drum carrying the big dome, a small
+        /// dome on each corner, a porch with columns and three little domes in front of the door, and a slender minaret with a balcony and a pointed
+        /// cap. The scale is a person's height (14 pixels): the door is 12 high, the hall 26, the minaret 86.
+        /// </summary>
+        static Sprite MakeMosque(CityBuilding b)
+        {
+            RayScene s = new RayScene();
+            RMat wall = RMat.Of(Ramp.Cream), trim = RMat.Of(Ramp.Stone, 1), dome = RMat.Of(Ramp.Green), gold = RMat.Of(Ramp.Yellow), glass = RMat.Glassy(0);
+            RMat frame = RMat.Of(Ramp.Stone, 0), dark = RMat.Of(Ramp.Dark, 1);
+            double hi0 = 10, hi1 = 70, hj0 = 4, hj1 = 58, hz = 26, cx = 40, cy = 31;
+            s.Shadow(48, 38, 66, 46);
+            // the courtyard step and the hall
+            s.Box(RMat.Of(Ramp.Concrete), 4, 92, 0, 76, 0, 1.4);
+            s.Box(wall, hi0, hi1, hj0, hj1, 1.4, hz);
+            s.Box(trim, hi0 - 1, hi1 + 1, hj0 - 1, hj1 + 1, hz, hz + 1.4);
+            // the flat roof: a lead floor with standing seams, a parapet with raised blocks all round, a few vents
+            RMat lead = RMat.Of(Ramp.Slate, 1), seamM = RMat.Of(Ramp.Slate, 3); seamM.NoOutline = true;
+            s.Box(lead, hi0 + 0.6, hi1 - 0.6, hj0 + 0.6, hj1 - 0.6, hz + 1.4, hz + 2.0);
+            for (double u = hi0 + 3.0; u < hi1 - 2; u += 4.0) s.Box(seamM, u, u + 0.8, hj0 + 1.0, hj1 - 1.0, hz + 2.0, hz + 2.7);
+            s.Box(trim, hi0 - 1, hi1 + 1, hj1 - 0.6, hj1 + 1, hz + 1.4, hz + 3.6);
+            s.Box(trim, hi0 - 1, hi1 + 1, hj0 - 1, hj0 + 0.6, hz + 1.4, hz + 3.6);
+            s.Box(trim, hi0 - 1, hi0 + 0.6, hj0 - 1, hj1 + 1, hz + 1.4, hz + 3.6);
+            s.Box(trim, hi1 - 0.6, hi1 + 1, hj0 - 1, hj1 + 1, hz + 1.4, hz + 3.6);
+            for (double u = hi0 - 0.5; u < hi1 - 1; u += 6.4) { s.Box(wall, u, u + 3.2, hj1 - 0.6, hj1 + 1, hz + 3.6, hz + 5.4); s.Box(wall, u, u + 3.2, hj0 - 1, hj0 + 0.6, hz + 3.6, hz + 5.4); }
+            for (double u = hj0 - 0.5; u < hj1 - 1; u += 6.4) { s.Box(wall, hi1 - 0.6, hi1 + 1, u, u + 3.2, hz + 3.6, hz + 5.4); s.Box(wall, hi0 - 1, hi0 + 0.6, u, u + 3.2, hz + 3.6, hz + 5.4); }
+            s.Box(RMat.Of(Ramp.Steel), 56, 64, 8, 14, hz + 2.0, hz + 6.5);
+            s.Frustum(RMat.Of(Ramp.Steel), 'z', 22, 50, hz + 2.0, 4.5, 1.8, 1.8, 6);
+            s.Frustum(RMat.Of(Ramp.Steel), 'z', 60, 48, hz + 2.0, 4.5, 1.8, 1.8, 6);
+            s.Box(trim, hi0 - 0.6, hi1 + 0.6, hj0 - 0.6, hj1 + 0.6, 1.4, 4.0);
+            // pointed windows on the two walls one can see
+            Action<bool, double, double, double, double> arch = delegate(bool front, double at, double z0, double w, double h)
+            {
+                double wf = front ? hj1 : hi1;
+                double[][] ring = { new[] { w / 2 + 0.9, h + 0.9, 1.0 }, new[] { w / 2, h, 1.8 } };
+                for (int layer = 0; layer < 2; layer++)
+                {
+                    double ww = layer == 0 ? w / 2 + 0.9 : w / 2, hh = layer == 0 ? h + 0.9 : h, d0 = layer == 0 ? 0.0 : 0.15, d1 = layer == 0 ? 0.9 : 1.1;
+                    double z00 = layer == 0 ? z0 - 0.9 : z0, apex = z0 + hh + ww * 0.9;
+                    RMat m = layer == 0 ? frame : glass;
+                    if (front) s.Hull(m, at - ww, wf + d0, z00, at + ww, wf + d0, z00, at - ww, wf + d0, z0 + hh, at + ww, wf + d0, z0 + hh, at, wf + d0, apex,
+                                          at - ww, wf + d1, z00, at + ww, wf + d1, z00, at - ww, wf + d1, z0 + hh, at + ww, wf + d1, z0 + hh, at, wf + d1, apex);
+                    else s.Hull(m, wf + d0, at - ww, z00, wf + d0, at + ww, z00, wf + d0, at - ww, z0 + hh, wf + d0, at + ww, z0 + hh, wf + d0, at, apex,
+                                   wf + d1, at - ww, z00, wf + d1, at + ww, z00, wf + d1, at - ww, z0 + hh, wf + d1, at + ww, z0 + hh, wf + d1, at, apex);
+                }
+            };
+            foreach (double u in new[] { 17.0, 40.0, 63.0 }) arch(true, u, 8.0, 6.0, 7.0);
+            foreach (double u in new[] { 18.0, 38.0 }) arch(false, u, 8.0, 6.0, 7.0);
+            // the drum and the big dome
+            s.Frustum(wall, 'z', cx, cy, hz + 1.4, 9.8, 17.0, 16.0, 8);
+            s.Frustum(trim, 'z', cx, cy, hz + 10.6, 1.8, 17.8, 17.8, 8);
+            for (int k = 0; k < 8; k++)
+            {
+                double an = k * Math.PI / 4 + Math.PI / 8;
+                if (Math.Cos(an) + Math.Sin(an) < 0.3) continue;
+                double px = cx + 16.6 * Math.Cos(an), py = cy + 16.6 * Math.Sin(an), tx = -Math.Sin(an) * 1.9, ty = Math.Cos(an) * 1.9, nx = Math.Cos(an) * 0.6, ny = Math.Sin(an) * 0.6;
+                s.Hull(glass, px - tx, py - ty, hz + 4.2, px + tx, py + ty, hz + 4.2, px - tx, py - ty, hz + 8.6, px + tx, py + ty, hz + 8.6,
+                              px - tx + nx, py - ty + ny, hz + 4.2, px + tx + nx, py + ty + ny, hz + 4.2, px - tx + nx, py - ty + ny, hz + 8.6, px + tx + nx, py + ty + ny, hz + 8.6);
+            }
+            double dz = hz + 12.4;
+            s.Sphere(dome, cx, cy, dz, 18.0, dz);
+            s.Frustum(gold, 'z', cx, cy, dz + 17.0, 7.0, 0.9, 0.5, 5);
+            s.Sphere(gold, cx, cy, dz + 17.6, 1.7);
+            // the four small domes on the corners of the roof
+            foreach (double[] c in new[] { new[] { 15.0, 9.0 }, new[] { 65.0, 9.0 }, new[] { 15.0, 53.0 }, new[] { 65.0, 53.0 } })
+            {
+                s.Frustum(wall, 'z', c[0], c[1], hz + 1.4, 4.0, 5.6, 5.4, 8);
+                s.Sphere(dome, c[0], c[1], hz + 5.4, 6.0, hz + 5.4);
+                s.Sphere(gold, c[0], c[1], hz + 11.8, 0.9);
+            }
+            // the porch in front of the door: a roof on columns with three small domes
+            double pj0 = 58, pj1 = 72, pi0 = 21, pi1 = 59, pz = 14;
+            s.Box(RMat.Of(Ramp.Concrete), pi0 - 2, pi1 + 2, pj0, pj1 + 3, 1.4, 3.0);
+            s.Box(frame, 33, 47, hj1, hj1 + 1.0, 3.0, 17);
+            s.Hull(RMat.Of(Ramp.Wood), 35, hj1 + 1.0, 3.0, 45, hj1 + 1.0, 3.0, 35, hj1 + 1.6, 11, 45, hj1 + 1.6, 11, 40, hj1 + 1.0, 15, 40, hj1 + 1.6, 15);
+            foreach (double u in new[] { 23.0, 31.5, 40.0, 48.5, 57.0 })
+            {
+                s.Frustum(RMat.Of(Ramp.White), 'z', u, pj1 - 1.5, 3.0, pz - 3.0, 1.5, 1.3, 8);
+                s.Box(trim, u - 2.0, u + 2.0, pj1 - 3.5, pj1 + 0.5, pz - 0.2, pz + 0.3);
+            }
+            s.Box(trim, pi0, pi1, pj0 - 0.5, pj1 + 1.0, pz, pz + 1.4);
+            s.Box(lead, pi0 + 0.6, pi1 - 0.6, pj0 - 0.2, pj1 + 0.4, pz + 1.4, pz + 2.0);
+            s.Box(trim, pi0, pi1, pj1 + 0.2, pj1 + 1.0, pz + 1.4, pz + 3.6);
+            s.Box(trim, pi0, pi0 + 0.8, pj0 - 0.5, pj1 + 1.0, pz + 1.4, pz + 3.6);
+            s.Box(trim, pi1 - 0.8, pi1, pj0 - 0.5, pj1 + 1.0, pz + 1.4, pz + 3.6);
+            for (double u = pi0 + 1.0; u < pi1 - 2; u += 5.0) s.Box(wall, u, u + 2.4, pj1 + 0.2, pj1 + 1.0, pz + 3.6, pz + 5.0);
+            foreach (double u in new[] { 30.0, 40.0, 50.0 })
+            {
+                s.Frustum(wall, 'z', u, 64.5, pz + 1.4, 2.6, 4.4, 4.2, 8);
+                s.Sphere(dome, u, 64.5, pz + 4.0, 4.6, pz + 4.0);
+                s.Sphere(gold, u, 64.5, pz + 8.6, 0.8);
+            }
+            // the minaret
+            double mx = 84, my = 62;
+            s.Box(trim, mx - 5, mx + 5, my - 5, my + 5, 0, 6);
+            s.Frustum(wall, 'z', mx, my, 6, 44, 4.0, 3.2, 8);
+            s.Frustum(trim, 'z', mx, my, 49, 2.2, 6.4, 6.4, 8);
+            s.Frustum(wall, 'z', mx, my, 51.2, 2.4, 5.6, 5.6, 8);
+            s.Frustum(trim, 'z', mx, my, 53.6, 1.0, 6.0, 6.0, 8);
+            s.Frustum(wall, 'z', mx, my, 54.6, 12, 2.8, 2.5, 8);
+            s.Frustum(dome, 'z', mx, my, 66.6, 21, 3.6, 0.4, 8);
+            s.Frustum(gold, 'z', mx, my, 87.2, 6, 0.6, 0.4, 5);
+            s.Sphere(gold, mx, my, 88.0, 1.4);
+            foreach (double zz in new[] { 16.0, 28.0, 40.0 }) s.Box(dark, mx - 0.7, mx + 0.7, my + 2.7, my + 3.7, zz, zz + 4.5);
+            Sprite sp = s.Render(true);
+            Crescent(sp, (int)Math.Round(cx - 0), (int)Math.Round(cy - 0), dz + 17.6 + 3.4);
+            Crescent(sp, (int)Math.Round(mx), (int)Math.Round(my), 94.0);
+            return sp;
+        }
+
+        /// <summary>A small gold crescent on a sprite above the point (i, j) of the building at the height z (pixels).</summary>
+        static void Crescent(Sprite sp, int i, int j, double z)
+        {
+            int x = sp.Ax + (i - j), y = sp.Ay + (int)Math.Round((i + j) * 0.5 - z);
+            Color gold = Px.Rgb(Pal.Shift(0xF2C838)), shade = Px.Rgb(Pal.Shift(0xB8901C));
+            int[][] pts = { new[] { -2, -1 }, new[] { -2, 0 }, new[] { -1, 1 }, new[] { 0, 1 }, new[] { 1, 1 }, new[] { 2, 0 }, new[] { 2, -1 }, new[] { -1, -2 }, new[] { 1, -2 } };
+            foreach (int[] q in pts)
+            {
+                int px = x + q[0], py = y + q[1] - 1;
+                if (px >= 0 && py >= 0 && px < sp.Bmp.Width && py < sp.Bmp.Height) sp.Bmp.SetPixel(px, py, q[1] == 1 || q[0] == 0 ? shade : gold);
+            }
         }
 
         static void Police(Iso g, CityBuilding b, double H)

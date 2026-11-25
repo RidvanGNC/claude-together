@@ -86,6 +86,7 @@ static class UpperTests
 
         // ---- workers on the same work meet ----
         Crowd cm = new Crowd(fw, up, 12);
+        cm.IdleTalks = false;                      // only the meetings of workers on the same work are looked at here
         Dictionary<string, Presence> team = People(Presence.Idle, "a", "b", "c");
         Dictionary<string, int> deskTeam = Desks("a", "b", "c");
         cm.Projects["a"] = "c:\\src\\app"; cm.Projects["b"] = "c:\\src\\app"; cm.Projects["c"] = "c:\\src\\other";
@@ -114,7 +115,7 @@ static class UpperTests
         Check(cOut, "meeting: a worker on other work does not join");
         Check(spun > 0, "meeting: when the presenter looks at the screen, a listener now and then spins on its chair");
         for (int i = 0; i < 20 * 400 && (cm.Meetings.Count > 0 || cm.Npcs.Any(n => n.Helper)); i++) cm.Update(0.05, team, deskTeam, null);
-        Check(cm.Npcs.All(n => n.Helper || n.Cleaner || (n.Level == 0 && n.Meeting == null)) || cm.Meetings.Count > 0, "meeting: afterwards everybody goes back to the desk");
+        Check(cm.Npcs.All(n => n.Helper || n.Cleaner || n.Meeting == null) || cm.Meetings.Count > 0, "meeting: afterwards the meeting is over and everybody goes on with their day (free workers do not go back to their desks)");
         Check(cm.Npcs.Count(n => n.Helper) == 0 || cm.Meetings.Count > 0, "meeting: and the helpers are gone");
 
         // a meeting is called off when its members leave
@@ -144,7 +145,34 @@ static class UpperTests
         }
         for (int i = 0; i < 20 * 120; i++) cp.Update(0.05, pray, deskPray, null);
         Check(atRugs && praying >= 1, "prayer: at the call to prayer free workers go to the prayer room and pray on a rug (" + praying + " at once)");
-        Check(cp.Npcs.All(n => !n.Praying && !(n.At != null && n.At.Group == "pray")), "prayer: afterwards nobody is left praying; they went back to their desks and their day");
+        Check(cp.Npcs.All(n => !n.Praying && !(n.At != null && n.At.Group == "pray")), "prayer: afterwards nobody is left praying; they went on with their day");
+
+        // ---- free workers walk about the building: they eat, play and listen, they are not at their desks, and they do not change what they do all the time ----
+        Crowd wander = new Crowd(fw, up, 31);
+        Dictionary<string, Presence> freeOnes = People(Presence.Idle, "a", "b", "c", "d");
+        Dictionary<string, int> deskFree = Desks("a", "b", "c", "d");
+        int plansDone = 0;
+        wander.Visited = delegate(Npc w, Spot sp) { if (sp.Group == "rest" && !w.Repairman) plansDone++; };
+        double tDesk = 0, tEat = 0, tPlay = 0, tListen = 0, tAll = 0;
+        wander.Update(0.05, freeOnes, deskFree, null);
+        for (int i = 0; i < 20 * 3600 * 2; i++)
+        {
+            wander.Update(0.05, freeOnes, deskFree, null);
+            foreach (Npc w in wander.Npcs)
+            {
+                if (w.Cleaner || w.Helper || w.Repairman || w.Courier) continue;
+                tAll += 0.05;
+                if (w.Walking || w.At == null) continue;
+                if (w.At.Desk >= 0) tDesk += 0.05;
+                else if (w.At.Group == "table" || w.At.Id == "dine") tEat += 0.05;
+                else if (w.At.Group == "pool" || w.At.Group == "arcade") tPlay += 0.05;
+                else if (w.Meeting != null && (w.At.Group == "seat" || w.At.Group == "present")) tListen += 0.05;
+            }
+        }
+        double plansPerHour = plansDone / 4.0 / 2.0;
+        Check(tDesk / tAll < 0.04, "free: a free worker is hardly ever at its desk (" + (100 * tDesk / tAll).ToString("F1") + " percent of two hours)");
+        Check((tEat + tPlay + tListen) / tAll > 0.4 && tEat > 0 && tPlay > 0 && tListen > 0, "free: most of the time they eat, play a game or listen to a talk (eat " + (100 * tEat / tAll).ToString("F0") + ", play " + (100 * tPlay / tAll).ToString("F0") + ", listen " + (100 * tListen / tAll).ToString("F0") + " percent)");
+        Check(plansPerHour > 2 && plansPerHour < 14, "free: they stay with one thing for a good while: " + plansPerHour.ToString("F1") + " things an hour");
 
         // ---- papers: from the bookshelf, along on a break, back again; reading at the shelf ----
         Crowd cb = new Crowd(fw, up, 37);
@@ -295,7 +323,7 @@ static class UpperTests
         Dictionary<string, Presence> diner = People(Presence.Idle, "a");
         cd.Update(0.05, diner, deskA, null);
         Npc eater = cd.Find("a");
-        eater.Plan.Clear(); eater.Plan.Add("phone"); eater.Plan.Add("desk"); eater.Wait = 0;
+        eater.Plan.Clear(); eater.Plan.Add("phone"); eater.Plan.Add("rest"); eater.Wait = 0;
         bool orderSeen = false, courierSeen = false, courierBox = false, gotFood = false, ateAtTable = false, washedAfter = false, courierGone = false, handedOver = false;
         bool atTable = false, dinerAtDesk = false;
         for (int i = 0; i < 20 * 400 && !dinerAtDesk; i++)
@@ -307,12 +335,12 @@ static class UpperTests
             if (eater.HasFood) gotFood = true;
             if (gotFood && !eater.Walking && eater.At != null && eater.At.Group == "table") { atTable = true; }
             if (atTable && !eater.Walking && eater.At != null && eater.At.Id == "ksink") washedAfter = true;
-            dinerAtDesk = washedAfter && !eater.Walking && eater.At != null && eater.At.Desk >= 0;
+            dinerAtDesk = washedAfter && !eater.Walking && eater.At != null && eater.At.Id == "ksink";
         }
         for (int i = 0; i < 20 * 30; i++) cd.Update(0.05, diner, deskA, null);
         courierGone = !cd.Npcs.Any(q => q.Courier);
         Check(orderSeen && courierSeen && courierBox && handedOver, "meal: after the phone call a courier with a box comes to the front door and hands it over");
-        Check(gotFood && atTable && washedAfter && dinerAtDesk && !eater.HasFood && !eater.Delivery, "meal: the worker carries it to the kitchen, eats at a table, washes its hands afterwards and goes back to the desk");
+        Check(gotFood && atTable && washedAfter && dinerAtDesk && !eater.HasFood && !eater.Delivery, "meal: the worker carries it to the kitchen, eats at a table, washes its hands afterwards and goes on with its day (" + gotFood + atTable + washedAfter + dinerAtDesk + eater.HasFood + eater.Delivery + ")");
         Check(courierGone && cd.Orders.Count == 0, "meal: the courier leaves, nothing is left over");
 
         // the line for the toilets

@@ -28,7 +28,7 @@ namespace ClaudeTogether
 
     sealed class CityTree { public double I, J; public int Kind, Seed; }
 
-    /// <summary>Something small on the ground: 0 bench, 1 street lamp, 2 hedge along i (one tile), 3 hedge along j, 4 bush, 5 bin, 6 flower tub, 7 stop sign, 8 table with a sunshade, 9 speed limit sign, 10 crossing sign, 11 parked police car, 12 flag pole.</summary>
+    /// <summary>Something small on the ground: 0 bench, 1 street lamp, 2 hedge along i (one tile), 3 hedge along j, 4 bush, 5 bin, 6 flower tub, 7 stop sign, 8 table with a sunshade, 9 speed limit sign, 10 crossing sign, 11 parked police car, 12 flag pole, 13 fountain, 14 flower bed, 16 row of shrubs, 17 flowering shrub, 18 reeds.</summary>
     sealed class CityProp { public double I, J; public int Kind, Seed; }
 
     sealed class CityLot
@@ -110,7 +110,7 @@ namespace ClaudeTogether
                         for (int x = 0; x < 5; x++) { l.Tiles[x, 3] = Ground.Plaza; l.Tiles[x, 4] = Ground.Plaza; }
                         l.Tiles[1, 3] = l.Tiles[1, 4] = Ground.Path;
                         l.Tiles[4, 0] = l.Tiles[4, 1] = l.Tiles[4, 2] = Ground.Flowers;
-                        AddTree(l, a + 4.85, b + 0.5, 2, 5); AddTree(l, a + 0.3, b - 0.25, 0, 7);
+                        AddTree(l, a + 0.3, b - 0.25, 0, 7);
                         AddProp(l, a + 0.2, b + 4.2, 6, 1); AddProp(l, a + 2.9, b + 3.75, 6, 2);
                         break;
                     }
@@ -159,7 +159,7 @@ namespace ClaudeTogether
                 case LotKind.Bank:
                     AddPublic(l, 5, a + 0.3, b + 0.4, 4.4, 3.0, 2, 30, 0xB8B4A8, 0x6A6F7C, h, 2.2);
                     AddTree(l, a + 0.2, b + 4.4, 0, h); AddTree(l, a + 4.7, b + 4.3, 3, h >> 3);
-                    AddProp(l, a + 4.4, b + 3.8, 12, 0); AddProp(l, a + 0.5, b + 3.7, 6, h);
+                    AddProp(l, a + 4.85, b + 4.5, 12, 0); AddProp(l, a + 0.5, b + 4.2, 6, h);
                     break;
                 case LotKind.Mosque:
                     AddPublic(l, 6, a + 0.4, b + 0.5, 4.0, 3.0, 1, 24, 0xEADFC4, 0x2E8A62, h, 1.5);
@@ -184,19 +184,38 @@ namespace ClaudeTogether
                     AddProp(l, a + 1.2, b + 3.8, 8, 3); AddProp(l, a + 2.6, b + 4.1, 8, 0); AddProp(l, a + 4.2, b + 3.6, 6, 1);
                     break;
                 case LotKind.Park:
-                case LotKind.Pond:
+                    // a cross of paths round a fountain on a small plaza, flower beds, a bench in each quarter turned towards its path, a tree in each corner
                     for (int x = 0; x < 5; x++) { l.Tiles[x, 2] = Ground.Path; l.Tiles[2, x] = Ground.Path; }
-                    if (l.Kind == LotKind.Pond) { l.Tiles[1, 1] = l.Tiles[2, 1] = l.Tiles[1, 2] = Ground.Water; l.Tiles[2, 2] = Ground.Water; l.Tiles[3, 1] = Ground.Water; l.Tiles[3, 2] = Ground.Water; l.Tiles[1, 0] = Ground.Grass; }
-                    else l.Tiles[2, 2] = Ground.Plaza;
-                    for (int k = 0; k < 7; k++)
-                    {
-                        double ti = a + 0.3 + (Hash(bi * 7 + k, bj, 11) % 44) / 10.0, tj = b + 0.3 + (Hash(bi, bj * 7 + k, 12) % 44) / 10.0;
-                        int ni = (int)Math.Floor(ti) - a, nj = (int)Math.Floor(tj) - b;
-                        if (l.Tiles[Math.Max(0, Math.Min(4, ni)), Math.Max(0, Math.Min(4, nj))] != Ground.Grass) continue;
-                        AddTree(l, ti, tj, Hash(bi, bj * 3 + k, 13) % 4, Hash(k, bi, bj));
-                    }
-                    AddProp(l, a + 3.2, b + 2.45, 0, h); AddProp(l, a + 1.3, b + 2.45, 0, h >> 2);
+                    l.Tiles[2, 2] = Ground.Plaza;
+                    l.Tiles[1, 0] = l.Tiles[3, 0] = l.Tiles[1, 4] = l.Tiles[3, 4] = Ground.Flowers;
+                    AddTree(l, a + 0.55, b + 0.5, 0, h); AddTree(l, a + 4.45, b + 0.55, 2, h >> 3); AddTree(l, a + 0.5, b + 4.4, 3, h >> 5); AddTree(l, a + 4.5, b + 4.45, 0, h >> 7);
+                    AddProp(l, a + 2.5, b + 2.5, 13, 0);
+                    AddProp(l, a + 1.15, b + 1.45, 0, 2); AddProp(l, a + 3.85, b + 1.45, 0, 3); AddProp(l, a + 1.5, b + 3.55, 0, 1); AddProp(l, a + 3.5, b + 3.55, 0, 1);
+                    AddProp(l, a + 1.0, b + 0.55, 14, 1); AddProp(l, a + 3.9, b + 0.55, 14, 3); AddProp(l, a + 1.0, b + 4.45, 14, 2); AddProp(l, a + 4.0, b + 4.45, 14, 0);
+                    AddProp(l, a + 0.45, b + 2.5, 17, 1); AddProp(l, a + 4.55, b + 2.5, 17, 3); AddTree(l, a + 2.5, b + 0.45, 5, h >> 2); AddTree(l, a + 2.5, b + 4.55, 5, h >> 4);
                     break;
+                case LotKind.Pond:
+                    // a pond with a path all round it, benches on the path looking at the water, trees on the lawn behind
+                    for (int x = 0; x < 5; x++) { l.Tiles[x, 0] = Ground.Path; l.Tiles[x, 4] = Ground.Path; l.Tiles[0, x] = Ground.Path; l.Tiles[4, x] = Ground.Path; }
+                    for (int x = 1; x < 4; x++) for (int y = 1; y < 3; y++) l.Tiles[x, y] = Ground.Water;
+                    AddTree(l, a + 0.5, b + 0.5, 2, h); AddTree(l, a + 4.5, b + 0.5, 0, h >> 3); AddTree(l, a + 1.5, b + 3.5, 3, h >> 5); AddTree(l, a + 3.5, b + 3.55, 0, h >> 7);
+                    AddProp(l, a + 2.5, b + 0.5, 0, 0); AddProp(l, a + 2.5, b + 4.5, 0, 1); AddProp(l, a + 0.5, b + 2.5, 0, 2); AddProp(l, a + 4.5, b + 2.5, 0, 3);
+                    AddProp(l, a + 0.55, b + 4.45, 4, 0); AddProp(l, a + 1.5, b + 1.0, 18, 1); AddProp(l, a + 3.4, b + 2.9, 18, 2); AddProp(l, a + 3.8, b + 1.05, 18, 3);
+                    break;
+            }
+            // gardens: shrubs and flowers at the front corners and flower beds along the front, on every lot but ours
+            if (l.Kind != LotKind.Ours)
+            {
+                int g1 = Hash(bi, bj, 70), g2 = Hash(bi, bj, 71);
+                AddProp(l, a + 0.55, b + 4.55, g1 % 2 == 0 ? 17 : 16, g1 >> 3);
+                AddProp(l, a + 4.45, b + 4.55, g2 % 2 == 0 ? 16 : 17, g2 >> 3);
+                if (l.Kind != LotKind.Park && l.Kind != LotKind.Pond)
+                {
+                    AddProp(l, a + 1.5, b + 4.62, 14, g1 >> 5);
+                    if ((g2 >> 6) % 3 != 0) AddProp(l, a + 3.5, b + 4.62, 14, g2 >> 5);
+                    AddTree(l, a + 4.7, b + 2.4 + (g1 % 3) * 0.3, (g2 >> 4) % 2 == 0 ? 5 : 6, g1);
+                    if ((g1 >> 6) % 2 == 0) AddTree(l, a + 0.3, b + 2.2, 4, g2);
+                }
             }
             // street lamps along the pavements: one on each of the two sides that face a road
             AddProp(l, l.Kind == LotKind.Ours ? a + 4.7 : a + 2.5, b + 5.2, 1, 0);
@@ -205,24 +224,29 @@ namespace ClaudeTogether
             if (l.Kind != LotKind.Ours)
             {
                 int sg = Hash(bi, bj, 60) % 100;
-                if (sg < 18) AddProp(l, a - 0.65, b - 0.7, 7, h);
-                else if (sg < 32) AddProp(l, a + 5.65, b - 0.7, 10, h);
-                else if (sg < 42) AddProp(l, a + 2.2, b + 5.2, 9, h);
+                if (sg < 18) AddProp(l, a - 0.65, b - 0.7, 7, (h & 1) == 0 ? 3 : 1);
+                else if (sg < 32) AddProp(l, a + 5.65, b - 0.7, 10, (h & 1) == 0 ? 2 : 1);
+                else if (sg < 42) AddProp(l, a + 2.2, b + 5.2, 9, (h & 1) == 0 ? 0 : 2);
             }
             // street trees on the pavements round the lot (not where our own path crosses)
             if (l.Kind != LotKind.Ours)
             {
                 for (int k = 0; k < 2; k++)
                 {
-                    if (Hash(bi, bj, 20 + k) % 100 < 55) AddTree(l, a + 1.2 + k * 2.6, b + 5.25, 3, Hash(k, bi, bj));
-                    if (Hash(bi, bj, 30 + k) % 100 < 55) AddTree(l, a + 5.25, b + 0.9 + k * 2.4, 3, Hash(bj, k, bi));
+                    if (Hash(bi, bj, 20 + k) % 100 < 85) AddTree(l, a + 1.2 + k * 2.6, b + 5.25, StreetKind(bi, bj, k), Hash(k, bi, bj));
+                    if (Hash(bi, bj, 30 + k) % 100 < 85) AddTree(l, a + 5.25, b + 0.9 + k * 2.4, StreetKind(bj, bi, k + 2), Hash(bj, k, bi));
                 }
             }
             return l;
         }
 
+        /// <summary>The trees along the pavements: mostly the street tree, now and then a poplar or a flowering tree.</summary>
+        static int StreetKind(int a, int b, int k) { int h = Hash(a, b, 80 + k) % 10; return h < 6 ? 3 : (h < 8 ? 4 : 5); }
+
         static void AddTree(CityLot l, double i, double j, int kind, int seed)
         {
+            foreach (CityBuilding b in l.Buildings)                                  // never inside a building
+                if (i > b.I0 - 0.3 && i < b.I0 + b.W + 0.3 && j > b.J0 - 0.3 && j < b.J0 + b.D + 0.3) return;
             CityTree t = new CityTree(); t.I = i; t.J = j; t.Kind = kind; t.Seed = seed & 0xffff;
             l.Trees.Add(t);
         }
@@ -265,7 +289,7 @@ namespace ClaudeTogether
             }
             for (int x = 0; x < 5; x++)
                 for (int y = 0; y < 5; y++)
-                    if (l.Tiles[x, y] == Ground.Grass && Hash(x + l.A, y + l.B, 40) % 100 < 14) l.Tiles[x, y] = Ground.Flowers;
+                    if (l.Tiles[x, y] == Ground.Grass && Hash(x + l.A, y + l.B, 40) % 100 < 28) l.Tiles[x, y] = Ground.Flowers;
             for (int x = 0; x < 5; x++)
                 if (l.Tiles[x, 4] != Ground.Path) AddProp(l, l.A + x, l.B + 4.72, 2, h + x);
             AddTree(l, l.A + 0.35, l.B + 3.6, h % 3 == 0 ? 2 : 0, h); AddTree(l, l.A + 4.55, l.B + 3.2, 1, h >> 4); AddTree(l, l.A + 0.5, l.B + 0.3, 3, h >> 6);

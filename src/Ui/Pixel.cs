@@ -95,6 +95,40 @@ namespace ClaudeTogether
             return d;
         }
 
+        /// <summary>Calls back for every lit pixel of the text: its column (the letters are 4 columns apart) and its row (the marks of the Turkish letters are above row 0).</summary>
+        public static void Each(string text, Action<int, int> lit)
+        {
+            int x = 0;
+            foreach (char raw in text)
+            {
+                char up = raw == 'ı' ? 'I' : (raw == 'i' && Loc.Lang == "tr" ? 'İ' : char.ToUpperInvariant(raw));
+                char baseChar = up;
+                switch (up)
+                {
+                    case 'Ç': baseChar = 'C'; break;
+                    case 'Ğ': baseChar = 'G'; break;
+                    case 'İ': baseChar = 'I'; break;
+                    case 'Ö': baseChar = 'O'; break;
+                    case 'Ş': baseChar = 'S'; break;
+                    case 'Ü': baseChar = 'U'; break;
+                }
+                string[] g;
+                if (glyphs.TryGetValue(baseChar, out g))
+                    for (int row = 0; row < 5; row++)
+                        for (int col = 0; col < 3; col++)
+                            if (g[row][col] == '#') lit(x + col, row);
+                if (baseChar != up)
+                {
+                    if (up == 'Ç') lit(x + 1, 5);
+                    else if (up == 'Ş') lit(x + 2, 5);
+                    else if (up == 'Ö' || up == 'Ü') { lit(x, -2); lit(x + 2, -2); }
+                    else if (up == 'İ') lit(x + 1, -2);
+                    else if (up == 'Ğ') { lit(x, -2); lit(x + 2, -2); lit(x + 1, -1); }
+                }
+                x += 4;
+            }
+        }
+
         public static int Width(string text) { return text.Length == 0 ? 0 : text.Length * 4 - 1; }
 
         public static void Draw(Px p, string text, int x, int y, int rgb) { DrawScaled(p, text, x, y, rgb, 1); }

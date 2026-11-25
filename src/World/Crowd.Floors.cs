@@ -113,6 +113,8 @@ namespace ClaudeTogether
 
         readonly Dictionary<string, double> projectCooldown = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase);
         double nextMeetingCheck = 3;
+        /// <summary>Idle workers who chose to listen gather for a talk (switched off by tests of the meetings of one piece of work).</summary>
+        public bool IdleTalks = true;
         Dictionary<string, int> deskNow = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         int helperCount;
 
@@ -228,7 +230,7 @@ namespace ClaudeTogether
                     n.Dozing = false;
                     n.Plan.Clear();
                     n.Plan.Add("pray");
-                    n.Plan.Add("desk");
+                    n.Plan.Add(EndStep(n));
                     n.Wait = 0;
                 }
             }
@@ -279,6 +281,25 @@ namespace ClaudeTogether
                 // the cooldown runs from the end of the meeting; a meeting that could not be held waits a little
                 projectCooldown[g.Key] = StartMeeting(g.Key, g.Value, helpers, room) ? Time + 100000 : Time + 30;
                 if (Meetings.Count >= 2) return;
+            }
+            // idle workers who chose to listen: one of them speaks to the others in a meeting room
+            double talkUntil;
+            if (IdleTalks && Meetings.Count < 2 && !(projectCooldown.TryGetValue("\u0001talk", out talkUntil) && Time < talkUntil))
+            {
+                List<Npc> listeners = new List<Npc>();
+                foreach (Npc n in Npcs)
+                {
+                    if (!n.WantsTalk || n.Presence != Presence.Idle) continue;
+                    if (n.Repairman || n.Helper || n.Cleaner || n.Courier || n.Leaving || n.Meeting != null || n.Praying || n.Delivery || n.Lunching || n.HasCue || n.Riding) continue;
+                    if (n.Goal != null && n.Goal.Inside) continue;
+                    listeners.Add(n);
+                }
+                int free = FreeRoom();
+                if (listeners.Count >= 2 && free >= 0)
+                {
+                    foreach (Npc n in listeners) n.WantsTalk = false;
+                    projectCooldown["\u0001talk"] = StartMeeting("\u0001talk", listeners, 0, free) ? Time + 100000 : Time + 20;
+                }
             }
         }
 
@@ -392,6 +413,7 @@ namespace ClaudeTogether
                 n.Plan.Clear();
                 if (n.Helper) { n.RemoveOnArrival = true; SendHome(n); continue; }
                 int desk;
+                if (n.Presence == Presence.Idle) { n.Wait = Between(4, 25); continue; }              // an idle worker goes on to something else after a while
                 if (deskNow.TryGetValue(n.Account, out desk) && desk >= 0 && desk < desks.Length) { if (!GoTo(n, desks[desk])) n.Wait = 1; }
             }
         }

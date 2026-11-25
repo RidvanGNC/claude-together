@@ -7,7 +7,7 @@ namespace ClaudeTogether
     sealed class CityCar
     {
         public int Id, Axis, Dir, Road, Lane;
-        public int Kind;                 // 0 saloon, 1 hatchback, 2 van, 3 taxi, 4 police, 5 bus, 6 pickup
+        public int Kind;                 // 0 saloon, 1 hatchback, 2 van, 3 taxi, 4 police, 5 bus, 6 pickup, 7 coupe, 8 SUV, 9 estate, 10 mini, 11 ambulance, 12 delivery truck
         public int Style;                // the colour
         public double S, V, Len, Width = 0.6;     // S: the front of the car along its road, V: tiles per second
         public double I, J;              // the middle of the car
@@ -197,11 +197,11 @@ namespace ClaudeTogether
             n.Id = nextId++;
             n.Axis = axis; n.Road = road; n.Lane = lane; n.Dir = dir;
             int roll = rng.Next(100);
-            n.Kind = roll < 36 ? 0 : roll < 60 ? 1 : roll < 70 ? 2 : roll < 80 ? 3 : roll < 88 ? 6 : roll < 92 ? 4 : (roll < 97 ? 0 : 5);
-            double[] lens = { 1.35, 1.2, 1.5, 1.35, 1.4, 3.0, 1.75 };
+            n.Kind = roll < 20 ? 0 : roll < 33 ? 1 : roll < 41 ? 7 : roll < 49 ? 8 : roll < 56 ? 9 : roll < 62 ? 10 : roll < 68 ? 2 : roll < 76 ? 3 : roll < 82 ? 6 : roll < 85 ? 4 : roll < 88 ? 11 : roll < 92 ? 12 : (roll < 97 ? 0 : 5);
+            double[] lens = { 1.35, 1.2, 1.5, 1.35, 1.4, 3.0, 1.75, 1.25, 1.42, 1.5, 1.04, 1.5, 2.08 };
             n.Len = lens[n.Kind];
-            n.Width = n.Kind == 5 ? 0.72 : 0.62;
-            n.Style = rng.Next(8);
+            n.Width = n.Kind == 5 ? 0.72 : (n.Kind == 12 ? 0.68 : 0.62);
+            n.Style = rng.Next(24);
             n.S = entry;
             n.V = MaxSpeed * 0.8;
             Place(n);

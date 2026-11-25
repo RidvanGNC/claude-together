@@ -107,32 +107,22 @@ namespace ClaudeTogether
             }
         }
 
-        /// <summary>One line of small text on a wall that faces +j: the letters slant down to the right like the wall.</summary>
-        public void ShearText(string text, int x, int y, int rgb)
+        /// <summary>
+        /// Text on a wall, lying in the wall: every pixel of the letters is moved down (a wall that faces +j) or up (a wall that faces +i) one pixel for
+        /// every two pixels to the right, so the line runs along the wall like its edges do. A text pixel is <paramref name="xs"/> pixels wide (two keeps
+        /// the strokes of the letters whole). xW is the first column of the wall; col0 the column where the text starts; yTop the row of the top of the
+        /// text at column 0 of the wall.
+        /// </summary>
+        public void WallText(string text, int xW, int yTop, int col0, int rgb, int xs, bool faceRight)
         {
-            int tw = PixelFont.Width(text);
-            if (tw <= 0) return;
-            using (Bitmap bmp = new Bitmap(tw + 1, 7, PixelFormat.Format32bppPArgb))
+            PixelFont.Each(text, delegate(int tx, int ty)
             {
-                using (Graphics g = Graphics.FromImage(bmp))
-                using (Px q = new Px(g)) PixelUi.Text(q, text, 0, 0, rgb);
-                for (int c = 0; c < tw; c++)
-                    P.G.DrawImage(bmp, new Rectangle(x + c, y + c / 2, 1, 7), c, 0, 1, 7, GraphicsUnit.Pixel);
-            }
-        }
-
-        /// <summary>The same for a wall that faces +i: the letters slant up to the right.</summary>
-        public void ShearTextR(string text, int x, int y, int rgb)
-        {
-            int tw = PixelFont.Width(text);
-            if (tw <= 0) return;
-            using (Bitmap bmp = new Bitmap(tw + 1, 7, PixelFormat.Format32bppPArgb))
-            {
-                using (Graphics g = Graphics.FromImage(bmp))
-                using (Px q = new Px(g)) PixelUi.Text(q, text, 0, 0, rgb);
-                for (int c = 0; c < tw; c++)
-                    P.G.DrawImage(bmp, new Rectangle(x + c, y - c / 2, 1, 7), c, 0, 1, 7, GraphicsUnit.Pixel);
-            }
+                for (int k = 0; k < xs; k++)
+                {
+                    int c = col0 + tx * xs + k;
+                    P.P(xW + c, yTop + ty + (faceRight ? -(c / 2) : c / 2), rgb);
+                }
+            });
         }
 
         // ---------- a box that can be turned: the dumpster being tipped ----------

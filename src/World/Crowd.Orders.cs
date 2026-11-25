@@ -64,7 +64,7 @@ namespace ClaudeTogether
                 {
                     if (Time < o.At) continue;
                     // the courier is at the door; the worker goes to it as soon as it is free
-                    if (w.Plan.Count > 0 || w.Walking || w.Riding || w.Meeting != null || w.Praying || w.HasCue || w.Queueing || w.Level != 0 || (w.Goal != null && w.Goal.Inside)) continue;
+                    if ((w.Plan.Count > 0 && !(w.Plan.Count == 1 && w.Plan[0] == "rest")) || w.Walking || w.Riding || w.Meeting != null || w.Praying || w.HasCue || w.Queueing || w.Level != 0 || (w.Goal != null && w.Goal.Inside)) continue;
                     Npc c = new Npc();
                     c.Account = "\u0001courier" + (++courierCount);
                     c.Courier = true; c.HasBox = true; c.Style = 909; c.Face = Facing.Down;
@@ -73,7 +73,7 @@ namespace ClaudeTogether
                     byName[c.Account] = c;
                     if (!GoTo(c, pickupDoor)) { Npcs.Remove(c); byName.Remove(c.Account); Orders.Remove(o); continue; }
                     w.Plan.Clear();
-                    w.Plan.Add("pickup"); w.Plan.Add("table"); w.Plan.Add("ksink"); w.Plan.Add("desk");
+                    w.Plan.Add("pickup"); w.Plan.Add("table"); w.Plan.Add("ksink"); w.Plan.Add(EndStep(w));
                     w.Delivery = true;
                     w.Dozing = false;
                     w.Wait = 0;

@@ -149,6 +149,7 @@ namespace ClaudeTogether
         public bool Walking;
         public double Walked;           // tiles walked so far: drives the walking steps
         public Presence Presence;
+        public bool WantsTalk;              // an idle worker who chose to listen to a talk: it waits for others who want the same
         public Spot Goal;               // where the worker is going, or where it stays
         public Spot At;                 // the spot it stays at now (null while walking)
         public bool Leaving;
@@ -342,9 +343,12 @@ namespace ClaudeTogether
                 }
                 int desk;
                 if (!deskOf.TryGetValue(kv.Key, out desk) || desk < 0 || desk >= desks.Length) continue;
+                bool created = n == null;
                 if (n == null) n = first ? Seat(kv.Key, desk) : Arrive(kv.Key);
                 n.AwayFor = 0;
+                if (n.Presence == Presence.Busy && kv.Value == Presence.Idle) n.Wait = Math.Min(n.Wait, Between(2, 15));       // the work is done: it gets up from the desk soon
                 n.Presence = kv.Value;
+                if (created && first && kv.Value == Presence.Idle) n.Wait = Between(3, 30);                                    // not at the desk for minutes with nothing to do
                 if (n.Leaving) { n.Leaving = false; n.Goal = null; n.Way = null; n.Wait = 0; }
             }
             foreach (Npc n in Npcs.ToArray())
@@ -548,7 +552,7 @@ namespace ClaudeTogether
                 if (!GoTo(n, mine)) n.Wait = 2;
                 return;
             }
-            if (atDesk && !n.Walking) { if (Work(n, seconds)) return; }
+            if (atDesk && !n.Walking && n.Presence == Presence.Busy) { if (Work(n, seconds)) return; }
             if (n.At != null && n.At.Group == "pool" && !n.Walking && n.HasCue)
             {
                 // at the table a player stays until the strokes are taken; the game decides when
@@ -560,13 +564,23 @@ namespace ClaudeTogether
             if (n.Presence == Presence.Busy && !n.Praying && !n.Delivery && !n.Lunching) { n.Wait = Between(mine.Min, mine.Max); return; }
             if (n.Plan.Count == 0)
             {
-                if (!atDesk) { if (!GoTo(n, mine)) n.Wait = 2; return; }
+                if (!atDesk && n.Presence != Presence.Idle) { if (!GoTo(n, mine)) n.Wait = 2; return; }       // an idle worker never goes back to the desk: it goes on to something else
                 n.Plan = BuildPlan(n);
                 if (n.Plan.Count == 0) { n.Wait = Between(mine.Min, mine.Max); return; }       // nothing to do: stay and work
             }
             string id = n.Plan[0];
             n.Plan.RemoveAt(0);
             n.StepId = id;
+            if (id == "rest")                                                                // an idle worker stays where it is for a good while before it goes on
+            {
+                if (Orders.Exists(q => q.Account == n.Account)) { n.Plan.Insert(0, "rest"); n.Wait = 2; return; }       // a meal is on its way: it waits for it here
+                FinishErrand(n);
+                string grp = n.At != null ? n.At.Group : "";
+                bool brief = grp == "cabin" || grp == "basin" || grp == "kitchen" || grp == "vending" || grp == "rack" || grp == "pray" || grp == "phone" || n.At == null;
+                n.Wait = brief ? Between(3, 10) : Between(RestMin, RestMax);
+                if (Visited != null) { Spot rs = new Spot(); rs.Id = "rest"; rs.Group = brief ? "restshort" : "rest"; Visited(n, rs); }
+                return;
+            }
             Spot next = Resolve(n, id, mine);
             if (next == null)
             {
@@ -605,10 +619,21 @@ namespace ClaudeTogether
         /// A free worker mostly stays and works. Now and then it takes a break with a sensible order of places: eat (wash the hands
         /// first), have a drink, use the toilet (and wash the hands afterwards), play a game, sit on the sofa. Then it goes back.
         /// </summary>
+        public double RestMin = 200, RestMax = 380;          // how long an idle worker stays where it is between two things
+
+        /// <summary>The last step of a plan: a busy worker goes back to its desk, an idle one stays where it is for a while (see "rest").</summary>
+        string EndStep(Npc n) { return n.Presence == Presence.Idle ? "rest" : "desk"; }
+
         List<string> BuildPlan(Npc n)
         {
             List<string> p = new List<string>();
-            double[] w = { 4.0, 2.0, 1.2, 1.5, 1.5, 0.8, 1.0, 0.4, upperErrands != null ? 1.6 : 0.0, upperErrands != null ? 0.9 : 0.0, upperErrands != null ? 1.3 : 0.0, upperErrands != null ? 1.2 : 0.0 };       // stay, meal, snack, water, toilet, vending, game, sofa, tea upstairs, ring up for a meal, read papers, carry papers on a break
+            bool idle = n.Presence == Presence.Idle;
+            n.WantsTalk = false;
+            bool up = upperErrands != null;
+            // stay, meal, snack, water, toilet, vending, game, sofa, tea upstairs, ring up for a meal, read papers, carry papers on a break, listen to a talk
+            double[] w = idle
+                ? new[] { 0.0, 3.2, 0.8, 0.5, 0.9, 0.4, 3.6, 0.7, up ? 0.9 : 0.0, up ? 0.4 : 0.0, up ? 0.4 : 0.0, 0.0, up ? 3.0 : 0.0 }
+                : new[] { 4.0, 2.0, 1.2, 1.5, 1.5, 0.8, 1.0, 0.4, up ? 1.6 : 0.0, up ? 0.9 : 0.0, up ? 1.3 : 0.0, up ? 1.2 : 0.0, 0.0 };
             double total = 0;
             foreach (double x in w) total += x;
             double roll = rng.NextDouble() * total;
@@ -649,6 +674,7 @@ namespace ClaudeTogether
                     p.Add(new[] { "cooler", "coffee", "table", "sofa" }[rng.Next(4)]);
                     p.Add("shelf:put");
                     break;
+                case 12: n.WantsTalk = true; p.Add("rest"); return p;       // wait for others who want to listen: one of them speaks (see TryStartMeetings)
                 case 9: p.Add("phone"); break;           // ring up; the meal comes to the door later (see Crowd.Orders)
                 case 8:                                  // a glass of tea in the tea house, standing at the counter, and maybe a seat
                     p.Add("tea");
@@ -656,7 +682,7 @@ namespace ClaudeTogether
                     break;
                 default: p.Add("sofa"); break;
             }
-            p.Add("desk");
+            p.Add(EndStep(n));
             return p;
         }
 
@@ -847,6 +873,14 @@ namespace ClaudeTogether
             }
         }
 
+        /// <summary>The errand is over (the worker is back at its desk, or an idle worker rests): what it was doing or carrying no longer counts.</summary>
+        void FinishErrand(Npc n)
+        {
+            n.Praying = false; n.Delivery = false; n.Lunching = false;
+            if (n.HasTray) { n.HasTray = false; n.TrayFull = false; DirtyTrays++; }
+            n.HasFood = false;
+        }
+
         void Arrived(Npc n, Action<string> use)
         {
             n.Way = null;
@@ -862,10 +896,12 @@ namespace ClaudeTogether
             n.Pose = g.Pose;
             n.Face = g.Face;
             n.Wait = n.Repairman ? Between(12, 18) : Between(g.Min, g.Max);
+            if (n.Presence == Presence.Idle && !n.Repairman && !n.Cleaner && !n.Helper && !n.Courier && g.Min < 1000)      // an idle worker stays longer at what it likes (a game, a table, the sofa)
+                n.Wait *= g.Id == "arcade" ? 6.0 : (g.Min >= 10 ? 3.0 : 1.0);
             if (g.Id == "tray") { n.HasTray = true; if (CleanTrays > 0) CleanTrays--; }
             else if (g.Id == "serve") n.TrayFull = true;
             else if (g.Id == "trayback" && n.HasTray) { n.HasTray = false; n.TrayFull = false; DirtyTrays++; }
-            if (g.Desk >= 0) { n.WorkedFor = 0; n.Praying = false; n.Delivery = false; n.Lunching = false; if (n.HasTray) { n.HasTray = false; n.TrayFull = false; DirtyTrays++; } n.HasFood = false; if (n.RemoveOnArrival) { Remove(n); return; } }
+            if (g.Desk >= 0) { n.WorkedFor = 0; FinishErrand(n); if (n.RemoveOnArrival) { Remove(n); return; } }
             if (g.Group == "table") n.HasFood = false;                  // sat down to eat it
             if (g.Id == "shelf" && !n.Cleaner)
             {
