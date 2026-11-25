@@ -84,7 +84,8 @@ namespace ClaudeTogether
                     case PropKind.Sink: return pr.Variant == 1 ? "ksink" : null;
                     case PropKind.Stove: return tx == pr.X ? "stove" : "oven";
                     case PropKind.Fridge: return "fridge";
-                    case PropKind.Counter: return pr.Variant == 1 && tx == pr.X ? "micro" : (pr.Variant == 1 && tx == pr.X + 1 ? "toaster" : null);
+                    case PropKind.Microwave: return "micro";
+                    case PropKind.Toaster: return "toaster";
                     case PropKind.Coffee: return "coffee";
                     case PropKind.Cooler: return "cooler:" + pr.X + "," + pr.Y;
                     case PropKind.Arcade: return "arcade:" + pr.Variant;
@@ -129,7 +130,8 @@ namespace ClaudeTogether
                         break;
                     case PropKind.Stove: Stove(p, px, py, f); break;
                     case PropKind.Fridge: Fridge(p, px, py, f); break;
-                    case PropKind.Counter: if (pr.Variant == 1) { Microwave(p, px, py, f); Toaster(p, px, py, f); } break;
+                    case PropKind.Microwave: Microwave(p, px, py, f); break;
+                    case PropKind.Toaster: Toaster(p, px - 16, py, f); break;
                     case PropKind.Coffee: Coffee(p, px, py, f); break;
                     case PropKind.Cooler: Cooler(p, px, py, "cooler:" + pr.X + "," + pr.Y, f); break;
                 }

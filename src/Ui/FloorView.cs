@@ -41,6 +41,7 @@ namespace ClaudeTogether
         Point lastEdit;                    // the last mouse position while decorating
         OfficeState without;               // while an item is dragged: the office without it, for the fixed picture
         Bitmap dragStatic;                 // the fixed picture of that office, drawn once when the drag starts
+        int styleRoom;                     // the room whose floor and wallpaper the panel changes (0 office, 1 kitchen, 2 hall, 3 game room)
 
         // time: the animation clock, the system clock, the doors and the things people are using
         static readonly DateTime Epoch0 = new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc);
@@ -954,6 +955,13 @@ namespace ClaudeTogether
         void DrawEditing(Px p)
         {
             FloorArt.DrawEditOverlay(p, layout);
+            if (panel != null && panel.StyleTab && !Dragging && placing == null)       // the room the style tab works on
+            {
+                RoomKind chosen = KindOfRoom(styleRoom);
+                foreach (Room r in layout.Rooms)
+                    if (r.Kind == chosen && !r.Hidden)
+                        foreach (TileRect t in r.Parts) p.Frame(FloorArt.Ox + t.X * 16 + 1, FloorArt.Oy + t.Y * 16 + 1, t.W * 16 - 2, t.H * 16 - 2, 0xFFD27F);
+            }
             if (selDesk >= 0 && selDesk != dragDesk)
             {
                 Slot s = layout.Slots[selDesk];
@@ -1101,6 +1109,11 @@ namespace ClaudeTogether
             {
                 mouseLogical = null;
                 Point at = Logical(e.Location);
+                if (panel != null && panel.Moving)
+                {
+                    if (panel.MoveTo(at)) { Compose(); Invalidate(); }
+                    return;
+                }
                 if (panel != null && panel.Contains(at))
                 {
                     Cursor = panel.Clickable(at) ? Cursors.Hand : Cursors.Default;
@@ -1220,7 +1233,13 @@ namespace ClaudeTogether
                 panning = false; panMoved = false;
                 if (dragged) { Cursor = Cursors.Default; return; }
             }
-            if (editing) { if (e.Button == MouseButtons.Left && panel != null && panel.Contains(Logical(e.Location))) return; if (e.Button == MouseButtons.Left) FinishDrag(); return; }
+            if (editing)
+            {
+                if (panel != null && panel.Moving) { panel.EndMove(); return; }
+                if (e.Button == MouseButtons.Left && panel != null && panel.Contains(Logical(e.Location)) && !Dragging) return;
+                if (e.Button == MouseButtons.Left) FinishDrag();
+                return;
+            }
             if (card != null && e.Button == MouseButtons.Left)
             {
                 if (card.Box.Contains(Logical(e.Location))) { ClickCard(Logical(e.Location)); return; }
@@ -1442,6 +1461,21 @@ namespace ClaudeTogether
         public bool CanRemoveSelected { get { return selItem >= 0; } }
         public DecorKind Placing { get { return placing; } }
 
+        /// <summary>True while a desk or a thing is being dragged.</summary>
+        public bool Dragging { get { return dragDesk >= 0 || dragItem >= 0; } }
+
+        /// <summary>The room the style tab of the panel works on: 0 the office, 1 the kitchen, 2 the hall, 3 the game room.</summary>
+        public int StyleRoom
+        {
+            get { return styleRoom; }
+            set { if (value == styleRoom || value < 0 || value >= OfficeStyles.Rooms.Length) return; styleRoom = value; Compose(); Invalidate(); }
+        }
+
+        static RoomKind KindOfRoom(int index)
+        {
+            switch (index) { case 1: return RoomKind.Kitchen; case 2: return RoomKind.Hall; case 3: return RoomKind.Game; default: return RoomKind.Office; }
+        }
+
         public void RemoveSelected()
         {
             if (selItem < 0 || selItem >= office.Items.Count) return;
@@ -1453,16 +1487,16 @@ namespace ClaudeTogether
 
         public void SetFloor(string style)
         {
-            if (office.Floor == style) return;
-            office.Floor = style;
+            if (office.RoomFloor[styleRoom] == style) return;
+            office.RoomFloor[styleRoom] = style;
             Rebuild();
             Saved();
         }
 
         public void SetWallpaper(string style)
         {
-            if (office.Wallpaper == style) return;
-            office.Wallpaper = style;
+            if (office.RoomWall[styleRoom] == style) return;
+            office.RoomWall[styleRoom] = style;
             Rebuild();
             Saved();
         }
@@ -1471,7 +1505,7 @@ namespace ClaudeTogether
         /// <summary>Asks, then puts the office back to the start.</summary>
         public void AskReset()
         {
-            if (Dlg.Ask(FindForm(), Loc.T("Reset the office?"), Loc.T("Desks, decorations, floor and wallpaper go back to the start. Accounts keep a desk."), Loc.T("Reset"), Loc.T("Cancel")))
+            if (Dlg.Ask(FindForm(), Loc.T("Reset the building?"), Loc.T("Desks, decorations, floors and wallpapers of all rooms go back to the start. Accounts keep a desk."), Loc.T("Reset"), Loc.T("Cancel")))
                 ResetOffice();
         }
 
@@ -1511,12 +1545,12 @@ namespace ClaudeTogether
             {
                 DecorItem it = office.Items[dragItem];
                 DecorKind k = Decorating.Find(it.Kind, it.Variant);
-                gx = tx - grabX; gy = k.OnWall ? 0 : ty - grabY;
+                gx = tx - grabX; gy = k.OnWall ? Decorating.WallRowAt(layout, tx, ty) : ty - grabY;
                 why = Decorating.CanPlaceItem(office, dragItem, gx, gy, turn);
             }
             else
             {
-                gx = tx - (placing.Wid(turn) - 1) / 2; gy = placing.OnWall ? 0 : ty - (placing.Hei(turn) - 1) / 2;
+                gx = tx - (placing.Wid(turn) - 1) / 2; gy = placing.OnWall ? Decorating.WallRowAt(layout, tx, ty) : ty - (placing.Hei(turn) - 1) / 2;
                 why = Decorating.CanAdd(office, placing, gx, gy, turn);
             }
             if (gx == ghostX && gy == ghostY && why == ghostWhy) return;
@@ -1540,7 +1574,11 @@ namespace ClaudeTogether
             Point l = Logical(e.Location);
             if (panel != null && panel.Contains(l))
             {
-                if (e.Button == MouseButtons.Left) panel.Click(l);
+                if (e.Button == MouseButtons.Left)
+                {
+                    if (panel.OnTitle(l)) panel.BeginMove(l);          // the title picks the panel up
+                    else panel.Click(l);
+                }
                 Compose();
                 Invalidate();
                 return;
@@ -1588,7 +1626,12 @@ namespace ClaudeTogether
                     without.Items.RemoveAt(i);
                     dragStatic = FloorArt.RenderStatic(FloorPlan.Build(without), without);
                 }
-                else selDesk = selItem = -1;
+                else
+                {
+                    selDesk = selItem = -1;
+                    Room clicked = layout.RoomAt(tx, ty);
+                    if (clicked != null && panel != null) panel.ChooseRoom(OfficeStyles.RoomIndex(clicked.Kind));      // the style tab then works on this room
+                }
             }
             if (panel != null) panel.RefreshSelection();
             Compose();
@@ -1612,7 +1655,7 @@ namespace ClaudeTogether
 
         protected override bool IsInputKey(Keys keyData)
         {
-            return keyData == Keys.Delete || keyData == Keys.Escape || base.IsInputKey(keyData);
+            return keyData == Keys.Delete || keyData == Keys.Escape || (editing && keyData == Keys.Tab) || base.IsInputKey(keyData);
         }
 
         protected override void OnKeyDown(KeyEventArgs e)
@@ -1626,6 +1669,7 @@ namespace ClaudeTogether
                 return;
             }
             if (e.KeyCode == Keys.R) TurnSelected();
+            else if (e.KeyCode == Keys.Tab) { if (panel != null) { panel.ToggleFold(); Compose(); Invalidate(); } }
             else if (e.KeyCode == Keys.Delete) RemoveSelected();
             else if (e.KeyCode == Keys.Escape)
             {
@@ -1640,6 +1684,10 @@ namespace ClaudeTogether
         /// </summary>
         void TurnSelected()
         {
+            DecorKind turning = placing;
+            int which = dragItem >= 0 ? dragItem : selItem;
+            if (turning == null && which >= 0 && which < office.Items.Count) turning = Decorating.Find(office.Items[which].Kind, office.Items[which].Variant);
+            if (turning != null && turning.Set) return;                    // a table with a chair on each side looks the same turned
             if (placing != null || dragItem >= 0)
             {
                 turn ^= 1;

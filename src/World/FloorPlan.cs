@@ -18,7 +18,9 @@ namespace ClaudeTogether
         // the upper floor
         Elevator, Bench, MeetTable, MeetChair, Screen, PrayerRug, Mihrab, ShoeRack, TeaCounter, TeaTable, Stool, Shelf, Boxes, Jugs, DoorSign, Phone, DiningTable, ServingBar, TrayCart,
         // the cat
-        CatBed, CatFood, CatWater, CatLitter
+        CatBed, CatFood, CatWater, CatLitter,
+        // on the kitchen counters
+        Microwave, Toaster
     }
 
     /// <summary>Main: the front door. Opening: a gap in a vertical wall. Cabin: a toilet cabin. Room: a door in the wall face (the back row) of a room of the upper floor.</summary>
@@ -86,6 +88,7 @@ namespace ClaudeTogether
         public int X, Y, W, H;
         public bool Blocks;     // cannot be walked through
         public bool OnWall;     // hangs on a back wall row; takes no floor space
+        public bool Top;        // may stand on a kitchen counter (the counter is a blocking prop of its own)
         public int Variant;
         public int Rot;         // 0, or 1 when the player turned it (a rug lies the other way, other things face the other way)
         public TileRect Rect { get { return new TileRect(X, Y, W, H); } }
@@ -353,7 +356,12 @@ namespace ClaudeTogether
             foreach (Door d in l.Doors)
             {
                 if (d.Kind == DoorKind.Main) l.KeepClear.Add(new TileRect(d.X, 1, d.Len, 2));                // 2 x 2 in front of the entrance
-                else if (d.Kind == DoorKind.Opening) l.KeepClear.Add(new TileRect(16, d.Y - 1, 2, d.Len + 2));   // 2 wide, 4 tall in front of the others
+                else if (d.Kind == DoorKind.Opening)
+                {
+                    l.KeepClear.Add(new TileRect(16, d.Y - 1, 2, d.Len + 2));   // 2 wide, 4 tall in front of the others
+                    l.KeepClear.Add(new TileRect(18, d.Y, 2, d.Len));           // and the way in on the other side of the door
+                }
+                else if (d.Kind == DoorKind.Cabin) l.KeepClear.Add(new TileRect(d.X, d.Y, 1, 2));    // in front of each cabin door, and the row where people wait
             }
 
             // the elevator next to the front door, and room to stand in front of it
@@ -382,8 +390,16 @@ namespace ClaudeTogether
             {
                 DecorKind k = Decorating.Find(it.Kind, it.Variant);
                 if (k == null) continue;
+                if (k.Set)                    // a kitchen table with a chair on each side
+                {
+                    AddProp(l, PropKind.Chair, it.X, it.Y, 1, 1, false, false, 1);
+                    AddProp(l, PropKind.SmallTable, it.X + 1, it.Y, 2, 1, true, false, 0);
+                    AddProp(l, PropKind.Chair, it.X + 3, it.Y, 1, 1, false, false, 2);
+                    continue;
+                }
                 AddProp(l, it.Kind, it.X, it.Y, k.Wid(it.Rot), k.Hei(it.Rot), k.Blocks, k.OnWall, it.Variant);
                 l.Props[l.Props.Count - 1].Rot = it.Rot & 1;
+                l.Props[l.Props.Count - 1].Top = k.Top;
             }
 
             // kitchen (top right, against the street wall): counters along the wall, two small tables for two
@@ -393,42 +409,16 @@ namespace ClaudeTogether
             Hung(l, PropKind.Window, 26, 0, 2, 1, 1);
             Floor(l, PropKind.Sink, 18, 1, 2, 1, 1);
             Floor(l, PropKind.Stove, 20, 1, 2, 1, 0);
-            Floor(l, PropKind.Counter, 22, 1, 3, 1, 1);
-            Floor(l, PropKind.Coffee, 25, 1, 1, 1, 0);
-            Floor(l, PropKind.Cooler, 26, 1, 1, 1, 0);
-            Floor(l, PropKind.Counter, 27, 1, 2, 1, 0);
+            Floor(l, PropKind.Counter, 22, 1, 7, 1, 0);          // the cabinets are fixed; the microwave, the toaster, the coffee machine and the water cooler stand on them and are the player's
             Floor(l, PropKind.Fridge, 29, 1, 1, 1, 0);
-            Floor(l, PropKind.SmallTable, 20, 3, 2, 1, 0);
-            AddProp(l, PropKind.Chair, 19, 3, 1, 1, false, false, 1);
-            AddProp(l, PropKind.Chair, 22, 3, 1, 1, false, false, 2);
-            Floor(l, PropKind.SmallTable, 25, 3, 2, 1, 0);
-            AddProp(l, PropKind.Chair, 24, 3, 1, 1, false, false, 1);
-            AddProp(l, PropKind.Chair, 27, 3, 1, 1, false, false, 2);
+            // (the tables with their chairs, and everything in the hall and the game room that is not fixed, are the player's: see OfficeState)
 
             // toilets (middle): cabins, and the hall with the washbasins on one marble block
             Hung(l, PropKind.Mirror, 24, 5, 2, 1, 0);          // one over each basin; the block is 6 tiles, so they sit evenly
             Hung(l, PropKind.Mirror, 26, 5, 2, 1, 0);
             Hung(l, PropKind.Mirror, 28, 5, 2, 1, 0);
             Floor(l, PropKind.SinkCounter, 24, 6, 6, 1, 0);
-            Floor(l, PropKind.Bin, 29, 8, 1, 1, 0);
-            Floor(l, PropKind.CatLitter, LitterBox.X, LitterBox.Y, 1, 1, 0);       // the cat's litter box, next to the bin
-
-            // game room
-            Hung(l, PropKind.NeonSign, 19, 10, 3, 1, 0);
-            Hung(l, PropKind.Poster, 22, 10, 2, 1, 0);
-            Hung(l, PropKind.CueRack, 24, 10, 1, 1, 0);
-            Hung(l, PropKind.DartBoard, 29, 10, 1, 1, 0);
-            Decor(l, PropKind.Rug, 21, 12, 7, 4, 1);
-            Floor(l, PropKind.Sofa, 19, 11, 4, 1, 0);
-            Floor(l, PropKind.SideTable, 23, 11, 1, 1, 0);
-            Floor(l, PropKind.Arcade, 25, 11, 1, 1, 0);
-            Floor(l, PropKind.Arcade, 26, 11, 1, 1, 1);
-            Floor(l, PropKind.Arcade, 27, 11, 1, 1, 2);
-            Floor(l, PropKind.Vending, 28, 11, 1, 1, 0);       // one tile off the wall, so its right edge shows
-            Floor(l, PropKind.Billiard, 22, 13, 5, 2, 0);       // 5 x 2 tiles in the middle of the rug: players can walk all round it
-            Floor(l, PropKind.Armchair, 19, 15, 1, 1, 0);
-            Floor(l, PropKind.BeanBag, 20, 15, 1, 1, 0);
-            Floor(l, PropKind.Bin, 29, 15, 1, 1, 0);
+            Floor(l, PropKind.CatLitter, LitterBox.X, LitterBox.Y, 1, 1, 0);       // the cat's litter box in the hall
 
             l.Finish();
             return l;

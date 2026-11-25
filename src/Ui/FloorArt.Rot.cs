@@ -117,7 +117,7 @@ namespace ClaudeTogether
                 using (Px p = new Px(g))
                 {
                     foreach (Room r in l.Rooms)
-                        if (!r.Hidden) foreach (TileRect t in r.Parts) FloorOf(p, r.Kind, t, office.Floor);
+                        if (!r.Hidden) foreach (TileRect t in r.Parts) FloorOf(p, r.Kind, t, office.FloorFor(r.Kind));
                     foreach (Prop pr in l.Props) if (pr.Kind == PropKind.Rug) DrawProp(p, pr);
                 }
                 return bmp;
@@ -427,7 +427,7 @@ namespace ClaudeTogether
                 if (pr.OnWall || pr.Kind == PropKind.Rug) continue;
                 Prop q = pr;
                 Rectangle b = g.Rect(pr.X * 16, pr.Y * 16, pr.W * 16, pr.H * 16);
-                items.Add(new DepthItem(b.Bottom, b.X, delegate(Px p) { DrawStanding(p, g, q, pool); }));
+                items.Add(new DepthItem(b.Bottom, b.X + (pr.Top ? 1 : 0), delegate(Px p) { DrawStanding(p, g, q, pool); }));       // what stands on a counter comes after the counter
             }
             foreach (Room room in l.Rooms)
             {
@@ -481,8 +481,10 @@ namespace ClaudeTogether
             {
                 case PropKind.Billiard: DrawTable(p, g, pr, pool); return;
                 case PropKind.Chair: KitchenChairBlocks(p, g, ox, oy, pr.Variant != 2); return;
-                case PropKind.Counter: Counter(p, g, ox, oy, w, h, pr.Variant == 1, false); return;
-                case PropKind.Coffee: Counter(p, g, ox, oy, w, h, false, true); return;
+                case PropKind.Counter: Counter(p, g, ox, oy, w, h, false, false); return;
+                case PropKind.Coffee: CounterTop(p, g, ox, oy, w, h, 0); return;
+                case PropKind.Microwave: CounterTop(p, g, ox, oy, w, h, 1); return;
+                case PropKind.Toaster: CounterTop(p, g, ox, oy, w, h, 2); return;
                 case PropKind.Sink: Sink(p, g, ox, oy, w, h, pr.Variant); return;
                 case PropKind.SinkCounter: SinkCounter(p, g, ox, oy, w, h); return;
                 case PropKind.Stove: Stove(p, g, ox, oy, w, h); return;
@@ -531,6 +533,16 @@ namespace ClaudeTogether
             r.Block(1, 2, w - 2, 12, 0, 2, 0x4F3A27, Rig.All(0x4F3A27));
             r.Block(0, 1, w, 14, 2, 8, 0xAE7F4E, Rig.Sides(0x9A6E40, 0x9A6E40, 0xAE7F4E, 0x9A6E40), new[] { back, side, null, side });
             return r.Block(0, 1, w, 14, 8, 10, worktop, Rig.All(0xC9BFA6));
+        }
+
+        /// <summary>Something that stands on a counter (the counter is drawn on its own): a coffee machine (0), a microwave (1) or a toaster (2).</summary>
+        static void CounterTop(Px p, ViewGeo g, double ox, double oy, double w, double h, int what)
+        {
+            Rig r = new Rig(p, g, ox, oy, w, h, Rig.Squeezed, 0);
+            if (what == 1) r.Block(2, 3, 14, 8, 10, 17, 0xE6EAEE, Rig.All(0xC7CDD3));                  // the microwave
+            else if (what == 2) r.Block(4, 3, 9, 6, 10, 15, 0xC3C9CF, Rig.All(0x9AA2AA));              // the toaster
+            else r.Block(3, 3, 9, 9, 10, 20, 0x4A505C, Rig.All(0x2B2F3A));                             // the coffee machine
+            r.Finish();
         }
 
         static void Counter(Px p, ViewGeo g, double ox, double oy, double w, double h, bool appliances, bool coffee)

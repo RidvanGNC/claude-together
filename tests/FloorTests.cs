@@ -37,7 +37,7 @@ static class FloorTests
         Check(fl.Slots.Count == FloorPlan.MaxDesks && fl.Slots.All(s => fl.RoomAt(s.X, s.Y) != null && fl.RoomAt(s.X, s.Y).Kind == RoomKind.Office && fl.RoomAt(s.X + 1, s.Y) == fl.RoomAt(s.X, s.Y) && fl.RoomAt(s.ChairX, s.ChairY) == fl.RoomAt(s.X, s.Y)), "floor plan: ten desks with chairs, all in the main office");
 
         List<TileRect> solids = new List<TileRect>();
-        foreach (Prop pr in fl.Props) if (pr.Blocks && !pr.OnWall) solids.Add(pr.Rect);
+        foreach (Prop pr in fl.Props) if (pr.Blocks && !pr.OnWall && !pr.Top && pr.Kind != PropKind.Counter) solids.Add(pr.Rect);          // what stands on a counter rests on it
         foreach (Slot sl in fl.Slots) solids.Add(new TileRect(sl.X, sl.Y, 2, 1));
         bool solidsClash = false;
         for (int a = 0; a < solids.Count; a++) for (int b = a + 1; b < solids.Count; b++) if (solids[a].Overlaps(solids[b])) solidsClash = true;
@@ -98,7 +98,7 @@ static class FloorTests
             foreach (Prop pr in fl.Props) if (pr.Blocks && !pr.OnWall && pr.Rect.Overlaps(z)) zonesFree = false;
             foreach (Slot sl in fl.Slots) if (new TileRect(sl.X, sl.Y, 2, 2).Overlaps(z)) zonesFree = false;
         }
-        Check(zonesFree && fl.KeepClear.Count == 7, "floor plan: nothing stands in front of the entrance, the elevator, the phone, the cat's bowls and the three doors of the office");
+        Check(zonesFree && fl.KeepClear.Count == 13, "floor plan: nothing stands in front of the entrance, the elevator, the phone, the cat's bowls, the three doors of the office (on both sides) and the cabin doors");
 
         HashSet<int> inOffice = fl.Reach(1, 1);
         bool gapsOpen = true;
@@ -127,14 +127,66 @@ static class FloorTests
         Check(Decorating.CanAdd(def, clock, 12, 0) == Why.Ok && Decorating.CanAdd(def, clock, 6, 0) == Why.Overlap && Decorating.CanAdd(def, clock, 1, 0) == Why.Overlap && Decorating.CanAdd(def, clock, 3, 1) == Why.Outside, "office: wall items go on the back wall, not over a window or the entrance");
         Check(Decorating.CanAdd(def, rug, 6, 7) == Why.Ok && Decorating.CanAdd(def, rug, 0, 1) == Why.Ok, "office: a rug may lie under desks or in front of a door");
 
-        bool everyKindFits = true;
+        bool everyKindFits = true, limitedFit = true;
         foreach (DecorKind k in Decorating.Catalog)
         {
+            OfficeState base1 = def;
+            if (k.Max > 0) { base1 = def.Clone(); base1.Items.RemoveAll(i => i.Kind == k.Kind && i.Variant == k.Variant); }      // the one there is must go first
             bool found = false;
-            for (int y = 0; y < 17 && !found; y++) for (int x = 0; x < 18 && !found; x++) if (Decorating.CanAdd(def, k, x, y) == Why.Ok) found = true;
+            for (int y = 0; y < 17 && !found; y++) for (int x = 0; x < 30 && !found; x++) if (Decorating.CanAdd(base1, k, x, y) == Why.Ok) found = true;
             if (!found) everyKindFits = false;
+            if (k.Max > 0 && Decorating.CanAdd(def, k, 0, 0) != Why.Limit && Decorating.CanAdd(def, k, 5, 0) != Why.Limit && Decorating.CanAdd(def, k, 9, 9) != Why.Limit) limitedFit = false;
         }
-        Check(everyKindFits && Decorating.Catalog.Length == 12, "office: every item in the catalogue can be placed somewhere");
+        Check(everyKindFits && Decorating.Catalog.Length == 28 && Decorating.Catalog.All(k => Array.IndexOf(Decorating.Groups, k.Group) >= 0), "building: every one of the 28 things in the catalogue can be placed somewhere, each in a tab of the panel");
+        Check(limitedFit, "building: a second pool table, arcade machine of the same kind, vending machine or cue rack is refused");
+
+        // ---- the whole ground floor can be decorated ----
+        Layout whole = FloorPlan.Build(def);
+        Check(Decorating.Check(def) == Why.Ok && whole.Props.Count(q => q.Kind == PropKind.SmallTable) == 2 && whole.Props.Count(q => q.Kind == PropKind.Chair) == 4 && whole.Props.Count(q => q.Kind == PropKind.Arcade) == 3 && whole.Props.Count(q => q.Kind == PropKind.Billiard) == 1, "building: the furniture of the kitchen, the hall and the game room is the player's, and the start is valid");
+        DecorKind ktable = Decorating.Find(PropKind.SmallTable, 0), pool = Decorating.Find(PropKind.Billiard, 0), cueRack = Decorating.Find(PropKind.CueRack, 0), dart = Decorating.Find(PropKind.DartBoard, 0), neon = Decorating.Find(PropKind.NeonSign, 0), sofa = Decorating.Find(PropKind.Sofa, 0);
+        OfficeState noTables = def.Clone(); noTables.Items.RemoveAll(i => i.Kind == PropKind.SmallTable);
+        Check(Decorating.CanAdd(noTables, ktable, 19, 3) == Why.Ok && Decorating.CanAdd(noTables, ktable, 24, 3) == Why.Ok && Decorating.CanAdd(noTables, ktable, 24, 2) == Why.Blocked && Decorating.CanAdd(noTables, ktable, 5, 8) == Why.Room && Decorating.CanAdd(noTables, ktable, 20, 12) == Why.Room, "building: a kitchen table with its chairs fits the kitchen and only the kitchen");
+        Check(Decorating.CanAdd(def, plant, 22, 1) == Why.Overlap && Decorating.CanAdd(def, plant, 18, 5) == Why.Outside && Decorating.CanAdd(def, plant, 24, 6) == Why.Overlap && Decorating.CanAdd(def, plant, 20, 4) == Why.Outside, "building: nothing goes on the kitchen counters, in a cabin, on the marble block, or on the last row of a room");
+        Check(Decorating.CanAdd(def, plant, 25, 7) == Why.Blocked && Decorating.CanAdd(def, plant, 19, 7) == Why.Doors && Decorating.CanAdd(def, plant, 18, 3) == Why.Doors, "building: nothing blocks a basin, the cabin doors or the way through a door to the other rooms");
+        Check(Decorating.CanAdd(def, plant, 27, 8) == Why.Ok && Decorating.CanAdd(def, plant, 26, 12) == Why.Blocked || Decorating.CanAdd(def, plant, 26, 12) == Why.Overlap, "building: a plant fits the hall; one by the pool table is in the way (or on it)");
+        Check(Decorating.CanAdd(def, dart, 26, 10) == Why.Ok && Decorating.CanAdd(def, dart, 25, 0) == Why.Ok && Decorating.CanAdd(def, dart, 24, 0) == Why.Overlap && Decorating.CanAdd(def, dart, 26, 0) == Why.Overlap && Decorating.CanAdd(def, dart, 29, 10) == Why.Overlap, "building: wall things hang on the back wall of the game room and the kitchen, not over the clock, a window or each other");
+        Check(Decorating.CanAdd(def, Decorating.Find(PropKind.Whiteboard, 0), 17, 0) == Why.Outside && Decorating.CanAdd(def, neon, 10, 10) == Why.Outside && Decorating.CanAdd(def, dart, 18, 5) == Why.Outside, "building: a wall thing cannot cross from one room to the next or hang where there is no back wall");
+        // what stands on the kitchen counters can be changed; the cabinets themselves are fixed
+        int microIndex = def.Items.FindIndex(i => i.Kind == PropKind.Microwave), coffeeIndex = def.Items.FindIndex(i => i.Kind == PropKind.Coffee), coolerIndex = def.Items.FindIndex(i => i.Kind == PropKind.Cooler && i.X == 26);
+        Check(microIndex >= 0 && coffeeIndex >= 0 && coolerIndex >= 0 && whole.Props.Count(q => q.Kind == PropKind.Counter) == 1 && whole.Props.First(q => q.Kind == PropKind.Counter).W == 7, "kitchen: the cabinets along the wall are one fixed run; the microwave, the toaster, the coffee machine and the water cooler are the player's");
+        Check(Decorating.CanMoveItem(def, microIndex, 24, 1) == Why.Ok && Decorating.CanMoveItem(def, microIndex, 28, 1) == Why.Ok && Decorating.CanMoveItem(def, microIndex, 25, 1) == Why.Overlap && Decorating.CanMoveItem(def, microIndex, 5, 5) == Why.Counter && Decorating.CanMoveItem(def, microIndex, 20, 1) == Why.Counter, "kitchen: a microwave moves along the counters, not onto another thing, not off the counters (the stove is not a counter)");
+        Check(Decorating.CanMoveItem(def, coolerIndex, 24, 1) == Why.Ok && Decorating.CanMoveItem(def, coolerIndex, 28, 3) == Why.Ok && Decorating.CanAdd(def, plant, 24, 1) == Why.Overlap, "kitchen: a water cooler stands on the counters or on the floor, a plant only on the floor");
+        Layout counterLayout = FloorPlan.Build(def);
+        List<Spot> kitchenSpots = Spots.Errands(counterLayout);
+        Check(new[] { "micro", "toaster", "coffee", "cooler" }.All(id => kitchenSpots.Any(sp => sp.Id == id && sp.Ty == 2)), "kitchen: people stand in front of each of them, on the row below the counters");
+        OfficeState swapped = def.Clone();
+        swapped.Items[microIndex].X = 27; swapped.Items[swapped.Items.FindIndex(i => i.Kind == PropKind.Toaster)].X = 28;
+        Layout swapLayout = FloorPlan.Build(swapped);
+        Check(Decorating.Check(swapped) == Why.Ok && Spots.Errands(swapLayout).Any(sp => sp.Id == "micro" && sp.Tx == 27) && Spots.Errands(swapLayout).Any(sp => sp.Id == "toaster" && sp.Tx == 28), "kitchen: the places to use them follow the things when they are moved");
+        OfficeState moved = def.Clone();
+        int poolIndex = moved.Items.FindIndex(i => i.Kind == PropKind.Billiard);
+        Check(Decorating.CanMoveItem(moved, poolIndex, 22, 14) == Why.Ok && Decorating.CanMoveItem(moved, poolIndex, 22, 12) == Why.Blocked && Decorating.CanMoveItem(moved, poolIndex, 19, 12) == Why.Doors && Decorating.CanMoveItem(moved, poolIndex, 3, 7) == Why.Ok, "building: the pool table goes where players can walk all round it, never where it shuts in a machine, and can even stand in the office");
+        OfficeState sofaMoved = def.Clone();
+        sofaMoved.Items.RemoveAll(i => i.Kind == PropKind.Billiard); sofaMoved.Items.First(i => i.Kind == PropKind.Sofa).X = 21; sofaMoved.Items.First(i => i.Kind == PropKind.Sofa).Y = 14;
+        Check(Decorating.Check(sofaMoved) == Why.Ok, "building: a sofa can be moved to another place in the game room");
+
+        // each decorated room has a floor and a wallpaper of its own, saved with the rest
+        OfficeState styled = OfficeState.Default();
+        styled.RoomFloor[1] = "darkwood"; styled.RoomWall[3] = "sky"; styled.Floor = "purple";
+        OfficeState styledBack = OfficeState.FromJson(styled.ToJson());
+        Check(styledBack.ToJson() == styled.ToJson() && styledBack.FloorFor(RoomKind.Kitchen) == "darkwood" && styledBack.WallFor(RoomKind.Game) == "sky" && styledBack.FloorFor(RoomKind.Office) == "purple" && styledBack.FloorFor(RoomKind.Hall) == "hall" && styledBack.FloorFor(RoomKind.Lobby) == null, "building: every room keeps its own floor and wallpaper when saved and read back");
+        OfficeState badStyle = OfficeState.FromJson("{\"version\":2,\"rooms\":{\"kitchen\":{\"floor\":\"lava\",\"wallpaper\":\"neon\"},\"game\":5}}");
+        Check(badStyle.FloorFor(RoomKind.Kitchen) == "kitchen" && badStyle.WallFor(RoomKind.Kitchen) == "neon" && badStyle.FloorFor(RoomKind.Game) == "purple", "building: an unknown style or a damaged room entry falls back to the room's own default");
+        // an office saved when only the main office could be decorated gets the furniture of the other rooms as it was
+        OfficeState v1 = OfficeState.FromJson("{\"floor\":\"tiles\",\"items\":[{\"kind\":\"Plant\",\"x\":9,\"y\":8,\"variant\":0}]}");
+        Check(Decorating.Check(v1) == Why.Ok && v1.Floor == "tiles" && v1.Items.Count == 1 + 22 && v1.Items.Count(i => i.Kind == PropKind.Billiard) == 1 && FloorPlan.Build(v1).Props.Count(q => q.Kind == PropKind.Arcade) == 3, "building: an office saved before the whole building could be decorated keeps its things and gets the furniture of the other rooms");
+        OfficeState v2 = OfficeState.FromJson(def.ToJson());
+        Check(v2.Items.Count == def.Items.Count, "building: a current save adds nothing");
+        OfficeState crammed = def.Clone();
+        for (int cx = 0; cx < 90; cx++) { DecorItem extra = new DecorItem(); extra.Kind = PropKind.Plant; extra.X = 1; extra.Y = 1; crammed.Items.Add(extra); }
+        Check(Decorating.Check(crammed) == Why.TooMany && Decorating.Check(OfficeState.FromJson(crammed.ToJson())) == Why.Ok, "building: too many things are refused, and a file with too many is repaired");
+        OfficeState onCounter = OfficeState.FromJson("{\"version\":2,\"items\":[{\"kind\":\"Plant\",\"x\":22,\"y\":1,\"variant\":0},{\"kind\":\"Plant\",\"x\":9,\"y\":8,\"variant\":0}]}");
+        Check(Decorating.Check(onCounter) == Why.Ok && onCounter.Items.Count == 1 && onCounter.Items[0].X == 9, "building: a damaged file loses only the thing that stands where it must not");
         Check(OfficeStyles.Floors.Length == OfficeStyles.FloorNames.Length && OfficeStyles.Wallpapers.Length == OfficeStyles.WallpaperNames.Length, "office: every floor and wallpaper has a name");
 
         OfficeState seated = OfficeState.Default();
@@ -164,7 +216,7 @@ static class FloorTests
         Check(lift != null && lift.OnWall && lift.X == 3 && lift.Y == 0 && lift.W == 2 && fl.KeepClear.Any(z => z.X == 3 && z.Y == 1 && z.W == 2 && z.H == 2), "elevator: it hangs on the back wall right next to the front door, with room to stand in front of it");
         Check(Decorating.CanAdd(def, new DecorKind("Plant", PropKind.Plant, 0, 1, 1, true, false), 3, 1) == Why.Doors && Decorating.CanAdd(def, new DecorKind("Clock", PropKind.Clock, 0, 1, 1, false, true), 4, 0) == Why.Overlap, "elevator: nothing can be put in front of it or over it");
         OfficeState oldSave = OfficeState.FromJson("{\"items\":[{\"kind\":\"Clock\",\"x\":4,\"y\":0,\"variant\":0},{\"kind\":\"Plant\",\"x\":3,\"y\":1,\"variant\":0},{\"kind\":\"Plant\",\"x\":9,\"y\":8,\"variant\":0}]}");
-        Check(Decorating.Check(oldSave) == Why.Ok && oldSave.Items.Count == 1 && oldSave.Items[0].X == 9, "elevator: an office saved before it existed loses only what is where the elevator is now; the rest stays");
+        Check(Decorating.Check(oldSave) == Why.Ok && oldSave.Items.Count(i => i.X < 18) == 1 && oldSave.Items.First(i => i.X < 18).X == 9, "elevator: an office saved before it existed loses only what is where the elevator is now; the rest stays");
 
         Layout up = FloorPlan.BuildUpper();
         Check(up.Level == 1 && fl.Level == 0, "upper floor: it is the second layout");

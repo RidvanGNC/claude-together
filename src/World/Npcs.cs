@@ -88,13 +88,8 @@ namespace ClaudeTogether
                     case PropKind.Sink:
                         if (pr.Variant == 1) list.Add(Make("kitchen", "ksink", pr.X, below, pr.X + 0.9, below + 0.4, Facing.Up, Pose.Wash, "ksink", 4, 4.4));
                         break;
-                    case PropKind.Counter:
-                        if (pr.Variant == 1)
-                        {
-                            list.Add(Make("kitchen", "micro", pr.X, below, pr.X + 0.5, below + 0.45, Facing.Up, Pose.Stand, "micro", 5.5, 6));
-                            list.Add(Make("kitchen", "toaster", pr.X + 1, below, pr.X + 1.5, below + 0.45, Facing.Up, Pose.Stand, "toaster", 4.8, 5));
-                        }
-                        break;
+                    case PropKind.Microwave: list.Add(Make("kitchen", "micro", pr.X, below, pr.X + 0.5, below + 0.45, Facing.Up, Pose.Stand, "micro", 5.5, 6)); break;
+                    case PropKind.Toaster: list.Add(Make("kitchen", "toaster", pr.X, below, pr.X + 0.5, below + 0.45, Facing.Up, Pose.Stand, "toaster", 4.8, 5)); break;
                     case PropKind.SinkCounter:
                         for (int i = 0; i < pr.W / 2; i++)
                             list.Add(Make("basin", "hbasin", pr.X + 2 * i + 1, below, pr.X + 2 * i + 1.2, below + 0.4, Facing.Up, Pose.Wash, "sink:" + i, 4, 4.4));

@@ -46,11 +46,11 @@ namespace ClaudeTogether
             using (Px p = new Px(g))
             {
                 foreach (Room r in l.Rooms)
-                    if (!r.Hidden) foreach (TileRect t in r.Parts) FloorOf(p, r.Kind, t, office.Floor);
-                foreach (TileRect b in l.BackRows) BackWall(p, l, b, office.Wallpaper);
+                    if (!r.Hidden) foreach (TileRect t in r.Parts) FloorOf(p, r.Kind, t, office.FloorFor(r.Kind));
+                foreach (TileRect b in l.BackRows) BackWall(p, l, b, office);
                 foreach (Prop pr in l.Props) if (pr.Kind == PropKind.Rug) DrawProp(p, pr);
                 foreach (Prop pr in l.Props) if (pr.OnWall) DrawProp(p, pr);
-                foreach (Prop pr in l.Props.Where(q => !q.OnWall && q.Kind != PropKind.Rug).OrderBy(q => q.Y + q.H).ThenBy(q => q.X)) DrawProp(p, pr);
+                foreach (Prop pr in l.Props.Where(q => !q.OnWall && q.Kind != PropKind.Rug).OrderBy(q => q.Y + q.H).ThenBy(q => q.X).ThenBy(q => q.Top ? 1 : 0)) DrawProp(p, pr);
                 foreach (Room r in l.Rooms) if (r.Kind == RoomKind.Cabin) Cabin(p, r.Parts[0]);
                 Walls(p, l);
             }
@@ -70,6 +70,9 @@ namespace ClaudeTogether
                 case "tiles": Checker(p, x0, y0, w, h, 0xCDD1D6, 0xBDC2C9, 0xA0A6AE); break;
                 case "carpetblue": Carpet(p, x0, y0, w, h, 0x3E5A8A, 0x4A689C); break;
                 case "carpetgreen": Carpet(p, x0, y0, w, h, 0x3F7A58, 0x4A8A66); break;
+                case "kitchen": Checker(p, x0, y0, w, h, 0xF1EBDC, 0xDDD4BF, 0xC9BFA8); break;
+                case "hall": Checker(p, x0, y0, w, h, 0xD3E6EB, 0xC0D8DF, 0xA9C4CD); break;
+                case "purple": Carpet(p, x0, y0, w, h, 0x4A3760, 0x57426F); break;
                 default: Planks(p, x0, y0, w, h, 0xB88A56, 0xA47745, 0xC99F6B); break;
             }
         }
@@ -94,29 +97,12 @@ namespace ClaudeTogether
                 for (int xx = (yy / 2 % 2) * 2; xx < w; xx += 4) p.P(x0 + xx, y0 + yy, dot);
         }
 
-        static void FloorOf(Px p, RoomKind kind, TileRect t, string officeFloor)
+        /// <summary>The floor of a room: in the style the player chose for it (null for a room of the floor above, which has its own).</summary>
+        static void FloorOf(Px p, RoomKind kind, TileRect t, string style)
         {
             int x0 = X(t.X), y0 = Y(t.Y), w = t.W * 16, h = Y(t.Y + t.H) - Y(t.Y);
-            switch (kind)
-            {
-                case RoomKind.Office:
-                    OfficeFloor(p, x0, y0, w, h, officeFloor);
-                    break;
-                case RoomKind.Hall:
-                    Checker(p, x0, y0, w, h, 0xD3E6EB, 0xC0D8DF, 0xA9C4CD);
-                    break;
-                case RoomKind.Kitchen:
-                    Checker(p, x0, y0, w, h, 0xF1EBDC, 0xDDD4BF, 0xC9BFA8);
-                    break;
-                case RoomKind.Game:
-                    p.R(x0, y0, w, h, 0x4A3760);
-                    for (int yy = 0; yy < h; yy += 2)
-                        for (int xx = (yy / 2 % 2) * 2; xx < w; xx += 4) p.P(x0 + xx, y0 + yy, 0x57426F);
-                    break;
-                default:
-                    UpperFloor(p, kind, x0, y0, w, h);
-                    break;
-            }
+            if (style != null) OfficeFloor(p, x0, y0, w, h, style);
+            else UpperFloor(p, kind, x0, y0, w, h);
         }
 
         static void Checker(Px p, int x0, int y0, int w, int h, int a, int b, int grout)
@@ -133,6 +119,33 @@ namespace ClaudeTogether
         /// <summary>The back wall of the main office (16 pixels high) in one of the wallpapers the player can choose.</summary>
         static void OfficeWall(Px p, int x0, int y0, int w, string style)
         {
+            if (style == "mint")                  // the kitchen: pale green above, white tiles below
+            {
+                p.R(x0, y0, w, 16, 0xCFE5DA);
+                p.R(x0, y0 + 2, w, 1, 0xE6F3EC);
+                p.R(x0, y0 + 9, w, 7, 0xF4F1E8);
+                for (int i = 0; i < w; i += 4) p.R(x0 + i, y0 + 9, 1, 7, 0xD5D0C0);
+                for (int j = 9; j < 16; j += 4) p.R(x0, y0 + j, w, 1, 0xD5D0C0);
+                return;
+            }
+            if (style == "hall")                  // the hall: pale blue above, blue tiles below
+            {
+                p.R(x0, y0, w, 16, 0xC9DDE4);
+                p.R(x0, y0 + 2, w, 1, 0xDDEBF1);
+                p.R(x0, y0 + 9, w, 7, 0xAFC8D1);
+                for (int i = 0; i < w; i += 4) p.R(x0 + i, y0 + 9, 1, 7, 0x9DB8C2);
+                for (int j = 9; j < 16; j += 4) p.R(x0, y0 + j, w, 1, 0x9DB8C2);
+                return;
+            }
+            if (style == "neon")                  // the game room: dark violet with a pink neon line
+            {
+                p.R(x0, y0, w, 16, 0x3A2B52);
+                p.R(x0, y0 + 11, w, 5, 0x261A38);
+                p.R(x0, y0 + 8, w, 1, 0xFF4FA3);
+                p.RA(x0, y0 + 9, w, 1, 0xFF4FA3, 90);
+                for (int i = 3; i < w; i += 11) p.P(x0 + i, y0 + 4, 0x5A4678);
+                return;
+            }
             int wall, light, rail, panel, seam;
             switch (style)
             {
@@ -161,38 +174,13 @@ namespace ClaudeTogether
             for (int i = 0; i < w; i += 8) p.R(x0 + i, y0 + 11, 1, 5, seam);
         }
 
-        static void BackWall(Px p, Layout l, TileRect b, string wallpaper)
+        static void BackWall(Px p, Layout l, TileRect b, OfficeState office)
         {
             Room room = l.RoomAt(b.X, b.Y);
             int x0 = X(b.X), y0 = Y(b.Y), w = b.W * 16;
-            if (UpperWall(p, room.Kind, x0, y0, w)) { p.R(x0, y0 + 15, w, 1, 0x3A2E26); return; }
-            switch (room.Kind)
-            {
-                case RoomKind.Office:
-                    OfficeWall(p, x0, y0, w, wallpaper);
-                    break;
-                case RoomKind.Kitchen:
-                    p.R(x0, y0, w, 16, 0xCFE5DA);
-                    p.R(x0, y0 + 2, w, 1, 0xE6F3EC);
-                    p.R(x0, y0 + 9, w, 7, 0xF4F1E8);
-                    for (int i = 0; i < w; i += 4) p.R(x0 + i, y0 + 9, 1, 7, 0xD5D0C0);
-                    for (int j = 9; j < 16; j += 4) p.R(x0, y0 + j, w, 1, 0xD5D0C0);
-                    break;
-                case RoomKind.Game:
-                    p.R(x0, y0, w, 16, 0x3A2B52);
-                    p.R(x0, y0 + 11, w, 5, 0x261A38);
-                    p.R(x0, y0 + 8, w, 1, 0xFF4FA3);
-                    p.RA(x0, y0 + 9, w, 1, 0xFF4FA3, 90);
-                    for (int i = 3; i < w; i += 11) p.P(x0 + i, y0 + 4, 0x5A4678);
-                    break;
-                default:
-                    p.R(x0, y0, w, 16, 0xC9DDE4);
-                    p.R(x0, y0 + 2, w, 1, 0xDDEBF1);
-                    p.R(x0, y0 + 9, w, 7, 0xAFC8D1);
-                    for (int i = 0; i < w; i += 4) p.R(x0 + i, y0 + 9, 1, 7, 0x9DB8C2);
-                    for (int j = 9; j < 16; j += 4) p.R(x0, y0 + j, w, 1, 0x9DB8C2);
-                    break;
-            }
+            string style = office.WallFor(room.Kind);
+            if (style == null && UpperWall(p, room.Kind, x0, y0, w)) { p.R(x0, y0 + 15, w, 1, 0x3A2E26); return; }
+            OfficeWall(p, x0, y0, w, style ?? "hall");
             p.R(x0, y0 + 15, w, 1, 0x3A2E26);
         }
 
@@ -424,18 +412,18 @@ namespace ClaudeTogether
                     break;
                 case PropKind.Counter:
                     Cabinet(p, px, py, w);
-                    if (pr.Variant == 1)
-                    {
-                        Microwave(p, px, py);
-                        p.R(px + 20, py + 1, 9, 5, 0x9AA2AA);                    // a toaster
-                        p.R(px + 20, py + 1, 9, 1, 0xC3C9CF);
-                        p.R(px + 22, py, 2, 2, 0x6E7580);
-                        p.R(px + 26, py, 2, 2, 0x6E7580);
-                        p.R(px + 29, py + 3, 2, 1, 0x555B66);
-                    }
+                    break;
+                case PropKind.Microwave:
+                    Microwave(p, px, py);
+                    break;
+                case PropKind.Toaster:
+                    p.R(px + 4, py + 1, 9, 5, 0x9AA2AA);
+                    p.R(px + 4, py + 1, 9, 1, 0xC3C9CF);
+                    p.R(px + 6, py, 2, 2, 0x6E7580);
+                    p.R(px + 10, py, 2, 2, 0x6E7580);
+                    p.R(px + 13, py + 3, 2, 1, 0x555B66);
                     break;
                 case PropKind.Coffee:
-                    Cabinet(p, px, py, w);
                     p.R(px + 3, py - 4, 9, 11, 0x2B2F3A);
                     p.R(px + 3, py - 4, 9, 2, 0x4A505C);
                     p.R(px + 9, py, 2, 2, 0xE04444);
@@ -456,6 +444,12 @@ namespace ClaudeTogether
                     p.R(px + 10, py - 4, 3, 3, 0x6C9BF2);
                     break;
                 case PropKind.SmallTable:
+                    if (w == 64)         // the table with its two chairs, as the panel and the mouse show it (in the building the three are separate things)
+                    {
+                        KitchenChair(p, px, py, 1, 0.0);
+                        KitchenChair(p, px + 48, py, -1, 0.0);
+                        px += 16; w = 32;
+                    }
                     p.RA(px + 3, py + 12, w - 5, 3, 0x000000, 45);
                     p.R(px + 14, py + 12, 4, 4, 0x7A5230);
                     p.R(px + 2, py + 3, w - 4, 9, 0xC99B66);
@@ -1130,7 +1124,7 @@ namespace ClaudeTogether
         /// </summary>
         public static void RedrawInFront(Px p, Layout l)
         {
-            foreach (Prop pr in l.Props.Where(q => !q.OnWall && q.Kind != PropKind.Rug).OrderBy(q => q.Y + q.H).ThenBy(q => q.X))
+            foreach (Prop pr in l.Props.Where(q => !q.OnWall && q.Kind != PropKind.Rug).OrderBy(q => q.Y + q.H).ThenBy(q => q.X).ThenBy(q => q.Top ? 1 : 0))
             {
                 Rectangle sprite = new Rectangle(X(pr.X), Y(pr.Y) - 12, pr.W * 16, pr.H * 16 + 12);
                 foreach (Slot sl in l.Slots)
@@ -1144,7 +1138,7 @@ namespace ClaudeTogether
         /// </summary>
         public static void RedrawOverWindows(Px p, Layout l)
         {
-            foreach (Prop pr in l.Props.Where(q => !q.OnWall && q.Kind != PropKind.Rug).OrderBy(q => q.Y + q.H).ThenBy(q => q.X))
+            foreach (Prop pr in l.Props.Where(q => !q.OnWall && q.Kind != PropKind.Rug).OrderBy(q => q.Y + q.H).ThenBy(q => q.X).ThenBy(q => q.Top ? 1 : 0))
             {
                 Rectangle sprite = new Rectangle(X(pr.X), Y(pr.Y) - 12, pr.W * 16, pr.H * 16 + 12);
                 foreach (Prop wd in l.Props)
@@ -1160,11 +1154,19 @@ namespace ClaudeTogether
         /// </summary>
         public static void DrawEditOverlay(Px p, Layout l)
         {
-            for (int ty = 1; ty <= 15; ty++)
-                for (int tx = 0; tx < 18; tx++) p.RA(X(tx), Y(ty), 1, 1, 0xFFFFFF, 90);
+            for (int ty = 0; ty < FloorPlan.Rows; ty++)
+                for (int tx = 0; tx < FloorPlan.Cols; tx++)
+                {
+                    Room room = l.RoomAt(tx, ty);
+                    if (room == null || OfficeStyles.RoomIndex(room.Kind) < 0) continue;      // a toilet cabin is not decorated
+                    bool back = false;
+                    foreach (TileRect b in l.BackRows) if (b.Contains(tx, ty)) back = true;
+                    foreach (TileRect e in l.LastRows) if (e.Contains(tx, ty)) back = true;
+                    if (!back) p.RA(X(tx), Y(ty), 1, 1, 0xFFFFFF, 90);
+                }
             foreach (TileRect z in l.KeepClear) Stripes(p, X(z.X), Y(z.Y), z.W * 16, z.H * 16, 0xF25F5C, 28, 85);
-            TileRect last = l.LastRows[0];
-            Stripes(p, X(last.X), Y(last.Y), last.W * 16, Y(last.Y + 1) - Y(last.Y), 0xBFC5CF, 18, 60);
+            foreach (TileRect last in l.LastRows)
+                Stripes(p, X(last.X), Y(last.Y), last.W * 16, Y(last.Y + 1) - Y(last.Y), 0xBFC5CF, 18, 60);
         }
 
         static void Stripes(Px p, int x0, int y0, int w, int h, int rgb, int fill, int line)
@@ -1346,19 +1348,24 @@ namespace ClaudeTogether
             em.Add(Lamp(X(4), Y(1), 24, 16, 0.40f, 0xCFE8FF));          // the elevator's own light
             foreach (Prop pr in l.Props)                // floor lamps the player put in the office
                 if (pr.Kind == PropKind.Lamp) em.Add(Lamp(X(pr.X) + 8, Y(pr.Y) - 2, 48, 34, 0.60f, 0xFFD890));
-            // kitchen: light under the wall cabinets, a hanging lamp over each small table
+            // kitchen: light under the wall cabinets, and a hanging lamp over each small table (wherever the player put it)
             em.Add(Lamp(X(21), Y(2) - 2, 64, 20, 0.42f, 0xFFE6BC));
-            em.Add(Lamp(X(21), Y(3) + 6, 30, 22, 0.50f, 0xFFDDA0));
-            em.Add(Lamp(X(26), Y(3) + 6, 30, 22, 0.50f, 0xFFDDA0));
+            foreach (Prop pr in l.Props)
+                if (pr.Kind == PropKind.SmallTable) em.Add(Lamp(X(pr.X + 1), Y(pr.Y) + 6, 30, 22, 0.50f, 0xFFDDA0));
             // toilets and hall: cool white ceiling lights, light at the mirrors (on only while somebody is there)
             em.Add(ToiletLamp(X(21), Y(8), 44, 24, 0.40f, 0xEAF4FF));
             em.Add(ToiletLamp(X(27), Y(8), 44, 24, 0.40f, 0xEAF4FF));
             em.Add(ToiletLamp(X(27), Y(6) + 6, 40, 16, 0.42f, 0xEAF4FF));
-            // game room: lamp over the pool table, neon glow along the back wall, screens of the arcade machines
-            em.Add(Lamp(X(24) + 8, Y(14) + 8, 70, 38, 0.80f, 0xFFD08A));
-            em.Add(Lamp(X(20) + 8, Y(10) + 16, 44, 16, 0.50f, 0xFF4FA3));
-            em.Add(Lamp(X(23) + 8, Y(11) + 2, 22, 16, 0.50f, 0xFFD08A));
-            em.Add(Lamp(X(28) + 8, Y(12), 18, 14, 0.45f, 0xCFE8FF));
+            // game room: a lamp over the pool table, the glow of the neon sign, the lit side table, the screens of the arcade machines and the vending machine
+            foreach (Prop pr in l.Props)
+                switch (pr.Kind)
+                {
+                    case PropKind.Billiard: em.Add(Lamp(X(pr.X + 2) + 8, Y(pr.Y + 1) + 8, 70, 38, 0.80f, 0xFFD08A)); break;
+                    case PropKind.NeonSign: em.Add(Lamp(X(pr.X) + pr.W * 8, Y(pr.Y) + 16, 44, 16, 0.50f, 0xFF4FA3)); break;
+                    case PropKind.SideTable: em.Add(Lamp(X(pr.X) + 8, Y(pr.Y) + 2, 22, 16, 0.50f, 0xFFD08A)); break;
+                    case PropKind.Arcade: em.Add(Lamp(X(pr.X) + 8, Y(pr.Y) + 2, 16, 12, 0.32f, pr.Variant == 0 ? 0x7FE3FF : (pr.Variant == 1 ? 0xFF8AD0 : 0x7FFFB0))); break;
+                    case PropKind.Vending: em.Add(Lamp(X(pr.X) + 8, Y(pr.Y + 1), 18, 14, 0.45f, 0xCFE8FF)); break;
+                }
             }
 
             foreach (Emitter e in em) e.Strength = Math.Min(0.95f, e.Strength * (1f + 0.35f * (float)night));   // lamps count for more in the dark
