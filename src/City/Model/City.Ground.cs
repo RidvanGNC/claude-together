@@ -7,7 +7,15 @@ namespace ClaudeTogether
     // The ground of every tile of the city.
     static partial class City
     {
+        /// <summary>The ground of a tile: read from the model of the map (made once), or worked out from the rules outside what the model stores.</summary>
         public static Ground GroundAt(int i, int j)
+        {
+            MapModel m = MapGenerator.Current;
+            return m.Has(i, j) ? m.At(i, j) : GroundAtRaw(i, j);
+        }
+
+        /// <summary>The ground of a tile worked out from the rules of the city (what the model is made from).</summary>
+        public static Ground GroundAtRaw(int i, int j)
         {
             CityMap.Ensure();
             if (j >= CityMap.JMax) return Ground.Sea;                                                       // the sea goes on beyond the coast

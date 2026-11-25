@@ -3,11 +3,11 @@
 using System;
 static class FloorCheck
 {
-    static int bad;
+    static int bad, total;
     static int Main()
     {
-        FloorTests.Run(delegate(bool ok, string name) { if (!ok) { Console.WriteLine("FAIL " + name); bad++; } });
-        Console.WriteLine(bad == 0 ? "ALL PASS" : "FAILURES: " + bad);
+        FloorTests.Run(delegate(bool ok, string name) { total++; if (!ok) { Console.WriteLine("FAIL " + name); bad++; } });
+        Console.WriteLine(bad == 0 ? "ALL PASS (" + total + " checks)" : "FAILURES: " + bad + " of " + total);
         return bad == 0 ? 0 : 1;
     }
 }

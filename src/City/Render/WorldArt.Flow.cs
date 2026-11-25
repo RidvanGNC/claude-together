@@ -16,31 +16,28 @@ namespace ClaudeTogether
         {
             if (f.Flow == null) return;
             int a0 = CityFlow.Light(f.Flow.Time, 0), a1 = CityFlow.Light(f.Flow.Time, 1);
-            for (int ki = CityMap.BiMin; ki <= CityMap.BiMax; ki++)
-                for (int kj = CityMap.BjMin; kj <= CityMap.CoastK; kj++)
-                    foreach (double off in new[] { 2.3, -0.3 })
+            // the poles come from the junctions of the map model: a pole only exists where it can stand (inside the map, on a pavement)
+            foreach (MapJunction jn in MapGenerator.Current.Junctions)
+                foreach (MapPole pole in jn.Poles)
+                {
+                    double pi = pole.I, pj = pole.J;
+                    int sx = g.X(pi, pj), sy = g.Y(pi, pj, 0);
+                    if (!OnScreen(sx - 20, sy - 76, 40, 90)) continue;
+                    string lk = "tl" + a0 + "_" + a1;
+                    Sprite s = GetSprite(lk, delegate { return MakeLightPole(a0, a1); }, true);
+                    items.Add(MkAt(g, ItemKind.LightPole, pi, pj, delegate(Px p)
                     {
-                        if (!CityMap.IsCarLine(1, ki) && !CityMap.IsCarLine(0, kj)) continue;
-                        double pi = ki * City.P + off, pj = kj * City.P + off;
-                        if (ki == CityFlow.TramStreet) pi = off < 0 ? CityFlow.TramStripA - 0.4 : CityFlow.TramStripB + 0.4;       // so do the poles of the tram street
-                        if (kj == CityFlow.AvenueK) pj = off < 0 ? CityFlow.AvenueJ0 - 0.4 : CityFlow.AvenueJ1 + 0.4;          // the poles of the avenue stand on its pavements
-                        int sx = g.X(pi, pj), sy = g.Y(pi, pj, 0);
-                        if (!OnScreen(sx - 20, sy - 76, 40, 90)) continue;
-                        string lk = "tl" + a0 + "_" + a1;
-                        Sprite s = GetSprite(lk, delegate { return MakeLightPole(a0, a1); }, true);
-                        items.Add(MkAt(g, ItemKind.LightPole, pi, pj, delegate(Px p)
-                        {
-                            p.G.DrawImageUnscaled(s.Bmp, sx - s.Ax, sy - s.Ay);
-                            if (Pal.Night)
-                                for (int face = 0; face < 2; face++)
-                                {
-                                    int state = face == 0 ? a0 : a1;
-                                    int k = 2 - state;
-                                    Point lp = LampSpot(s, face, k);
-                                    Glow(p, sx - s.Ax + lp.X, sy - s.Ay + lp.Y, 7, state == 0 ? Pal.NeonGreen : (state == 1 ? Pal.NeonYellow : Pal.NeonRed), 90);
-                                }
-                        }));
-                    }
+                        p.G.DrawImageUnscaled(s.Bmp, sx - s.Ax, sy - s.Ay);
+                        if (Pal.Night)
+                            for (int face = 0; face < 2; face++)
+                            {
+                                int state = face == 0 ? a0 : a1;
+                                int k = 2 - state;
+                                Point lp = LampSpot(s, face, k);
+                                Glow(p, sx - s.Ax + lp.X, sy - s.Ay + lp.Y, 7, state == 0 ? Pal.NeonGreen : (state == 1 ? Pal.NeonYellow : Pal.NeonRed), 90);
+                            }
+                    }));
+                }
         }
 
         // ---------- cars and people ----------

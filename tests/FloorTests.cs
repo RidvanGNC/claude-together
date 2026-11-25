@@ -816,5 +816,6 @@ static class FloorTests
         UpperTests.Run(Check);
         LayerTests.Run(Check);
         AssetTests.Run(Check);
+        MapTests.Run(Check);
     }
 }

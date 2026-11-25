@@ -5,10 +5,8 @@ Commit: küçük düzeltmeler için ayrı commit atılmaz; her aşama (veya anla
 
 ## Nereden devam
 
-Aşama **4 bitti** (asset yöneticisi penceresi, geliştirici modu, `AssetEditSession`, `tools/dev/assetui.ps1`). Sıradaki: **aşama 5 – harita modeli, üretici, pişirme**: `City.Model`'i veri modeline çevir (zemin/yükseklik ızgaraları, yol grafiği, kavşaklar, lotlar, yerleşim örnekleri), kavşaklardan yaya geçidi + trafik ışığı üret (kullanıcının gördüğü haritanın dışındaki ışık hatasının kaynağı), dağ halkasını tek yükseklik alanı olarak üret (kesik/boş arka sorunları), `.map` dosyası (ikili, sürüm başlığı) + doğrulayıcı + testler.
-Başlamadan önce oku: `src/City/Model/City*.cs`, `CityMap.cs`, `src/City/Render/WorldGround.cs` (zemin chunk'ları), `WorldSky.cs` + `WorldMountain.cs` (dağlar), `WorldArt.Flow.cs` (`AddLights`).
-Aşama 5 notu: ilk küçük adım olarak "kavşak grafiği" + ışıkların kavşaktan türetilmesi ve doğrulayıcı kuralı (ışık = geçerli kavşağın köşesi, harita içinde) yapılabilir; dağ halkası için global yükseklik fonksiyonu `WorldMountain.cs`'ten model katmanına taşınacak.
-Hızlı komutlar: `powershell -File tools/dev/floorcheck.ps1` (testler), `tools/dev/build.ps1`, `tools/dev/shot.ps1`, `tools/dev/assetui.ps1`, `python tools/dev/missing-turkish.py <dosyalar>`.
+**5a bitti** (commit'li): harita modeli + kavşaklar + direkler + doğrulayıcı + testler (`tests/MapTests.cs`). Sıradaki: **5b – arazi halkası**. Plan: (1) `src/City/Gen/Terrain.cs` (pure): `TerrainModel` = haritanın kuzey/batı/doğu dışındaki yükseklik alanı, kaba örnekleme (6 px'te bir) + `short[]`; harita kenarında sabit uçurum yüksekliği, uzaklaştıkça tepeler, güneyde (kıyı) alçalıp denize iner (kesik yok); yükseklik = tek global fonksiyon (dünya koordinatından), dikiş yok. (2) `WorldMountain.PaintTerrain`'i dünya-koordinatlı chunk boyamaya çevir (chunk = 12×12 karelik bölge, taşma payı, komşu yükseklikler gradyan için), chunk sprite'ları Backdrop katmanında derinliğe göre; eski `MakeEdgeWall`/`MakeMountain`/`AddEdges`/`AddMountains` kalkar. (3) Tünel ağızları `MapModel`de yol uçlarından (Junction/Street ucu) türetilir ve uçurum yüzüne boyanır (`PaintTunnel`). (4) Testler: yükseklik sürekliliği (komşu chunk sınırında fark 0), harita kenarında uçurum yüksekliği sabit, her yol ucunda tünel, kıyıda yükseklik 0'a iner, boş/kesik tarayıcı (tüm kenar boyunca görünür alan şeffaf delik yok).
+Hızlı komutlar: `powershell -File tools/dev/floorcheck.ps1` (testler), `tools/dev/build.ps1`, `tools/dev/shot.ps1`, `tools/dev/assetui.ps1`.
 
 ## Yapılacaklar
 
@@ -18,6 +16,9 @@ Hızlı komutlar: `powershell -File tools/dev/floorcheck.ps1` (testler), `tools/
 - [x] 3 Asset modeli, kayıt, doğrulayıcı, kod/CLI erişimi (121 hazır asset kayıtta; PropBox/TreeBox/CarBox kayıttan okuyor)
 - [x] 4 Asset Manager arayüzü (Geliştirici modunda; `AssetEditSession` ortak mantık)
 - [ ] 5 Harita modeli, üretici, pişirme (.map), doğrulayıcı
+  - [x] 5a MapModel (zemin ızgarası + kavşaklar + direkler), MapGenerator, MapValidator; trafik ışığı direkleri kavşaklardan türetilir (harita dışı direk hatası çözüldü)
+  - [ ] 5b arazi halkası: tek yükseklik alanı (kuzey/batı/doğu), chunk chunk boyama, tünel ağızları yol uçlarından; duvar parçaları ve tepe spritelerinin kaldırılması
+  - [ ] 5c `.map` dosyası (ikili): zemin + kavşak + arazi yükseklikleri, sürüm başlığı, yeniden üretme
 - [ ] 6 Texture Connection Generator + dağ halkası chunk boyama
 - [ ] 7 Düzenleme modu (araçlar, geri al/yinele, fuzz)
 - [ ] 8 Işık motoru
@@ -31,3 +32,4 @@ Hızlı komutlar: `powershell -File tools/dev/floorcheck.ps1` (testler), `tools/
 - 2026-11-26: aşama 2: `src/City/Layers` (RenderLayer/LayerTable/Box3/SortItem/DepthSorter), `WorldArt.Items.cs` (Item, Mk/MkBox/MkAt, PropBox, CarBox), 36 emit yeri dönüştürüldü, `InFrontOf` ve elle anahtarlar kaldırıldı; `tests/LayerTests.cs` (tablo, katmanlar, bina yüzü, köprü altı, tramvay/araç, rastgele sahneler, karıştırma, hız). ALL PASS; ekran görüntüleri (itfaiye, köprü) doğru sırada.
 - 2026-11-26: aşama 3: `src/City/Assets/` (AssetTypes, AssetCategories, AssetValidator, AssetRegistry, AssetBuiltins), `src/Cli.Assets.cs` (assets komutları), Paths.AssetsDir, 67 yeni Türkçe metin, `tests/AssetTests.cs` (doğrulayıcı kuralları, legacy mantığı, PNG içe aktarma, silme/geri getirme, kategoriler, bozuk dosya, 600 rastgele değişiklik + yeniden başlatma eşitliği). Yan ürünler: `tools/dev/missing-turkish.py`; JSON dizileri `object[]` olarak gelir (AssetDef.Items).
 - 2026-11-26: aşama 4: `src/App/AssetManagerForm.cs` (PicturePanel + form), `src/City/Assets/AssetEditing.cs` (AssetEditing.Apply/Read + AssetEditSession), `src/City/Render/WorldArt.Preview.cs` (AssetPicture), Geliştirici modu ayarı + menü girişleri, 65 Türkçe metin, `tests/AssetTests.cs` oturum testleri (3000 rastgele düzenleme: CanSave ise kayıt kabul eder), `tools/dev/assetui.ps1`. CLI ve pencere aynı `AssetEditing.Apply`'ı kullanır.
+- 2026-11-26: aşama 5a: `src/City/Gen/` (MapModel, MapGenerator, MapValidator, README), `City.GroundAt` modelden okur (`GroundAtRaw` kuraldan), `CityMap.Stamp`, `AddLights` kavşak direklerini modelden alır, `tests/MapTests.cs` (40 harita: model = kural, doğrulayıcı, deterministik, direkler harita içinde, negatif testler), `tests/FloorCheck.cs` kontrol sayısını yazar (292).

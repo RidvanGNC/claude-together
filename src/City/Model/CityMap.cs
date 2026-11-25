@@ -53,6 +53,8 @@ namespace ClaudeTogether
         static Bay[] bays;
 
         public static int Seed { get { return seed; } }
+        /// <summary>Changes every time the map is made again (the model of the map is made again when it differs).</summary>
+        public static int Stamp { get; private set; }
 
         /// <summary>Makes the map of this seed (0 is the map that comes with the program).</summary>
         public static void Use(int s)
@@ -66,7 +68,7 @@ namespace ClaudeTogether
         public static void Ensure()
         {
             if (built) return;
-            built = true;
+            built = true; Stamp++;
             wings.Clear(); beachProps.Clear(); beachTrees.Clear(); bays = null;
             carJ = new bool[CoastK - MinKJ + 1]; carI = new bool[BiMax - MinKI + 1];
             for (int k = MinKJ; k <= CoastK; k++) carJ[k - MinKJ] = LineIsCar(0, k);
