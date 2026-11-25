@@ -416,6 +416,36 @@ static class FloorTests
         string[] known = { "coffee", "cooler:26,1", "cooler:5,1", "stove", "oven", "fridge", "toaster", "ksink", "micro", "sink:0", "sink:1", "sink:2", "arcade:0", "arcade:1", "arcade:2", "vending" };
         Check(usedFree.Count > 5 && usedFree.All(k => known.Contains(k)), "workers: they switch on the things they use with the same keys the clicks use (taps, coffee machine, stove, arcade)");
 
+        // after the player has changed the building the workers still find their way: a stripped building, and a rearranged one
+        OfficeState bare = OfficeState.Default();
+        bare.Items.Clear();
+        Layout bareLayout = FloorPlan.Build(bare);
+        Crowd bareCrowd = new Crowd(bareLayout, 3);
+        bool bareOk = true;
+        HashSet<string> bareVisited = new HashSet<string>();
+        for (int i = 0; i < 20 * 60 * 120; i++)
+        {
+            bareCrowd.Update(0.05, onlyFree, deskOne, null);
+            Npc bw = bareCrowd.Find("personal");
+            if (bw == null) continue;
+            if (bw.At != null) bareVisited.Add(bw.At.Group);
+            if (!bareLayout.Walkable((int)Math.Floor(bw.X), (int)Math.Floor(bw.Y)) && !bw.Walking && bw.At != null && bw.At.Group != "desk" && !bw.At.Inside && bw.At.Group != "cabin" && bw.At.Group != "sofa" && bw.At.Group != "table") bareOk = false;
+        }
+        Check(bareOk && bareVisited.Contains("desk") && bareVisited.Contains("cabin") && bareVisited.Contains("basin") && bareVisited.Contains("kitchen") && !bareVisited.Contains("pool") && !bareVisited.Contains("arcade") && !bareVisited.Contains("sofa"), "building: with every thing taken away the workers still go to the basins and the cabins, and skip what is not there (no pool, no games, no sofa)");
+        OfficeState shuffled = OfficeState.Default();
+        int tableAt = shuffled.Items.FindIndex(i => i.Kind == PropKind.Billiard);
+        shuffled.Items[tableAt].Y = 14;
+        Layout shuffledLayout = FloorPlan.Build(shuffled);
+        Crowd shuffledCrowd = new Crowd(shuffledLayout, 14);
+        bool shuffledPool = false;
+        for (int i = 0; i < 20 * 60 * 60 && !shuffledPool; i++)
+        {
+            shuffledCrowd.Update(0.05, onlyFree, deskOne, null);
+            Npc sh = shuffledCrowd.Find("personal");
+            if (sh != null && sh.At != null && sh.At.Group == "pool") shuffledPool = true;
+        }
+        Check(Decorating.Check(shuffled) == Why.Ok && Math.Abs(shuffledCrowd.TableY - 14 * 16.0) < 0.01 && shuffledPool, "building: the pool game follows the table when it is moved, and workers still go and play");
+
         // the account turns busy: the worker goes back to its desk
         Crowd sw = new Crowd(fw, 5);
         Dictionary<string, Presence> pr2 = new Dictionary<string, Presence>(); pr2["personal"] = Presence.Idle;
