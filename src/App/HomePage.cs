@@ -532,6 +532,13 @@ namespace ClaudeTogether
                 if (now.Length > 0 && os.Weather) list.Add(MenuEntry.Head(PixelUi.Fit(now, 40)));
             }
             list.Add(MenuEntry.Line());
+            list.Add(MenuEntry.Toggle(Loc.T("Developer mode"), Updates.LoadSettings().DeveloperMode, delegate
+            {
+                AppSettings dv = Updates.LoadSettings();
+                dv.DeveloperMode = !dv.DeveloperMode;
+                Updates.SaveSettings(dv);
+            }));
+            if (Updates.DeveloperOn()) list.Add(MenuEntry.Item(Loc.T("Asset manager..."), delegate { AssetManagerForm.Open(main); }));
             list.Add(MenuEntry.Item(Loc.T("Make a new map of the city"), delegate
             {
                 AppSettings ms = Updates.LoadSettings();

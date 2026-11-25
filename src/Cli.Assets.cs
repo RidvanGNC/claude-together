@@ -31,7 +31,7 @@ namespace ClaudeTogether
 
         static bool Num(string text, out double v) { return double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out v); }
 
-        /// <summary>Applies key=value changes to an asset; false (with the reason) when a key or value is not understood.</summary>
+        /// <summary>Applies key=value changes to an asset (the same reading as the window of the asset manager).</summary>
         static bool ApplyAssetKeys(AssetDef d, IEnumerable<string> pairs, out string why)
         {
             why = "";
@@ -39,39 +39,7 @@ namespace ClaudeTogether
             {
                 int eq = pair.IndexOf('=');
                 if (eq <= 0) { why = Loc.T("Expected key=value, got {0}.", pair); return false; }
-                string k = pair.Substring(0, eq).Trim().ToLowerInvariant(), v = pair.Substring(eq + 1).Trim();
-                double n;
-                switch (k)
-                {
-                    case "name": d.Name = v; break;
-                    case "name-tr": d.NameTr = v; break;
-                    case "category": d.Category = v; break;
-                    case "item-kind": d.ItemKind = v; break;
-                    case "notes": d.Notes = v; break;
-                    case "half-i": if (!Num(v, out n)) { why = Loc.T("{0} is not a number.", v); return false; } d.Footprint.HalfI = n; break;
-                    case "half-j": if (!Num(v, out n)) { why = Loc.T("{0} is not a number.", v); return false; } d.Footprint.HalfJ = n; break;
-                    case "height": if (!Num(v, out n)) { why = Loc.T("{0} is not a number.", v); return false; } d.Footprint.Height = n; break;
-                    case "offset-i": if (!Num(v, out n)) { why = Loc.T("{0} is not a number.", v); return false; } d.Footprint.OffsetI = n; break;
-                    case "offset-j": if (!Num(v, out n)) { why = Loc.T("{0} is not a number.", v); return false; } d.Footprint.OffsetJ = n; break;
-                    case "variants": if (!Num(v, out n)) { why = Loc.T("{0} is not a number.", v); return false; } d.Variants = (int)n; break;
-                    case "symmetric": d.Symmetric = v == "true" || v == "1" || v == "yes"; break;
-                    case "disabled": d.Disabled = v == "true" || v == "1" || v == "yes"; break;
-                    case "tags": d.Tags = v.Length == 0 ? new List<string>() : v.Split(',').Select(delegate(string t) { return t.Trim(); }).ToList(); break;
-                    case "view-i":
-                    case "view-j":
-                        {
-                            ViewDir dir = k == "view-i" ? ViewDir.PlusI : ViewDir.PlusJ;
-                            d.Views.RemoveAll(delegate(AssetView w) { return w.Dir == dir; });
-                            AssetView view = new AssetView(); view.Dir = dir;
-                            if (v == "mirror") view.MirrorOf = dir == ViewDir.PlusI ? (int)ViewDir.PlusJ : (int)ViewDir.PlusI; else view.Ref = v;
-                            if (v.Length > 0) d.Views.Add(view);
-                            break;
-                        }
-                    default:
-                        if (k.StartsWith("param.")) { if (v.Length == 0) d.Params.Remove(k.Substring(6)); else d.Params[k.Substring(6)] = v; break; }
-                        why = Loc.T("Unknown key {0}. Keys: name, name-tr, category, item-kind, notes, half-i, half-j, height, offset-i, offset-j, variants, symmetric, tags, view-i, view-j, param.<name>.", k);
-                        return false;
-                }
+                if (!AssetEditing.Apply(d, pair.Substring(0, eq), pair.Substring(eq + 1), out why)) return false;
             }
             return true;
         }

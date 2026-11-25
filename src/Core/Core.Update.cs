@@ -35,6 +35,7 @@ namespace ClaudeTogether
         public bool HasPlace;                 // the place below was chosen
         public string PlaceName = "";
         public double Latitude, Longitude;    // rounded to two decimals
+        public bool DeveloperMode;            // shows the tools for making the program (the asset manager); off for normal use
         public int MapSeed;                   // which map of the city outside this computer has (0: not made yet; it is made at the first start and kept)
     }
 
@@ -217,6 +218,7 @@ namespace ClaudeTogether
                 if (d.TryGetValue("trackActivity", out v) && v is bool) s.TrackActivity = (bool)v;
                 if (d.TryGetValue("weather", out v) && v is bool) s.Weather = (bool)v;
                 if (d.TryGetValue("prayerTimes", out v) && v is bool) s.PrayerTimes = (bool)v;
+                if (d.TryGetValue("developerMode", out v) && v is bool) s.DeveloperMode = (bool)v;
                 int seed;
                 if (int.TryParse(Str(d, "mapSeed"), out seed) && seed > 0) s.MapSeed = seed;
                 s.PlaceName = Str(d, "placeName");
@@ -230,6 +232,9 @@ namespace ClaudeTogether
             return s;
         }
 
+        /// <summary>True when the tools for making the program are shown: switched on in the menu, or CLAUDE_TOGETHER_DEV=1.</summary>
+        public static bool DeveloperOn() { return LoadSettings().DeveloperMode || (Environment.GetEnvironmentVariable("CLAUDE_TOGETHER_DEV") ?? "") == "1"; }
+
         public static void SaveSettings(AppSettings s)
         {
             try
@@ -242,6 +247,7 @@ namespace ClaudeTogether
                 d["trackActivity"] = s.TrackActivity;
                 d["weather"] = s.Weather;
                 d["prayerTimes"] = s.PrayerTimes;
+                if (s.DeveloperMode) d["developerMode"] = true;
                 if (s.MapSeed > 0) d["mapSeed"] = s.MapSeed;
                 if (s.HasPlace)
                 {

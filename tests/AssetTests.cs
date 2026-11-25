@@ -205,6 +205,72 @@ static class AssetTests
                 if (!inv) break;
             }
             Check(inv && accepted > 50 && rejected > 50, "assets: after " + ops + " random changes (" + accepted + " accepted, " + rejected + " refused) every asset still meets the rules and a restart gives the same registry " + invWhy);
+
+            // an edit session, as the window of the asset manager uses it: Save is only possible while no error rule is broken, and what the session lets through the registry takes
+            string dir2 = Temp();
+            try
+            {
+                AssetRegistry r4 = new AssetRegistry(dir2);
+                AssetEditSession se = new AssetEditSession(r4);
+                se.Begin("prop.street.lamp");
+                bool startsClosed = !se.CanSave && !se.Dirty && se.Issues.Any(delegate(AssetIssue i) { return i.Error && i.Code == "views.required"; });
+                bool badText = !se.Set("height", "tall") && se.Draft.Footprint.Height == 48 && !se.Dirty && !se.Set("nothing", "x") && !se.Set("variants", "1.5");
+                se.Set("height", "52");
+                bool stillClosed = se.Dirty && !se.CanSave;
+                se.Set("view-i", "front"); se.Set("view-j", "mirror");
+                bool mirrorNeedsSymmetric = !se.CanSave && se.Issues.Any(delegate(AssetIssue i) { return i.Code == "views.symmetric"; });
+                se.Set("view-j", "side");
+                bool opens = se.CanSave;
+                List<AssetIssue> sIss;
+                bool savedOk = se.Save(out sIss) && !se.Dirty && !se.CanSave && r4.Get("prop.street.lamp").Footprint.Height == 52 && !r4.Get("prop.street.lamp").Legacy;
+                se.Set("height", "999");
+                bool rangeCloses = !se.CanSave && !se.Save(out sIss) && r4.Get("prop.street.lamp").Footprint.Height == 52;
+                se.Revert();
+                bool reverted = !se.Dirty && se.Draft.Footprint.Height == 52;
+                Check(startsClosed && badText && stillClosed && mirrorNeedsSymmetric && opens && savedOk && rangeCloses && reverted, "session: Save stays closed until the two views are there and every rule is met, text that is not a number is refused, a saved asset is no longer legacy, revert brings back the saved asset");
+
+                se.BeginNew("user.shop.stand", "building/commercial");
+                bool newClosed = !se.CanSave && se.Issues.Any(delegate(AssetIssue i) { return i.Code == "name.empty"; });
+                File.WriteAllBytes(Path.Combine(dir2, "p.png"), Png(40, 40));
+                se.Set("name", "Stand"); se.Set("item-kind", "Building");
+                bool noPicture = !se.CanSave;
+                bool pics = se.SetPicture(ViewDir.PlusI, Path.Combine(dir2, "p.png")) && se.SetPicture(ViewDir.PlusJ, Path.Combine(dir2, "p.png"));
+                bool newSaved = se.CanSave && se.Save(out sIss) && r4.Get("user.shop.stand") != null && !se.IsNew;
+                se.BeginNew("user.shop.stand", "building/commercial");
+                Check(newClosed && noPicture && pics && newSaved && !se.CanSave && se.Issues.Any(delegate(AssetIssue i) { return i.Code == "id.duplicate"; }), "session: a new asset needs a name, a kind and its two pictures; an id that is taken is refused");
+                se.BeginCopy("prop.street.bench", "user.bench.mine");
+                bool copyClosed = !se.CanSave && !se.Issues.Any(delegate(AssetIssue i) { return i.Code == "id.duplicate"; });
+                se.Set("view-i", "front"); se.Set("symmetric", "true"); se.Set("view-j", "mirror");
+                Check(copyClosed && se.CanSave && se.Save(out sIss) && !r4.Get("user.bench.mine").Builtin && r4.Get("user.bench.mine").LegacyKind == -1, "session: a copy of an asset is a new asset of the user (and a symmetric one may use a mirror as its second view)");
+
+                // random edits: whenever the session says it can save, the registry takes it
+                Random rr = new Random(23);
+                string[] keys = AssetEditing.Keys.Concat(new[] { "param.x", "bogus" }).ToArray();
+                string[] words = { "", "0", "1", "-1", "0.5", "6", "6.5", "400", "401", "1e999", "NaN", "abc", "true", "false", "mirror", "x.png", "front", "decor/street", "ground/natural", "Prop", "Car", "Nope", "a,b,c", "BAD TAG", new string('z', 300), "Test thing" };
+                int saves = 0, closedWrong = 0, refusedWrong = 0, throws = 0; string firstThrow = "";
+                string[] allIds = r4.All(true).Select(delegate(AssetDef d) { return d.Id; }).ToArray();
+                for (int step = 0; step < 3000; step++)
+                {
+                    try
+                    {
+                        if (step % 8 == 0) { if (rr.Next(3) == 0) se.BeginNew("fuzz.item." + rr.Next(20), "decor/street"); else se.Begin(allIds[rr.Next(allIds.Length)]); }
+                        string key = keys[rr.Next(keys.Length)], val = words[rr.Next(words.Length)];
+                        se.Set(key, val);
+                        if (rr.Next(5) == 0 && se.IsNew) se.SetPicture((ViewDir)rr.Next(2), Path.Combine(dir2, "p.png"));
+                        List<AssetIssue> li;
+                        bool can = se.CanSave;
+                        if (can)
+                        {
+                            bool ok = se.Save(out li);
+                            if (ok) saves++; else refusedWrong++;
+                        }
+                        else if (!AssetValidator.HasError(se.Issues) && se.Dirty) closedWrong++;
+                    }
+                    catch (Exception e) { throws++; if (firstThrow.Length == 0) firstThrow = e.GetType().Name + " " + e.Message; }
+                }
+                Check(throws == 0 && refusedWrong == 0 && closedWrong == 0 && saves > 10, "session: after 3000 random edits no error happened, whatever the session let save was saved (" + saves + " saves, " + refusedWrong + " refused after it said yes) " + firstThrow);
+            }
+            finally { try { Directory.Delete(dir2, true); } catch { } }
         }
         finally { try { Directory.Delete(dir, true); } catch { } }
     }
