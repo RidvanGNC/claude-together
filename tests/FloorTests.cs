@@ -815,5 +815,6 @@ static class FloorTests
         Check(ViewMap.Face(1, Facing.Down) == Facing.Left && ViewMap.Face(2, Facing.Down) == Facing.Up && ViewMap.Face(3, Facing.Down) == Facing.Right && ViewMap.Face(4, Facing.Right) == Facing.Right && ViewMap.Face(1, Facing.Up) == Facing.Right && ViewMap.Face(-1, Facing.Down) == Facing.Right && ViewMap.Norm(-1) == 3, "turn: what faced south faces west, north and east after one, two and three quarter turns");
         UpperTests.Run(Check);
         LayerTests.Run(Check);
+        AssetTests.Run(Check);
     }
 }

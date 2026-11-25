@@ -9,7 +9,7 @@ using System.Text;
 namespace ClaudeTogether
 {
     /// <summary>Command line front end: claude-together &lt;command&gt; [options].</summary>
-    static class Cli
+    static partial class Cli
     {
         public const string Version = "1.3.0";
 
@@ -44,6 +44,8 @@ Commands
   whoami                       Show which account this session runs as, and whether it may delegate
   delegate <name> [options]    Run one headless Claude Code session as another account and wait for the result
   skill install|remove         Add or remove the agent skill in the shared skills folder
+  assets <list|show|validate|set|add|delete|restore|categories> ...
+                               Look at and change the assets of the city (changes need a reason: ask the user first)
   backup                       Copy current Claude data to backup folders; changes nothing else
   recover                      Restore data parked by an interrupted login
   install                      Without the MSI: copy both files to %LOCALAPPDATA%\Programs\ClaudeTogether,
@@ -96,7 +98,7 @@ Examples
             public bool Has(params string[] names) { return names.Any(n => Flags.Contains(n)); }
         }
 
-        static readonly HashSet<string> ValueOptions = new HashSet<string> { "--provider", "--shell", "--lang", "--prompt", "--prompt-file", "--cwd", "--max-turns", "--timeout" };
+        static readonly HashSet<string> ValueOptions = new HashSet<string> { "--provider", "--shell", "--lang", "--prompt", "--prompt-file", "--cwd", "--max-turns", "--timeout", "--name", "--name-tr", "--category", "--item-kind", "--png-i", "--png-j", "--half-i", "--half-j", "--height", "--tags", "--variants" };
 
         static Args Parse(string[] argv)
         {
@@ -154,6 +156,7 @@ Examples
                     case "whoami": return WhoAmI(a);
                     case "delegate": return DelegateCommand(a);
                     case "skill": return SkillCommand(a);
+                    case "assets": return AssetsCommand(a);
                     case "backup": return BackupCommand(a);
                     case "recover": return Recover();
                     case "install": Installer.Install(Console.WriteLine); return ExitOk;

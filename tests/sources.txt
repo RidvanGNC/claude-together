@@ -7,3 +7,4 @@ src/Office/Crowd/*.cs
 src/City/Model/*.cs
 src/City/Sim/*.cs
 src/City/Layers/*.cs
+src/City/Assets/*.cs

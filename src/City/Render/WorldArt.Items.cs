@@ -47,76 +47,56 @@ namespace ClaudeTogether
             return MkBox(g, kind, Box3.Around(i, j, r.HalfI, r.HalfJ, 0, r.Height), draw);
         }
 
-        /// <summary>The box of a car (its length lies along i or along j).</summary>
+        /// <summary>The box of a car (its length lies along i or along j); its height comes from the asset of its kind.</summary>
         static Box3 CarBox(CityCar c)
         {
-            double hl = c.Len / 2, hw = c.Width / 2, h = c.Kind == 5 ? 24 : 15;
+            AssetDef a = AssetRegistry.Current.Car(c.Kind);
+            double hl = c.Len / 2, hw = c.Width / 2, h = a != null ? a.Footprint.Height : 15;
             return c.Axis == 0 ? Box3.Around(c.I, c.J, hl, hw, 0, h) : Box3.Around(c.I, c.J, hw, hl, 0, h);
         }
 
-        /// <summary>The kind of thing a prop of the lots is (what it is sorted as).</summary>
-        static ItemKind PropItemKind(int kind)
+        static int itemKindsVersion = -1;
+        static ItemKind[] propItemKinds = new ItemKind[0];
+
+        static void SyncAssets()
         {
-            if (kind == 1) return ItemKind.LightPole;
-            if (kind == 7 || kind == 9 || kind == 10 || kind == 28) return ItemKind.Sign;
-            return ItemKind.Prop;
+            AssetRegistry reg = AssetRegistry.Current;
+            if (itemKindsVersion == reg.Version) return;
+            itemKindsVersion = reg.Version;
+            ItemKind[] k = new ItemKind[64];
+            for (int i = 0; i < k.Length; i++)
+            {
+                k[i] = ItemKind.Prop;
+                AssetDef a = reg.Prop(i);
+                ItemKind parsed;
+                if (a != null && Enum.TryParse<ItemKind>(a.ItemKind, false, out parsed)) k[i] = parsed;
+            }
+            propItemKinds = k;
         }
 
-        /// <summary>The box of a prop of the lots: where it stands and how big it is (half sides in tiles and height in pixels, by the kind of prop).</summary>
+        /// <summary>The kind of thing a prop of the lots is (what it is sorted as): the asset says.</summary>
+        static ItemKind PropItemKind(int kind)
+        {
+            SyncAssets();
+            return kind >= 0 && kind < propItemKinds.Length ? propItemKinds[kind] : ItemKind.Prop;
+        }
+
+        /// <summary>The box of a prop of the lots: where it stands and how big it is. The size comes from its asset (and from its variant, when the variants differ).</summary>
         static Box3 PropBox(CityProp pr)
         {
-            double hi = 0.3, hj = 0.3, h = 22, ci = 0, cj = 0;
-            switch (pr.Kind)
-            {
-                case 0: hi = 0.55; hj = 0.55; h = 14; break;                                  // bench (turned four ways)
-                case 1: hi = 0.15; hj = 0.15; h = 48; break;                                  // lamp
-                case 2: hi = 0.5; hj = 0.2; h = 14; break;                                    // hedge along i
-                case 3: hi = 0.2; hj = 0.5; h = 14; break;                                    // hedge along j
-                case 4: hi = 0.4; hj = 0.4; h = 20; break;
-                case 5: hi = 0.2; hj = 0.2; h = 12; break;
-                case 6: hi = 0.3; hj = 0.3; h = 18; break;
-                case 7: case 9: case 10: case 28: hi = 0.15; hj = 0.15; h = 30; break;       // signs
-                case 8: hi = 0.6; hj = 0.6; h = 34; break;                                    // table with a sunshade
-                case 12: hi = 0.15; hj = 0.15; h = 56; break;                                 // flag
-                case 13: hi = 1.4; hj = 1.4; h = 38; break;                                   // fountain
-                case 14: hi = 0.8; hj = 0.8; h = 8; break;                                    // flower bed
-                case 16: hi = 1.0; hj = 1.0; h = 14; break;                                   // row of shrubs
-                case 17: hi = 0.35; hj = 0.35; h = 20; break;
-                case 18: hi = 0.3; hj = 0.3; h = 18; break;
-                case 19: hi = 0.6; hj = 0.6; h = 40; break;                                   // sunshade on the beach
-                case 20: hi = 0.7; hj = 0.7; h = 14; break;                                   // lounger
-                case 21: hi = 0.5; hj = 0.5; h = 50; break;                                   // lifeguard chair
-                case 22: hi = 0.9; hj = 0.9; h = 40; break;                                   // lifeguard hut
-                case 24: hi = 0.6; hj = 0.6; h = 1; break;                                    // towel
-                case 25: hi = 0.3; hj = 0.3; h = 40; break;                                   // shower
-                case 26: hi = 0.7; hj = 0.7; h = 40; break;                                   // kiosk
-                case 27: hi = 1.5; hj = 0.5; h = 40; break;                                   // volleyball net
-                case 29: hi = 1.0; hj = 1.0; h = 30; break;                                   // excavator
-                case 30: hi = 1.0; hj = 0.6; h = 26; break;                                   // dump truck
-                case 31: hi = 0.9; hj = 0.6; h = 24; break;                                   // bulldozer
-                case 32: hi = 0.6; hj = 0.6; h = 150; break;                                  // tower crane
-                case 33: hi = 0.8; hj = 0.5; h = 24; break;                                   // container
-                case 34: hi = 1.2; hj = 0.5; h = 30; break;                                   // mixer truck
-                case 35: if (pr.Seed % 2 == 1) { hi = 0.05; hj = 0.5; } else { hi = 0.5; hj = 0.05; } h = 16; break;      // fence (variant 1 runs along j)
-                case 36: hi = 0.55; hj = 0.55; h = 12; break;                                 // sand heap
-                case 37: hi = 0.7; hj = 0.6; h = 20; break;                                   // pipes
-                case 38: hi = 0.4; hj = 0.4; h = 10; break;                                   // cones
-                case 39: hi = 0.8; hj = 0.45; h = 22; break;                                  // site cabin
-                case 40: hi = 0.5; hj = 0.05; h = 14; ci = 0.5; break;                        // parapet of a bridge (starts at its tile)
-                case 41: hi = 1.5; hj = 0.5; h = 120; break;                                  // big wheel
-                case 42: hi = 1.2; hj = 1.2; h = 50; break;                                   // carousel
-                case 43: hi = 2.0; hj = 1.5; h = 90; break;                                   // roller coaster
-                case 44: hi = 0.7; hj = 0.5; h = 36; break;                                   // stall
-                case 45: hi = 1.2; hj = 0.3; h = 70; break;                                   // gate arch
-                case 46: hi = 1.6; hj = 1.6; h = 80; break;                                   // big top
-                case 47: hi = 2.5; hj = 0.27; h = 26; ci = 0.67; break;                       // platform island of a tram stop
-                case 49: hi = 0.2; hj = 0.2; h = 38; break;
-                case 50: hi = 0.4; hj = 0.3; h = 27; break;
-                case 51: hi = 0.55; hj = 0.25; h = 27; break;
-                case 52: hi = 1.1; hj = 0.4; h = 24; break;                                   // fire engine, ambulance
-                case 53: hi = 0.2; hj = 0.2; h = 24; break;
-            }
-            return Box3.Around(pr.I + ci, pr.J + cj, hi, hj, 0, h);
+            AssetDef a = AssetRegistry.Current.Prop(pr.Kind);
+            if (a == null) return Box3.Around(pr.I, pr.J, 0.3, 0.3, 0, 22);
+            AssetFootprint f = a.FootprintOf(pr.Seed % Math.Max(1, a.Variants));
+            return Box3.Around(pr.I + f.OffsetI, pr.J + f.OffsetJ, f.HalfI, f.HalfJ, 0, f.Height);
+        }
+
+        /// <summary>The box of a tree of the lots (from the asset of its kind).</summary>
+        static Box3 TreeBox(CityTree t)
+        {
+            AssetDef a = AssetRegistry.Current.Tree(t.Kind);
+            if (a == null) return Box3.Around(t.I, t.J, 0.3, 0.3, 0, 36);
+            AssetFootprint f = a.FootprintOf(t.Seed % Math.Max(1, a.Variants));
+            return Box3.Around(t.I + f.OffsetI, t.J + f.OffsetJ, f.HalfI, f.HalfJ, 0, f.Height);
         }
     }
 }

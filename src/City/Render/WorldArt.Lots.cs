@@ -72,7 +72,7 @@ namespace ClaudeTogether
                         Sprite s = GetSprite(tk, delegate { return MakeTree(tt.Kind, tt.Seed % 3); });
                         if (s == null) continue;
                         int sx = sx0 - s.Ax, sy = sy0 - s.Ay;
-                        items.Add(Mk(ItemKind.Tree, Box3.Around(tr.I, tr.J, 0.3, 0.3, 0, 36), sx, sy, sx + s.Bmp.Width, sy + s.Bmp.Height, delegate(Px p) { p.G.DrawImageUnscaled(s.Bmp, sx, sy); }));
+                        items.Add(Mk(ItemKind.Tree, TreeBox(tr), sx, sy, sx + s.Bmp.Width, sy + s.Bmp.Height, delegate(Px p) { p.G.DrawImageUnscaled(s.Bmp, sx, sy); }));
                     }
                     foreach (CityProp pr in lot.Props)
                     {
