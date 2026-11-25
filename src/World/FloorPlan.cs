@@ -254,6 +254,8 @@ namespace ClaudeTogether
         public static readonly TileRect PhoneWall = new TileRect(16, 0, 1, 1);
         public static readonly TileRect PhoneFront = new TileRect(16, 1, 1, 1);
         /// <summary>The cat's corner in the office (bottom right: food, water, the bed) and the row where it stands to eat; and its litter box in the hall.</summary>
+        /// <summary>The front door of the office, on the back wall (columns 1 and 2).</summary>
+        public static readonly TileRect MainDoor = new TileRect(1, 0, 2, 1);
         public static readonly TileRect CatCorner = new TileRect(13, 15, 4, 1);
         public static readonly TileRect CatFront = new TileRect(13, 14, 4, 1);
         public static readonly TileRect LitterBox = new TileRect(28, 8, 1, 1);

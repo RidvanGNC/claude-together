@@ -55,6 +55,7 @@ namespace ClaudeTogether
             if (n.Repairman) { c.Hair = 0xF0C040; c.Shirt = 0xE07A2C; c.ShirtDark = Darker(c.Shirt, 0.78); c.Pants = 0x3A4A66; c.Long = false; }
             if (n.Helper) { c.Shirt = 0x9AA5B8; c.ShirtDark = Darker(c.Shirt, 0.78); }          // a sub-agent wears a grey-blue shirt
             if (n.Cleaner) CleanerLook(c);
+            if (n.Loader) { c.Shirt = 0xF08A1E; c.ShirtDark = Darker(c.Shirt, 0.78); c.Pants = 0x2A3A52; c.Hair = 0x2B2118; c.Long = false; }
             if (n.Courier) { c.Shirt = 0xD94A3A; c.ShirtDark = Darker(c.Shirt, 0.78); c.Pants = 0x2A2F3A; c.Hair = 0x1C1C24; c.Long = false; }
             if (n.Blush > 0) c.Skin = Blend(c.Skin, 0xD8483A, n.Blush);                     // red in the face from waiting
             int fx = FloorArt.Ox + (int)Math.Round(n.X * 16), fy = FloorArt.Oy + (int)Math.Round(n.Y * 16);

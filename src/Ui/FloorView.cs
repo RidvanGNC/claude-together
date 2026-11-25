@@ -66,6 +66,11 @@ namespace ClaudeTogether
 
         // the two floors: 0 the office (where the workers are), 1 the floor above (lobby, meeting rooms, prayer room, tea house, storage)
         int level;
+        CityFlow flow;                     // the traffic of the city outside
+        bool panning, panMoved;            // the map is being dragged
+        Point panLast, panStart;
+        string worldHover;                 // in the street: what the mouse is over ("office" or "bin")
+        long binLidUntil;                  // the dumpster lid stays open until this time (a click on it)
         int rotBeforeStairs;               // the view the office had before going up (the floor above is only shown in the usual view)
         Layout upper = FloorPlan.BuildUpper();
         Swing[] upperSwings;
@@ -120,6 +125,8 @@ namespace ClaudeTogether
 
         /// <summary>True while the floor above is shown.</summary>
         public bool Upstairs { get { return level == 1; } }
+        /// <summary>True while the street outside is shown.</summary>
+        public bool Outside { get { return level == 2; } }
         public int Level { get { return level; } }
 
         /// <summary>The layout of the floor that is shown.</summary>
@@ -158,6 +165,7 @@ namespace ClaudeTogether
             HudModel m = new HudModel();             // upstairs there is nothing to decorate and the view cannot be turned
             m.Sub = hud.Sub; m.Status = hud.Status; m.Busy = hud.Busy; m.RunText = hud.RunText; m.ViewText = hud.ViewText; m.DecorateText = hud.DecorateText;
             m.ShowView = hud.ShowView;
+            if (level == 2) { m.ShowBack = true; m.BackText = Loc.T("Back to the office"); }
             return FloorHud.Buttons(m, editing, geo, compact);
         }
 
@@ -229,6 +237,7 @@ namespace ClaudeTogether
         void Tick(double seconds)
         {
             StepCrowd(seconds);
+            StepCity(seconds);
             StepPrayer();
             StepFade(seconds);
             for (int lv = 0; lv < 2; lv++)
@@ -242,6 +251,18 @@ namespace ClaudeTogether
             double target = ToiletOccupied() ? 1.0 : 0.0;
             if (target > toiletFade) toiletFade = Math.Min(target, toiletFade + 6.0 * seconds);      // on quickly, off slowly
             else toiletFade = Math.Max(target, toiletFade - 3.0 * seconds);
+        }
+
+        /// <summary>The traffic of the city goes on all the time; the garbage truck in the lane in front of our office is an obstacle for it.</summary>
+        void StepCity(double seconds)
+        {
+            if (flow == null) flow = new CityFlow(20260);
+            double age;
+            bool truck = GarbageTruck.Slot(clockNow.TimeOfDay.TotalHours, out age) >= 0;
+            TruckPose tp = truck ? GarbageTruck.At(age) : null;
+            flow.TruckOn = tp != null && tp.Active;
+            if (flow.TruckOn) { flow.TruckS0 = tp.X; flow.TruckS1 = tp.X + WorldScene.TruckLength; }
+            flow.Advance(seconds);
         }
 
         /// <summary>Lets time pass on the frozen clock, with the workers walking about (for tests and screenshots).</summary>
@@ -409,7 +430,7 @@ namespace ClaudeTogether
         {
             turns = ViewMap.Norm(turns) & 2;                 // only 0 and 2: a saved 1 or 3 from an earlier version becomes 0 or 2
             if (editing && turns != 0) return;
-            if (level == 1 && turns != 0) return;            // the floor above is only shown in the usual view
+            if (level != 0 && turns != 0) return;            // the floor above and the street are only shown in the usual view
             if (turns == rot) return;
             rot = turns;
             geo = ViewGeo.Of(turns);
@@ -578,6 +599,7 @@ namespace ClaudeTogether
         {
             if (!frozen && clockMs == 0) { clockNow = DateTime.Now; clockMs = watch.ElapsedMilliseconds; }
             if (level == 1) { ComposeUpper(); return; }
+            if (level == 2) { ComposeWorld(); return; }
             if (staticLayer == null) staticLayer = rot == 0 ? FloorArt.RenderStatic(layout, office) : FloorArt.RenderStaticTurned(layout, office, rot);
             double hour = Daylight.Hour(clockNow);
             int step = (int)(hour * 4.0);                 // the light is made again every quarter of an hour
@@ -671,6 +693,68 @@ namespace ClaudeTogether
             composite = bmp;
         }
 
+        /// <summary>The street outside: the sky, the building seen from the front, the road, the dumpster and the garbage truck.</summary>
+        void ComposeWorld()
+        {
+            Bitmap bmp = new Bitmap(geo.W, geo.H, PixelFormat.Format32bppPArgb);
+            using (Graphics g = Graphics.FromImage(bmp))
+            using (Px p = new Px(g))
+            {
+                AnimFrame f = Frame(swings, true);
+                f.Hour = clockNow.TimeOfDay.TotalHours;                       // to the millisecond: the truck and the people move smoothly
+                f.StreetBags = crowd != null ? crowd.Street.Bags : 0;
+                double age;
+                f.Truck = GarbageTruck.Slot(f.Hour, out age) >= 0 ? GarbageTruck.At(age) : null;
+                f.Trip = crowd != null && crowd.TripAge >= 0 ? DumpsterTrip.At(crowd.TripAge) : null;
+                f.Hover = worldHover;
+                f.Flow = flow;
+                f.BinLid = clockMs < binLidUntil ? Math.Min(1.0, Math.Min((binLidUntil - clockMs) / 300.0, 1.0)) : 0.0;
+                WorldArt.Draw(p, f);
+                DrawFade(p);
+                List<HudButton> buttons = HudButtons();
+                FloorHud.Draw(p, hud, buttons, hudHover, clockMs, geo, compact);
+                FloorHud.DrawButtons(p, buttons, hudHover);
+                if (menu != null) DrawMenu(p);
+            }
+            if (composite != null) composite.Dispose();
+            composite = bmp;
+        }
+
+        // ---------- the front door and the street ----------
+
+        /// <summary>The front door of the office, seen from inside (the usual view only).</summary>
+        static Rectangle MainDoorRect()
+        {
+            TileRect d = FloorPlan.MainDoor;
+            return new Rectangle(FloorArt.X(d.X), FloorArt.Y(d.Y), d.W * 16, 40);          // the door and the mat in front of it
+        }
+
+        bool MainDoorAt(Point m)
+        {
+            if (editing || rot != 0 || fadePhase != 0 || menu != null || level != 0) return false;
+            return MainDoorRect().Contains(Logical(m));
+        }
+
+        /// <summary>Goes out through the front door: the picture goes dark and comes back in the street.</summary>
+        public void EnterWorld()
+        {
+            if (editing || fadePhase != 0 || level != 0) return;
+            fadeTarget = 2;
+            fadePhase = 1;
+            fadeT = 0;
+            CloseCardQuietly();
+        }
+
+        /// <summary>Goes back into the office from the street.</summary>
+        public void LeaveWorld()
+        {
+            if (fadePhase != 0 || level != 2) return;
+            fadeTarget = 0;
+            fadePhase = 1;
+            fadeT = 0;
+            CloseCardQuietly();
+        }
+
         // ---------- bins ----------
 
         readonly List<long> binClicks = new List<long>();
@@ -699,7 +783,7 @@ namespace ClaudeTogether
 
         bool ElevatorAt(Point m)
         {
-            if (editing || rot != 0 || fadePhase != 0 || menu != null) return false;
+            if (editing || rot != 0 || fadePhase != 0 || menu != null || level == 2) return false;
             return ElevatorRect().Contains(Logical(m));
         }
 
@@ -735,11 +819,11 @@ namespace ClaudeTogether
         void SwitchFloor(int to)
         {
             if (to == level) return;
-            if (to == 1)
+            if (to == 1 || to == 2)
             {
-                rotBeforeStairs = rot;
-                if (rot != 0) SetRotation(0);
-                level = 1;
+                if (level == 0) { rotBeforeStairs = rot; if (rot != 0) SetRotation(0); }
+                level = to;
+                if (to == 2) WorldArt.ResetPan();
             }
             else
             {
@@ -748,6 +832,7 @@ namespace ClaudeTogether
             }
             hover = -1;
             hudHover = null;
+            worldHover = null;
             Cursor = Cursors.Default;
             Compose();
             Invalidate();
@@ -1027,6 +1112,19 @@ namespace ClaudeTogether
                 return;
             }
             mouseLogical = Logical(e.Location);
+            if (level == 2 && panning && e.Button == MouseButtons.Left)
+            {
+                if (!panMoved && (Math.Abs(mouseLogical.Value.X - panStart.X) > 3 || Math.Abs(mouseLogical.Value.Y - panStart.Y) > 3)) panMoved = true;
+                if (panMoved)
+                {
+                    WorldArt.Drag(mouseLogical.Value.X - panLast.X, mouseLogical.Value.Y - panLast.Y);
+                    Cursor = Cursors.SizeAll;
+                    Compose();
+                    Invalidate();
+                }
+                panLast = mouseLogical.Value;
+                return;
+            }
             if (card != null)
             {
                 int cb = card.Box.Contains(mouseLogical.Value) ? card.ButtonAt(mouseLogical.Value) : 0;
@@ -1041,6 +1139,15 @@ namespace ClaudeTogether
                 if (buttonTip != tipText) { tipText = buttonTip; tip.SetToolTip(this, buttonTip); }
                 if (hb != null) return;
             }
+            if (level == 2)
+            {
+                string hot = fadePhase == 0 && menu == null ? WorldArt.HotAt(mouseLogical.Value) : null;
+                if (hot != worldHover) { worldHover = hot; Compose(); Invalidate(); }
+                Cursor = hot != null ? Cursors.Hand : Cursors.Default;
+                string st = hot == "office" ? Loc.T("Go inside") : (hot == "bin" ? Loc.T("Dumpster: {0} of {1} bags", crowd != null ? crowd.Street.Bags : 0, WorldLife.Capacity) : "");
+                if (st != tipText) { tipText = st; tip.SetToolTip(this, st); }
+                return;
+            }
             bool overLift = ElevatorAt(e.Location);
             if (overLift != liftHover) liftHover = overLift;
             if (overLift)
@@ -1050,7 +1157,14 @@ namespace ClaudeTogether
                 if (et != tipText) { tipText = et; tip.SetToolTip(this, et); }
                 return;
             }
-            if (tipText == Loc.T("Go upstairs") || tipText == Loc.T("Go downstairs")) { tipText = ""; tip.SetToolTip(this, ""); }
+            if (MainDoorAt(e.Location))
+            {
+                Cursor = Cursors.Hand;
+                string dt = Loc.T("Go outside");
+                if (dt != tipText) { tipText = dt; tip.SetToolTip(this, dt); }
+                return;
+            }
+            if (tipText == Loc.T("Go upstairs") || tipText == Loc.T("Go downstairs") || tipText == Loc.T("Go outside") || tipText == Loc.T("Go inside")) { tipText = ""; tip.SetToolTip(this, ""); }
             Npc under = WorkerAt(e.Location);
             if (under != null)
             {
@@ -1100,6 +1214,12 @@ namespace ClaudeTogether
         {
             base.OnMouseUp(e);
             if (menu != null) { ClickMenu(Logical(e.Location)); return; }
+            if (level == 2 && e.Button == MouseButtons.Left)
+            {
+                bool dragged = panMoved;
+                panning = false; panMoved = false;
+                if (dragged) { Cursor = Cursors.Default; return; }
+            }
             if (editing) { if (e.Button == MouseButtons.Left && panel != null && panel.Contains(Logical(e.Location))) return; if (e.Button == MouseButtons.Left) FinishDrag(); return; }
             if (card != null && e.Button == MouseButtons.Left)
             {
@@ -1109,10 +1229,20 @@ namespace ClaudeTogether
             }
             if (e.Button == MouseButtons.Left && hudHover != null && FloorHud.ButtonAt(HudButtons(), Logical(e.Location)) == hudHover)
             {
+                if (hudHover == "back") { LeaveWorld(); return; }
                 if (HudAction != null) HudAction(hudHover);
                 return;
             }
             if (e.Button == MouseButtons.Left && ElevatorAt(e.Location)) { UseElevator(); return; }
+            if (level == 2)
+            {
+                if (e.Button != MouseButtons.Left || fadePhase != 0) return;
+                string hot = WorldArt.HotAt(Logical(e.Location));
+                if (hot == "office") LeaveWorld();
+                else if (hot == "bin") { binLidUntil = (frozen ? clockMs : watch.ElapsedMilliseconds) + 1800; Compose(); Invalidate(); }
+                return;
+            }
+            if (e.Button == MouseButtons.Left && MainDoorAt(e.Location)) { EnterWorld(); return; }
             if (e.Button == MouseButtons.Left)
             {
                 Npc w = WorkerAt(e.Location);
@@ -1400,6 +1530,12 @@ namespace ClaudeTogether
             base.OnMouseDown(e);
             Focus();
             if (menu != null) return;
+            if (level == 2 && e.Button == MouseButtons.Left && fadePhase == 0 && hudHover == null)
+            {
+                panning = true; panMoved = false;
+                panStart = panLast = Logical(e.Location);
+                return;
+            }
             if (!editing) return;
             Point l = Logical(e.Location);
             if (panel != null && panel.Contains(l))

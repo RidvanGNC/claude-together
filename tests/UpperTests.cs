@@ -443,6 +443,228 @@ static class UpperTests
             && Decorating.CanAdd(OfficeState.Default(), Decorating.Catalog.First(k2 => k2.Kind == PropKind.Plant), 14, 14) != Why.Ok, "cat: no furniture goes on the bowls or in front of them");
         Check(fw.Props.Any(pr => pr.Kind == PropKind.CatLitter) && fw.Walkable(28, 7) && !fw.Walkable(28, 8), "cat: the litter box stands in the hall, with a free tile in front");
 
+        // ---- the street: the garbage truck, the dumpster, the cleaner's trips, the city and its traffic ----
+        {
+            double age0;
+            Check(GarbageTruck.Slot(7.0 + 40.0 / 60.0 + 1.0 / 3600.0, out age0) == 0 && Math.Abs(age0 - 1.0) < 0.01 && GarbageTruck.Slot(15.0 + 20.5 / 60.0, out age0) == 1 && GarbageTruck.Slot(11.0, out age0) == -1, "street: the garbage truck comes at twenty to eight and at twenty past three, and not otherwise");
+            TruckPose prev = GarbageTruck.At(0);
+            bool smooth = true, loadersOk = true, ended = false, tipped = false, pouredWhileTipped = true, armsHold = true, dockOk = true, tiltSmooth = true;
+            double maxStep = 0, maxTiltStep = 0, topZ = 0;
+            for (double ag = 0.05; ag < GarbageTruck.Seconds + 0.5; ag += 0.05)
+            {
+                TruckPose t = GarbageTruck.At(ag);
+                if (prev.Active && t.Active)
+                {
+                    double dxy = Math.Max(Math.Abs(t.X - prev.X), Math.Max(Math.Abs(t.BinI - prev.BinI), Math.Max(Math.Abs(t.BinJ - prev.BinJ), Math.Max(Math.Abs(t.AI - prev.AI), Math.Max(Math.Abs(t.AJ - prev.AJ), Math.Max(Math.Abs(t.BI - prev.BI), Math.Abs(t.BJ - prev.BJ)))))));
+                    if (t.LoadersShown && prev.LoadersShown) maxStep = Math.Max(maxStep, dxy);
+                    if (dxy > 0.5) smooth = false;
+                    maxTiltStep = Math.Max(maxTiltStep, Math.Max(Math.Abs(t.BinTilt - prev.BinTilt), Math.Abs(t.BinZ - prev.BinZ) / 40.0));
+                    if (Math.Abs(t.BinTilt - prev.BinTilt) > 0.12 || Math.Abs(t.BinZ - prev.BinZ) > 1.5) tiltSmooth = false;
+                }
+                if (t.Active && (t.LoadersShown != (ag >= 9.5 && ag < 50))) loadersOk = false;
+                if (t.BinTilt > 2.0) { tipped = true; topZ = Math.Max(topZ, t.BinZ); }
+                if (t.Pouring && t.BinTilt < 1.4) pouredWhileTipped = false;
+                if ((t.BinTilt > 0.01 || t.BinZ > 0.5) && (t.Arms < 0.99 || Math.Abs(t.BinI - GarbageTruck.DockI) > 1e-6 || Math.Abs(t.BinJ - WorldScene.LaneJ) > 1e-6)) { if (t.BinTilt > 0.01) dockOk = false; }
+                if (t.BinTilt > 0.01 && t.Arms < 0.99) armsHold = false;
+                if (!t.Active && ag >= GarbageTruck.Seconds) ended = true;
+                prev = t;
+            }
+            Check(smooth && tiltSmooth, "street: the truck, the two men and the dumpster never jump (" + maxStep.ToString("0.00") + " tiles at the most in a twentieth of a second, tilt step " + maxTiltStep.ToString("0.000") + ")");
+            Check(loadersOk && tipped && topZ > 25 && pouredWhileTipped && armsHold && dockOk && ended, "street: the men get out, wheel the dumpster to the back of the truck, the arms raise and tip it (above " + topZ.ToString("0") + " pixels) and the rubbish falls only while it is tipped, then the truck drives off");
+            TruckPose mid = GarbageTruck.At(GarbageTruck.EmptyAt);
+            TruckPose home = GarbageTruck.At(GarbageTruck.Seconds - 0.2);
+            Check(mid.Pouring && mid.BinTilt > 1.5 && Math.Abs(mid.BinI - GarbageTruck.DockI) < 1e-6 && GarbageTruck.At(0.5).X > 30 && Math.Abs(GarbageTruck.At(20).X - GarbageTruck.StopX) < 0.01 && Math.Abs(GarbageTruck.At(46).BinI - WorldScene.BinI) < 1e-6 && Math.Abs(GarbageTruck.At(46).BinJ - WorldScene.BinJ) < 1e-6 && GarbageTruck.At(46).BinTilt == 0 && home.X < 0, "street: the dumpster is empty while it is tipped over the hopper; the truck stands still while the men work; the dumpster is back in its place at the end");
+
+            WorldLife wl = new WorldLife();
+            wl.Add(5);
+            wl.Step(7.5, 100);
+            double early = 7.0 + 40.0 / 60.0 + 20.0 / 3600.0, late = 7.0 + 40.0 / 60.0 + 33.0 / 3600.0;
+            wl.Step(early, 100);
+            bool keptBefore = wl.Bags == 5;
+            wl.Step(late, 100);
+            bool emptiedOnce = wl.Bags == 0;
+            wl.Add(3); wl.Step(late + 0.001, 100);
+            bool onlyOnce = wl.Bags == 3;
+            wl.Step(early, 101); wl.Step(late, 101);
+            bool nextDay = wl.Bags == 0;
+            wl.Add(99);
+            Check(keptBefore && emptiedOnce && onlyOnce && nextDay && wl.Bags == WorldLife.Capacity, "street: the dumpster is emptied once at each pickup, not before the truck has tipped it, and holds twelve bags at the most");
+
+            TripPose tp = DumpsterTrip.At(0.2);
+            bool tripOk = tp.Shown && Math.Abs(tp.I - WorldScene.DoorI) < 0.1 && DumpsterTrip.At(DumpsterTrip.Seconds).Shown == false;
+            TripPose pp = DumpsterTrip.At(0);
+            double tripStep = 0; bool lidUp = false, thrown = false, nearBin = false;
+            for (double ag = 0.05; ag < DumpsterTrip.Seconds; ag += 0.05)
+            {
+                TripPose q = DumpsterTrip.At(ag);
+                if (pp.Shown && q.Shown) tripStep = Math.Max(tripStep, Math.Max(Math.Abs(q.I - pp.I), Math.Abs(q.J - pp.J)));
+                if (q.Lid > 0.99) lidUp = true;
+                if (q.Throwing) thrown = true;
+                if (q.Shown && Math.Abs(q.I - WorldScene.BinI) < 1.4 && Math.Abs(q.J - WorldScene.BinJ) < 1.0) nearBin = true;
+                pp = q;
+            }
+            Check(tripOk && tripStep < 0.25 && lidUp && thrown && nearBin && DumpsterTrip.TossAt > 5 && DumpsterTrip.TossAt < DumpsterTrip.Seconds - 4, "street: the cleaner steps out of the door, walks to the dumpster, lifts the lid, throws the bag in and walks back without jumping");
+
+            TileRect md = FloorPlan.MainDoor;
+            Door front = fw.Doors.First(dd => dd.Kind == DoorKind.Main);
+            Check(md.X == front.X && md.Y == front.Y && md.W == front.Len, "street: the front door that is clicked is the front door of the floor plan");
+
+            // the city: a regular grid of roads and pavements, lots with things that do not overlap, our office where the floor plan says
+            Check(City.GroundAt(0, 0) == Ground.Road && City.GroundAt(9, 14) == Ground.Road && City.GroundAt(2, 5) == Ground.Sidewalk && City.GroundAt(8, 8) == Ground.Sidewalk && City.GroundAt(14, 17) == Ground.Sidewalk && City.GroundAt(15, 16) == Ground.Plaza, "city: roads, pavements and the paving in front of our office are where they should be");
+            CityLot ours = City.Lot(City.OursBi, City.OursBj);
+            Check(ours.Kind == LotKind.Ours && ours.Buildings.Count == 1 && ours.Buildings[0].Name == "office" && Math.Abs(ours.Buildings[0].I0 - WorldScene.OfficeI0) < 1e-9 && ours.Buildings[0].I0 + ours.Buildings[0].W <= ours.A + 5 && ours.Buildings[0].J0 + ours.Buildings[0].D <= ours.B + 5, "city: our office stands on its lot, and nothing else can be clicked");
+            Check(City.Lot(0, 1).Kind == LotKind.Bank && City.Lot(1, 0).Kind == LotKind.Mosque && City.Lot(2, 1).Kind == LotKind.Police && City.Lot(1, 2).Kind == LotKind.Doner && City.Lot(2, 2).Kind == LotKind.Coffee, "city: round our office there are a bank, a mosque, a police station, a doner place and a coffee house");
+            bool inside = true, overlap = false, treesFree = true, namedOthers = false, pathToDoor = true;
+            int buildingsSeen = 0, treesSeen = 0, lampsSeen = 0, signsSeen = 0;
+            HashSet<LotKind> seenKinds = new HashSet<LotKind>();
+            for (int bi = -2; bi <= 6; bi++)
+                for (int bj = -2; bj <= 6; bj++)
+                {
+                    CityLot lot = City.Lot(bi, bj);
+                    seenKinds.Add(lot.Kind);
+                    foreach (CityProp pr in lot.Props) { if (pr.Kind == 1) lampsSeen++; if (pr.Kind == 7 || pr.Kind == 9 || pr.Kind == 10) signsSeen++; }
+                    for (int x = 0; x < lot.Buildings.Count; x++)
+                    {
+                        CityBuilding b = lot.Buildings[x];
+                        buildingsSeen++;
+                        if (b.I0 < lot.A - 0.01 || b.J0 < lot.B - 0.01 || b.I0 + b.W > lot.A + 5.01 || b.J0 + b.D > lot.B + 5.01) inside = false;
+                        if (b.Name != null && lot.Kind != LotKind.Ours) namedOthers = true;
+                        for (int y = x + 1; y < lot.Buildings.Count; y++)
+                        {
+                            CityBuilding o = lot.Buildings[y];
+                            if (b.I0 < o.I0 + o.W && o.I0 < b.I0 + b.W && b.J0 < o.J0 + o.D && o.J0 < b.J0 + b.D) overlap = true;
+                        }
+                        foreach (CityTree tree in lot.Trees)
+                            if (tree.I > b.I0 - 0.2 && tree.I < b.I0 + b.W + 0.2 && tree.J > b.J0 - 0.2 && tree.J < b.J0 + b.D + 0.2) treesFree = false;
+                        int di = (int)Math.Floor(b.DoorI), dj = (int)Math.Ceiling(b.J0 + b.D);
+                        if (dj - lot.B <= 4 && di - lot.A >= 0 && di - lot.A < 5 && lot.Tiles[di - lot.A, Math.Max(0, dj - lot.B)] != Ground.Path && lot.Tiles[di - lot.A, Math.Max(0, dj - lot.B)] != Ground.Plaza) pathToDoor = false;
+                    }
+                    treesSeen += lot.Trees.Count;
+                }
+            Check(inside && !overlap && treesFree && !namedOthers, "city: every building stands inside its lot, buildings and trees do not overlap, and only our office is a place to click");
+            Check(pathToDoor && buildingsSeen > 40 && treesSeen > 150 && seenKinds.Count >= 11 && lampsSeen > 60 && signsSeen > 6 && signsSeen < 45, "city: the lots are full, every door has a path or paving in front, and there are lamps and a few traffic signs (" + buildingsSeen + " buildings, " + treesSeen + " trees, " + lampsSeen + " lamps, " + signsSeen + " signs, " + seenKinds.Count + " kinds of lot)");
+
+            // the lights: both ways are never green together, there is a pause with both red
+            bool bothGo = false, pause = false;
+            for (double ts = 0; ts < CityFlow.Cycle * 2; ts += 0.1)
+            {
+                if (CityFlow.Light(ts, 0) != 2 && CityFlow.Light(ts, 1) != 2) bothGo = true;
+                if (CityFlow.Light(ts, 0) == 2 && CityFlow.Light(ts, 1) == 2) pause = true;
+            }
+            Check(!bothGo && pause, "city: the two ways never have their light together, and both are red for a while in between");
+
+            // the traffic: nobody drives into anybody, nobody drives through a red light, the cars stop and queue and drive on, people cross only while the cars wait
+            CityFlow fl = new CityFlow(5);
+            string clashInfo = ""; bool carsClash = false, redRun = false, walkerHit = false, idsUnique = true, stoppedAtRed = false, queued = false, drovePast = false, crossed = false, waited = false;
+            int mostCars = 0, mostWalkers = 0;
+            double worstStep = 0, worstWalk = 0;
+            Dictionary<int, double[]> prevCars = null, prevWalk = null;
+            for (int stp = 0; stp < 4000; stp++)
+            {
+                fl.Step(0.1);
+                double ts = fl.Time;
+                int cnt = 0, wcnt = 0;
+                HashSet<int> ids = new HashSet<int>();
+                Dictionary<int, double[]> now = new Dictionary<int, double[]>(), nowW = new Dictionary<int, double[]>();
+                int stoppedInLane = 0;
+                for (int ca = 0; ca < fl.Cars.Count; ca++)
+                {
+                    CityCar cx = fl.Cars[ca];
+                    if (!ids.Add(cx.Id)) idsUnique = false;
+                    now[cx.Id] = new[] { cx.S };
+                    double w1 = cx.Axis == 0 ? cx.Len : cx.Width, d1 = cx.Axis == 0 ? cx.Width : cx.Len;
+                    if (cx.I > 5 && cx.I < 30 && cx.J > 5 && cx.J < 25) cnt++;
+                    for (int ji = -2; ji <= 5; ji++)
+                        for (int jj = -2; jj <= 4; jj++)
+                            if (cx.I + w1 / 2 > ji * 9 && cx.I - w1 / 2 < ji * 9 + 2 && cx.J + d1 / 2 > jj * 9 && cx.J - d1 / 2 < jj * 9 + 2 && CityFlow.Phase(ts, cx.Axis) >= CityFlow.YellowEnd + 4.0) { if (!redRun) clashInfo += " RED t=" + ts.ToString("0.0") + " ax" + cx.Axis + " road" + cx.Road + " lane" + cx.Lane + " S=" + cx.S.ToString("0.0") + " V=" + cx.V.ToString("0.00") + " ph=" + CityFlow.Phase(ts, cx.Axis).ToString("0.0"); redRun = true; }
+                    if (cx.V < 0.01 && CityFlow.Light(ts, cx.Axis) == 2) stoppedAtRed = true;
+                    if (cx.V < 0.02) { foreach (CityCar o in fl.Cars) if (o != cx && o.Axis == cx.Axis && o.Road == cx.Road && o.Lane == cx.Lane && o.V < 0.02 && Math.Abs(o.S - cx.S) < cx.Len + 0.8) queued = true; }
+                    if (cx.V > 1.2) drovePast = true;
+                    for (int b2 = ca + 1; b2 < fl.Cars.Count; b2++)
+                    {
+                        CityCar o = fl.Cars[b2];
+                        double w2 = o.Axis == 0 ? o.Len : o.Width, d2 = o.Axis == 0 ? o.Width : o.Len;
+                        if (cx.I - w1 / 2 < o.I + w2 / 2 - 0.02 && o.I - w2 / 2 + 0.02 < cx.I + w1 / 2 && cx.J - d1 / 2 < o.J + d2 / 2 - 0.02 && o.J - d2 / 2 + 0.02 < cx.J + d1 / 2) { if (!carsClash) clashInfo += " CLASH t=" + ts.ToString("0.0") + " A(ax" + cx.Axis + " r" + cx.Road + " l" + cx.Lane + " S=" + cx.S.ToString("0.0") + " V=" + cx.V.ToString("0.00") + ") B(ax" + o.Axis + " r" + o.Road + " l" + o.Lane + " S=" + o.S.ToString("0.0") + " V=" + o.V.ToString("0.00") + ")"; carsClash = true; }
+                    }
+                    foreach (CityWalker w in fl.Walkers)
+                        if (w.I > cx.I - w1 / 2 - 0.1 && w.I < cx.I + w1 / 2 + 0.1 && w.J > cx.J - d1 / 2 - 0.1 && w.J < cx.J + d1 / 2 + 0.1) { if (!walkerHit) clashInfo += " WALK t=" + ts.ToString("0.0") + " car ax" + cx.Axis + " S=" + cx.S.ToString("0.0") + " V=" + cx.V.ToString("0.00") + " walker ax" + w.Axis + " S=" + w.S.ToString("0.0") + " wait=" + w.Waiting + " ph=" + CityFlow.Phase(ts, cx.Axis).ToString("0.0"); walkerHit = true; }
+                }
+                foreach (CityWalker w in fl.Walkers)
+                {
+                    nowW[w.Id] = new[] { w.S };
+                    if (w.I > 5 && w.I < 30 && w.J > 5 && w.J < 25) wcnt++;
+                    if (w.Waiting) waited = true;
+                    double rel = w.S - 9.0 * Math.Floor(w.S / 9.0);
+                    if (rel > 0.2 && rel < 1.8) crossed = true;
+                }
+                mostCars = Math.Max(mostCars, cnt); mostWalkers = Math.Max(mostWalkers, wcnt);
+                if (prevCars != null) foreach (KeyValuePair<int, double[]> kv in now) { double[] was; if (prevCars.TryGetValue(kv.Key, out was)) worstStep = Math.Max(worstStep, Math.Abs(kv.Value[0] - was[0])); }
+                if (prevWalk != null) foreach (KeyValuePair<int, double[]> kv in nowW) { double[] was; if (prevWalk.TryGetValue(kv.Key, out was)) worstWalk = Math.Max(worstWalk, Math.Abs(kv.Value[0] - was[0])); }
+                prevCars = now; prevWalk = nowW;
+            }
+            Check(!carsClash && !redRun && !walkerHit, "city: over several minutes no two cars touch, no car stays in a junction on red, and no car drives over a walker (" + carsClash + " " + redRun + " " + walkerHit + clashInfo + ")");
+            Check(stoppedAtRed && queued && drovePast, "city: cars stop at a red light, wait in a queue behind each other, and drive on when it turns green");
+            Check(idsUnique && worstStep <= CityFlow.MaxSpeed * 0.1 + 0.01 && worstWalk <= CityFlow.CrossSpeed * 0.1 + 0.01, "city: every car and person keeps its number and moves smoothly (" + worstStep.ToString("0.000") + " tiles in a tenth of a second at the most)");
+            Check(mostCars >= 10 && mostWalkers >= 6 && waited && crossed, "city: the streets are busy (" + mostCars + " cars and " + mostWalkers + " walkers in the picture at the most), and people wait at the kerb and cross");
+
+            // the truck in its lane is an obstacle: nobody drives through it, a queue forms behind it
+            CityFlow fk = new CityFlow(8);
+            fk.TruckOn = true; fk.TruckS0 = GarbageTruck.StopX; fk.TruckS1 = GarbageTruck.StopX + WorldScene.TruckLength;
+            bool through = false; int behind = 0;
+            for (int stp = 0; stp < 2400; stp++)
+            {
+                fk.Step(0.1);
+                foreach (CityCar cx in fk.Cars)
+                    if (cx.Axis == 0 && cx.Road == 2 && cx.Lane == 0)
+                    {
+                        if (cx.S - cx.Len < fk.TruckS1 - 0.05 && cx.S > fk.TruckS0 + 0.05) through = true;
+                        if (cx.S > fk.TruckS1 && cx.S < fk.TruckS1 + 9 && cx.V < 0.05) behind++;
+                    }
+            }
+            Check(!through && behind > 10, "city: the cars wait behind the garbage truck and never drive through it");
+
+            // the cleaner takes a full bag out
+            Crowd tr = new Crowd(fw, up, 91);
+            tr.Now = new DateTime(2026, 11, 24, 9, 0, 0);
+            Dictionary<string, Presence> trPeople = People(Presence.Idle, "a");
+            tr.Update(0.05, trPeople, deskA, null);
+            tr.CleanerBag = Crowd.BagFull;
+            bool wasOut = false, hiddenOut = true, bagGone = false;
+            for (int i = 0; i < 20 * 400 && tr.Street.Bags == 0; i++)
+            {
+                tr.Update(0.05, trPeople, deskA, null);
+                if (tr.TripAge >= 0) { wasOut = true; if (!tr.IsHidden(tr.Cleaner) || !tr.Cleaner.Outside) hiddenOut = false; }
+            }
+            for (int i = 0; i < 20 * 30 && tr.TripAge >= 0; i++) tr.Update(0.05, trPeople, deskA, null);
+            for (int i = 0; i < 20 * 20; i++) tr.Update(0.05, trPeople, deskA, null);
+            bagGone = tr.CleanerBag == 0;
+            Check(wasOut && hiddenOut && tr.Street.Bags == 1 && bagGone && !tr.Cleaner.Outside && tr.TripAge < 0, "street: when her bag is full the cleaner goes out of the front door (out of sight in the office), puts it in the dumpster and comes back");
+            Check(tr.Cleaner.Level == 1 || fw.Walkable((int)Math.Floor(tr.Cleaner.X), (int)Math.Floor(tr.Cleaner.Y)), "street: she is back on the floor afterwards (not stuck in the door)");
+
+            // rubbish on the floor ends up in the dumpster by itself
+            Crowd lt = new Crowd(fw, up, 92);
+            lt.Now = new DateTime(2026, 11, 24, 9, 0, 0);
+            lt.Update(0.05, trPeople, deskA, null);
+            for (int k = 0; k < 4; k++) lt.SpillLitter(10, 8 + (k % 3));
+            for (int i = 0; i < 20 * 900 && lt.Street.Bags == 0; i++) lt.Update(0.05, trPeople, deskA, null);
+            Check(lt.Litters.Count == 0 && lt.Street.Bags >= 1, "street: she picks up the rubbish on the floor and takes it out to the dumpster");
+
+            // a whole morning: the truck empties the dumpster
+            Crowd tm = new Crowd(fw, up, 93);
+            tm.Now = new DateTime(2026, 11, 24, 7, 30, 0);
+            tm.AutoClock = true;
+            tm.Update(0.05, trPeople, deskA, null);
+            tm.Street.Add(6);
+            bool fullBefore = true, emptyAfter = false;
+            while (tm.Now < new DateTime(2026, 11, 24, 7, 45, 0))
+            {
+                tm.Update(0.05, trPeople, deskA, null);
+                if (tm.Hour < 7.0 + 40.0 / 60.0 + 25.0 / 3600.0 && tm.Street.Bags < 6) fullBefore = false;
+                if (tm.Hour > 7.0 + 41.0 / 60.0 && tm.Street.Bags == 0) emptyAfter = true;
+            }
+            Check(fullBefore && emptyAfter, "street: the truck empties the dumpster at twenty to eight");
+        }
+
         // ---- an office without the floor above works as before ----
         Crowd solo = new Crowd(fw, 5);
         Dictionary<string, Presence> one = People(Presence.Idle, "a");

@@ -25,7 +25,13 @@ namespace ClaudeTogether
         public Sky Sky;                 // the weather outside (from the optional online feature; clear when it is off)
         public Func<string, bool> CoolerEmpty;   // the jug of the water cooler with this key is empty
         public Func<int, bool> CabinBusy;        // somebody is in the toilet cabin whose door is on this tile column (or on the way there)
-        public double CatFood = 1, CatWater = 1, CatDirt;   // the cat's bowls (1 full) and litter box (1 very dirty)
+        public double CatFood = 1, CatWater = 1, CatDirt;
+        public int StreetBags;                  // bags in the dumpster outside
+        public TruckPose Truck;                 // the garbage truck, when it is there
+        public TripPose Trip;                   // the cleaner on her way to the dumpster
+        public CityFlow Flow;                   // the cars and people of the city
+        public string Hover;                    // in the street: the thing the mouse is over ("office", "bin")
+        public double BinLid;                   // the lid of the dumpster was clicked: 0 shut to 1 open   // the cat's bowls (1 full) and litter box (1 very dirty)
     }
 
     /// <summary>
@@ -187,7 +193,7 @@ namespace ClaudeTogether
         }
 
         /// <summary>Rain streaks, snowflakes and the flash of lightning, over the glass of a window.</summary>
-        static void WeatherParticles(Px p, int x0, int y0, int w, int h, AnimFrame f)
+        internal static void WeatherParticles(Px p, int x0, int y0, int w, int h, AnimFrame f)
         {
             if (f.Sky == Sky.Rain || f.Sky == Sky.Storm)
             {

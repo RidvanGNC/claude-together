@@ -60,7 +60,7 @@ namespace ClaudeTogether
         Random sRng;
         bool staffMade;
 
-        enum CleanTask { Rest, Litter, Mop, Jug, Cook, Dishes, CatCare }
+        enum CleanTask { Rest, Litter, Mop, Jug, Cook, Dishes, CatCare, Trash }
         CleanTask cleanTask = CleanTask.Rest;
         int cleanPhase;
         double cleanTimer = 30;
@@ -204,6 +204,7 @@ namespace ClaudeTogether
             for (int i = Signs.Count - 1; i >= 0; i--) { Signs[i].Left -= seconds; if (Signs[i].Left <= 0) Signs.RemoveAt(i); }
             if (Bot != null) StepRobot(seconds);
             if (Pet != null) StepCat(seconds);
+            StepWorld(seconds);
         }
 
         // ---------- the slip ----------
@@ -286,11 +287,13 @@ namespace ClaudeTogether
                 case CleanTask.Cook: StepCookTask(n, seconds); break;
                 case CleanTask.Dishes: StepDishesTask(n, seconds); break;
                 case CleanTask.CatCare: StepCatCareTask(n, seconds); break;
+                case CleanTask.Trash: StepTrashTask(n, seconds); break;
             }
         }
 
         void GoRest(Npc n)
         {
+            if (cleanTask == CleanTask.Cook || cleanTask == CleanTask.Dishes) CleanerBag += 2;       // the waste of cooking and washing up
             n.Mopping = false; n.Carry = 0; n.Cooking = false;
             cleanTask = CleanTask.Rest;
             List<Spot> stools = upperErrands.Where(s => s.Group == "stool" && !Taken(s, n)).ToList();
@@ -309,6 +312,7 @@ namespace ClaudeTogether
             if (CookDue()) { StartCook(n); return; }
             if (DishesDue()) { StartDishes(n); return; }
             if (CatCareDue()) { cleanTask = CleanTask.CatCare; cleanPhase = 0; return; }
+            if (TrashDue()) { cleanTask = CleanTask.Trash; cleanPhase = 0; return; }
             if (Litters.Count > 0) { cleanTask = CleanTask.Litter; cleanPhase = 0; return; }
             if (Wet.Count == 0 && sRng.NextDouble() < 0.7) { StartMop(n); return; }
             cleanTimer = SBetween(30, 70);
@@ -331,7 +335,7 @@ namespace ClaudeTogether
             n.Picking = true;
             cleanTimer -= seconds;
             if (cleanTimer > 0) return;
-            Litters.RemoveAll(l => Math.Abs(l.X - n.X) < 0.8 && Math.Abs(l.Y - n.Y) < 0.8);
+            CleanerBag += Litters.RemoveAll(l => Math.Abs(l.X - n.X) < 0.8 && Math.Abs(l.Y - n.Y) < 0.8);
             cleanPhase = 0;
         }
 

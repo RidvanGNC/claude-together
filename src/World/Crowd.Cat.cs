@@ -259,6 +259,7 @@ namespace ClaudeTogether
             if (cleanTimer > 0) return;
             if (cleanPhase == 1) { c.Food = 1; c.Water = 1; cleanPhase = 0; return; }
             c.Dirt = 0;
+            CleanerBag += 2;                                      // the used litter goes into the bag
             GoRest(n);
         }
 

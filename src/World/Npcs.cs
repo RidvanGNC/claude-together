@@ -177,6 +177,8 @@ namespace ClaudeTogether
         public double SpinLeft;         // spinning on its chair for this many more seconds
         public bool FaceScreen;         // for the presenter: turned to the screen (not to the others)
         public bool Cleaner;            // the cleaner: belongs to no account and no desk
+        public bool Loader;            // a man of the garbage truck (only drawn in the street)
+        public bool Outside;            // the cleaner is out in the street with the rubbish (not in the office, not on the floor above)
         public bool Mopping;            // the cleaner is mopping as she walks
         public bool Picking;            // the cleaner is bending down (picking something up, lifting a jug)
         public int Carry;               // the cleaner carries a jug: 1 a full one, 2 an empty one
@@ -280,6 +282,7 @@ namespace ClaudeTogether
         public bool IsHidden(Npc n)
         {
             if (n.Riding && n.LiftStage == 2) return true;                 // in the elevator with the door shut
+            if (n.Outside) return true;                                    // out in the street
             Room r = LayoutOf(n.Level).RoomAt((int)Math.Floor(n.X), (int)Math.Floor(n.Y));
             return r != null && r.Hidden;
         }
