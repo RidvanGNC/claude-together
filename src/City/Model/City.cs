@@ -64,7 +64,7 @@ namespace ClaudeTogether
         /// <summary>The tram street is as wide as the avenue and takes the pavement column of each side: the buildings of the two lots beside it keep one column free, and no tree stands on that pavement.</summary>
         static void ClampToTramStreet(CityLot l)
         {
-            if ((l.Bi != CityFlow.TramStreet - 1 && l.Bi != CityFlow.TramStreet) || l.Bj >= CityMap.BeachBj || l.Kind == LotKind.River || l.Kind == LotKind.Part) return;
+            if ((l.Bi != CityFlow.TramStreet - 1 && l.Bi != CityFlow.TramStreet) || l.Bj >= CityMap.BeachBj || l.Kind == LotKind.River || l.Kind == LotKind.Part || l.Kind == LotKind.Airport) return;
             bool west = l.Bi == CityFlow.TramStreet - 1;                                   // the lot on the west side (its last column, i = 43) or on the east side (its first, i = 48)
             bool tooWide = false;
             foreach (CityBuilding b in l.Buildings)
@@ -109,6 +109,7 @@ namespace ClaudeTogether
             LotKind k = (bi == OursBi && bj == OursBj) ? LotKind.Ours : Special(bi, bj, Table[h % Table.Length]);
             if (k == LotKind.Office && (h >> 4) % 3 == 0) k = LotKind.Plaza;
             if (bi == CityMap.RiverBi) return LotKind.River;
+            if (Airport.LotIn(bi, bj)) return LotKind.Airport;
             if (k == LotKind.Ours || k == LotKind.Bank || k == LotKind.Mosque || k == LotKind.Police || k == LotKind.Doner || k == LotKind.Coffee) return k;
             // the big places of the city are in the same lots on every map; the edge to the north is one big building site
             if (bi == 0 && bj == 0) return LotKind.School;                   // the school with its yard (to the west) and its gym (to the north), side by side across walks

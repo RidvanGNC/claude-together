@@ -4,9 +4,9 @@ using System.Collections.Generic;
 
 namespace ClaudeTogether
 {
-    enum Ground { Grass, Road, Sidewalk, Path, Plaza, Water, Flowers, Walk, Parking, Boardwalk, Sand, WetSand, Sea, Rock, Dirt, Pit, Slab, Tram, Court }
+    enum Ground { Grass, Road, Sidewalk, Path, Plaza, Water, Flowers, Walk, Parking, Boardwalk, Sand, WetSand, Sea, Rock, Dirt, Pit, Slab, Tram, Court, Runway, Taxiway, Apron }
 
-    enum LotKind { Ours, House, Houses, Apartment, Office, Shop, Park, Pond, Bank, Mosque, Police, Doner, Coffee, Wing, Plaza, Beach, Part, Site, Mall, Garage, Funfair, Library, River, School, Yard, Gym, Fire, Hospital, Post, Station }
+    enum LotKind { Ours, House, Houses, Apartment, Office, Shop, Park, Pond, Bank, Mosque, Police, Doner, Coffee, Wing, Plaza, Beach, Part, Site, Mall, Garage, Funfair, Library, River, School, Yard, Gym, Fire, Hospital, Post, Station, Airport }
 
     /// <summary>A building. (I0, J0) is its back corner (the smallest i and j), W along i, D along j; its front and door look towards +j.</summary>
     sealed class CityBuilding

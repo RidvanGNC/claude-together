@@ -48,7 +48,7 @@ namespace ClaudeTogether
             foreach (CityCar c in f.Flow.Cars)
             {
                 int sx = g.X(c.I, c.J), sy = g.Y(c.I, c.J, 0);
-                if (!OnScreen(sx - 60, sy - 40, 120, 60)) continue;
+                if (!OnScreen(sx - 60, sy - 40, 120, 60) || BehindAirportWall(c.I, c.J, 2.5)) continue;
                 CityCar cc = c;
                 bool edge = NearEdge(c.I, c.J);
                 items.Add(MkBox(g, c.Kind == 5 ? ItemKind.Bus : ItemKind.Car, CarBox(c), delegate(Px p) { int lift = OnBridge(cc.I, cc.J); if (edge) ClipToMap(p, g); g.Oy -= lift; Vehicle(g, cc, f.Ms); g.Oy += lift; if (edge) p.G.ResetClip(); }));
@@ -56,7 +56,7 @@ namespace ClaudeTogether
             foreach (CityWalker w in f.Flow.Walkers)
             {
                 int sx = g.X(w.I, w.J), sy = g.Y(w.I, w.J, 0);
-                if (!OnScreen(sx - 14, sy - 34, 28, 40)) continue;
+                if (!OnScreen(sx - 14, sy - 34, 28, 40) || BehindAirportWall(w.I, w.J, 1.0)) continue;
                 CityWalker ww = w;
                 bool wedge = NearEdge(w.I, w.J);
                 int lift = OnBridge(w.I, w.J);

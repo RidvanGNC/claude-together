@@ -98,7 +98,7 @@ namespace ClaudeTogether
             {
                 double ci = t.Cx, cj = t.Cy;
                 int sx0 = g.X(ci, cj), sy0 = g.Y(ci, cj, 0);
-                if (!OnScreen(sx0 - 70, sy0 - 50, 140, 70)) continue;
+                if (!OnScreen(sx0 - 70, sy0 - 50, 140, 70) || BehindAirportWall(ci, cj, 4.0)) continue;
                 int dir = Math.Abs(t.Hx) >= Math.Abs(t.Hy) ? (t.Hx > 0 ? 0 : 1) : (t.Hy > 0 ? 2 : 3);
                 Sprite sp = GetSprite("tram" + dir, delegate { return MakeTram(dir); }, true);
                 Tram tt = t;

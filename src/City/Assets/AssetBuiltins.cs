@@ -127,9 +127,9 @@ namespace ClaudeTogether
                 r.AddBuiltin(Make("building." + b[1], b[2], b[3], b[4], "building", int.Parse(b[0]), "Building", 2.0, 1.5, 40, 0, 1));
 
             // the ground (Ground enum), the mountains, the wall of the edge, and the big special things
-            string[] ground = { "grass", "road", "sidewalk", "path", "plaza", "water", "flowers", "walk", "parking", "boardwalk", "sand", "wet-sand", "sea", "rock", "dirt", "pit", "slab", "tram", "court" };
-            string[] groundTr = { "Çim", "Yol", "Kaldırım", "Patika", "Plaza zemini", "Su", "Çiçekli çim", "Yürüyüş yolu", "Otopark", "Sahil yürüyüşü", "Kum", "Islak kum", "Deniz", "Kaya", "Toprak", "Çukur", "Beton zemin", "Tramvay çakılı", "Saha" };
-            string[] groundCat = { "ground/natural", "road/asphalt", "ground/paving", "ground/paving", "ground/paving", "ground/water", "ground/natural", "ground/paving", "road/asphalt", "ground/paving", "ground/natural", "ground/natural", "ground/water", "ground/natural", "ground/natural", "ground/terrain", "ground/terrain", "road/rail", "ground/paving" };
+            string[] ground = { "grass", "road", "sidewalk", "path", "plaza", "water", "flowers", "walk", "parking", "boardwalk", "sand", "wet-sand", "sea", "rock", "dirt", "pit", "slab", "tram", "court", "runway", "taxiway", "apron" };
+            string[] groundTr = { "Çim", "Yol", "Kaldırım", "Patika", "Plaza zemini", "Su", "Çiçekli çim", "Yürüyüş yolu", "Otopark", "Sahil yürüyüşü", "Kum", "Islak kum", "Deniz", "Kaya", "Toprak", "Çukur", "Beton zemin", "Tramvay çakılı", "Saha", "Pist", "Taksi yolu", "Apron" };
+            string[] groundCat = { "ground/natural", "road/asphalt", "ground/paving", "ground/paving", "ground/paving", "ground/water", "ground/natural", "ground/paving", "road/asphalt", "ground/paving", "ground/natural", "ground/natural", "ground/water", "ground/natural", "ground/natural", "ground/terrain", "ground/terrain", "road/rail", "ground/paving", "road/asphalt", "road/asphalt", "road/asphalt" };
             for (int k = 0; k < ground.Length; k++)
                 r.AddBuiltin(Make("ground." + ground[k], char.ToUpper(ground[k][0]) + ground[k].Substring(1).Replace('-', ' '), groundTr[k], groundCat[k], "ground", k, "", 0.5, 0.5, 0, 0, 1));
             r.AddBuiltin(Make("landform.mountain", "Mountain", "Dağ", "landform/mountain", "special", 0, "Mountain", 3.0, 3.0, 200, 0, 6));

@@ -820,5 +820,6 @@ static class FloorTests
         ConnectTests.Run(Check);
         EditTests.Run(Check);
         LightTests.Run(Check);
+        AirportTests.Run(Check);
     }
 }

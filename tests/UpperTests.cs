@@ -683,7 +683,7 @@ static class UpperTests
                         if (lot.Kind == LotKind.Wing) { anyWing = true; MapWing w = CityMap.WingAt(bi, bj); bool hasBridge = false; foreach (CityBuilding b in lot.Buildings) if (b.Kind == 13) hasBridge = true; if (w.Index < w.Count - 1 && !hasBridge) wingsBridged = false; }
                         if (lot.Kind == LotKind.Plaza) anyPlaza = true;
                         // the walk next to a lot is a walk on the ground too
-                        if (!CityMap.IsCarLine(1, bi + 1) && City.GroundAt((bi + 1) * 9 + 1, bj * 9 + 5) != Ground.Walk) ringCars = false;
+                        if (!Airport.LotIn(bi, bj) && !CityMap.IsCarLine(1, bi + 1) && City.GroundAt((bi + 1) * 9 + 1, bj * 9 + 5) != Ground.Walk) ringCars = false;
                     }
             }
             CityMap.Use(0);
@@ -769,7 +769,7 @@ static class UpperTests
 
             // the edge of the city: building sites, the big places, the river with bridges, clouds outside, tunnels at the ends of the streets
             CityMap.Use(0);
-            int sites = 0; bool bigPlaces = City.Lot(3, 1).Kind == LotKind.Mall && City.Lot(4, 1).Kind == LotKind.Garage && City.Lot(3, 0).Kind == LotKind.Library && City.Lot(4, 0).Kind == LotKind.Funfair && City.Lot(4, -1).Kind == LotKind.Funfair;
+            int sites = 0, airportLots = 0, stations = 0; bool bigPlaces = City.Lot(3, 1).Kind == LotKind.Mall && City.Lot(4, 1).Kind == LotKind.Garage && City.Lot(3, 0).Kind == LotKind.Library && City.Lot(4, 0).Kind == LotKind.Funfair && City.Lot(4, -1).Kind == LotKind.Funfair;
             bool frames = false, machines = false, riverOk = true;
             for (int bi = CityMap.BiMin; bi <= CityMap.BiMax; bi++)
                 for (int bj = CityMap.BjMin; bj <= CityMap.BjMax; bj++)
@@ -777,9 +777,11 @@ static class UpperTests
                     CityLot sl = City.Lot(bi, bj);
                     if (sl.Kind == LotKind.Site) { sites++; foreach (CityBuilding sb in sl.Buildings) if (sb.Kind == 14) frames = true; foreach (CityProp sp in sl.Props) if (sp.Kind == 29 || sp.Kind == 32) machines = true; }
                     if (bi == CityMap.RiverBi && sl.Kind != LotKind.River) riverOk = false;
+                    if (sl.Kind == LotKind.Airport) airportLots++;
+                    if (sl.Kind == LotKind.Station) stations++;
                 }
             bool riverGround = City.GroundAt(59, 5) == Ground.Water && City.GroundAt(59, 9) == Ground.Road && City.GroundAt(59, 17) == Ground.Road && City.GroundAt(59, 18) == Ground.Road && City.GroundAt(30, 18) == Ground.Tram && City.GroundAt(46, 18) == Ground.Road && City.GroundAt(59, 72) == Ground.Sea;
-            Check(sites >= 8 && frames && machines && bigPlaces && riverOk, "edge: the north is a building site (" + sites + " sites with frames, cranes and excavators), and the mall, its car park, the library and the funfair are in the same lots on every map " + frames + machines + bigPlaces + riverOk);
+            Check(airportLots == 14 && stations == 0 && sites >= 1 && bigPlaces && riverOk, "edge: the top of the map is the airport (" + airportLots + " lots; the train station made room for its terminal), " + sites + " building sites are left in the row below, and the mall, its car park, the library and the funfair are in the same lots on every map " + frames + machines + bigPlaces + riverOk);
             Check(riverGround && City.GroundAt(-12, 5) == Ground.Rock && City.GroundAt(30, -40) == Ground.Rock && City.GroundAt(70, 30) == Ground.Rock && CityFlow.Lo(0) < CityMap.IMin && CityFlow.Hi(0) > CityMap.IMax && CityFlow.Lo(1) < CityMap.JMin, "edge: the river is crossed by bridges (the streets stay roads over the water), clouds lie outside the map and the streets run through tunnels at its edge " + riverGround + City.GroundAt(59, 5) + City.GroundAt(59, 9) + City.GroundAt(59, 17) + City.GroundAt(59, 18) + City.GroundAt(59, 72));
 
             // the avenue and its tram: it runs between the two lanes, turns into the street with index 5 and runs in the middle of it to the station and back, stops at its two

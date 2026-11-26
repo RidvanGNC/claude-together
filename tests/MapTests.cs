@@ -46,9 +46,10 @@ static class MapTests
         foreach (MapJunction jn in m0.Junctions)
         {
             foreach (MapPole p in jn.Poles) if (p.I < CityMap.IMin || p.I > CityMap.IMax || p.J < CityMap.JMin || p.J > CityMap.JMax) inside = false;
-            if (jn.M == CityMap.MinKI && jn.K == CityMap.MinKJ && jn.Poles.Count != 1) cornerOk = false;
+            if (Airport.Inside(jn.I0, jn.J0)) cornerOk = false;                      // the airport has no junctions and no poles
+            foreach (MapPole p in jn.Poles) if (Airport.Inside(p.I, p.J)) cornerOk = false;
         }
-        Check(inside && cornerOk, "map: no light pole stands outside the map; the junction at the corner of the map keeps its inner pole only");
+        Check(inside && cornerOk, "map: no light pole stands outside the map; the airport has no junctions and no poles");
 
         // the validator catches what it should
         MapModel broken = MapGenerator.Build();
@@ -110,7 +111,9 @@ static class MapTests
         for (double j = CityMap.PavJ; j < CityMap.ShoreJ; j += 0.5) if (TerrainModel.Land(j + 0.5) > TerrainModel.Land(j) + 1e-9) seaOk = false;
         Check(high > 90 && seaOk, "terrain: mountains rise behind the cliff (up to " + Math.Round(high) + " px) and the land sinks into the sea at the shore (no cut)");
 
-        int expected = (CityMap.BiMax - CityMap.MinKI + 1) + 2 * (CityMap.CoastK - CityMap.MinKJ + 1);
+        int expected = 0;
+        for (int m = CityMap.MinKI; m <= CityMap.BiMax; m++) if (!(m * 9 >= Airport.I0 && m * 9 < Airport.I1)) expected++;
+        for (int k = CityMap.MinKJ; k <= CityMap.CoastK; k++) if (!(k * 9 >= Airport.J0 && k * 9 < Airport.J1)) expected += 2;
         bool mouthsOk = t0.Mouths.Count == expected;
         foreach (TunnelMouth a in t0.Mouths)
         {

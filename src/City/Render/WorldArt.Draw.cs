@@ -43,6 +43,7 @@ namespace ClaudeTogether
                 DrawSea(bp, g, f.Ms);
                 List<Item> items = new List<Item>();
                 AddLots(items, g, f);
+                AddAirportWall(items, g);
                 BuoyLine(items, g, f.Ms);
                 AddTerrain(items, g);
                 if (!EditMode) AddFlow(items, g, f);

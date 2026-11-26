@@ -12,7 +12,7 @@ namespace ClaudeTogether
     {
         public const int Margin = 4;
         /// <summary>Raised whenever the rules that make a map change (so that map files made by older rules are made again).</summary>
-        public const int RulesVersion = 1;
+        public const int RulesVersion = 2;
 
         static MapModel current;
 
@@ -86,6 +86,7 @@ namespace ClaudeTogether
                     MapJunction j = new MapJunction();
                     j.M = mi; j.K = kj;
                     StripI(mi, out j.I0, out j.I1); StripJ(kj, out j.J0, out j.J1);
+                    if (Airport.Inside(j.I0, j.J0)) continue;         // the airport has no junctions of its own: behind its wall nothing is drawn
                     j.CarAlongJ = CityMap.IsCarLine(1, mi);          // the street along j carries cars
                     j.CarAlongI = CityMap.IsCarLine(0, kj);          // the street along i carries cars
                     if (!j.Signal) { m.Junctions.Add(j); continue; }
@@ -102,7 +103,7 @@ namespace ClaudeTogether
         {
             if (i < CityMap.IMin + 0.2 || i > CityMap.IMax - 0.2 || j < CityMap.JMin + 0.2 || j > CityMap.JMax - 0.2) return false;
             int ti = (int)Math.Floor(i), tj = (int)Math.Floor(j);
-            if (!m.Has(ti, tj)) return false;
+            if (!m.Has(ti, tj) || Airport.Inside(ti, tj)) return false;
             switch (m.At(ti, tj))
             {
                 case Ground.Road: case Ground.Water: case Ground.Sea: case Ground.Rock: case Ground.WetSand: case Ground.Pit: case Ground.Tram: case Ground.Parking: return false;

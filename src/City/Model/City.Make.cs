@@ -22,6 +22,7 @@ namespace ClaudeTogether
             if (bi < CityMap.BiMin || bi > CityMap.BiMax || bj < CityMap.BjMin || bj > CityMap.BjMax) { l.Kind = LotKind.Part; return l; }
             MapWing wing = CityMap.WingAt(bi, bj);
             l.Kind = wing != null ? LotKind.Wing : BaseKind(bi, bj);
+            if (l.Kind == LotKind.Airport) { FillAirport(l); return l; }
             int a = l.A, b = l.B;
             switch (l.Kind)
             {

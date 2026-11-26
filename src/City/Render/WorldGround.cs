@@ -136,7 +136,7 @@ namespace ClaudeTogether
             }
             PaintTileKind(p, g, i, j, k, cx, cy);
             ConnectPass(p, i, j, cx, cy);
-            RouteRails(g, i, j);
+            if (!Airport.Inside(i, j)) RouteRails(g, i, j);
         }
 
         static void PaintTileKind(Px p, Iso g, int i, int j, Ground k, int cx, int cy)
@@ -189,8 +189,12 @@ namespace ClaudeTogether
                     for (int q = 0; q < 3; q++) p.P(cx - 8 + City.Hash(seed, q, 63) % 16, cy + 9 + City.Hash(seed, q, 64) % 6, Pal.Shift(0x38281A));
                     break;
                 case Ground.Slab:
+                    if (Airport.Inside(i, j)) { Tile(p, cx, cy, C(Ramp.Concrete, 2), -1, C(Ramp.Concrete, 1), seed); break; }
                     Tile(p, cx, cy, C(Ramp.Concrete, ((i + j) & 1) == 0 ? 2 : 1), C(Ramp.Concrete, 0), -1, seed);
                     for (int q = 0; q < 4; q++) p.P(cx - 12 + q * 8, cy + 12, C(Ramp.Steel, 1));                                    // the ends of the reinforcing bars
+                    break;
+                case Ground.Runway: case Ground.Taxiway: case Ground.Apron:
+                    PaintAirTile(p, g, i, j, k, cx, cy, seed);
                     break;
                 case Ground.Road:
                     Tile(p, cx, cy, C(Ramp.Asphalt, 2), -1, C(Ramp.Asphalt, seed % 3 == 0 ? 3 : 1), seed);
