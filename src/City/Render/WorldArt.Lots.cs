@@ -33,14 +33,12 @@ namespace ClaudeTogether
                 for (int bj = CityMap.BjMin; bj <= CityMap.BeachBj; bj++)
                 {
                     CityLot lot = City.Lot(bi, bj);
-                    int n = 0;
                     foreach (CityBuilding b in lot.Buildings)
                     {
                         CityBuilding bb = b;
-                        int idx = n++;
                         double H = b.Floors * b.FloorH;
                         int bx = g.X(b.I0, b.J0 + b.D) - 16, bw = g.X(b.I0 + b.W, b.J0) - bx + 16, by = g.Y(b.I0, b.J0, H + 150), bh = g.Y(b.I0 + b.W, b.J0 + b.D, 0) - by + 12;
-                        string bk = "b" + bi + "_" + bj + "_" + idx;
+                        string bk = BuildingKey(b);
                         if (!OnScreen(bx, by, bw, bh))
                         {
                             if (NearScreen(bx, by, bw, bh)) warm.Add(new KeyValuePair<double, Action>(FromView(bx + bw / 2, by + bh / 2), delegate { GetSprite(bk, delegate { return MakeBuilding(bb); }); }));
@@ -52,7 +50,8 @@ namespace ClaudeTogether
                         if (b.Name == "office") OfficeRect = ToPicture(sx + 8, sy + 60, s.Bmp.Width - 16, s.Bmp.Height - 64);
                         Box3 bb3 = new Box3(b.I0, b.I0 + b.W, b.J0, b.J0 + b.D, 0, H);
                         int bsx1 = sx + s.Bmp.Width, bsy1 = sy + s.Bmp.Height;
-                        items.Add(Mk(ItemKind.Building, bb3, sx, sy, bsx1, bsy1, delegate(Px p) { p.G.DrawImageUnscaled(s.Bmp, sx, sy); }));
+                        Item bit = Mk(ItemKind.Building, bb3, sx, sy, bsx1, bsy1, delegate(Px p) { p.G.DrawImageUnscaled(s.Bmp, sx, sy); });
+                        items.Add(bit); NoteHit(bit, bb, s.Bmp, sx, sy);
                         if (night)
                         {
                             Sprite ss = s;
@@ -72,7 +71,8 @@ namespace ClaudeTogether
                         Sprite s = GetSprite(tk, delegate { return MakeTree(tt.Kind, tt.Seed % 3); });
                         if (s == null) continue;
                         int sx = sx0 - s.Ax, sy = sy0 - s.Ay;
-                        items.Add(Mk(ItemKind.Tree, TreeBox(tr), sx, sy, sx + s.Bmp.Width, sy + s.Bmp.Height, delegate(Px p) { p.G.DrawImageUnscaled(s.Bmp, sx, sy); }));
+                        Item tit = Mk(ItemKind.Tree, TreeBox(tr), sx, sy, sx + s.Bmp.Width, sy + s.Bmp.Height, delegate(Px p) { p.G.DrawImageUnscaled(s.Bmp, sx, sy); });
+                        items.Add(tit); NoteHit(tit, tr, s.Bmp, sx, sy);
                     }
                     foreach (CityProp pr in lot.Props)
                     {
@@ -106,7 +106,8 @@ namespace ClaudeTogether
                         int sx = sx0 - s.Ax, sy = sy0 - s.Ay;
                         Box3 pb = PropBox(pr);
                         int psx1 = sx + s.Bmp.Width, psy1 = sy + s.Bmp.Height;
-                        items.Add(Mk(PropItemKind(pr.Kind), pb, sx, sy, psx1, psy1, delegate(Px p) { p.G.DrawImageUnscaled(s.Bmp, sx, sy); }));
+                        Item pit = Mk(PropItemKind(pr.Kind), pb, sx, sy, psx1, psy1, delegate(Px p) { p.G.DrawImageUnscaled(s.Bmp, sx, sy); });
+                        items.Add(pit); NoteHit(pit, pr, s.Bmp, sx, sy);
                         if (pr.Kind >= 41 && pr.Kind <= 43)                                     // the moving parts of the funfair
                         {
                             double fi = pr.I, fj = pr.J; long fms = f.Ms; int fk = pr.Kind;

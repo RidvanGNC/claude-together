@@ -127,6 +127,7 @@ namespace ClaudeTogether
             }
             if (level == 2)
             {
+                if (cedit != null) { CityEditMove(mouseLogical.Value); return; }
                 string hot = fadePhase == 0 && menu == null ? WorldArt.HotAt(mouseLogical.Value) : null;
                 if (hot != worldHover) { worldHover = hot; Compose(); Invalidate(); }
                 Cursor = hot != null ? Cursors.Hand : Cursors.Default;
@@ -222,10 +223,12 @@ namespace ClaudeTogether
             if (e.Button == MouseButtons.Left && hudHover != null && FloorHud.ButtonAt(HudButtons(), Logical(e.Location)) == hudHover)
             {
                 if (hudHover == "back") { LeaveWorld(); return; }
+                if (hudHover == "cityedit") { ToggleCityEdit(); return; }
                 if (HudAction != null) HudAction(hudHover);
                 return;
             }
             if (e.Button == MouseButtons.Left && ElevatorAt(e.Location)) { UseElevator(); return; }
+            if (cedit != null && level == 2) { CityEditUp(e); return; }
             if (level == 2)
             {
                 if (e.Button != MouseButtons.Left || fadePhase != 0) return;

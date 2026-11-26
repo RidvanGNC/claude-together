@@ -154,6 +154,7 @@ namespace ClaudeTogether
                 f.Flow = flow;
                 f.BinLid = clockMs < binLidUntil ? Math.Min(1.0, Math.Min((binLidUntil - clockMs) / 300.0, 1.0)) : 0.0;
                 WorldArt.Draw(p, f);
+                DrawCityBar(p);
                 DrawFade(p);
                 List<HudButton> buttons = HudButtons();
                 FloorHud.Draw(p, hud, buttons, hudHover, clockMs, geo, compact);

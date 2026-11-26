@@ -37,6 +37,23 @@ namespace ClaudeTogether
             if (ti >= 0 && ti < 5) for (int y = Math.Max(0, front); y < 5; y++) l.Tiles[ti, y] = Ground.Path;
         }
 
+        /// <summary>A new ordinary building (0 house, 1 flats, 2 office block, 3 shop) with its back corner at (i0, j0): what the editor places. The seed picks colours and floors like the map generator does.</summary>
+        public static CityBuilding NewBuilding(int kind, double i0, double j0, int h)
+        {
+            h = Math.Abs(h);
+            CityBuilding f = new CityBuilding();
+            f.I0 = i0; f.J0 = j0; f.Kind = kind; f.Seed = h; f.Trim = 0xF2EEE6;
+            switch (kind)
+            {
+                case 1: f.W = 3; f.D = 3; f.Floors = 5 + h % 3; f.FloorH = 9; f.Wall = FlatWalls[(h >> 3) % FlatWalls.Length]; f.Roof = 0x5A5560; f.Trim = 0xDDD6C8; break;
+                case 2: f.W = 4; f.D = 3; f.Floors = 3 + h % 2; f.FloorH = 10; f.Wall = OfficeWalls[(h >> 3) % OfficeWalls.Length]; f.Roof = 0x6A7078; f.Trim = 0xE8ECEE; break;
+                case 3: f.W = 5; f.D = 2; f.Floors = 1 + h % 2; f.FloorH = 12; f.Wall = ShopWalls[(h >> 3) % ShopWalls.Length]; f.Roof = 0x7A5A4A; f.Trim = 0xF0E8D8; break;
+                default: f.Kind = 0; f.W = 2; f.D = 2; f.Floors = 2; f.FloorH = 9; f.Wall = HouseWalls[(h >> 3) % HouseWalls.Length]; f.Roof = HouseRoofs[(h >> 5) % HouseRoofs.Length]; f.RidgeAlongI = ((h >> 7) & 1) == 0; break;
+            }
+            f.DoorI = i0 + f.W / 2;
+            return f;
+        }
+
         static void AddHouse(CityLot l, double i0, double j0, double w, double d, int h, int salt)
         {
             CityBuilding f = new CityBuilding();

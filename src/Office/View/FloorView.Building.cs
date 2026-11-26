@@ -143,6 +143,7 @@ namespace ClaudeTogether
             }
             else
             {
+                if (cedit != null) EndCityEdit(true);
                 level = 0;
                 geo = ViewGeo.Of(rot);
                 WorldArt.Area = Rectangle.Empty;

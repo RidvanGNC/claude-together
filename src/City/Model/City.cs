@@ -51,6 +51,7 @@ namespace ClaudeTogether
         public static CityLot Lot(int bi, int bj)
         {
             CityMap.Ensure();
+            MapGenerator.Prepare();
             long key = ((long)bi << 32) ^ (uint)bj;
             CityLot l;
             if (lots.TryGetValue(key, out l)) return l;

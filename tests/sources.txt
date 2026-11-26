@@ -11,3 +11,4 @@ src/City/Assets/*.cs
 src/City/Gen/*.cs
 src/City/Bake/*.cs
 src/City/Connect/*.cs
+src/City/Edit/*.cs

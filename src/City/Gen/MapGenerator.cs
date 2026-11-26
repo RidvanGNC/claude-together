@@ -22,9 +22,23 @@ namespace ClaudeTogether
             get
             {
                 CityMap.Ensure();
-                if (current == null || current.Seed != CityMap.Seed || current.Stamp != CityMap.Stamp) current = Obtain();
+                if (current == null || current.Seed != CityMap.Seed || current.Stamp != CityMap.Stamp)
+                {
+                    if (working) return current;
+                    working = true;
+                    try { current = Obtain(); } finally { working = false; }
+                }
                 return current;
             }
+        }
+
+        static bool working;
+
+        /// <summary>Makes sure the map of the current seed is in place (read from its file, or made) before any lot is asked for, so that the lots never depend on which of them was asked for first.</summary>
+        public static void Prepare()
+        {
+            if (working) return;
+            MapModel m = Current;
         }
 
         /// <summary>Forgets the model (it is made again when it is next needed).</summary>

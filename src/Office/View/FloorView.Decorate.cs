@@ -208,6 +208,7 @@ namespace ClaudeTogether
             base.OnMouseDown(e);
             Focus();
             if (menu != null) return;
+            if (cedit != null && level == 2 && fadePhase == 0 && CityEditDown(e)) return;
             if (level == 2 && e.Button == MouseButtons.Left && fadePhase == 0 && hudHover == null)
             {
                 panning = true; panMoved = false;
@@ -307,6 +308,7 @@ namespace ClaudeTogether
             base.OnKeyDown(e);
             if (menu != null) { if (e.KeyCode == Keys.Escape) CloseMenu(); return; }
             if (card != null && e.KeyCode == Keys.Escape) { CloseCard(); return; }
+            if (cedit != null && level == 2) { CityEditKey(e); return; }
             if (!editing)
             {
                 if (e.KeyCode == Keys.R && level == 0) Turn(e.Shift ? -1 : 1);

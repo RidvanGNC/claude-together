@@ -14,6 +14,8 @@ namespace ClaudeTogether
         public bool ShowView, ShowDecorate, ShowRotate;
         public bool ShowBack;                 // in the street: a button that goes back into the office
         public string BackText = "";
+        public bool ShowEdit, CityEditing;    // in the street: the button that starts editing the city (and, while editing, the one that ends it)
+        public string EditText = "";
     }
 
     sealed class HudButton
@@ -50,12 +52,17 @@ namespace ClaudeTogether
             List<HudButton> list = new List<HudButton>();
             if (editing) return list;
             List<HudButton> order = new List<HudButton>();
-            HudButton run = new HudButton(); run.Id = "run"; run.Text = Clean(m.RunText); run.Primary = true; run.Play = true; order.Add(run);
-            HudButton menu = new HudButton(); menu.Id = "menu"; menu.Menu = true; menu.Text = ""; order.Add(menu);
-            if (m.ShowBack) { HudButton b = new HudButton(); b.Id = "back"; b.Text = Clean(m.BackText); order.Add(b); }
-            if (m.ShowRotate) { HudButton r = new HudButton(); r.Id = "rotate"; r.Rotate = true; r.Text = ""; order.Add(r); }
-            if (m.ShowView && !compact) { HudButton v = new HudButton(); v.Id = "view"; v.Text = Clean(m.ViewText); order.Add(v); }
-            if (m.ShowDecorate && !compact) { HudButton d = new HudButton(); d.Id = "decorate"; d.Text = Clean(m.DecorateText); order.Add(d); }
+            if (m.CityEditing) { HudButton done = new HudButton(); done.Id = "cityedit"; done.Text = Clean(m.EditText); done.Primary = true; order.Add(done); }
+            else
+            {
+                HudButton run = new HudButton(); run.Id = "run"; run.Text = Clean(m.RunText); run.Primary = true; run.Play = true; order.Add(run);
+                HudButton menu = new HudButton(); menu.Id = "menu"; menu.Menu = true; menu.Text = ""; order.Add(menu);
+                if (m.ShowBack) { HudButton b = new HudButton(); b.Id = "back"; b.Text = Clean(m.BackText); order.Add(b); }
+                if (m.ShowEdit) { HudButton b = new HudButton(); b.Id = "cityedit"; b.Text = Clean(m.EditText); order.Add(b); }
+                if (m.ShowRotate) { HudButton r = new HudButton(); r.Id = "rotate"; r.Rotate = true; r.Text = ""; order.Add(r); }
+                if (m.ShowView && !compact) { HudButton v = new HudButton(); v.Id = "view"; v.Text = Clean(m.ViewText); order.Add(v); }
+                if (m.ShowDecorate && !compact) { HudButton d = new HudButton(); d.Id = "decorate"; d.Text = Clean(m.DecorateText); order.Add(d); }
+            }
             if (g.Portrait)
             {
                 int small = g.ColX + ViewGeo.ColW, y = g.Oy + SideButtonsY;

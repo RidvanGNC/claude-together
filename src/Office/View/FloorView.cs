@@ -166,7 +166,7 @@ namespace ClaudeTogether
             HudModel m = new HudModel();             // upstairs there is nothing to decorate and the view cannot be turned
             m.Sub = hud.Sub; m.Status = hud.Status; m.Busy = hud.Busy; m.RunText = hud.RunText; m.ViewText = hud.ViewText; m.DecorateText = hud.DecorateText;
             m.ShowView = hud.ShowView;
-            if (level == 2) { m.ShowBack = true; m.BackText = Loc.T("Back to the office"); }
+            if (level == 2) { m.ShowBack = true; m.BackText = Loc.T("Back to the office"); m.ShowEdit = fadePhase == 0; m.CityEditing = cedit != null; m.EditText = cedit != null ? Loc.T("Done") : Loc.T("Edit city"); }
             return FloorHud.Buttons(m, editing, geo, compact);
         }
 
@@ -277,6 +277,7 @@ namespace ClaudeTogether
         /// <summary>The traffic of the city goes on all the time; the garbage truck in the lane in front of our office is an obstacle for it.</summary>
         void StepCity(double seconds)
         {
+            if (cedit != null) return;                            // nothing moves while the city is edited
             if (flow == null) flow = new CityFlow(20260, 0);
             flow.WarmUp(60);                                      // the first minutes of life, a little in every picture (about 4 seconds) instead of all at once
             double age;

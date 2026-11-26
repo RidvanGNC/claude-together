@@ -45,22 +45,23 @@ namespace ClaudeTogether
                 AddLots(items, g, f);
                 BuoyLine(items, g, f.Ms);
                 AddTerrain(items, g);
-                AddFlow(items, g, f);
+                if (!EditMode) AddFlow(items, g, f);
                 AddLights(items, g, f);
                 AddDumpster(items, g, f);
-                AddTruck(items, g, f);
-                AddCleaner(items, g, f);
+                if (!EditMode) { AddTruck(items, g, f); AddCleaner(items, g, f); }
                 sortIn.Clear();
                 foreach (Item it in items) sortIn.Add(it);
                 DepthSorter.Order(sortIn, sortOut);
                 foreach (SortItem it in sortOut) ((Item)it).Draw(bp);
+                NoteOrder();
+                if (EditMode && EditHook != null) EditHook(bp, g);
                 bg.ResetTransform();
             }
             // the bitmap goes on the picture, every pixel of it a whole number of pixels large (or every other pixel when zoomed out)
             p.G.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.NearestNeighbor;
             p.G.PixelOffsetMode = System.Drawing.Drawing2D.PixelOffsetMode.Half;
             p.G.DrawImage(zbuf, new Rectangle(clip.X, clip.Y, (int)Math.Round(bw * z), (int)Math.Round(bh * z)), 0, 0, bw, bh, GraphicsUnit.Pixel);
-            Bubbles(p, f);
+            if (!EditMode) Bubbles(p, f);
             Weather(p, f);
             p.G.ResetClip();
             // what is left of the time goes to sprites of things that are not in view yet, the nearest first, so that moving the map shows no gaps

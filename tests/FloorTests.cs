@@ -818,5 +818,6 @@ static class FloorTests
         AssetTests.Run(Check);
         MapTests.Run(Check);
         ConnectTests.Run(Check);
+        EditTests.Run(Check);
     }
 }

@@ -26,11 +26,10 @@ namespace ClaudeTogether
                 {
                     double d = (bi - 1) * (bi - 1) + (bj - 1) * (bj - 1);
                     CityLot lot = City.Lot(bi, bj);
-                    int n = 0;
                     foreach (CityBuilding b in lot.Buildings)
                     {
                         CityBuilding bb = b;
-                        ReadyTask rt = new ReadyTask(); rt.D = d; rt.Key = "b" + bi + "_" + bj + "_" + (n++); rt.Make = delegate { return MakeBuilding(bb); };
+                        ReadyTask rt = new ReadyTask(); rt.D = d; rt.Key = BuildingKey(bb); rt.Make = delegate { return MakeBuilding(bb); };
                         list.Add(rt);
                     }
                     foreach (CityTree tr in lot.Trees)
