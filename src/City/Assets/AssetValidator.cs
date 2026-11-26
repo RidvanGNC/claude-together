@@ -115,7 +115,7 @@ namespace ClaudeTogether
                 if (!(l.Falloff > 0 && l.Falloff <= 8)) add(true, "light.falloff", "lights", Loc.T("The falloff of a light must be above 0 and at most 8."));
                 if (!(l.ConeAngle > 0 && l.ConeAngle <= 180)) add(true, "light.cone", "lights", Loc.T("The cone angle of a light must be above 0 and at most 180 degrees."));
                 if (!(l.Strength >= 0 && l.Strength <= 1)) add(true, "light.strength", "lights", Loc.T("The strength of a light must be between 0 and 1."));
-                if (!(Math.Abs(l.SourceI) <= 400 && Math.Abs(l.SourceJ) <= 400 && l.SourceZ >= -50 && l.SourceZ <= 400)) add(true, "light.source", "lights", Loc.T("The source of a light must lie within 400 pixels of the asset."));
+                if (!(Math.Abs(l.SourceI) <= 800 && Math.Abs(l.SourceJ) <= 800 && l.SourceZ >= -50 && l.SourceZ <= 400)) add(true, "light.source", "lights", Loc.T("The source of a light must lie within 800 pixels of the asset."));
                 if (!(l.Flicker >= 0 && l.Flicker <= 1)) add(true, "light.flicker", "lights", Loc.T("The flicker of a light must be between 0 and 1."));
                 if (l.Color < 0 || l.Color > 0xFFFFFF) add(true, "light.color", "lights", Loc.T("The colour of a light is a number from 0 to 16777215."));
             }

@@ -24,6 +24,16 @@ namespace ClaudeTogether
             return x + w > viewL - m && x < viewR + m && y + h > viewT - m && y < viewB + m;
         }
 
+        static AssetDef[] buildingAssets; static int buildingAssetsVersion = -1;
+
+        /// <summary>The asset of a kind of building (its lights are drawn at night), or null.</summary>
+        static AssetDef BuildingAsset(int kind)
+        {
+            AssetRegistry reg = AssetRegistry.Current;
+            if (buildingAssetsVersion != reg.Version) { buildingAssets = new AssetDef[64]; for (int k = 0; k < 64; k++) buildingAssets[k] = reg.ByLegacy("building", k); buildingAssetsVersion = reg.Version; }
+            return kind >= 0 && kind < 64 ? buildingAssets[kind] : null;
+        }
+
         static double FromView(int x, int y) { double dx = x - (viewL + viewR) / 2.0, dy = y - (viewT + viewB) / 2.0; return dx * dx + dy * dy; }
 
         static void AddLots(List<Item> items, Iso g, AnimFrame f)
@@ -52,6 +62,12 @@ namespace ClaudeTogether
                         int bsx1 = sx + s.Bmp.Width, bsy1 = sy + s.Bmp.Height;
                         Item bit = Mk(ItemKind.Building, bb3, sx, sy, bsx1, bsy1, delegate(Px p) { p.G.DrawImageUnscaled(s.Bmp, sx, sy); });
                         items.Add(bit); NoteHit(bit, bb, s.Bmp, sx, sy);
+                        AssetDef bas = BuildingAsset(b.Kind);
+                        if (night && bas != null && bas.Lights.Count > 0)
+                        {
+                            int ox = g.X(b.I0, b.J0), oy = g.Y(b.I0, b.J0, 0), bseed = b.Seed; long bms = f.Ms; List<AssetLight> bl = bas.Lights;
+                            items.Add(Mk(ItemKind.Glow, bb3, ox - 120, oy - 160, ox + 800, oy + 340, delegate(Px p) { DrawLights(p, bl, ox, oy, 0, false, bms, bseed, -1); }));
+                        }
                         if (night)
                         {
                             Sprite ss = s;

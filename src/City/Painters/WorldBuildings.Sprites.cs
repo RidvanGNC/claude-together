@@ -45,6 +45,9 @@ namespace ClaudeTogether
                 case 23: Hospital(g, b, H); break;
                 case 24: PostOffice(g, b, H); break;
                 case 25: TrainStation(g, b, H); break;
+                case 26: AirportTerminal(g, b, H); break;
+                case 27: AirportTower(g, b, H); break;
+                case 28: AirportHangar(g, b, H); break;
                 default: Ours(g, b, H); break;
             }
             FinishSprite(s, gr, p);

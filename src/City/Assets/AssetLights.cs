@@ -32,6 +32,16 @@ namespace ClaudeTogether
                 l.Add(Make(LightShape.Point, 11.3, 0, 49, 0xFFF0B8, 2, 20, 0.18, 0, LightWhen.Night));
                 l.Add(Make(LightShape.Point, 14.25, 2.95, 0, 0xFFF0B8, 6, 27, 0.14, 4, LightWhen.Night));
             }
+            if (table == "building" && kind == 26)
+            {
+                // the terminal: pools of light on the landside plaza in front of the glass (the front is at j = 3 tiles from the anchor, the middle at i = 14)
+                foreach (double i in new[] { 5.0, 14.0, 23.0 })
+                {
+                    AssetLight pool = Make(LightShape.Area, i * 24, 4.2 * 24, 0, 0xFFE3A0, 36, 100, 0.26, 4, LightWhen.Night);
+                    l.Add(pool);
+                }
+            }
+            if (table == "building" && kind == 27) l.Add(Make(LightShape.Point, 24, 24, 95, 0xFF5A4A, 1, 9, 0.7, 0, LightWhen.Night));      // the red lamp on the mast of the tower
             if (table == "car")
             {
                 double hl = CarLen[kind] / 2, hw = kind == 5 ? 8.65 : (kind == 12 ? 8.1 : 7.45);

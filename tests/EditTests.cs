@@ -167,7 +167,7 @@ static class EditTests
                         // what was just changed stands by the rules (checked as itself)
                         if (EditGeom.Holder(touched) != null && EditRules.Check(touched, touched) != null) { objectsOk = false; failWhy = "accepted but breaks a rule: " + EditRules.Check(touched, touched) + " (op " + op + ")"; }
                     }
-                    if (OverlappingBuildings() > baseOverlap || Outside() > baseOutside) { structure = false; failWhy = "overlap or outside after op " + op + " step " + step; }
+                    if (OverlappingBuildings() > baseOverlap || Outside() > baseOutside) { structure = false; failWhy = "overlap " + OverlappingBuildings() + " (base " + baseOverlap + ") outside " + Outside() + " (base " + baseOutside + ") after op " + op + " step " + step + " seed " + seed; }
                     if (step % 150 == 0) checkpoints.Add(EditSession.Digest());
                 }
                 catch (Exception ex) { noThrow = false; failWhy = "threw " + ex.GetType().Name + " " + ex.Message + " (op " + op + ")"; break; }

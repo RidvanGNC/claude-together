@@ -595,7 +595,7 @@ namespace ClaudeTogether
             { "Light {0}: when must be always, night, dark or braking.", "Işık {0}: when always, night, dark ya da braking olmalı." },
             { "Light {0}: unknown word {1}.", "Işık {0}: bilinmeyen sözcük {1}." },
             { "The strength of a light must be between 0 and 1.", "Bir ışığın gücü 0 ile 1 arasında olmalı." },
-            { "The source of a light must lie within 400 pixels of the asset.", "Bir ışığın kaynağı asset'e en çok 400 piksel uzakta olmalı." },
+            { "The source of a light must lie within 800 pixels of the asset.", "Bir ışığın kaynağı asset'e en çok 400 piksel uzakta olmalı." },
             { "Put the city back as it was made", "Şehri ilk yapıldığı haline döndür" },
             { "Cloudy", "Bulutlu" },
             { "Fog", "Sisli" },

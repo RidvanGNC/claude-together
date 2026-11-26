@@ -69,13 +69,16 @@ namespace ClaudeTogether
             CityProp p = (CityProp)src; CityProp e = (CityProp)dst; e.I = p.I; e.J = p.J; e.Kind = p.Kind; e.Seed = p.Seed;
         }
 
+        /// <summary>The kinds of thing that belong to how the city works: the parapets of the bridges, the tram stops, the footbridges, the jet bridges.</summary>
+        public static bool IsFixedProp(int kind) { return kind == 40 || kind == 47 || kind == 48 || kind == 56; }
+
         /// <summary>The things that are part of how the city works are not moved or deleted: our office, the tram stops and the footbridges, the parapets of the bridges.</summary>
         public static bool Locked(object o)
         {
             CityBuilding b = o as CityBuilding;
-            if (b != null) return b.Name == "office";
+            if (b != null) return b.Name == "office" || b.Kind == 26;
             CityProp p = o as CityProp;
-            return p != null && (p.Kind == 40 || p.Kind == 47 || p.Kind == 48);
+            return p != null && IsFixedProp(p.Kind);
         }
 
         /// <summary>The lot an object belongs to: the one that holds the place it stands at (the last row of lots holds the whole coast).</summary>
@@ -110,7 +113,7 @@ namespace ClaudeTogether
     {
         const double Eps = 1e-6;
 
-        static bool Hard(Ground g) { return g == Ground.Road || g == Ground.Tram || g == Ground.Water || g == Ground.Sea || g == Ground.WetSand || g == Ground.Rock || g == Ground.Pit; }
+        static bool Hard(Ground g) { return g == Ground.Road || g == Ground.Tram || g == Ground.Water || g == Ground.Sea || g == Ground.WetSand || g == Ground.Rock || g == Ground.Pit || g == Ground.Runway || g == Ground.Taxiway || g == Ground.Apron; }
 
         static bool BuildingGround(Ground g) { return !Hard(g) && g != Ground.Walk && g != Ground.Parking && g != Ground.Boardwalk && g != Ground.Sand && g != Ground.Sidewalk; }
 
@@ -150,8 +153,9 @@ namespace ClaudeTogether
                 if (!PointGround(City.GroundAt((int)Math.Floor(ai), (int)Math.Floor(aj)), kind, t != null)) return Loc.T("It cannot stand on road or water");
             }
             // against the others, the lots round it
-            int bi0 = Math.Max(CityMap.BiMin, City.Block((int)Math.Floor(i0 - 1))), bi1 = Math.Min(CityMap.BiMax, City.Block((int)Math.Floor(i1 + 1)));
-            int bj0 = Math.Max(CityMap.BjMin, City.Block((int)Math.Floor(j0 - 1))), bj1 = Math.Min(CityMap.BeachBj, City.Block((int)Math.Floor(j1 + 1)));
+            // the lots round it; a building belongs to the lot of its back corner and may be 30 tiles wide (the terminal), so the scan reaches that far to the west and the north
+            int bi0 = Math.Max(CityMap.BiMin, City.Block((int)Math.Floor(i0 - 30))), bi1 = Math.Min(CityMap.BiMax, City.Block((int)Math.Floor(i1 + 1)));
+            int bj0 = Math.Max(CityMap.BjMin, City.Block((int)Math.Floor(j0 - 30))), bj1 = Math.Min(CityMap.BeachBj, City.Block((int)Math.Floor(j1 + 1)));
             if (bj1 < CityMap.BeachBj && j1 > CityMap.BeachBj * City.P) bj1 = CityMap.BeachBj;
             if (j0 >= CityMap.BeachBj * City.P) bj0 = CityMap.BeachBj;
             for (int bi = bi0; bi <= bi1; bi++)
@@ -184,8 +188,8 @@ namespace ClaudeTogether
         static bool OtherBuildingAt(object cand, object ignore, double i, double j)
         {
             int bi = Math.Max(CityMap.BiMin, Math.Min(CityMap.BiMax, City.Block((int)Math.Floor(i)))), bj = Math.Max(CityMap.BjMin, Math.Min(CityMap.BeachBj, City.Block((int)Math.Floor(j))));
-            for (int x = Math.Max(CityMap.BiMin, bi - 1); x <= Math.Min(CityMap.BiMax, bi + 1); x++)
-                for (int y = Math.Max(CityMap.BjMin, bj - 1); y <= Math.Min(CityMap.BeachBj, bj + 1); y++)
+            for (int x = Math.Max(CityMap.BiMin, bi - 4); x <= Math.Min(CityMap.BiMax, bi + 1); x++)
+                for (int y = Math.Max(CityMap.BjMin, bj - 4); y <= Math.Min(CityMap.BeachBj, bj + 1); y++)
                     foreach (CityBuilding o in City.Lot(x, y).Buildings)
                     {
                         if (ReferenceEquals(o, ignore) || o.Z0 > 0) continue;

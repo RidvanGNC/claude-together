@@ -86,6 +86,51 @@ static class AirportTests
             if (MapValidator.Check(m).Count != 0) mapOk = false;
         }
         Check(mapOk, "airport: the map has no junctions, poles or tunnels in the compound, only the street at the river still has a north tunnel, and the validator is content");
+
+        // the things of the airport: the terminal, the tower, two hangars, jet bridges at the four stands, fuel tanks; nothing on the airfield, nothing overlapping, the fixed parts locked
+        CityMap.Use(0);
+        int terminals = 0, towers = 0, hangars = 0, bridges = 0, tanks = 0; bool thingsOk = true; string thingsWhy = "";
+        List<CityBuilding> airB = new List<CityBuilding>();
+        foreach (CityLot lot in City.AllLots())
+        {
+            if (lot.Kind != LotKind.Airport) continue;
+            foreach (CityBuilding b in lot.Buildings)
+            {
+                airB.Add(b);
+                if (b.Kind == 26) { terminals++; if (!EditGeom.Locked(b)) thingsOk = false; }
+                if (b.Kind == 27) towers++;
+                if (b.Kind == 28) hangars++;
+                for (int y = (int)Math.Floor(b.J0); y < b.J0 + b.D; y++) for (int x = (int)Math.Floor(b.I0); x < b.I0 + b.W; x++)
+                    if (Airport.IsAirfield(City.GroundAt(x, y)) || !Airport.Inside(x, y)) { thingsOk = false; thingsWhy += "building " + b.Kind + " on " + City.GroundAt(x, y) + " at " + x + "," + y + "; "; }
+            }
+            foreach (CityProp p in lot.Props)
+            {
+                if (p.Kind == 56) { bridges++; if (!EditGeom.Locked(p)) thingsOk = false; }
+                if (p.Kind == 55) tanks++;
+                if (p.Kind != 56 && p.Kind != 57 && Airport.IsAirfield(City.GroundAt((int)Math.Floor(p.I), (int)Math.Floor(p.J)))) { thingsOk = false; thingsWhy += "prop " + p.Kind + " on the airfield; "; }
+            }
+        }
+        for (int a = 0; a < airB.Count; a++) for (int c = a + 1; c < airB.Count; c++)
+            if (airB[a].I0 < airB[c].I0 + airB[c].W - 1e-6 && airB[c].I0 < airB[a].I0 + airB[a].W - 1e-6 && airB[a].J0 < airB[c].J0 + airB[c].D - 1e-6 && airB[c].J0 < airB[a].J0 + airB[a].D - 1e-6) { thingsOk = false; thingsWhy += "buildings overlap; "; }
+        Check(terminals == 1 && towers == 1 && hangars == 2 && bridges == Airport.StandColumns.Length && tanks >= 4 && thingsOk, "airport: one terminal (locked), one tower, two hangars, a jet bridge (locked) at every stand and fuel tanks, none of them on the airfield or over another " + thingsWhy);
+        AssetRegistry reg = AssetRegistry.Current;
+        bool assetsOk = reg.ByLegacy("building", 26) != null && reg.ByLegacy("building", 27) != null && reg.ByLegacy("building", 28) != null && reg.Prop(54) != null && reg.Prop(55) != null && reg.Prop(56) != null && reg.Prop(57) != null;
+        assetsOk = assetsOk && reg.ByLegacy("building", 27).Lights.Count == 1 && reg.ByLegacy("building", 26).Lights.Count >= 3 && reg.ByLegacy("ground", (int)Ground.Runway) != null && reg.ByLegacy("ground", (int)Ground.Apron) != null;
+        Check(assetsOk, "airport: the terminal, the tower, the hangar, the windsock, the fuel tank, the jet bridge, the baggage train and the new kinds of ground are assets; the tower has its lamp and the terminal its pools of light");
+
+        // editing: nothing may be put on the airfield, the terminal and the jet bridges cannot be moved or deleted, the tower and a hangar can be moved to free ground of the compound
+        EditSession es = new EditSession();
+        EditTemplate house = EditPalette.Items().First(delegate(EditTemplate t) { return t.Kind == EditKind.Building && t.Number == 0; });
+        EditTemplate tree = EditPalette.Items().First(delegate(EditTemplate t) { return t.Kind == EditKind.Tree; });
+        bool editOk = es.WhyNotPlace(house, 20, -34) != null && es.WhyNotPlace(house, 20, -30) != null && es.WhyNotPlace(house, 20, -26) != null && es.WhyNotPlace(tree, 20, -26) != null;
+        CityBuilding term = airB.First(delegate(CityBuilding b) { return b.Kind == 26; }), tower = airB.First(delegate(CityBuilding b) { return b.Kind == 27; });
+        editOk = editOk && es.Move(term, 12, -23) != null && es.Delete(term) != null && es.Rotate(term) != null;
+        CityLot bl = City.Lot(2, -3); CityProp jb = null; foreach (CityLot lot in City.AllLots()) foreach (CityProp p in lot.Props) if (p.Kind == 56) jb = p;
+        editOk = editOk && jb != null && es.Delete(jb) != null && es.Move(jb, 10, -23) != null;
+        string tw = es.Move(tower, 46, -22);                                           // the tower may go to the car park side? (parking is not firm ground: refused) ...
+        string tw2 = es.Move(tower, 6.5, -22);                                         // ... but the plaza beside the terminal is firm ground
+        editOk = editOk && tw != null && tw2 == null && es.Undo();
+        Check(editOk, "airport: nothing can be put on the runway, taxiway or apron; the terminal and the jet bridges are locked; the tower can be moved onto firm ground " + tw + "|" + tw2);
         CityMap.Use(0);
     }
 }

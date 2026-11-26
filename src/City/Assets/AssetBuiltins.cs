@@ -84,6 +84,14 @@ namespace ClaudeTogether
             prop(51, "prop.play.swings", "Swing set", "Salıncak", "decor/playground", 0.55, 0.25, 27, 0, 1);
             prop(52, "prop.emergency.engine", "Fire engine or ambulance", "İtfaiye veya ambulans", "vehicle/emergency", 1.1, 0.4, 24, 0, 2);
             prop(53, "prop.street.post-box", "Post box", "Posta kutusu", "decor/street", 0.2, 0.2, 24, 0, 2);
+            prop(54, "prop.airport.windsock", "Windsock", "Rüzgâr tulumu", "decor/airport", 0.3, 0.3, 42, 0, 1);
+            prop(55, "prop.airport.fuel-tank", "Fuel tank", "Yakıt tankı", "decor/airport", 0.6, 0.6, 26, 0, 1);
+            AssetDef bridge = Make("prop.airport.jet-bridge", "Jet bridge", "Jet köprüsü", "decor/airport", "prop", 56, "Prop", 0.5, 1.2, 20, 0, 1);
+            bridge.Footprint.OffsetJ = -1.3;
+            r.AddBuiltin(bridge);
+            AssetDef train = Make("prop.airport.baggage-train", "Baggage train", "Bagaj treni", "decor/airport", "prop", 57, "Prop", 1.4, 0.3, 14, 0, 1);
+            train.Footprint.OffsetI = 1.0;
+            r.AddBuiltin(train);
 
             // trees (CityTree.Kind)
             string[][] trees =
@@ -121,7 +129,8 @@ namespace ClaudeTogether
                 new[] { "12", "pavilion", "Glass pavilion", "Cam köşk", "building/commercial" }, new[] { "13", "sky-bridge", "Sky bridge", "Gökyüzü köprüsü", "structure/bridge" }, new[] { "14", "frame-tower", "Concrete frame tower", "Beton iskelet", "building/construction" },
                 new[] { "15", "mall", "Mall", "Alışveriş merkezi", "building/commercial" }, new[] { "16", "car-park", "Multi-storey car park", "Katlı otopark", "building/commercial" }, new[] { "18", "library", "Library", "Kütüphane", "building/public" },
                 new[] { "20", "school", "School", "Okul", "building/public" }, new[] { "21", "gym", "Gym", "Spor salonu", "building/public" }, new[] { "22", "fire-station", "Fire station", "İtfaiye", "building/public" },
-                new[] { "23", "hospital", "Hospital", "Hastane", "building/public" }, new[] { "24", "post-office", "Post office", "Postane", "building/public" }, new[] { "25", "train-station", "Train station", "Tren garı", "building/public" }
+                new[] { "23", "hospital", "Hospital", "Hastane", "building/public" }, new[] { "24", "post-office", "Post office", "Postane", "building/public" }, new[] { "25", "train-station", "Train station", "Tren garı", "building/public" },
+                new[] { "26", "airport-terminal", "Airport terminal", "Havalimanı terminali", "building/public" }, new[] { "27", "control-tower", "Control tower", "Kontrol kulesi", "building/public" }, new[] { "28", "hangar", "Hangar", "Hangar", "building/commercial" }
             };
             foreach (string[] b in buildings)
                 r.AddBuiltin(Make("building." + b[1], b[2], b[3], b[4], "building", int.Parse(b[0]), "Building", 2.0, 1.5, 40, 0, 1));

@@ -39,6 +39,9 @@ namespace ClaudeTogether
                 case 23: b.Floors = 5; b.FloorH = 10; b.W = 4.8; b.D = 3.7; break;
                 case 24: b.Floors = 2; b.W = 3.8; b.D = 3.0; break;
                 case 25: b.Floors = 2; b.FloorH = 15; b.W = 4.8; b.D = 3.9; break;
+                case 26: b.Floors = 1; b.FloorH = 18; b.W = 12; b.D = 3; break;
+                case 27: b.Floors = 1; b.FloorH = 78; b.W = 2; b.D = 2; break;
+                case 28: b.Floors = 1; b.FloorH = 22; b.W = 6; b.D = 3; break;
             }
             b.DoorI = b.I0 + b.W / 2;
             return b;

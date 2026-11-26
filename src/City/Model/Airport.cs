@@ -30,6 +30,8 @@ namespace ClaudeTogether
         public const int TaxiI0 = -7, TaxiI1 = 43, TaxiJ0 = -31, TaxiJ1 = -30;
         public const int ConnectJ = -32;                                                       // the row between the runway and the taxiway: the exits cross it
         public static readonly int[] ExitI = { 3, 4, 30, 31, 41, 42 };                         // the columns of the exit taxiways (west, east, and the line-up one at the east end)
+        /// <summary>The columns of the stands on the apron (the aircraft park there nose to the terminal, in the middle of the tile).</summary>
+        public static readonly int[] StandColumns = { 14, 21, 28, 35 };
         public const int ApronI0 = -7, ApronI1 = 41, ApronJ0 = -29, ApronJ1 = -24;
         public const int PlazaI0 = 6, PlazaI1 = 41, PlazaJ0 = -23, PlazaJ1 = -20;           // landside, under and in front of the terminal
         public const int ParkI0 = 44, ParkI1 = 52, ParkJ0 = -28, ParkJ1 = -20;

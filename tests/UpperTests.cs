@@ -549,6 +549,7 @@ static class UpperTests
                 for (int bj = CityMap.BjMin; bj <= CityMap.BjMax; bj++)
                 {
                     CityLot lot = City.Lot(bi, bj);
+                    if (lot.Kind == LotKind.Airport) continue;                       // the airport has its own checks (tests/AirportTests.cs)
                     seenKinds.Add(lot.Kind);
                     foreach (CityProp pr in lot.Props) { if (pr.Kind == 1) lampsSeen++; if (pr.Kind == 7 || pr.Kind == 9 || pr.Kind == 10) signsSeen++; }
                     for (int x = 0; x < lot.Buildings.Count; x++)
@@ -871,6 +872,7 @@ static class UpperTests
                 foreach (int lbi in new[] { CityFlow.TramStreet - 1, CityFlow.TramStreet })
                 {
                     CityLot tl = City.Lot(lbi, lb);
+                    if (tl.Kind == LotKind.Airport) continue;
                     foreach (CityBuilding tb in tl.Buildings)
                     {
                         if (tb.Kind == 13) continue;

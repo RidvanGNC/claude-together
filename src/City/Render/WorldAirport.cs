@@ -89,7 +89,7 @@ namespace ClaudeTogether
                 for (double d = xa; d < xb; d += 0.6) AddMark(Ramp.Yellow, 3, d, Math.Min(xb, d + 0.3), Airport.ConnectJ + 0.52, Airport.ConnectJ + 0.6);
             }
             // the stands of the apron: a line to the stop bar and the number
-            int[] stands = StandColumns;
+            int[] stands = Airport.StandColumns;
             for (int s = 0; s < stands.Length; s++)
             {
                 double x = stands[s] + 0.5;
@@ -99,9 +99,6 @@ namespace ClaudeTogether
                 AddGroundText(Ramp.Yellow, 3, (s + 1).ToString(), x + 0.35, Airport.ApronJ0 + 0.55, 0, 1, 1, 0, 0.2);
             }
         }
-
-        /// <summary>The columns of the stands on the apron (the aircraft park nose to the terminal at the middle of the tile).</summary>
-        public static readonly int[] StandColumns = { 14, 21, 28, 35 };
 
         /// <summary>Fills a rectangle of the ground (tile coordinates) with one colour: the four corners are the corners of a diamond.</summary>
         static void FillGroundQuad(Px p, Iso g, double i0, double i1, double j0, double j1, int rgb)

@@ -32,7 +32,7 @@ namespace ClaudeTogether
             {
                 bool tree = a.LegacyTable == "tree", prop = a.LegacyTable == "prop";
                 if ((!tree && !prop) || a.LegacyKind < 0) continue;
-                if (prop && (a.LegacyKind == 40 || a.LegacyKind == 47 || a.LegacyKind == 48 || a.LegacyKind == 11)) continue;
+                if (prop && (EditGeom.IsFixedProp(a.LegacyKind) || a.LegacyKind == 11)) continue;
                 EditTemplate t = new EditTemplate(); t.Kind = tree ? EditKind.Tree : EditKind.Prop; t.Number = a.LegacyKind; t.Name = a.DisplayName(Loc.Lang);
                 l.Add(t);
             }
@@ -94,8 +94,8 @@ namespace ClaudeTogether
         public object Find(double i, double j)
         {
             object best = null; double bestArea = double.MaxValue;
-            int bi0 = Math.Max(CityMap.BiMin, City.Block((int)Math.Floor(i - 2))), bi1 = Math.Min(CityMap.BiMax, City.Block((int)Math.Floor(i + 2)));
-            int bj0 = Math.Max(CityMap.BjMin, City.Block((int)Math.Floor(j - 2))), bj1 = Math.Min(CityMap.BeachBj, City.Block((int)Math.Floor(j + 2)));
+            int bi0 = Math.Max(CityMap.BiMin, City.Block((int)Math.Floor(i - 30))), bi1 = Math.Min(CityMap.BiMax, City.Block((int)Math.Floor(i + 2)));
+            int bj0 = Math.Max(CityMap.BjMin, City.Block((int)Math.Floor(j - 30))), bj1 = Math.Min(CityMap.BeachBj, City.Block((int)Math.Floor(j + 2)));
             if (j >= CityMap.BeachBj * City.P) bj0 = CityMap.BeachBj;
             for (int bi = bi0; bi <= bi1; bi++)
                 for (int bj = bj0; bj <= bj1; bj++)
@@ -259,7 +259,7 @@ namespace ClaudeTogether
                 a = EditGeom.Clone(o);
                 CityTree t = a as CityTree; CityProp p = a as CityProp;
                 if (t != null) { if (AssetRegistry.Current.Tree(number) == null) return Fail(Loc.T("Not found")); t.Kind = number; t.Seed = 0; }
-                else { AssetDef d = AssetRegistry.Current.Prop(number); if (d == null || d.Disabled || number == 40 || number == 47 || number == 48) return Fail(Loc.T("Not found")); p.Kind = number; p.Seed = 0; }
+                else { AssetDef d = AssetRegistry.Current.Prop(number); if (d == null || d.Disabled || EditGeom.IsFixedProp(number)) return Fail(Loc.T("Not found")); p.Kind = number; p.Seed = 0; }
             }
             c.After = a;
             double pi, pj; EditGeom.Anchor(a, out pi, out pj);

@@ -38,7 +38,7 @@ namespace ClaudeTogether
             a("plant", "Plants", "Bitki");
             a("plant/tree", "Trees", "Ağaç"); a("plant/bush", "Bushes", "Çalı"); a("plant/flower", "Flowers", "Çiçek");
             a("decor", "Decor", "Dekor");
-            a("decor/street", "Street", "Sokak"); a("decor/garden", "Garden", "Bahçe"); a("decor/beach", "Beach", "Plaj"); a("decor/construction", "Building site", "Şantiye"); a("decor/fun", "Funfair", "Lunapark"); a("decor/playground", "Playground", "Oyun alanı");
+            a("decor/street", "Street", "Sokak"); a("decor/garden", "Garden", "Bahçe"); a("decor/beach", "Beach", "Plaj"); a("decor/construction", "Building site", "Şantiye"); a("decor/fun", "Funfair", "Lunapark"); a("decor/playground", "Playground", "Oyun alanı"); a("decor/airport", "Airport", "Havalimanı");
             a("landform", "Land", "Arazi");
             a("landform/mountain", "Mountains", "Dağ"); a("landform/edge", "Edge of the map", "Harita kenarı");
             a("structure", "Structures", "Yapı");
