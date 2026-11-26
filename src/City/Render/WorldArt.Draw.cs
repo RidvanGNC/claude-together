@@ -44,8 +44,7 @@ namespace ClaudeTogether
                 List<Item> items = new List<Item>();
                 AddLots(items, g, f);
                 BuoyLine(items, g, f.Ms);
-                AddEdges(items, g, f);
-                AddMountains(items, g);
+                AddTerrain(items, g);
                 AddFlow(items, g, f);
                 AddLights(items, g, f);
                 AddDumpster(items, g, f);

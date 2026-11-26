@@ -65,6 +65,163 @@ static class MapTests
         MapJunction v4 = broken4.Junctions.First(delegate(MapJunction x) { return x.Signal && x.Poles.Count > 0 && x.I0 > CityMap.IMin + 5 && x.J0 > CityMap.JMin + 5 && x.I1 < CityMap.IMax - 5 && x.J1 < CityMap.JMax - 5; });
         v4.Poles.Clear();
         Check(found.Count > 0 && MapValidator.Check(broken2).Count > 0 && MapValidator.Check(broken3).Count > 0 && MapValidator.Check(broken4).Count > 0, "map: the validator refuses a pole outside the map, a junction on water, junctions that overlap, and a junction without its pole");
+
+        // the land outside the map: one height field, continuous, a cliff of the same height along the edge, mountains behind it, sinking into the sea in the south, a tunnel for every street
+        Random rng = new Random(9);
+        bool terrainOk = true, cliffOk = true, noHole = true, smoothOk = true, deterministicT = true; string terrainWhy = "";
+        foreach (int seed in new[] { 0, 5, 19 })
+        {
+            CityMap.Use(seed);
+            TerrainModel t = MapGenerator.Current.Terrain, t2 = TerrainModel.Build(seed);
+            for (int k = 0; k < t.Data.Length; k += 97) if (t.Data[k] != t2.Data[k]) deterministicT = false;
+            // the cliff: the first pixel outside the map at the north and west edges, where the land is not sinking
+            for (int k = 0; k < 300; k++)
+            {
+                double a = CityMap.IMin * 24 + rng.NextDouble() * (CityMap.IMax - 10 - CityMap.IMin) * 24;           // (towards the east the land is kept lower)
+                double hN = t.Height(a, CityMap.JMin * 24 - 1);
+                if (hN < 28 || hN > 41) { cliffOk = false; terrainWhy = "north cliff " + hN + " at " + a; }
+                double b = CityMap.JMin * 24 + rng.NextDouble() * (CityMap.PavJ - CityMap.JMin - 3) * 24;
+                double hW = t.Height(CityMap.IMin * 24 - 1, b);
+                if (hW < 28 || hW > 41) { cliffOk = false; terrainWhy = "west cliff " + hW + " at " + b; }
+                if (t.Height(a, CityMap.JMin * 24 + 5) >= 0) { cliffOk = false; terrainWhy = "land inside the map"; }
+            }
+            // land everywhere behind the cliff (north and west, beside the streets and between them), and no sudden jumps between neighbouring pixels
+            for (int k = 0; k < 4000; k++)
+            {
+                double d = 0.3 + rng.NextDouble() * (TerrainModel.Ring - 2);
+                bool north = rng.Next(2) == 0;
+                double i = north ? CityMap.IMin + rng.NextDouble() * (CityMap.IMax - CityMap.IMin) : CityMap.IMin - d, j = north ? CityMap.JMin - d : CityMap.JMin + rng.NextDouble() * (CityMap.PavJ - CityMap.JMin - 3);
+                double iw = i * 24, jw = j * 24, h = t.Height(iw, jw);
+                if (h < 0) { noHole = false; terrainWhy = "hole at " + i + "," + j; continue; }
+                double r1 = t.Height(iw + 1, jw), r2 = t.Height(iw, jw + 1);
+                if (r1 >= 0 && Math.Abs(r1 - h) > 9 && d > 0.5) { smoothOk = false; terrainWhy = "jump " + h + " to " + r1 + " at " + i + "," + j; }
+                if (r2 >= 0 && Math.Abs(r2 - h) > 9 && d > 0.5) { smoothOk = false; terrainWhy = "jump " + h + " to " + r2 + " at " + i + "," + j; }
+            }
+        }
+        Check(deterministicT, "terrain: the same seed gives the same land");
+        Check(cliffOk, "terrain: a cliff of the same height stands along the north and west edges of the map and the map itself is no land " + terrainWhy);
+        Check(noHole && smoothOk, "terrain: there is land everywhere behind the cliff, and its height has no jumps from pixel to pixel " + terrainWhy);
+
+        CityMap.Use(0);
+        TerrainModel t0 = MapGenerator.Current.Terrain;
+        double high = 0;
+        for (int k = 0; k < 3000; k++) { double hh = t0.Height((CityMap.IMin - 3 - rng.NextDouble() * 20) * 24, (CityMap.JMin + rng.NextDouble() * 80) * 24); if (hh > high) high = hh; }
+        bool seaOk = t0.Height((CityMap.IMin - 4) * 24, (CityMap.ShoreJ + 3) * 24) < 0 && t0.Height((CityMap.IMax + 6) * 24, (CityMap.ShoreJ + 3) * 24) < 0 && TerrainModel.Land(CityMap.PavJ) > 0.99 && TerrainModel.Land(CityMap.ShoreJ) < 0.01;
+        for (double j = CityMap.PavJ; j < CityMap.ShoreJ; j += 0.5) if (TerrainModel.Land(j + 0.5) > TerrainModel.Land(j) + 1e-9) seaOk = false;
+        Check(high > 90 && seaOk, "terrain: mountains rise behind the cliff (up to " + Math.Round(high) + " px) and the land sinks into the sea at the shore (no cut)");
+
+        int expected = (CityMap.BiMax - CityMap.MinKI + 1) + 2 * (CityMap.CoastK - CityMap.MinKJ + 1);
+        bool mouthsOk = t0.Mouths.Count == expected;
+        foreach (TunnelMouth a in t0.Mouths)
+        {
+            double lo = a.Edge == 0 ? CityMap.IMin : CityMap.JMin, hi = a.Edge == 0 ? CityMap.IMax : CityMap.JMax;
+            if (a.A0 < lo || a.A1 > hi || a.A1 <= a.A0 || (a.Kind != 1 && a.Kind != 2)) mouthsOk = false;
+            foreach (TunnelMouth b in t0.Mouths) if (a != b && a.Edge == b.Edge && a.A0 < b.A1 && b.A0 < a.A1) mouthsOk = false;
+        }
+        Check(mouthsOk, "terrain: every street that reaches the edge of the map has its tunnel (" + t0.Mouths.Count + " of " + expected + "), inside the edge, none over another");
         MapGenerator.Reset();
+        FileTests(Check);
+    }
+
+    static string LotsDigest(IList<CityLot> lots)
+    {
+        System.Text.StringBuilder sb = new System.Text.StringBuilder();
+        foreach (CityLot l in lots)
+        {
+            sb.Append(l.Bi).Append(',').Append(l.Bj).Append(',').Append((int)l.Kind).Append(',').Append(l.A).Append(',').Append(l.B).Append(';');
+            for (int x = 0; x < 5; x++) for (int y = 0; y < 5; y++) sb.Append((int)l.Tiles[x, y]).Append('.');
+            foreach (CityBuilding b in l.Buildings) sb.Append('B').Append(b.I0).Append(',').Append(b.J0).Append(',').Append(b.W).Append(',').Append(b.D).Append(',').Append(b.Floors).Append(',').Append(b.FloorH).Append(',').Append(b.Kind).Append(',').Append(b.Z0).Append(',').Append(b.Wall).Append(',').Append(b.Roof).Append(',').Append(b.Trim).Append(',').Append(b.RidgeAlongI).Append(',').Append(b.Seed).Append(',').Append(b.Name).Append(',').Append(b.DoorI);
+            foreach (CityTree t in l.Trees) sb.Append('T').Append(t.I).Append(',').Append(t.J).Append(',').Append(t.Kind).Append(',').Append(t.Seed);
+            foreach (CityProp p in l.Props) sb.Append('P').Append(p.I).Append(',').Append(p.J).Append(',').Append(p.Kind).Append(',').Append(p.Seed);
+            sb.Append('\n');
+        }
+        return sb.ToString();
+    }
+
+    static void FileTests(Action<bool, string> Check)
+    {
+        string why = "";
+        // write, read: the same map comes back (ground, lots, junctions, poles, land)
+        bool roundOk = true; int bytesMax = 0;
+        foreach (int seed in new int[] { 0, 1, 8, 77, 1234 })
+        {
+            string f = MapStore.FileOf(seed); if (System.IO.File.Exists(f)) System.IO.File.Delete(f);
+            CityMap.Use(seed); MapGenerator.Reset();
+            MapModel a = MapGenerator.Current;
+            bool first = MapGenerator.LoadedFromFile;
+            List<CityLot> lotsA = City.AllLots();
+            string dA = LotsDigest(lotsA); long gA = a.Digest(); int tA = a.Terrain.Data.Length;
+            long sumA = 0; foreach (short v in a.Terrain.Data) sumA += v;
+            if (first || !System.IO.File.Exists(f)) { roundOk = false; why = "no file written for " + seed; continue; }
+            bytesMax = Math.Max(bytesMax, (int)new System.IO.FileInfo(f).Length);
+            // forget everything and read the file
+            CityMap.Use(seed + 1); CityMap.Use(seed); MapGenerator.Reset();
+            MapModel b = MapGenerator.Current;
+            long sumB = 0; foreach (short v in b.Terrain.Data) sumB += v;
+            if (!MapGenerator.LoadedFromFile) { roundOk = false; why = "not read from the file " + seed; }
+            else if (b.Digest() != gA) { roundOk = false; why = "model differs " + seed; }
+            else if (LotsDigest(City.AllLots()) != dA) { roundOk = false; why = "lots differ " + seed; }
+            else if (sumA != sumB || tA != b.Terrain.Data.Length || b.Terrain.Mouths.Count != a.Terrain.Mouths.Count) { roundOk = false; why = "land differs " + seed; }
+        }
+        Check(roundOk, "mapfile: a map written to its file and read back is the same (ground, lots with buildings, trees, props, junctions with poles, land, tunnels); largest file " + bytesMax + " bytes " + why);
+
+        // damaged files are refused (never an exception), then the map is made again and the file mended
+        CityMap.Use(5); MapGenerator.Reset();
+        MapModel m5 = MapGenerator.Current;
+        List<CityLot> l5 = City.AllLots();
+        byte[] good = MapFile.Write(m5, l5);
+        List<CityLot> outLots; string r;
+        Check(MapFile.Read(good, 5, out outLots, out r) != null, "mapfile: the bytes of a fresh file read back");
+        bool allRefused = true; string refusedWhy = "";
+        Action<byte[], int, string> expectNo = delegate(byte[] bytes, int sd, string what)
+        {
+            string rr; List<CityLot> ll; MapModel x = null;
+            try { x = MapFile.Read(bytes, sd, out ll, out rr); } catch (Exception e) { allRefused = false; refusedWhy += what + " threw " + e.GetType().Name + "; "; return; }
+            if (x != null) { allRefused = false; refusedWhy += what + " accepted; "; }
+        };
+        byte[] cut = new byte[good.Length / 2]; Array.Copy(good, cut, cut.Length);
+        expectNo(cut, 5, "truncated");
+        expectNo(new byte[0], 5, "empty");
+        expectNo(null, 5, "null");
+        expectNo(new byte[100], 5, "zeros");
+        byte[] flip = (byte[])good.Clone(); flip[flip.Length / 3] ^= 0x55;
+        expectNo(flip, 5, "one byte changed");
+        expectNo(good, 6, "other seed");
+        // a file of another format or other rules with a correct checksum is refused too
+        Func<int, int, byte[]> patched = delegate(int at, int value)
+        {
+            byte[] c = (byte[])good.Clone();
+            c[at] = (byte)value;
+            byte[] body = new byte[c.Length - 4]; Array.Copy(c, body, body.Length);
+            uint crc = MapFile.Crc(body);
+            c[c.Length - 4] = (byte)crc; c[c.Length - 3] = (byte)(crc >> 8); c[c.Length - 2] = (byte)(crc >> 16); c[c.Length - 1] = (byte)(crc >> 24);
+            return c;
+        };
+        expectNo(patched(4, 99), 5, "other format");
+        expectNo(patched(8, 99), 5, "other rules");
+        expectNo(patched(0, 0), 5, "other magic");
+        Random fz = new Random(3);
+        for (int k = 0; k < 60; k++)       // random damage anywhere with the checksum put right: must be refused or read, never throw
+        {
+            byte[] c = (byte[])good.Clone();
+            int at = fz.Next(0, c.Length - 4); c[at] = (byte)fz.Next(0, 256);
+            byte[] body = new byte[c.Length - 4]; Array.Copy(c, body, body.Length);
+            uint crc = MapFile.Crc(body);
+            c[c.Length - 4] = (byte)crc; c[c.Length - 3] = (byte)(crc >> 8); c[c.Length - 2] = (byte)(crc >> 16); c[c.Length - 1] = (byte)(crc >> 24);
+            try { string rr; List<CityLot> ll; MapFile.Read(c, 5, out ll, out rr); } catch (Exception e) { allRefused = false; refusedWhy += "fuzz threw " + e.GetType().Name + "; "; }
+        }
+        Check(allRefused, "mapfile: truncated, empty, null, zeroed, changed, foreign-seed, other-format and other-rules files are refused and random damage never throws " + refusedWhy);
+
+        // the store: a damaged file on disk makes the map again and mends the file
+        string path5 = MapStore.FileOf(5);
+        System.IO.File.WriteAllBytes(path5, flip);
+        CityMap.Use(6); CityMap.Use(5); MapGenerator.Reset();
+        MapModel again = MapGenerator.Current;
+        bool mended = !MapGenerator.LoadedFromFile && again.Digest() == m5.Digest() && MapFile.Read(System.IO.File.ReadAllBytes(path5), 5, out outLots, out r) != null;
+        Check(mended, "mapfile: a damaged file on disk is ignored, the map is made again and the file is written anew");
+        System.IO.File.Delete(path5);
+        bool noTemp = true; foreach (string f in System.IO.Directory.GetFiles(Paths.MapsDir)) if (f.EndsWith(".tmp")) noTemp = false;
+        Check(noTemp, "mapfile: no temporary file is left behind");
+        CityMap.Use(0); MapGenerator.Reset();
     }
 }

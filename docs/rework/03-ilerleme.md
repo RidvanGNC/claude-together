@@ -5,7 +5,7 @@ Commit: küçük düzeltmeler için ayrı commit atılmaz; her aşama (veya anla
 
 ## Nereden devam
 
-**5a bitti** (commit'li): harita modeli + kavşaklar + direkler + doğrulayıcı + testler (`tests/MapTests.cs`). Sıradaki: **5b – arazi halkası**. Plan: (1) `src/City/Gen/Terrain.cs` (pure): `TerrainModel` = haritanın kuzey/batı/doğu dışındaki yükseklik alanı, kaba örnekleme (6 px'te bir) + `short[]`; harita kenarında sabit uçurum yüksekliği, uzaklaştıkça tepeler, güneyde (kıyı) alçalıp denize iner (kesik yok); yükseklik = tek global fonksiyon (dünya koordinatından), dikiş yok. (2) `WorldMountain.PaintTerrain`'i dünya-koordinatlı chunk boyamaya çevir (chunk = 12×12 karelik bölge, taşma payı, komşu yükseklikler gradyan için), chunk sprite'ları Backdrop katmanında derinliğe göre; eski `MakeEdgeWall`/`MakeMountain`/`AddEdges`/`AddMountains` kalkar. (3) Tünel ağızları `MapModel`de yol uçlarından (Junction/Street ucu) türetilir ve uçurum yüzüne boyanır (`PaintTunnel`). (4) Testler: yükseklik sürekliliği (komşu chunk sınırında fark 0), harita kenarında uçurum yüksekliği sabit, her yol ucunda tünel, kıyıda yükseklik 0'a iner, boş/kesik tarayıcı (tüm kenar boyunca görünür alan şeffaf delik yok).
+**5a, 5b, 5c bitti**: harita modeli, arazi halkası (tek yükseklik alanı, chunk boyama, tünel ağızları) ve `.map` dosyası (`src/City/Bake`). Sıradaki: **aşama 6 – Texture Connection Generator**. Plan: (1) ayrık malzemeler (yol/kaldırım/çim/su/kum…) için köşe sahipliği (dual-grid ya da öncelik tablosu): iki karenin kesiştiği köşede hangi malzemenin çizileceği kuralla belirlenir, çakışma ve boşluk kalmaz; (2) `WorldGround` chunk boyama bu kuralı kullanır; (3) testler: her köşede tek sahip, simetri, boşluk/çakışma yok, rastgele haritalarda. İsteğe bağlı: arazi chunk'larını `GetReady` listesine ekleyip sprite belirmesini azalt.
 Hızlı komutlar: `powershell -File tools/dev/floorcheck.ps1` (testler), `tools/dev/build.ps1`, `tools/dev/shot.ps1`, `tools/dev/assetui.ps1`.
 
 ## Yapılacaklar
@@ -15,10 +15,10 @@ Hızlı komutlar: `powershell -File tools/dev/floorcheck.ps1` (testler), `tools/
 - [x] 2 Katman sistemi (LayerTable, DepthSorter, sıralama testleri) – statik sıra önbelleği (chunk'a pişirme) aşama 5/6'da, ölçüm gerekirse
 - [x] 3 Asset modeli, kayıt, doğrulayıcı, kod/CLI erişimi (121 hazır asset kayıtta; PropBox/TreeBox/CarBox kayıttan okuyor)
 - [x] 4 Asset Manager arayüzü (Geliştirici modunda; `AssetEditSession` ortak mantık)
-- [ ] 5 Harita modeli, üretici, pişirme (.map), doğrulayıcı
+- [x] 5 Harita modeli, üretici, pişirme (.map), doğrulayıcı
   - [x] 5a MapModel (zemin ızgarası + kavşaklar + direkler), MapGenerator, MapValidator; trafik ışığı direkleri kavşaklardan türetilir (harita dışı direk hatası çözüldü)
-  - [ ] 5b arazi halkası: tek yükseklik alanı (kuzey/batı/doğu), chunk chunk boyama, tünel ağızları yol uçlarından; duvar parçaları ve tepe spritelerinin kaldırılması
-  - [ ] 5c `.map` dosyası (ikili): zemin + kavşak + arazi yükseklikleri, sürüm başlığı, yeniden üretme
+  - [x] 5b arazi halkası: tek yükseklik alanı (kuzey/batı/doğu), chunk chunk boyama, tünel ağızları yol uçlarından; duvar parçaları ve tepe spritelerinin kaldırılması
+  - [x] 5c `.map` dosyası (ikili): zemin + parseller + kavşak + arazi, sürüm başlığı, CRC, bozuksa yeniden üretme
 - [ ] 6 Texture Connection Generator + dağ halkası chunk boyama
 - [ ] 7 Düzenleme modu (araçlar, geri al/yinele, fuzz)
 - [ ] 8 Işık motoru
@@ -33,3 +33,5 @@ Hızlı komutlar: `powershell -File tools/dev/floorcheck.ps1` (testler), `tools/
 - 2026-11-26: aşama 3: `src/City/Assets/` (AssetTypes, AssetCategories, AssetValidator, AssetRegistry, AssetBuiltins), `src/Cli.Assets.cs` (assets komutları), Paths.AssetsDir, 67 yeni Türkçe metin, `tests/AssetTests.cs` (doğrulayıcı kuralları, legacy mantığı, PNG içe aktarma, silme/geri getirme, kategoriler, bozuk dosya, 600 rastgele değişiklik + yeniden başlatma eşitliği). Yan ürünler: `tools/dev/missing-turkish.py`; JSON dizileri `object[]` olarak gelir (AssetDef.Items).
 - 2026-11-26: aşama 4: `src/App/AssetManagerForm.cs` (PicturePanel + form), `src/City/Assets/AssetEditing.cs` (AssetEditing.Apply/Read + AssetEditSession), `src/City/Render/WorldArt.Preview.cs` (AssetPicture), Geliştirici modu ayarı + menü girişleri, 65 Türkçe metin, `tests/AssetTests.cs` oturum testleri (3000 rastgele düzenleme: CanSave ise kayıt kabul eder), `tools/dev/assetui.ps1`. CLI ve pencere aynı `AssetEditing.Apply`'ı kullanır.
 - 2026-11-26: aşama 5a: `src/City/Gen/` (MapModel, MapGenerator, MapValidator, README), `City.GroundAt` modelden okur (`GroundAtRaw` kuraldan), `CityMap.Stamp`, `AddLights` kavşak direklerini modelden alır, `tests/MapTests.cs` (40 harita: model = kural, doğrulayıcı, deterministik, direkler harita içinde, negatif testler), `tests/FloorCheck.cs` kontrol sayısını yazar (292).
+- 2026-11-26: aşama 5b: `src/City/Gen/Terrain.cs` (TerrainModel: tek yükseklik alanı, uçurum, tepeler, güneyde denize iniş, tünel ağızları), `WorldMountain.cs` dünya-koordinatlı chunk boyayıcı (8x8 kare, piksel sanat: dither, çim/toprak/kaya, katmanlı uçurum, çalı/çakıl/ağaç, tünel ağızları), `ItemKind.TerrainFront`, eski duvar/tepe sprite kodu kaldırıldı, `tests/MapTests.cs` arazi testleri.
+- 2026-11-26: aşama 5c: `src/City/Bake/` (MapFile ikili biçim + CRC, MapStore tohum başına dosya, atomik yazma), `MapGenerator.Obtain` önce dosyayı okur, `City.AllLots/InstallLots`, `MapGenerator.RulesVersion`, `Paths.MapsDir`; testler: gidiş-dönüş eşitliği (5 harita), bozuk/kesik/yabancı dosya reddi + rastgele bozma (exception yok), bozuk dosyada yeniden üretim. ALL PASS (302).

@@ -19,7 +19,7 @@ namespace ClaudeTogether
         {
             CityMap.Ensure();
             if (j >= CityMap.JMax) return Ground.Sea;                                                       // the sea goes on beyond the coast
-            if (i < CityMap.IMin || i >= CityMap.IMax) return Ground.Rock;                                  // the mountains round the map
+            if (i < CityMap.IMin || i >= CityMap.IMax) return j >= (int)CityMap.ShoreJ ? Ground.Sea : (j >= CityMap.PromJ ? Ground.Sand : Ground.Rock);       // the mountains round the map, sand and then the sea at the coast
             if (j >= CityMap.PavJ) return CityMap.BeachGround(i, j);                                         // the coast
             if (i < CityMap.IMin || i >= CityMap.IMax || j < CityMap.JMin) return Ground.Rock;
             int li = Loc(i), lj = Loc(j), bi = Block(i), bj = Block(j);

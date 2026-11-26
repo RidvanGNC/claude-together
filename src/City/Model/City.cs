@@ -28,6 +28,21 @@ namespace ClaudeTogether
 
         static readonly Dictionary<long, CityLot> lots = new Dictionary<long, CityLot>();
 
+        /// <summary>The lots of the map in use, in a fixed order (what a map file keeps).</summary>
+        public static List<CityLot> AllLots()
+        {
+            List<CityLot> l = new List<CityLot>();
+            for (int bi = CityMap.BiMin; bi <= CityMap.BiMax; bi++)
+                for (int bj = CityMap.BjMin; bj <= CityMap.BeachBj; bj++) l.Add(Lot(bi, bj));
+            return l;
+        }
+
+        /// <summary>Puts the lots of a map file in place of the ones made from the rules.</summary>
+        public static void InstallLots(IEnumerable<CityLot> list)
+        {
+            foreach (CityLot l in list) lots[((long)l.Bi << 32) ^ (uint)l.Bj] = l;
+        }
+
         /// <summary>Forgets every lot (a new map is made).</summary>
         public static void Reset() { lots.Clear(); }
 

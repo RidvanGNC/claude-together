@@ -37,6 +37,7 @@ namespace ClaudeTogether
         public static readonly string ConfigFile = Path.Combine(Root, "profiles.json");
         public static readonly string OfficeFile = Path.Combine(Root, "office.json");
         public static readonly string SettingsFile = Path.Combine(Root, "settings.json");
+        public static readonly string MapsDir = Path.Combine(Roaming, "claude-together", "maps");
         public static readonly string AssetsDir = Path.Combine(Roaming, "claude-together", "assets");
         public static readonly string UpdatesDir = Path.Combine(Root, "updates");
         public static readonly string LogFile = Path.Combine(Root, "app.log");

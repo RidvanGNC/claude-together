@@ -24,7 +24,7 @@ foreach ($s in $Shots.Split(';')) {
   $px = [int]($camX + ($i - $j) * 24 - 248); $py = [int]($camY + ($i + $j) * 12 - 150)
   $wa.GetField('PanX').SetValue($null, $px); $wa.GetField('PanY').SetValue($null, $py)
   $v.Simulate(0.2)
-  for ($q=0;$q -lt 12;$q++) { [void]$vt2.GetMethod('Compose', $bf).Invoke($v, $null) }
+  for ($q=0;$q -lt 90;$q++) { [void]$vt2.GetMethod("Compose", $bf).Invoke($v, $null) }
   $sw = [Diagnostics.Stopwatch]::StartNew(); [void]$vt2.GetMethod('Compose', $bf).Invoke($v, $null); $ms = $sw.ElapsedMilliseconds
   $pic = $v.GetType().GetMethod('Picture').Invoke($v, $null)
   $rect = New-Object Drawing.Rectangle 0, 0, 496, 300

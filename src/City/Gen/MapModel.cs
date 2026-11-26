@@ -34,6 +34,10 @@ namespace ClaudeTogether
         public Ground[] Cells;
         public readonly List<MapJunction> Junctions = new List<MapJunction>();
 
+        TerrainModel terrain;
+        /// <summary>The land outside the map (made when it is first needed: it is the biggest part of the model).</summary>
+        public TerrainModel Terrain { get { if (terrain == null) terrain = TerrainModel.Build(Seed); return terrain; } set { terrain = value; } }
+
         public bool Has(int i, int j) { return i >= I0 && i < I1 && j >= J0 && j < J1; }
 
         public Ground At(int i, int j) { return Cells[(j - J0) * (I1 - I0) + (i - I0)]; }

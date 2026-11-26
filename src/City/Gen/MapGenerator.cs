@@ -11,6 +11,8 @@ namespace ClaudeTogether
     static class MapGenerator
     {
         public const int Margin = 4;
+        /// <summary>Raised whenever the rules that make a map change (so that map files made by older rules are made again).</summary>
+        public const int RulesVersion = 1;
 
         static MapModel current;
 
@@ -20,13 +22,28 @@ namespace ClaudeTogether
             get
             {
                 CityMap.Ensure();
-                if (current == null || current.Seed != CityMap.Seed || current.Stamp != CityMap.Stamp) current = Build();
+                if (current == null || current.Seed != CityMap.Seed || current.Stamp != CityMap.Stamp) current = Obtain();
                 return current;
             }
         }
 
         /// <summary>Forgets the model (it is made again when it is next needed).</summary>
         public static void Reset() { current = null; }
+
+        /// <summary>The model of the current seed: from its file when there is a usable one, else made (and the file written).</summary>
+        static MapModel Obtain()
+        {
+            List<CityLot> lots; string why;
+            MapModel m = MapStore.Load(CityMap.Seed, out lots, out why);
+            if (m != null) { m.Stamp = CityMap.Stamp; City.InstallLots(lots); LoadedFromFile = true; return m; }
+            LoadedFromFile = false;
+            m = Build();
+            MapStore.Save(m, City.AllLots());
+            return m;
+        }
+
+        /// <summary>True when the map in use was read from its file (tests and the status of the program look at it).</summary>
+        public static bool LoadedFromFile;
 
         public static MapModel Build()
         {

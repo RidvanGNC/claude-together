@@ -121,8 +121,7 @@ namespace ClaudeTogether
                 case "building": return FromSprite(MakeBuilding(SampleBuilding(k)));
                 case "ground": return GroundPreview(d.Id.Substring(d.Id.IndexOf('.') + 1));
                 case "special":
-                    if (k == 0) return FromSprite(MakeMountain(0, 100));
-                    if (k == 1) return FromSprite(MakeEdgeWall(1, 2, 72, 48, 0));
+                    if (k == 0 || k == 1 || k == 5) return FromSprite(PaintChunk(TerrainOf(), k == 0 ? 1 : (k == 1 ? -1 : 0), -5));
                     if (k == 3) return FromSprite(MakeTram(0));
                     if (k == 4)
                     {

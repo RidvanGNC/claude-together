@@ -19,7 +19,7 @@ namespace ClaudeTogether
     /// <summary>Every kind of thing the city picture puts on the screen (the first part of the rule that tells how it is drawn).</summary>
     enum ItemKind
     {
-        Mountain, EdgeWall,
+        Mountain, EdgeWall, TerrainFront,
         GroundDecal,
         Building, Tree, Prop, Sign, LightPole, Car, Bus, Walker, Commuter, Tram, BridgePiece,
         Dumpster, TrashCan, Truck, Cleaner,
@@ -65,6 +65,7 @@ namespace ClaudeTogether
             const RenderLayer B = RenderLayer.Backdrop, D = RenderLayer.Decal, W = RenderLayer.World, O = RenderLayer.Overlay;
             put(ItemKind.Mountain,    R(B, -40,  0,    0,    0,  300, 300));
             put(ItemKind.EdgeWall,    R(B, 0,    0,    0,    0,  480, 300));
+            put(ItemKind.TerrainFront, R(W, 0,    0,    0,    0,  0,   0));
             put(ItemKind.GroundDecal, R(D, 0,    0.3,  0.3,  0,  20,  8));
             put(ItemKind.Building,    R(W, 0,    0.5,  0.5,  40, 20,  150));
             put(ItemKind.Tree,        R(W, 0,    0.3,  0.3,  36, 24,  60));
