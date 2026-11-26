@@ -782,8 +782,8 @@ static class UpperTests
                     if (sl.Kind == LotKind.Station) stations++;
                 }
             bool riverGround = City.GroundAt(59, 5) == Ground.Water && City.GroundAt(59, 9) == Ground.Road && City.GroundAt(59, 17) == Ground.Road && City.GroundAt(59, 18) == Ground.Road && City.GroundAt(30, 18) == Ground.Tram && City.GroundAt(46, 18) == Ground.Road && City.GroundAt(59, 72) == Ground.Sea;
-            Check(airportLots == 14 && stations == 0 && sites >= 1 && bigPlaces && riverOk, "edge: the top of the map is the airport (" + airportLots + " lots; the train station made room for its terminal), " + sites + " building sites are left in the row below, and the mall, its car park, the library and the funfair are in the same lots on every map " + frames + machines + bigPlaces + riverOk);
-            Check(riverGround && City.GroundAt(-12, 5) == Ground.Rock && City.GroundAt(30, -50) == Ground.Rock && City.GroundAt(70, 30) == Ground.Rock && CityFlow.Lo(0) < CityMap.IMin && CityFlow.Hi(0) > CityMap.IMax && CityFlow.Lo(1) < CityMap.JMin, "edge: the river is crossed by bridges (the streets stay roads over the water), clouds lie outside the map and the streets run through tunnels at its edge " + riverGround + City.GroundAt(59, 5) + City.GroundAt(59, 9) + City.GroundAt(59, 17) + City.GroundAt(59, 18) + City.GroundAt(59, 72));
+            Check(airportLots == 21 && stations == 0 && sites >= 1 && bigPlaces && riverOk, "edge: the top of the map is the airport (" + airportLots + " lots; the train station made room for its terminal), " + sites + " building sites are left in the row below, and the mall, its car park, the library and the funfair are in the same lots on every map " + frames + machines + bigPlaces + riverOk);
+            Check(riverGround && City.GroundAt(-12, 5) == Ground.Rock && City.GroundAt(30, -60) == Ground.Rock && City.GroundAt(70, 30) == Ground.Rock && CityFlow.Lo(0) < CityMap.IMin && CityFlow.Hi(0) > CityMap.IMax && CityFlow.Lo(1) < CityMap.JMin, "edge: the river is crossed by bridges (the streets stay roads over the water), clouds lie outside the map and the streets run through tunnels at its edge " + riverGround + City.GroundAt(59, 5) + City.GroundAt(59, 9) + City.GroundAt(59, 17) + City.GroundAt(59, 18) + City.GroundAt(59, 72));
 
             // the avenue and its tram: it runs between the two lanes, turns into the street with index 5 and runs in the middle of it to the station and back, stops at its two
             // stops with the doors open, goes only when the cross streets are red, people wait at the stops and use the bridges
@@ -805,7 +805,7 @@ static class UpperTests
                     if (tram.AtStop && tram.Served == CityFlow.StopI.Length) reachedEnd = true;
                     if (tram.Route == 1 && tram.Cy < 0) cameBack = true;
                     bool onLeg = tram.Cy < 16.5;
-                    if (onLeg) { inLeg++; legSteps++; if (tram.Cy > Forecourt.J1 + 0.5 && Math.Abs(tram.Cx - (tram.Route == 0 ? CityFlow.TramLegOut : CityFlow.TramLegBack)) > 0.05) onRoute = false; }
+                    if (onLeg) { inLeg++; legSteps++; if (tram.Cy > Forecourt.J1 + 0.5 && Math.Abs(tram.Cx - (tram.Track == 0 ? CityFlow.TramLegOut : CityFlow.TramLegBack)) > 0.05) onRoute = false; }
                     foreach (CityCar car in tf.Cars)
                     {
                         if (car.Free) continue;
@@ -815,7 +815,7 @@ static class UpperTests
                         foreach (double off in new[] { 0.0, CityFlow.TramLen / 2, CityFlow.TramLen })
                         {
                             double px, py, qx, qy;
-                            CityFlow.RoutePath().At(Math.Max(0, tram.S - off), out px, out py, out qx, out qy);
+                            CityFlow.RoutePath(tram.Track).At(Math.Max(0, tram.S - off), out px, out py, out qx, out qy);
                             for (int q = -2; q <= 2; q++)
                             {
                                 double dx = car.I + cax * q / 2.0 - px, dy = car.J + cay * q / 2.0 - py;
@@ -850,8 +850,8 @@ static class UpperTests
                             foreach (double ob in new[] { 0.0, CityFlow.TramLen / 2, CityFlow.TramLen })
                             {
                                 double ax, ay, bx, by, h1, h2;
-                                CityFlow.RoutePath().At(Math.Max(0, tf.Trams[ta].S - oa), out ax, out ay, out h1, out h2);
-                                CityFlow.RoutePath().At(Math.Max(0, tf.Trams[tb].S - ob), out bx, out by, out h1, out h2);
+                                CityFlow.RoutePath(tf.Trams[ta].Track).At(Math.Max(0, tf.Trams[ta].S - oa), out ax, out ay, out h1, out h2);
+                                CityFlow.RoutePath(tf.Trams[tb].Track).At(Math.Max(0, tf.Trams[tb].S - ob), out bx, out by, out h1, out h2);
                                 dmin = Math.Min(dmin, Math.Sqrt((ax - bx) * (ax - bx) + (ay - by) * (ay - by)));
                             }
                         if (dmin < 0.45) legTwo = true;
@@ -860,7 +860,7 @@ static class UpperTests
                 maxCommuters = Math.Max(maxCommuters, tf.Commuters.Count);
             }
             Check(CityFlow.StopI.Length == 2 && maxTrams >= 2 && !tramInJunction && !legJunction && stopsSeen.Count >= 4 && stoppedAtStop && !misaligned && doorsOpen && tramStoppedRed, "tram: trams run along the avenue and the street, stop exactly at the two stops with the doors open, wait at red lights, and are never in a junction when the cross streets have green (" + stopsSeen.Count + " stops made; trams " + maxTrams + " junction " + tramInJunction + "/" + legJunction + " stop " + stoppedAtStop + " misaligned " + misaligned + " doors " + doorsOpen + " red " + tramStoppedRed + tramInfo + ")");
-            Check(reachedEnd && cameBack && onRoute && legSteps > 500 && !legTwo, "tram: the line turns left into the wide street, runs on its own tracks in the middle of it to the station, turns round and comes back, and two trams never touch (" + legSteps + " steps in it; end " + reachedEnd + " back " + cameBack + " middle " + onRoute + " two " + legTwo + ")" + tramInfo + ownLog);
+            Check(reachedEnd && cameBack && onRoute && legSteps > 500 && !legTwo, "tram: both tracks turn into the wide street and run in the middle of it to the airport, a tram waits there and goes back on the same track, and two trams never touch (" + legSteps + " steps in it; end " + reachedEnd + " back " + cameBack + " middle " + onRoute + " two " + legTwo + ")" + tramInfo + ownLog);
             Check(!carHit, "tram: no car ever drives into a tram, also where the line turns across the avenue" + tramInfo);
             Check(maxCommuters >= 4 && onBridge > 200, "tram: people come over the footbridges, wait on the platform and leave over the bridges (" + maxCommuters + " at the most, " + onBridge + " steps on a bridge)");
             // the tram street is as wide as the avenue: a lane for cars at each side, two tracks in gravel between them; the lots beside it leave their pavement column free

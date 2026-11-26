@@ -14,7 +14,7 @@ namespace ClaudeTogether
         static Sprite MakeBuilding(CityBuilding b)
         {
             double H = b.Floors * b.FloorH;
-            int extra = b.Kind == 6 ? 140 : (b.Kind == 4 ? 80 : (b.Kind == 5 ? 70 : (b.Kind == 0 ? 54 : (b.Kind == 11 ? 90 : (b.Kind == 13 ? 16 : (b.Kind == 14 ? 30 : (b.Kind == 15 ? 50 : (b.Kind == 25 || b.Kind == 20 ? 70 : (b.Kind == 23 ? 40 : 58)))))))));
+            int extra = b.Kind == 6 ? 140 : (b.Kind == 4 ? 80 : (b.Kind == 5 ? 70 : (b.Kind == 0 ? 54 : (b.Kind == 11 ? 90 : (b.Kind == 13 ? 16 : (b.Kind == 14 ? 30 : (b.Kind == 15 ? 50 : (b.Kind == 25 || b.Kind == 20 ? 70 : (b.Kind == 23 ? 56 : (b.Kind == 29 ? 72 : 58))))))))));
             int left = -(int)(b.D * Iso.HW) - 14, right = (int)(b.W * Iso.HW) + 14, top = -(int)(H + extra), bottom = (int)((b.W + b.D) * Iso.HH) + 10;
             if (b.Kind == 6) return MakeMosque(b);
             if (b.Kind == 5) return MakeBank(b);
@@ -48,6 +48,8 @@ namespace ClaudeTogether
                 case 26: AirportTerminal(g, b, H); break;
                 case 27: AirportTower(g, b, H); break;
                 case 28: AirportHangar(g, b, H); break;
+                case 29: AirportLobby(g, b, H); break;
+                case 30: AirportLink(g, b, H); break;
                 default: Ours(g, b, H); break;
             }
             FinishSprite(s, gr, p);
@@ -217,7 +219,7 @@ namespace ClaudeTogether
                     int tw = PixelFont.Width(lines[k]) * 2;
                     g.WallText(lines[k], tx, ty + 3 + k * 7, (cols - tw) / 2, Pal.NeonYellow, 2, false);
                 }
-                if (curGlows != null) curGlows.Add(new[] { tx, ty, cols, 28, Pal.NeonYellow, 1 });
+                if (curGlows != null) curGlows.Add(new[] { tx, ty, cols, 28, Pal.NeonYellow });
             }
             int dx = g.X(b.I0 + 1.6, b.J0 + 0.8), dy = g.Y(b.I0 + 1.6, b.J0 + 0.8, H);
             g.P.E(dx - 8, dy - 18, 17, 14, C(Ramp.Steel, 3)); g.P.E(dx - 6, dy - 17, 13, 10, C(Ramp.White, 3)); g.P.R(dx, dy - 5, 2, 5, C(Ramp.Steel, 1));

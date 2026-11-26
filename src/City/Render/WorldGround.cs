@@ -200,6 +200,7 @@ namespace ClaudeTogether
                     Tile(p, cx, cy, C(Ramp.Asphalt, 2), -1, C(Ramp.Asphalt, seed % 3 == 0 ? 3 : 1), seed);
                     if (seed % 17 == 0) p.R(cx - 5, cy + 10, 10, 1, C(Ramp.Asphalt, 1));            // a crack
                     RoadMarks(g, i, j);
+                    if (j < Forecourt.J1) ForecourtMarks(g, i, j);
                     break;
                 case Ground.Sidewalk:
                     Tile(p, cx, cy, C(Ramp.Concrete, 2), C(Ramp.Concrete, 1), C(Ramp.Concrete, 3), seed);
@@ -291,7 +292,7 @@ namespace ClaudeTogether
         static void RouteRails(Iso g, int i, int j)
         {
             if (j < Forecourt.J0 || j > 21) return;
-            bool forecourt = j < Forecourt.J1 && i >= (int)Forecourt.TramEndI - 1 && i <= 47;
+            bool forecourt = j < Forecourt.J1 && i >= (int)Forecourt.TrackEndI - 1 && i <= 47;
             if (i >= 44 && i <= 47 && j >= 16 || forecourt) { SampleRails(g, i, j); return; }
             if ((i != 45 && i != 46) || j > 15 || j < Forecourt.J1) return;
             double c = i == 45 ? 0.4 : 0.6;                                                   // the straight tracks, like those of the avenue turned round
@@ -302,7 +303,11 @@ namespace ClaudeTogether
         /// <summary>Rails along the route where it is not straight in a tile of the avenue or of the street: two rails and sleepers, followed along the path.</summary>
         static void SampleRails(Iso g, int i, int j)
         {
-            CarPath path = CityFlow.RoutePath();
+            for (int track = 0; track < 2; track++) SampleTrack(g, i, j, CityFlow.RoutePath(track));
+        }
+
+        static void SampleTrack(Iso g, int i, int j, CarPath path)
+        {
             double sx, sy, hx, hy, ex, ey, ux, uy, wood = 0;
             double s0 = 0;
             if (j >= 16) s0 = Math.Max(0, path.Total * 0.0);

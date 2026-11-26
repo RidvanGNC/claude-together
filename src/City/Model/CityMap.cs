@@ -30,8 +30,8 @@ namespace ClaudeTogether
     /// </summary>
     static class CityMap
     {
-        public const int IMin = -9, IMax = 63, JMin = -45, JMax = 92;       // the map, in tiles
-        public const int BiMin = -1, BiMax = 6, BjMin = -5, BjMax = 4;      // the lots of the city (the rows -5 and -4 are the airport, -3 its forecourt; the column 6 is the river)
+        public const int IMin = -9, IMax = 63, JMin = -54, JMax = 92;       // the map, in tiles
+        public const int BiMin = -1, BiMax = 6, BjMin = -6, BjMax = 4;      // the lots of the city (the rows -6 to -4 are the airport, -3 its forecourt; the column 6 is the river)
         public const int RiverBi = 6, RiverI0 = 57, RiverI1 = 61;          // the river along the east edge: tiles i = 57 to 61 (56 and 62 are its banks); the streets along i cross it on bridges
         public const int CoastK = 5;                                         // the road along the coast: the road along i with index 5 (j = 45 and 46)
         public const int BeachBj = 5;                                        // the row of lots that hold the things of the coast
@@ -46,7 +46,7 @@ namespace ClaudeTogether
         static int seed;
         static bool built;
         static bool[] carJ, carI;                                            // car roads along i (index k - MinK) and along j
-        public const int MinKI = -1, MinKJ = -5;
+        public const int MinKI = -1, MinKJ = -6;
         static readonly Dictionary<long, MapWing> wings = new Dictionary<long, MapWing>();
         static readonly List<CityProp> beachProps = new List<CityProp>();
         static readonly List<CityTree> beachTrees = new List<CityTree>();
@@ -243,8 +243,8 @@ namespace ClaudeTogether
         }
 
         public const int BarrierKind = 58;
-        /// <summary>The things of the airport's wall and its forecourt (kind numbers of props): the five looks of the wall (airport_wall1 to airport_wall5), the gate for vehicles, the main entrance, a one tile pier, the bus stop.</summary>
-        public const int WallKind = 59, GateKind = 64, EntranceKind = 65, PierKind = 66, BusStopKind = 67;
+        /// <summary>The things of the airport's wall and its forecourt (kind numbers of props): the five looks of the wall (airport_wall1 to airport_wall5), the gate for vehicles, a one tile pier, the bus stop, the buffer stop of a track, the police barrier.</summary>
+        public const int WallKind = 59, GateKind = 64, PierKind = 66, BusStopKind = 67, BufferKind = 68, CheckpointKind = 69;
         public const double BarrierIn = 0.1;                    // how far from the water's edge a barrier stands, on the paving
 
         static void AddBeachTree(double i, double j, int kind, int s)

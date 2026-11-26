@@ -36,6 +36,8 @@ namespace ClaudeTogether
                 case 20: b.Floors = 2; b.FloorH = 14; b.W = 4.6; b.D = 3.0; break;
                 case 21: b.Floors = 1; b.FloorH = 22; b.W = 3.4; b.D = 3.0; break;
                 case 22: b.Floors = 2; b.FloorH = 14; b.W = 4.6; b.D = 3.2; break;
+                case 29: b.Floors = 1; b.FloorH = 64; b.W = 22; b.D = 8.45; b.Wall = 0xE6E8EA; break;
+                case 30: b.Floors = 1; b.FloorH = 22; b.W = 10; b.D = 2; b.Wall = 0xE6E8EA; break;
                 case 23: b.Floors = 5; b.FloorH = 10; b.W = 4.8; b.D = 3.7; break;
                 case 24: b.Floors = 2; b.W = 3.8; b.D = 3.0; break;
                 case 25: b.Floors = 2; b.FloorH = 15; b.W = 4.8; b.D = 3.9; break;
@@ -118,7 +120,6 @@ namespace ClaudeTogether
             {
                 case "prop":
                     if (k == 48 || k == 40) return null;
-                    if (k == CityMap.EntranceKind) return EntrancePicture();
                     return FromSprite(MakeProp(k, 0));
                 case "tree": return FromSprite(MakeTree(k, 0));
                 case "car": return FromSprite(MakeCar(k, 0, 0, 1, false, false));

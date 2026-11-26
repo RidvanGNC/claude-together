@@ -29,12 +29,10 @@ namespace ClaudeTogether
         public Bitmap Bmp;
         public int Ax, Ay;                 // where the reference point lies in the bitmap
         public int Step;                   // the light it was drawn for
-        public List<int[]> Glows = new List<int[]>();     // lit signs and windows: x, y, width, height, colour and, on a slanting wall, the slope (+1 or -1 pixel down every two to the right); relative to the bitmap
-        public Bitmap Halo;                               // the light round them, made when it is first drawn, and where it lies
-        public int HaloX, HaloY;
+        public List<int[]> Glows = new List<int[]>();     // lit signs and windows: x, y, width, height, colour (relative to the bitmap)
 
-        /// <summary>Gives back the pictures.</summary>
-        public void Free() { if (Bmp != null) Bmp.Dispose(); if (Halo != null) Halo.Dispose(); Halo = null; }
+        /// <summary>Gives back the picture.</summary>
+        public void Free() { if (Bmp != null) Bmp.Dispose(); }
     }
 
     sealed class RShape

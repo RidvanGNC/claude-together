@@ -12,7 +12,7 @@ namespace ClaudeTogether
     {
         public const int Margin = 4;
         /// <summary>Raised whenever the rules that make a map change (so that map files made by older rules are made again).</summary>
-        public const int RulesVersion = 3;
+        public const int RulesVersion = 4;
 
         static MapModel current;
 

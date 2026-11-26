@@ -93,14 +93,19 @@ namespace ClaudeTogether
             train.Footprint.OffsetI = 1.0;
             r.AddBuiltin(train);
             prop(58, "prop.river.barrier", "Riverside barrier", "Nehir bariyeri", "structure/bridge", 0.05, 0.5, 10, 0, 1);
-            // the wall of the airport: five looks (two blank, three with graffiti), the gates, the entrance
-            for (int w = 0; w < 5; w++) prop(CityMap.WallKind + w, "prop.airport.airport_wall" + (w + 1), "airport_wall" + (w + 1), "airport_wall" + (w + 1), "decor/airport", 1.0, 0.23, 36, 0, 1);
+            // the wall of the airport: five looks (two blank, three with graffiti), each along i (the south wall) or along j (the east wall)
+            for (int w = 0; w < 5; w++)
+            {
+                AssetDef wall = Make("prop.airport.airport_wall" + (w + 1), "airport_wall" + (w + 1), "airport_wall" + (w + 1), "decor/airport", "prop", CityMap.WallKind + w, "Prop", 1.0, 0.23, 36, 0, 2);
+                wall.VariantFootprints.Add(new AssetFootprint { HalfI = 1.0, HalfJ = 0.23, Height = 36 });
+                wall.VariantFootprints.Add(new AssetFootprint { HalfI = 0.23, HalfJ = 1.0, Height = 36 });
+                r.AddBuiltin(wall);
+            }
             prop(CityMap.GateKind, "prop.airport.vehicle-gate", "Airport vehicle gate", "Havalimanı araç kapısı", "decor/airport", 2.0, 0.28, 36, 0, 1);
-            AssetDef entrance = Make("prop.airport.entrance", "Airport main entrance", "Havalimanı ana girişi", "decor/airport", "prop", CityMap.EntranceKind, "Prop", 3.5, 0.82, 78, 0, 1);
-            entrance.Footprint.OffsetJ = 0.6;
-            r.AddBuiltin(entrance);
             prop(CityMap.PierKind, "prop.airport.wall-pier", "Airport wall, short piece", "Havalimanı duvarı, kısa parça", "decor/airport", 0.5, 0.23, 36, 0, 1);
             prop(CityMap.BusStopKind, "prop.transit.bus-stop", "Bus stop shelter", "Otobüs durağı", "structure/transit", 1.25, 0.35, 36, 0, 1);
+            prop(CityMap.BufferKind, "prop.transit.buffer-stop", "Buffer stop", "Ray sonu tamponu", "structure/transit", 0.4, 0.35, 18, -0.05, 1);
+            prop(CityMap.CheckpointKind, "prop.airport.checkpoint", "Police checkpoint with barrier", "Polis kontrol noktası ve bariyer", "decor/airport", 1.55, 0.5, 34, -0.4, 2);
 
             // trees (CityTree.Kind)
             string[][] trees =
@@ -139,7 +144,8 @@ namespace ClaudeTogether
                 new[] { "15", "mall", "Mall", "Alışveriş merkezi", "building/commercial" }, new[] { "16", "car-park", "Multi-storey car park", "Katlı otopark", "building/commercial" }, new[] { "18", "library", "Library", "Kütüphane", "building/public" },
                 new[] { "20", "school", "School", "Okul", "building/public" }, new[] { "21", "gym", "Gym", "Spor salonu", "building/public" }, new[] { "22", "fire-station", "Fire station", "İtfaiye", "building/public" },
                 new[] { "23", "hospital", "Hospital", "Hastane", "building/public" }, new[] { "24", "post-office", "Post office", "Postane", "building/public" }, new[] { "25", "train-station", "Train station", "Tren garı", "building/public" },
-                new[] { "26", "airport-terminal", "Airport terminal", "Havalimanı terminali", "building/public" }, new[] { "27", "control-tower", "Control tower", "Kontrol kulesi", "building/public" }, new[] { "28", "hangar", "Hangar", "Hangar", "building/commercial" }
+                new[] { "26", "airport-terminal", "Airport terminal", "Havalimanı terminali", "building/public" }, new[] { "27", "control-tower", "Control tower", "Kontrol kulesi", "building/public" }, new[] { "28", "hangar", "Hangar", "Hangar", "building/commercial" },
+                new[] { "29", "airport-lobby", "Airport main lobby", "Havalimanı ana lobisi", "building/public" }, new[] { "30", "airport-link", "Airport connecting hall", "Havalimanı bağlantı koridoru", "building/public" }
             };
             foreach (string[] b in buildings)
                 r.AddBuiltin(Make("building." + b[1], b[2], b[3], b[4], "building", int.Parse(b[0]), "Building", 2.0, 1.5, 40, 0, 1));

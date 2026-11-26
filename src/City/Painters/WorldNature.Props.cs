@@ -42,18 +42,20 @@ namespace ClaudeTogether
                 case 56: JetBridge(s); break;
                 case 57: BaggageTrain(s); break;
                 case 58: RiverBarrier(s); break;
-                case 59: case 60: case 61: case 62: case 63: return MakeAirportWall(kind - CityMap.WallKind, 24);
+                case 59: case 60: case 61: case 62: case 63: return MakeAirportWall(kind - CityMap.WallKind, 24, seed == 1);
                 case 64: return MakeAirportGate();
-                case 65: return MakeAirportEntrance();
-                case 66: return MakeAirportWall(0, 12);
+                case 65: break;                                              // not used
+                case 66: return MakeAirportWall(0, 12, false);
                 case 67: BusShelter(s); break;
+                case 68: BufferStop(s); break;
+                case 69: return MakeCheckpoint(seed);
                 default: if (kind >= 29 && kind <= 39) SiteProp(s, kind, seed); else if (kind >= 41 && kind <= 46) FunProp(s, kind, seed); else if (kind >= 49 && kind <= 53) PublicProp(s, kind, seed); else if (kind >= 54 && kind <= 57) { } else if (kind >= 19) BeachProp(s, kind, seed); break;
             }
             return s.Render(true);
         }
 
         /// <summary>How many looks a kind of prop has (the seed of a prop is taken modulo this).</summary>
-        static int PV(int kind) { return kind == 19 ? 5 : (kind == 20 || kind == 24 ? 10 : (kind == 26 || kind == 35 || kind == 36 || kind == 44 ? 2 : (kind == 29 || kind == 33 ? 4 : (kind == 52 ? 2 : (kind >= 30 ? 1 : 4))))); }
+        static int PV(int kind) { return kind == 19 ? 5 : (kind == 20 || kind == 24 ? 10 : (kind == 26 || kind == 35 || kind == 36 || kind == 44 ? 2 : (kind == 29 || kind == 33 ? 4 : (kind == 52 ? 2 : ((kind >= CityMap.WallKind && kind < CityMap.GateKind) || kind == CityMap.CheckpointKind ? 2 : (kind >= 30 ? 1 : 4)))))); }
 
         /// <summary>
         /// A short barrier along the bank of the river (one tile along j, its middle at the origin): a kerb of pale stones, short iron posts with round heads and two chains sagging

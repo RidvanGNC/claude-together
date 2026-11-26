@@ -6,41 +6,53 @@ namespace ClaudeTogether
 {
     /// <summary>
     /// The airport: a walled compound that fills the seven by two lots at the top of the map (see docs/rework/04-havalimani.md). It has a runway along i with a parallel taxiway, an apron, the
-    /// terminal on the south side (landside faces the city), hangars in the west, the tower and a car park in the east. Pure rules: where every kind of ground lies. A flat wall closes the
-    /// south side (row <see cref="WallJ"/>); in front of it lies the <see cref="Forecourt"/>. No street goes into the compound.
+    /// hall of the waiting passengers behind it, the main lobby on the landside (it stands in the south wall), hangars in the west, the tower and a car park in the east. Pure rules: where
+    /// every kind of ground lies. A flat wall closes the south side (row <see cref="WallJ"/>) and the east side (column <see cref="EastWallI"/>); in front of the south wall lies the
+    /// <see cref="Forecourt"/>. No street goes into the compound.
     /// </summary>
     static class Airport
     {
         /// <summary>The compound, in tiles: i from I0 up to I1 (not including), j from J0 up to J1 (not including).</summary>
-        public const int I0 = -9, I1 = 54, J0 = -45, J1 = -27;
+        public const int I0 = -9, I1 = 54, J0 = -54, J1 = -27;
         /// <summary>The row of the south wall.</summary>
         public const int WallJ = -28;
         /// <summary>Where the south face of the wall stands (tiles): the wall is 0.45 tile thick and fills the north part of the row.</summary>
         public const double FaceJ = -27.55;
 
-        /// <summary>The lots of the airport: the blocks i = -1 to 5 in the rows j = -5 and -4.</summary>
-        public static bool LotIn(int bi, int bj) { return bi >= -1 && bi <= 5 && (bj == -5 || bj == -4); }
+        /// <summary>The column of the east wall (it runs along j from the north edge to the south wall), and where its east face stands.</summary>
+        public const int EastWallI = 53;
+        public const double EastFaceI = 54;
+
+        /// <summary>The lots of the airport: the blocks i = -1 to 5 in the rows j = -6 to -4.</summary>
+        public static bool LotIn(int bi, int bj) { return bi >= -1 && bi <= 5 && bj >= -6 && bj <= -4; }
 
         public static bool Inside(int i, int j) { return i >= I0 && i < I1 && j >= J0 && j < J1; }
 
         public static bool Inside(double i, double j) { return i >= I0 && i < I1 && j >= J0 && j < J1; }
 
         // the runway lies along i (landing towards +i, take-off towards -i)
-        public const int RunwayI0 = -6, RunwayI1 = 43, RunwayJ0 = -44, RunwayJ1 = -42;       // tiles, both ends included
-        public const int TaxiI0 = -7, TaxiI1 = 43, TaxiJ0 = -40, TaxiJ1 = -39;
-        public const int ConnectJ = -41;                                                       // the row between the runway and the taxiway: the exits cross it
+        public const int RunwayI0 = -6, RunwayI1 = 43, RunwayJ0 = -53, RunwayJ1 = -51;       // tiles, both ends included
+        public const int TaxiI0 = -7, TaxiI1 = 43, TaxiJ0 = -49, TaxiJ1 = -48;
+        public const int ConnectJ = -50;                                                       // the row between the runway and the taxiway: the exits cross it
         public static readonly int[] ExitI = { 3, 4, 30, 31, 41, 42 };                         // the columns of the exit taxiways (west, east, and the line-up one at the east end)
         /// <summary>The columns of the stands on the apron (the aircraft park there nose to the terminal, in the middle of the tile).</summary>
         public static readonly int[] StandColumns = { 14, 21, 28, 35 };
-        public const int ApronI0 = -7, ApronI1 = 41, ApronJ0 = -38, ApronJ1 = -33;
-        public const int PlazaI0 = 6, PlazaI1 = 41, PlazaJ0 = -32, PlazaJ1 = -29;           // landside, under and in front of the terminal
-        public const int ParkI0 = 44, ParkI1 = 52, ParkJ0 = -37, ParkJ1 = -29;
-        public const int FuelI0 = 44, FuelI1 = 52, FuelJ0 = -44, FuelJ1 = -39;
+        public const int ApronI0 = -7, ApronI1 = 41, ApronJ0 = -47, ApronJ1 = -42;
+        public const int PlazaI0 = 6, PlazaI1 = 41, PlazaJ0 = -41, PlazaJ1 = -38;               // the passengers' hall (the old terminal) stands here
+        /// <summary>The landside between the passengers' hall and the south wall: the main lobby stands there, linked to it.</summary>
+        public const int LandJ0 = -37, LandJ1 = -29;           // landside, under and in front of the terminal
+        public const int ParkI0 = 44, ParkI1 = 52, ParkJ0 = -46, ParkJ1 = -29;
+        public const int FuelI0 = 44, FuelI1 = 52, FuelJ0 = -53, FuelJ1 = -48;
 
         /// <summary>The ground of a tile of the compound (what the map model stores there).</summary>
         public static Ground GroundAt(int i, int j)
         {
-            if (j == WallJ) return Ground.Slab;                                               // the foot of the wall
+            if (j == WallJ || i == EastWallI) return Ground.Slab;                             // the foot of the walls
+            if (j >= LandJ0 && j <= LandJ1)
+            {
+                foreach (int r in Forecourt.HangarRoadI) if (i >= r - 1 && i < r + 1) return Ground.Road;        // from the gates to the hangars
+                if (i >= Forecourt.LobbyI0 - 1 && i <= Forecourt.LobbyI1) return Ground.Plaza;                  // round the lobby
+            }
             bool onTaxiRows = j >= TaxiJ0 && j <= TaxiJ1;
             if (j >= RunwayJ0 && j <= RunwayJ1 && i >= RunwayI0 && i <= RunwayI1) return Ground.Runway;
             if (j == ConnectJ)
@@ -51,8 +63,8 @@ namespace ClaudeTogether
             if (onTaxiRows && i >= TaxiI0 && i <= TaxiI1) return Ground.Taxiway;
             if (j >= ApronJ0 && j <= ApronJ1 && i >= ApronI0 && i <= ApronI1) return Ground.Apron;
             if (j >= PlazaJ0 && j <= PlazaJ1 && i >= PlazaI0 && i <= PlazaI1) return Ground.Plaza;
-            if (j >= PlazaJ0 && j <= PlazaJ1 && i >= -8 && i <= 5) return Ground.Slab;       // round the hangars
-            if (j >= -35 && j <= -33 && i >= 42 && i <= 43) return Ground.Slab;               // under the tower
+            if (j >= PlazaJ0 && j <= LandJ1 && i >= -8 && i <= 7) return Ground.Slab;           // round the hangars
+            if (j >= -44 && j <= -42 && i >= 42 && i <= 43) return Ground.Slab;               // under the tower
             if (j >= ParkJ0 && j <= ParkJ1 && i >= ParkI0 && i <= ParkI1) return Ground.Parking;
             if (j >= FuelJ0 && j <= FuelJ1 && i >= FuelI0 && i <= FuelI1) return Ground.Slab;
             return Ground.Grass;

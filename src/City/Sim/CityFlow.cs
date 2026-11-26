@@ -23,7 +23,8 @@ namespace ClaudeTogether
         public string Why;               // what holds a free car back (for tests)
         public int Passed;               // bits of the junctions on the coast road or on the road in front of the airport where it has already decided whether to turn
         public double Dwell;             // a bus: how long it has stood at the stop in front of the airport
-        public bool Served, Alighted;    // a bus: it has been at the stop; its passengers have got out
+        public bool Served, Alighted;    // a bus: it has been at the stop; its passengers (or those of a car at the kerb of the airport) have got out
+        public int Spot;                 // the kerb of the drop-off lane it drives to
     }
 
     sealed class CityWalker
@@ -45,7 +46,7 @@ namespace ClaudeTogether
         public const double Cycle = 22.0;                 // seconds for both ways to have their turn
         public const double GreenEnd = 6.5, YellowEnd = 8.0;
         public const double MaxSpeed = 1.7, Accel = 1.3, Comfort = 2.5, MinGap = 0.4;
-        public const int FirstRoad = -5, LastRoad = 6, Roads = 12;
+        public const int FirstRoad = -6, LastRoad = 6, Roads = 13;
         /// <summary>Where the lanes of a street begin and end (axis 0 runs along i, axis 1 along j).</summary>
         public static double Lo(int axis) { return axis == 0 ? CityMap.IMin - 2 : CityMap.JMin - 2; }          // the lanes begin and end inside the tunnels at the edge of the map
         public static double Hi(int axis) { return axis == 0 ? CityMap.IMax + 3 : 47; }
@@ -291,6 +292,7 @@ namespace ClaudeTogether
             if (axis == 1) { ConvertAtCoast(axis, road, lane, cars); if (lane == 1 && EndsAtAirport(road)) ConvertNorth(road, cars); }
             else if (road == CityMap.CoastK && lane == 1) ConvertAtPark(cars);
             else if (road == Forecourt.RoadK && lane == 1) ConvertSouth(cars);
+            else if (road == Forecourt.RoadK && lane == 0) ConvertDrop(cars);
             // cars leave at the far end and come in at the near end
             for (int k = cars.Count - 1; k >= 0; k--)
             {

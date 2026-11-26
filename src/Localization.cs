@@ -390,6 +390,7 @@ namespace ClaudeTogether
             { "FIRE", "İTFAİYE" },
             { "HOSPITAL", "HASTANE" },
             { "AIRPORT", "HAVALİMANI" },
+            { "DEPARTURES", "GİDEN YOLCU" },
             { "POST", "POSTA" },
             { "STATION", "GAR" },
             { "LIBRARY", "KÜTÜPHANE" },

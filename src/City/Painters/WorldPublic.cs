@@ -95,14 +95,84 @@ namespace ClaudeTogether
             int xW = g.X(b.I0, b.J0 + b.D), yW = g.Y(b.I0, b.J0 + b.D, 0), cc = (int)Math.Round((b.DoorI - b.I0) * Iso.HW);
             int cx = xW + cc, cy = yW + cc / 2 - (int)H + 8;
             g.P.R(cx - 8, cy - 2, 17, 5, C(Ramp.Red, 2)); g.P.R(cx - 2, cy - 8, 5, 17, C(Ramp.Red, 2));
-            FlatRoof(g, b, H, Ramp.White, false);
-            // the helipad: a dark square with a yellow circle and an H
-            double hi = b.I0 + b.W - 1.9, hj = b.J0 + 0.5;
-            g.Top(hi, hj, H + 1, 1.5, 1.5, C(Ramp.Dark, 2));
-            int hx = g.X(hi + 0.75, hj + 0.75), hy = g.Y(hi + 0.75, hj + 0.75, H + 1);
-            g.P.G.DrawEllipse(new Pen(Px.Rgb(C(Ramp.Yellow, 2)), 1f), hx - 12, hy - 5, 24, 11);
-            PixelFont.Draw(g.P, "H", hx - 1, hy - 3, C(Ramp.Yellow, 3));
+            HospitalRoof(g, b, H);
             SignBoard(g, b, Loc.T("HOSPITAL"), 20, 80, (int)H - 11, 8, Ramp.Dark, Pal.NeonRed, true);
+        }
+
+        /// <summary>
+        /// The roof of the hospital: a stair house with a door to go inside, a flight of stairs from beside it up to the helicopter deck, and the deck itself standing high on steel
+        /// legs clear of everything on the roof, with its circle and H, a rim and lamps round it.
+        /// </summary>
+        static void HospitalRoof(Iso g, CityBuilding b, double H)
+        {
+            g.Top(b.I0, b.J0, H, b.W, b.D, C(Ramp.White, 3));
+            g.Top(b.I0 + 0.09, b.J0 + 0.09, H, b.W - 0.18, b.D - 0.18, C(Ramp.Asphalt, 2));
+            for (int k = 0; k < 40; k++)
+            {
+                double i = b.I0 + 0.2 + (City.Hash(b.Seed, k, 71) % 1000) / 1000.0 * (b.W - 0.4), j = b.J0 + 0.2 + (City.Hash(b.Seed, k, 72) % 1000) / 1000.0 * (b.D - 0.4);
+                g.P.P(g.X(i, j), g.Y(i, j, H), C(Ramp.Asphalt, k % 2 == 0 ? 3 : 1));
+            }
+            g.FaceL(b.I0, b.J0 + b.D, H, b.W, 3, C(Ramp.White, 2));
+            g.FaceR(b.I0 + b.W, b.J0 + b.D, H, b.D, 3, C(Ramp.White, 1));
+            // the stair house with its door (the way inside), and two air units in front of it
+            double ci = b.I0 + 0.35, cj = b.J0 + 0.35;
+            g.Box(ci, cj, H, 1.1, 1.0, 18, Ramp.Concrete);
+            g.Box(ci - 0.06, cj - 0.06, H + 18, 1.22, 1.12, 2, Ramp.Stone);
+            int dx = g.X(ci + 0.62, cj + 1.0), dy = g.Y(ci + 0.62, cj + 1.0, H);
+            for (int c = 0; c < 9; c++) { int x = dx + c - 2, y = dy + (c - 2) / 2; g.P.R(x, y - 14, 1, 14, c == 0 || c == 8 ? C(Ramp.White, 3) : C(Ramp.Blue, 2)); g.P.R(x, y - 15, 1, 1, C(Ramp.White, 3)); if (c == 6) g.P.R(x, y - 7, 1, 2, C(Ramp.Yellow, 3)); }
+            g.P.R(dx + 1, dy - 18, 3, 2, Pal.Night ? Pal.WarmLight : C(Ramp.Cream, 3));                // the lamp over the door
+            g.Box(b.I0 + 0.4, b.J0 + 2.5, H, 0.7, 0.55, 6, Ramp.Steel);
+            g.Box(b.I0 + 1.35, b.J0 + 2.7, H, 0.45, 0.45, 5, Ramp.Steel);
+            // the deck: where it stands
+            double pi = b.I0 + 2.45, pj = b.J0 + 0.35, side = 2.15, pz = H + 20;
+            g.Top(pi + 0.1, pj + 0.1, H + 0.5, side - 0.2, side - 0.2, C(Ramp.Asphalt, 1));              // its shadow on the roof
+            // the stairs: from before the door along +i up to the deck, a solid flight with a pale edge on every step
+            double sj = b.J0 + 1.75, s0 = b.I0 + 0.75, wide = 0.55;
+            const int steps = 8;
+            double run = (pi - s0) / steps;
+            for (int k = 0; k < steps; k++)
+            {
+                double a = s0 + run * k;
+                int z = (int)Math.Round((pz - H) * (k + 1) / (double)steps);
+                g.Box(a, sj, H, run + 0.01, wide, z, C(Ramp.Steel, 1), C(Ramp.Steel, 0), C(k % 2 == 0 ? Ramp.White : Ramp.Concrete, 2));
+                g.Line(g.X(a, sj + wide), g.Y(a, sj + wide, H + z), g.X(a + run, sj + wide), g.Y(a + run, sj + wide, H + z), C(Ramp.Yellow, 3), 1);
+            }
+            foreach (double rj in new[] { sj, sj + wide })                                             // a hand rail on each side, on posts at its ends and in the middle
+            {
+                g.Line(g.X(s0, rj), g.Y(s0, rj, H + 11), g.X(pi, rj), g.Y(pi, rj, pz + 9), C(Ramp.Yellow, 2), 1);
+                for (int k = 0; k <= 2; k++) { double a = s0 + (pi - s0) * k / 2.0; double z = H + (pz - H) * k / 2.0 + (k == 0 ? 2 : 0); g.Line(g.X(a, rj), g.Y(a, rj, z), g.X(a, rj), g.Y(a, rj, z + 9), C(Ramp.Yellow, 1), 1); }
+            }
+            // the legs of the deck and the braces between them, the far ones first
+            double[][] legs = { new[] { pi + 0.25, pj + 0.25 }, new[] { pi + side - 0.25, pj + 0.25 }, new[] { pi + 0.25, pj + side - 0.25 }, new[] { pi + side - 0.25, pj + side - 0.25 } };
+            foreach (int[] br in new[] { new[] { 0, 1 }, new[] { 0, 2 }, new[] { 2, 3 }, new[] { 1, 3 } })
+            {
+                double[] m = legs[br[0]], n = legs[br[1]];
+                g.Line(g.X(m[0], m[1]), g.Y(m[0], m[1], H), g.X(n[0], n[1]), g.Y(n[0], n[1], pz - 3), C(Ramp.Steel, 0), 1);
+                g.Line(g.X(n[0], n[1]), g.Y(n[0], n[1], H), g.X(m[0], m[1]), g.Y(m[0], m[1], pz - 3), C(Ramp.Steel, 0), 1);
+            }
+            foreach (double[] leg in legs) g.Box(leg[0] - 0.06, leg[1] - 0.06, H, 0.12, 0.12, (int)(pz - H) - 3, Ramp.Steel);
+            // the deck: an eight-sided plate with a thick edge
+            double c1 = 0.45;
+            Func<double, Point[]> ring = delegate(double z)
+            {
+                return new[] { g.Pt(pi + c1, pj, z), g.Pt(pi + side - c1, pj, z), g.Pt(pi + side, pj + c1, z), g.Pt(pi + side, pj + side - c1, z),
+                               g.Pt(pi + side - c1, pj + side, z), g.Pt(pi + c1, pj + side, z), g.Pt(pi, pj + side - c1, z), g.Pt(pi, pj + c1, z) };
+            };
+            Point[] low = ring(pz - 4), top = ring(pz);
+            g.Poly(C(Ramp.Steel, 0), low);
+            for (int k = 2; k <= 6; k++) g.Poly(C(Ramp.Steel, k < 4 ? 1 : 2), low[k], low[(k + 1) % 8], top[(k + 1) % 8], top[k]);
+            g.Poly(C(Ramp.Dark, 2), top);
+            for (int k = 0; k < 8; k++) g.Line(top[k].X, top[k].Y, top[(k + 1) % 8].X, top[(k + 1) % 8].Y, C(Ramp.Yellow, 3), 1);
+            int hx = g.X(pi + side / 2, pj + side / 2), hy = g.Y(pi + side / 2, pj + side / 2, pz);
+            using (Pen ring2 = new Pen(Px.Rgb(C(Ramp.White, 3)), 1f)) { g.P.G.DrawEllipse(ring2, hx - 22, hy - 11, 44, 22); g.P.G.DrawEllipse(ring2, hx - 21, hy - 10, 42, 20); }
+            double mi = pi + side / 2, mj = pj + side / 2;                                              // the H, lying on the deck: two strokes along j and the bar between them along i
+            foreach (double o in new[] { -0.24, 0.24 }) g.Line(g.X(mi + o, mj - 0.36), g.Y(mi + o, mj - 0.36, pz), g.X(mi + o, mj + 0.36), g.Y(mi + o, mj + 0.36, pz), C(Ramp.Yellow, 3), 2);
+            g.Line(g.X(mi - 0.24, mj), g.Y(mi - 0.24, mj, pz), g.X(mi + 0.24, mj), g.Y(mi + 0.24, mj, pz), C(Ramp.Yellow, 3), 2);
+            for (int k = 0; k < 8; k++)                                                                 // the lamps round the rim
+            {
+                g.P.R(top[k].X - 1, top[k].Y - 2, 2, 2, Pal.Night ? Pal.NeonGreen : C(Ramp.Green, 3));
+                if (Pal.Night && curGlows != null) curGlows.Add(new[] { top[k].X - 2, top[k].Y - 3, 3, 3, Pal.NeonGreen });
+            }
         }
 
         /// <summary>The post office: a small cream building with a yellow band and the name, a red canopy, a flag, a mailbox in front.</summary>

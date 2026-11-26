@@ -116,6 +116,7 @@ namespace ClaudeTogether
             BeachGroup g = Beach.TakeDeparture();
             if (g == null) return;
             CityCar c = g.Car; Bay b = g.Bay;
+            foreach (CityCar o in Cars) if (o.Free && o.Mode == MIn && b.Cx < CityMap.EntI + 6.0) return;          // a bay by the way in: not while a car is coming in (they would wait for each other)
             foreach (CityCar o in Cars)
                 if (o.Free && ((o.I > b.Cx - 5.5 && o.I < b.Cx + 3.0 && Math.Abs(o.J - CityMap.AisleLaneJ) < 1.4) || (Math.Abs(o.I - b.Cx) < 1.4 && o.J > 48.0 && o.J < 54.5))) return;     // somebody drives by, or backs out of the bay on the other side of the aisle
             foreach (BeachGroup g2 in Beach.Groups) foreach (BeachPerson p in g2.People) if (p.State == BState.Walk && Math.Abs(p.X - b.Cx) < 1.5 && p.Y > 49.5 && p.Y < 52.5) return;
@@ -163,7 +164,11 @@ namespace ClaudeTogether
             foreach (CityCar o in Cars)
             {
                 if (o == c || !o.Free) continue;
-                if (SweptHit(c, x, y, hx, hy, c.Mode == MBack ? 0.0 : 0.22, o.I, o.J, Math.Max(o.Len, o.Width) / 2, Math.Max(o.Len, o.Width) / 2)) { c.Why = "car"; c.WhyCar = o; return true; }
+                // a car counts as a square (so that nothing jumps when its picture turns); at the road of the airport, where lanes run side by side, a car on a straight piece
+                // counts as long as it is, else two cars passing each other would wait for each other
+                bool straight = c.Mode >= MTurnN && o.Mode >= MTurnN && o.Path != null && !o.Path.InArc(o.PathS);
+                double sq = Math.Max(o.Len, o.Width) / 2, ow = straight ? (o.Axis == 0 ? o.Len / 2 : o.Width / 2) : sq, od = straight ? (o.Axis == 0 ? o.Width / 2 : o.Len / 2) : sq;
+                if (SweptHit(c, x, y, hx, hy, c.Mode == MBack ? 0.0 : (straight ? 0.12 : 0.22), o.I, o.J, ow, od)) { c.Why = "car"; c.WhyCar = o; return true; }
             }
             if (c.Mode == MMerge)                                                  // a car that comes out of the car park gives way to the cars of the coast road
                 foreach (CityCar o in Cars)
@@ -173,7 +178,7 @@ namespace ClaudeTogether
                     if (c.J > 47.0) { if (o.S > c.I - c.Len / 2 - 4.6 && o.S - o.Len < c.I + c.Len / 2 + 1.0) { c.Why = "lane"; return true; } }
                     else if (SweptHit(c, x, y, hx, hy, 0.22, o.I, o.J, o.Len / 2, o.Width / 2)) { c.Why = "lane"; return true; }
                 }
-            if (c.Mode == MTurnN || c.Mode == MTurnS)                              // a car that turns into a lane does not drive into the queue standing there
+            if (c.Mode == MTurnN || c.Mode == MTurnS || c.Mode == MDropMerge)      // a car that turns into a lane does not drive into the queue standing there
                 foreach (CityCar o in Cars)
                 {
                     if (o.Free || !InTurnTarget(c, o)) continue;
@@ -182,6 +187,9 @@ namespace ClaudeTogether
             // people on foot have the right of way: a car in the car park waits while one is just in front of it (a car that turns at the coast road only turns when the crossing is clear)
             foreach (CityWalker w in Walkers)
             {
+                // a person who stands waiting is only in the way where the car would touch it in its next bit of road (else the car and the queue behind it, which the person
+                // waits for, would wait for each other)
+                if (w.Waiting && !(Math.Abs(w.I - x - hx * 0.25) < (Math.Abs(hx) >= Math.Abs(hy) ? c.Len : c.Width) / 2 + 0.2 && Math.Abs(w.J - y - hy * 0.25) < (Math.Abs(hx) >= Math.Abs(hy) ? c.Width : c.Len) / 2 + 0.2)) continue;
                 double sp = WalkSpeed * w.Dir;
                 for (int t = 0; t < 4; t++)                                                                     // where the person is now and where it will be in a moment
                 {
@@ -189,6 +197,9 @@ namespace ClaudeTogether
                     if (SweptHit(c, x, y, hx, hy, 0.14, wi, wj, 0.2, 0.2, true)) { c.Why = "walker"; c.WhyI = wi; c.WhyJ = wj; return true; }
                 }
             }
+            if (c.Mode >= MDropIn && c.Mode <= MDropMerge)                          // travellers on foot go first on the drop-off lane and its ways
+                foreach (Commuter m in Commuters)
+                    if (m.Z < 1 && !m.Waiting && SweptHit(c, x, y, hx, hy, 0.1, m.X, m.Y, 0.18, 0.18, false)) { c.Why = "traveller"; return true; }
             foreach (BeachGroup g in Beach.Groups)
                 foreach (BeachPerson p in g.People)
                 {
@@ -228,6 +239,7 @@ namespace ClaudeTogether
         void StepFreeCar(CityCar c, double dt)
         {
             if (c.Pause > 0) { c.Pause -= dt; c.V = 0; c.Braking = true; return; }
+            if ((c.Mode == MDropStop || c.Mode == MDropWait) && WaitOnDropLane(c, dt)) return;
             if (c.Mode == MWait)
             {
                 c.V = 0; c.Braking = true; c.Why = null;
@@ -239,6 +251,7 @@ namespace ClaudeTogether
             }
             bool arc = c.Path.InArc(c.PathS);
             double target = arc ? 0.7 : (c.Mode == MBack ? 0.55 : (c.Mode == MTurnU ? 1.1 : 0.95));
+            if (c.Mode == MDropIn && c.Path.Total - c.PathS < 0.8) target = Math.Max(0.15, (c.Path.Total - c.PathS) * 0.9);          // slowing to the kerb
             if (Blocked(c)) { c.Stuck += dt; target = 0; } else c.Stuck = 0;
             double was = c.V;
             if (target > c.V) c.V = Math.Min(target, c.V + 1.2 * dt); else c.V = Math.Max(target, c.V - 3.0 * dt);
@@ -283,6 +296,15 @@ namespace ClaudeTogether
                 case MTurnS:
                     InsertInLane(c, 1, c.Road, 0, c.J);
                     break;
+                case MDropIn:
+                    c.Mode = MDropStop; c.V = 0; c.Dwell = 0; c.Alighted = false;
+                    break;
+                case MDropOut:
+                    c.Mode = MDropWait; c.V = 0;
+                    break;
+                case MDropMerge:
+                    InsertInLane(c, 0, Forecourt.RoadK, 0, c.I);
+                    break;
             }
         }
 
@@ -293,7 +315,7 @@ namespace ClaudeTogether
             c.Axis = axis; c.Road = road; c.Lane = lane; c.Dir = LaneDir(axis, lane);
             c.S = centre + c.Dir * c.Len / 2;
             c.V = Math.Min(c.V, MaxSpeed * 0.7);
-            c.Checked = true; c.Passed = c.Mode == MTurnN ? int.MaxValue : 0; c.Mode = 0;
+            c.Checked = true; c.Passed = c.Mode == MTurnN ? int.MaxValue : (c.Mode == MDropMerge ? DropDecided : 0); c.Mode = 0;
             Place(c);
         }
     }

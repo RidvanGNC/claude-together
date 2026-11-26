@@ -5,17 +5,21 @@ using System.Drawing;
 
 namespace ClaudeTogether
 {
-    // The front of the airport: its flat wall (five looks, airport_wall1 to airport_wall5), the wire gates for vehicles in front of the hangars, the main entrance for people and the
-    // shelter of the bus stop. A piece of the wall has its middle at the origin, along i; its face looks towards +j (the city).
+    // The front of the airport: its flat wall (five looks, airport_wall1 to airport_wall5), the wire gates for vehicles in front of the hangars, the police barrier on the road to a
+    // gate, the shelter of the bus stop and the buffer stop at the end of a tram track. A piece of the south wall has its middle at the origin, along i, its face towards +j (the city);
+    // the same piece of the east wall lies along j with its face towards +i.
     static partial class WorldArt
     {
         const double WallHalf = (Airport.FaceJ - Airport.WallJ) * 12;          // half the thickness of the wall (pixels)
         const int WallTop = 27;
 
-        /// <summary>A pixel on a face that looks towards +j: u along i, z up, v the depth of the face.</summary>
+        static bool wallEast;                                                   // while a piece of the east wall is painted
+
+        /// <summary>A pixel on the face of the wall: u along the wall (towards the right of the picture), z up, v the depth of the face.</summary>
         static void OnFace(Px p, Sprite sp, double u, double v, double z, int rgb)
         {
-            p.R(sp.Ax + (int)Math.Round(u - v), sp.Ay + (int)Math.Floor((u + v) * 0.5 - z), 1, 1, rgb);
+            double x = wallEast ? u + v : u - v, y = wallEast ? (v - u) * 0.5 - z : (u + v) * 0.5 - z;
+            p.R(sp.Ax + (int)Math.Round(x), sp.Ay + (int)Math.Floor(y), 1, 1, rgb);
         }
 
         /// <summary>The solid part of the wall between two places along it: a plinth, the flat face and a coping, with the posts of the wire fence on top.</summary>
@@ -42,9 +46,11 @@ namespace ClaudeTogether
         }
 
         /// <summary>A piece of the wall two tiles long. look 0 and 1 are blank (a joint between panels; grooves and a stain), 2 to 4 carry graffiti.</summary>
-        static Sprite MakeAirportWall(int look, double halfLength)
+        static Sprite MakeAirportWall(int look, double halfLength, bool east)
         {
             RayScene s = new RayScene();
+            if (east) s.Xf = delegate(double a, double d, double h) { return new[] { d, -a, h }; };
+            wallEast = east;
             s.Shadow(0, WallHalf + 2, halfLength, 3);
             WallBody(s, -halfLength, halfLength);
             Sprite sp = s.Render(true);
@@ -70,6 +76,7 @@ namespace ClaudeTogether
                 else if (look == 3) { GraffitiWord(p, sp, v, "SKY", -13, 20, 0x62D7F2, 0x3A6BE0); Cloud(p, sp, v, 14, 10); Splash(p, sp, v, 16, 21, 0xF25C9A); }
                 else if (look == 4) { Heart(p, sp, v, -14, 20, 0xE8433F); GraffitiWord(p, sp, v, "JET", -2, 16, 0xC6E84A, 0x2FA86A); ArrowTag(p, sp, v, -19, 7, 0xB58CF2); }
             }
+            wallEast = false;
             return sp;
         }
 
@@ -145,136 +152,64 @@ namespace ClaudeTogether
             return sp;
         }
 
-        // ---------- the main entrance ----------
-
-        // Its measures (pixels from the origin of a wall piece in the same place: u along i, v towards the city, z up). The hall stands out of the wall; in front of it the flat
-        // canopy over the way in reaches far forward and rests on two iron columns at its end.
-        const double HallHalf = 60, HallFront = 34, HallTop = 70;
-        const double CanopyHalf = 72, CanopyEnd = 62, CanopyZ = 43, CanopyTop = 46.5;            // high enough that the doors are seen under it
-        const double ColumnU = 66, ColumnV = 58;
+        // ---------- the police barrier and the buffer stop ----------
 
         /// <summary>
-        /// The hall of the main entrance: a tall front of dark glass in a steel grid standing out of the wall, doors in the middle, a flat roof that overhangs it, the wall running on at
-        /// both sides. The canopy and its columns are pictures of their own (people walk between them and the doors).
+        /// A police checkpoint on a road to a gate (its origin is the middle of the road): a white and blue booth with a lamp beside it, and across the road a red and white barrier
+        /// on a post. Variant 0 has the arm down, variant 1 raised.
         /// </summary>
-        static Sprite MakeAirportEntrance()
+        static Sprite MakeCheckpoint(int variant)
         {
             RayScene s = new RayScene();
-            double half = (Forecourt.EntranceI1 - Forecourt.EntranceI0) * 12, h = WallHalf, f = HallFront;
-            RMat frame = RMat.Of(Ramp.Steel, 1), body = RMat.Of(Ramp.Steel, -1), roof = RMat.Of(Ramp.Stone, -1), edge = RMat.Of(Ramp.White), mat = RMat.Of(Ramp.Stone, 1);
-            bool night = Pal.Night;
-            RMat low = night ? RMat.Lamp(Pal.WarmLightDeep) : RMat.Glassy(-1), high = night ? RMat.Lamp(Pal.Shift(0xC89048)) : RMat.Glassy(0), door = night ? RMat.Lamp(Pal.WarmLight) : RMat.Glassy(1);
-            s.Shadow(0, f + 14, CanopyHalf, 20);                                                  // the shade under the canopy
-            WallBody(s, -half, -HallHalf); WallBody(s, HallHalf, half);
-            s.Box(body, -HallHalf, HallHalf, -h, f, 0, HallTop);
-            s.Box(mat, -34, 34, f, f + 18, 0, 1.0);                                               // the stone floor before the doors
-            // the front: panes in a grid, two floors
-            for (double u = -HallHalf + 2; u < HallHalf - 2; u += 11.6)
+            RMat white = RMat.Of(Ramp.White), blue = RMat.Of(Ramp.Blue, 1), steel = RMat.Of(Ramp.Steel), dark = RMat.Of(Ramp.Dark, 1), red = RMat.Of(Ramp.Red), glass = Pal.Night ? RMat.Lamp(Pal.WarmLightDeep) : RMat.Glassy(0);
+            s.Shadow(-37, -1, 11, 11);
+            s.Box(RMat.Of(Ramp.Concrete), -46, -28, -11, 9, 0, 2);                                  // the plinth of the booth
+            s.Box(white, -44, -30, -9, 7, 2, 12); s.Box(blue, -44.2, -29.8, -9.2, 7.2, 12, 15);
+            s.Box(white, -44, -30, -9, 7, 15, 18); s.Box(glass, -43, -31, 7, 7.6, 16, 25); s.Box(glass, -30, -29.4, -8, 6, 16, 25);
+            foreach (double u in new[] { -44.0, -30.8 }) foreach (double v in new[] { -9.0, 6.2 }) s.Box(white, u, u + 0.8, v, v + 0.8, 18, 26);
+            s.Box(white, -44, -30, -9, 7, 18, 25.4);
+            s.Box(blue, -47, -27, -12, 10, 26, 29); s.Box(white, -47.2, -26.8, 9.6, 10.4, 26.4, 27.6);
+            s.Sphere(RMat.Lamp(0x4A8CFF), -37, -1, 31, 2.2);
+            // the barrier: a post with its motor, the arm across the road, a post that carries its end
+            s.Box(dark, -27, -22, -3, 3, 0, 15); s.Box(RMat.Of(Ramp.Yellow), -27.2, -21.8, 2.6, 3.4, 5, 9);
+            if (variant == 0)
             {
-                s.Box(high, u, u + 10.4, f, f + 0.6, 49, 57.4); s.Box(high, u, u + 10.4, f, f + 0.6, 58.6, 68);
-                if (u + 10.4 < -23 || u > 23) { s.Box(low, u, u + 10.4, f, f + 0.6, 3, 19.4); s.Box(low, u, u + 10.4, f, f + 0.6, 20.6, 38); }
-                else s.Box(low, u, u + 10.4, f, f + 0.6, 33, 38);
+                for (double u = -24; u < 25; u += 7) { s.Box(red, u, Math.Min(25, u + 3.5), -1, 1, 12, 15); s.Box(white, Math.Min(25, u + 3.5), Math.Min(25, u + 7), -1, 1, 12, 15); }
+                s.Box(dark, -31, -27, -2, 2, 10, 15);                                                // the counterweight
+                s.Box(steel, 24.5, 27, -1.5, 1.5, 0, 11.6);
+                foreach (double u in new[] { -8.0, 8.0 }) s.Sphere(RMat.Lamp(0xFF5A4A), u, 1.2, 13.5, 1.1);
             }
-            for (double u = -HallHalf; u <= HallHalf; u += 11.6) s.Box(frame, u + 0.4, u + 1.6, f, f + 1.2, Math.Abs(u + 1) < 23 ? 31 : 0, HallTop);
-            s.Box(frame, -HallHalf, HallHalf, f, f + 1.2, 39, 48);                                 // the band behind the canopy
-            // the side that one sees: the same glass, in the same grid
-            for (double v = 1; v < f - 5; v += 11)
+            else
             {
-                s.Box(low, HallHalf, HallHalf + 0.6, v, v + 9.6, 3, 19.4); s.Box(low, HallHalf, HallHalf + 0.6, v, v + 9.6, 20.6, 38);
-                s.Box(high, HallHalf, HallHalf + 0.6, v, v + 9.6, 49, 57.4); s.Box(high, HallHalf, HallHalf + 0.6, v, v + 9.6, 58.6, 68);
-            }
-            for (double v = 0; v < f; v += 11) s.Box(frame, HallHalf, HallHalf + 1.2, v - 0.2, v + 1.0, 0, HallTop);
-            s.Box(frame, HallHalf, HallHalf + 1.2, -h, f, 39, 48);
-            // three doors in steel frames
-            s.Box(frame, -22, 22, f, f + 1.4, 0, 31);
-            foreach (double u in new[] { -14.0, 0.0, 14.0 })
-            {
-                s.Box(door, u - 6, u + 6, f + 1.4, f + 2.0, 1, 28); s.Box(frame, u - 0.6, u + 0.6, f + 2.0, f + 2.6, 1, 28);
-                s.Box(RMat.Of(Ramp.Yellow), u - 3, u - 1.6, f + 2.0, f + 2.8, 11, 16); s.Box(RMat.Of(Ramp.Yellow), u + 1.6, u + 3, f + 2.0, f + 2.8, 11, 16);     // the handles
-            }
-            // the roof: a flat slab that overhangs the glass, a pale line along its edge
-            s.Box(roof, -HallHalf - 7, HallHalf + 7, -h - 3, f + 7, HallTop, HallTop + 3.6);
-            s.Box(edge, -HallHalf - 7.4, HallHalf + 7.4, f + 6.4, f + 7.4, HallTop + 2.4, HallTop + 3.6);
-            s.Box(frame, -34, -16, 2, 14, HallTop + 3.6, HallTop + 7.6); s.Box(frame, 18, 34, 4, 12, HallTop + 3.6, HallTop + 6.4);          // things on the roof
-            Sprite sp = s.Render(true);
-            using (Graphics gr = Graphics.FromImage(sp.Bmp))
-            using (Px p = new Px(gr)) { Wire(p, sp, -half, -HallHalf - 6, WallTop); Wire(p, sp, HallHalf + 6, half, WallTop); }
-            return sp;
-        }
-
-        /// <summary>The flat canopy over the way in: a wide thin roof with a blue edge, lamps under it and the name of the airport standing on its front.</summary>
-        static Sprite MakeEntranceCanopy()
-        {
-            RayScene s = new RayScene();
-            bool night = Pal.Night;
-            RMat top = RMat.Of(Ramp.White, -1), blue = RMat.Of(Ramp.Blue, 1), steel = RMat.Of(Ramp.Steel), board = RMat.Of(Ramp.Blue, -1), edge = RMat.Of(Ramp.White);
-            s.Box(top, -CanopyHalf, CanopyHalf, HallFront + 0.8, CanopyEnd, CanopyZ + 1.2, CanopyTop);
-            s.Box(steel, -CanopyHalf + 2, CanopyHalf - 2, HallFront + 0.8, CanopyEnd - 1, CanopyZ, CanopyZ + 1.2);
-            s.Box(blue, -CanopyHalf - 0.6, CanopyHalf + 0.6, CanopyEnd, CanopyEnd + 1.2, CanopyZ - 0.6, CanopyTop + 0.6);            // the front edge
-            s.Box(blue, CanopyHalf, CanopyHalf + 1.2, HallFront + 0.8, CanopyEnd + 1.2, CanopyZ - 0.6, CanopyTop + 0.6);            // the end edge
-            for (double u = -CanopyHalf + 18; u < CanopyHalf - 12; u += 18) s.Box(steel, u - 0.4, u + 0.4, HallFront + 0.8, CanopyEnd, CanopyTop, CanopyTop + 0.5);   // the seams
-            foreach (double u in new[] { -44.0, -15.0, 15.0, 44.0 }) s.Sphere(RMat.Lamp(night ? Pal.WarmLight : 0xF4EEDC), u, CanopyEnd - 5, CanopyZ - 0.4, 1.5);
-            string name = Loc.T("AIRPORT");
-            int w = PixelFont.Width(name) * 2;
-            double hw = w / 2.0 + 5;
-            s.Box(board, -hw, hw, CanopyEnd - 3, CanopyEnd - 1, CanopyTop, CanopyTop + 11);
-            s.Box(edge, -hw, hw, CanopyEnd - 3, CanopyEnd - 1, CanopyTop + 11, CanopyTop + 12);
-            Sprite sp = s.Render(true);
-            FaceText(sp, name, -w / 2.0, CanopyEnd - 0.8, CanopyTop + 8, night ? Pal.NeonWhite : Pal.Shift(0xF6F4EE), 2, false);
-            return sp;
-        }
-
-        /// <summary>One of the two iron columns that carry the end of the canopy: a base plate, the round post and its head. Its origin is the foot of the column.</summary>
-        static Sprite MakeEntranceColumn()
-        {
-            RayScene s = new RayScene();
-            RMat iron = RMat.Of(Ramp.Dark, 1), plate = RMat.Of(Ramp.Steel, -1);
-            s.Shadow(0, 0, 4, 3.5);
-            s.Box(plate, -3, 3, -3, 3, 0, 1.6);
-            s.Frustum(iron, 'z', 0, 0, 1.6, CanopyZ - 3.6, 1.9, 1.9, 8);
-            s.Frustum(plate, 'z', 0, 0, 5, 1.4, 2.5, 2.5, 8);
-            s.Box(plate, -3.2, 3.2, -3.2, 3.2, CanopyZ - 2, CanopyZ - 0.6);
-            return s.Render(true);
-        }
-
-        /// <summary>The whole entrance in one picture (the hall, the canopy and its columns), for the asset manager.</summary>
-        static Bitmap EntrancePicture()
-        {
-            Sprite hall = MakeAirportEntrance(), canopy = MakeEntranceCanopy(), column = MakeEntranceColumn();
-            List<Sprite> parts = new List<Sprite> { hall, canopy };
-            List<Point> at = new List<Point> { new Point(-hall.Ax, -hall.Ay), new Point(-canopy.Ax, -canopy.Ay) };
-            foreach (double u in new[] { -ColumnU, ColumnU })                                   // in front of the canopy's shade, under its edge
-            {
-                parts.Insert(parts.Count - 1, column);
-                at.Insert(at.Count - 1, new Point((int)Math.Round(u - ColumnV) - column.Ax, (int)Math.Round((u + ColumnV) * 0.5) - column.Ay));
-            }
-            int x0 = int.MaxValue, y0 = int.MaxValue, x1 = int.MinValue, y1 = int.MinValue;
-            for (int k = 0; k < parts.Count; k++) { x0 = Math.Min(x0, at[k].X); y0 = Math.Min(y0, at[k].Y); x1 = Math.Max(x1, at[k].X + parts[k].Bmp.Width); y1 = Math.Max(y1, at[k].Y + parts[k].Bmp.Height); }
-            Bitmap bmp = new Bitmap(x1 - x0, y1 - y0, System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
-            using (Graphics g = Graphics.FromImage(bmp)) for (int k = 0; k < parts.Count; k++) g.DrawImageUnscaled(parts[k].Bmp, at[k].X - x0, at[k].Y - y0);
-            hall.Free(); canopy.Free(); column.Free();
-            return bmp;
-        }
-
-        /// <summary>The canopy and the columns of the entrance, things of their own beside the hall: the canopy lies above the people, the columns stand among them.</summary>
-        static void AddEntranceParts(List<Item> items, Iso g, CityProp pr)
-        {
-            int ox = g.X(pr.I, pr.J), oy = g.Y(pr.I, pr.J, 0);
-            Sprite canopy = GetSprite("entcanopy", MakeEntranceCanopy), column = GetSprite("entcolumn", MakeEntranceColumn);
-            double t = Iso.HW;
-            if (canopy != null)
-            {
-                int x = ox - canopy.Ax, y = oy - canopy.Ay;
-                items.Add(Mk(ItemKind.Prop, new Box3(pr.I - (CanopyHalf + 1) / t, pr.I + (CanopyHalf + 1) / t, pr.J + (HallFront + 0.8) / t, pr.J + (CanopyEnd + 1.2) / t, CanopyZ - 0.6, CanopyTop + 12),
-                    x, y, x + canopy.Bmp.Width, y + canopy.Bmp.Height, delegate(Px p) { p.G.DrawImageUnscaled(canopy.Bmp, x, y); }));
-            }
-            if (column != null)
-                foreach (double u in new[] { -ColumnU, ColumnU })
+                for (int k = 0; k < 14; k++)
                 {
-                    double ci = pr.I + u / t, cj = pr.J + ColumnV / t;
-                    int x = g.X(ci, cj) - column.Ax, y = g.Y(ci, cj, 0) - column.Ay;
-                    items.Add(Mk(ItemKind.Prop, Box3.Around(ci, cj, 0.12, 0.12, 0, CanopyZ - 0.7), x, y, x + column.Bmp.Width, y + column.Bmp.Height, delegate(Px p) { p.G.DrawImageUnscaled(column.Bmp, x, y); }));
+                    double u = -24 + k * 0.9, z = 14 + k * 3.2;
+                    s.Box(k % 2 == 0 ? red : white, u, u + 1.8, -1, 1, z, z + 3.4);
                 }
+                s.Box(steel, 24.5, 27, -1.5, 1.5, 0, 11.6);
+            }
+            Sprite sp = s.Render(true);
+            FaceText(sp, Loc.T("POLICE"), -37.0 - PixelFont.Width(Loc.T("POLICE")) / 2.0, 7.5, 11.0, Pal.Shift(0x1C2A55), 1, false);
+            return sp;
+        }
+
+        /// <summary>
+        /// A buffer stop at the end of a track that runs along i (the tram comes from +i): two yellow steel wedges beside the rails, a beam across their heads with two round buffers,
+        /// a red lamp on top.
+        /// </summary>
+        static void BufferStop(RayScene s)
+        {
+            RMat yellow = RMat.Of(Ramp.Yellow), side = RMat.Of(Ramp.Yellow, -1), dark = RMat.Of(Ramp.Dark, 1), steel = RMat.Of(Ramp.Steel);
+            s.Shadow(-1, 0, 10, 8);
+            foreach (double v in new[] { -5.6, 4.0 })
+            {
+                s.Hull(yellow, -10, v, 0, 5, v, 0, 5, v, 11, -10, v, 1.6, -10, v + 1.6, 0, 5, v + 1.6, 0, 5, v + 1.6, 11, -10, v + 1.6, 1.6);
+                s.Box(dark, -8, -6.5, v - 0.2, v + 1.8, 0, 1.2); s.Box(dark, 1, 2.5, v - 0.2, v + 1.8, 0, 1.2);        // the clamps on the rail
+            }
+            s.Box(side, 3.5, 6.5, -7.5, 7.5, 7, 12);
+            foreach (double v in new[] { -4.8, 4.8 }) { s.Frustum(steel, 'u', v, 9.5, 6.5, 2.2, 1.3, 1.3, 8); s.Frustum(dark, 'u', v, 9.5, 8.7, 1.2, 2.6, 2.6, 10); }
+            s.Box(steel, 4.4, 5.6, -0.5, 0.5, 12, 15);
+            s.Sphere(RMat.Lamp(0xFF4A3A), 5, 0, 16.4, 1.6);
         }
 
         /// <summary>The shelter of the bus stop: a glass back, a blue roof on posts, a bench, and a post with the sign of the stop.</summary>

@@ -41,12 +41,15 @@ namespace ClaudeTogether
                     l.Add(pool);
                 }
             }
-            if (table == "prop" && kind == CityMap.EntranceKind)
+            if (table == "building" && kind == 29)
             {
-                // the lamps under the canopy of the airport's entrance light the way in
-                foreach (double i in new[] { -30.0, 30.0 }) l.Add(Make(LightShape.Point, i, 52, 0, 0xFFE3A0, 16, 52, 0.26, 5, LightWhen.Night));
-                foreach (double i in new[] { -44.0, -15.0, 15.0, 44.0 }) l.Add(Make(LightShape.Point, i, 57, 42, 0xFFF0C8, 1, 8, 0.4, 0, LightWhen.Night));
+                // the lamps under the canopy of the main lobby light the way in (pixels from the back corner of the lobby)
+                double front = (Airport.FaceJ + 36) * 24;
+                foreach (double i in new[] { 60.0, 156.0, 252.0, 348.0, 444.0 }) l.Add(Make(LightShape.Point, i, front + 30, 0, 0xFFE3A0, 18, 52, 0.17, 5, LightWhen.Night));
+                foreach (double i in new[] { 72.0, 168.0, 264.0, 360.0, 456.0 }) l.Add(Make(LightShape.Point, i, front + 33, 50, 0xFFF0C8, 1, 8, 0.4, 0, LightWhen.Night));
             }
+            if (table == "prop" && kind == CityMap.BufferKind) l.Add(Make(LightShape.Point, 5, 0, 16, 0xFF4A3A, 1, 7, 0.6, 0, LightWhen.Night));
+            if (table == "prop" && kind == CityMap.CheckpointKind) { l.Add(Make(LightShape.Point, -37, -1, 31, 0x4A8CFF, 1, 9, 0.6, 0, LightWhen.Night)); l.Add(Make(LightShape.Point, -37, 14, 0, 0xFFF0C8, 6, 24, 0.22, 4, LightWhen.Night)); }
             if (table == "prop" && kind == CityMap.GateKind) foreach (double i in new[] { -44.5, 44.5 }) l.Add(Make(LightShape.Point, i, 2, 35, 0xFF5A4A, 1, 8, 0.6, 0, LightWhen.Night));
             if (table == "prop" && kind == CityMap.BusStopKind) { l.Add(Make(LightShape.Point, -3, 0, 22, 0xE8F4FF, 3, 16, 0.4, 0, LightWhen.Night)); l.Add(Make(LightShape.Area, -3, 4, 0, 0xE8F4FF, 12, 34, 0.2, 4, LightWhen.Night)); }
             if (table == "building" && kind == 27) l.Add(Make(LightShape.Point, 24, 24, 95, 0xFF5A4A, 1, 9, 0.7, 0, LightWhen.Night));      // the red lamp on the mast of the tower
