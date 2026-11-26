@@ -174,6 +174,7 @@ namespace ClaudeTogether
             if (j < PavJ) return Ground.Grass;
             if (i >= RiverI0 && i <= RiverI1) return j == PavJ ? Ground.Sidewalk : (j >= PromJ && j < SandJ ? Ground.Boardwalk : (j < ShoreJ ? Ground.Water : Ground.Sea));     // the river flows into the sea; the boardwalk crosses it on a bridge
             if (j == PavJ) return i == EntI || i == ExitI ? Ground.Road : Ground.Sidewalk;
+            if ((i == RiverI0 - 1 || i == RiverI1 + 1) && (j < PromJ || (j >= SandJ && j < ShoreJ))) return Ground.Sidewalk;       // the banks of the river are paved down to the sea
             if (j < PromJ)
             {
                 int bi = City.Block(i), li = City.Loc(i);
@@ -229,6 +230,19 @@ namespace ClaudeTogether
             beachProps.Add(p);
         }
 
+        /// <summary>The short barriers along both banks of the river beside the row j (the water of that row is open: no road or walk crosses it there).</summary>
+        public static void AddRiverBarriers(List<CityProp> list, int j)
+        {
+            foreach (double i in new[] { RiverI0 - BarrierIn, RiverI1 + 1 + BarrierIn })
+            {
+                CityProp p = new CityProp(); p.I = i; p.J = j + 0.5; p.Kind = BarrierKind; p.Seed = j & 0xffff;
+                list.Add(p);
+            }
+        }
+
+        public const int BarrierKind = 58;
+        public const double BarrierIn = 0.1;                    // how far from the water's edge a barrier stands, on the paving
+
         static void AddBeachTree(double i, double j, int kind, int s)
         {
             if (InRiver(i)) return;
@@ -246,6 +260,7 @@ namespace ClaudeTogether
             Loungers.Clear(); Towels.Clear(); CastleSites.Clear();
             // the big things first: lifeguard chairs and huts, the volleyball net in a free place; the sunshades keep away from them
             for (int x = RiverI0; x <= RiverI1; x++) { AddBeachProp(x, PromJ - 0.2, 40, 0); AddBeachProp(x, SandJ + 0.2, 40, 0); }       // the parapets of the boardwalk bridge
+            for (int j = PavJ; j < (int)ShoreJ; j++) if (BeachGround(RiverI0, j) == Ground.Water) AddRiverBarriers(beachProps, j);
             foreach (double ci in ChairI) AddBeachProp(ci, 66.6, 21, 0);
             foreach (double hi in HutI) AddBeachProp(hi, 59.2, 22, 0);
             double netI = 34.5;

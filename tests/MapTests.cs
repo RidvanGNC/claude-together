@@ -144,6 +144,17 @@ static class MapTests
         }
         CityMap.Use(0);
         Check(clear && City.NearFootbridge(CityFlow.BridgeI(0), 19, 0) && City.NearFootbridge(CityFlow.BridgeI(1) - 2, 16.4, 0) && !City.NearFootbridge(CityFlow.BridgeI(0) + 6, 16.4, 0.5), "street: no tree, lamp or other thing stands in a footbridge " + inBridge);
+        bool banks = true; string bankWhy = "";
+        List<CityProp> bars = new List<CityProp>();
+        foreach (CityLot l in City.AllLots()) foreach (CityProp pr in l.Props) if (pr.Kind == CityMap.BarrierKind) bars.Add(pr);
+        for (int j = CityMap.JMin; j < (int)CityMap.ShoreJ; j++)
+        {
+            bool open = City.GroundAt(CityMap.RiverI0, j) == Ground.Water;
+            int n = bars.Count(delegate(CityProp pr) { return Math.Abs(pr.J - (j + 0.5)) < 0.01; });
+            if (n != (open ? 2 : 0)) { banks = false; bankWhy = "row " + j + " has " + n; }
+            if (open && (City.GroundAt(CityMap.RiverI0 - 1, j) != Ground.Sidewalk || City.GroundAt(CityMap.RiverI1 + 1, j) != Ground.Sidewalk)) { banks = false; bankWhy = "row " + j + " bank " + City.GroundAt(CityMap.RiverI0 - 1, j) + " " + City.GroundAt(CityMap.RiverI1 + 1, j); }
+        }
+        Check(banks && bars.Count > 60, "street: both banks of the river are paved and have their short barriers wherever the water lies open (" + bars.Count + ") " + bankWhy);
         MapGenerator.Reset();
         FileTests(Check);
     }

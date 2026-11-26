@@ -100,7 +100,8 @@ namespace ClaudeTogether
                     // the parapets of the bridges where the streets along i cross the river
                     for (int kk = bj + 1; kk >= (bj == CityMap.BjMin ? bj : bj + 1); kk--)
                         for (int x = CityMap.RiverI0; x <= CityMap.RiverI1; x++) { AddProp(l, x, kk * P - 0.85, 40, 0); AddProp(l, x, kk * P + 2.85, 40, 0); }
-                    AddProp(l, a - 0.3, b + 0.5, 18, h); AddProp(l, a + 5.4, b + 3.5, 18, h >> 3);
+                    for (int jj = bj * P; jj < bj * P + P; jj++) if (GroundAtRaw(CityMap.RiverI0, jj) == Ground.Water) CityMap.AddRiverBarriers(l.Props, jj);
+                    AddProp(l, CityMap.RiverI0 + 0.35, b + 0.5, 18, h); AddProp(l, CityMap.RiverI1 + 0.65, b + 3.5, 18, h >> 3);       // reeds in the water
                     break;
                 case LotKind.Site:
                     MakeSite(l, a, b, h);

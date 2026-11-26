@@ -41,13 +41,44 @@ namespace ClaudeTogether
                 case 55: FuelTank(s); break;
                 case 56: JetBridge(s); break;
                 case 57: BaggageTrain(s); break;
+                case 58: RiverBarrier(s); break;
                 default: if (kind >= 29 && kind <= 39) SiteProp(s, kind, seed); else if (kind >= 41 && kind <= 46) FunProp(s, kind, seed); else if (kind >= 49 && kind <= 53) PublicProp(s, kind, seed); else if (kind >= 54 && kind <= 57) { } else if (kind >= 19) BeachProp(s, kind, seed); break;
             }
             return s.Render(true);
         }
 
         /// <summary>How many looks a kind of prop has (the seed of a prop is taken modulo this).</summary>
-        static int PV(int kind) { return kind == 19 ? 5 : (kind == 20 || kind == 24 ? 10 : (kind == 26 || kind == 35 || kind == 36 || kind == 44 ? 2 : (kind == 29 || kind == 33 ? 4 : (kind == 52 ? 2 : (kind >= 30 && kind <= 57 ? 1 : 4))))); }
+        static int PV(int kind) { return kind == 19 ? 5 : (kind == 20 || kind == 24 ? 10 : (kind == 26 || kind == 35 || kind == 36 || kind == 44 ? 2 : (kind == 29 || kind == 33 ? 4 : (kind == 52 ? 2 : (kind >= 30 ? 1 : 4))))); }
+
+        /// <summary>
+        /// A short barrier along the bank of the river (one tile along j, its middle at the origin): a kerb of pale stones, short iron posts with round heads and two chains sagging
+        /// between them.
+        /// </summary>
+        static void RiverBarrier(RayScene s)
+        {
+            RMat stone = RMat.Of(Ramp.Stone, 1), cap = RMat.Of(Ramp.Concrete), iron = RMat.Of(Ramp.Dark, 1), chain = RMat.Of(Ramp.Steel, -1), band = RMat.Of(Ramp.Yellow);
+            s.Shadow(0.5, 0, 2.5, 12);
+            for (int k = 0; k < 3; k++) { double v = -12 + 8 * k; s.Box(k % 2 == 0 ? stone : cap, -1.6, 1.6, v + 0.15, v + 7.85, 0, 2.2); }        // the kerb stones
+            foreach (double v in new[] { -9.0, 3.0 })
+            {
+                s.Frustum(iron, 'z', 0, v, 2.2, 6.2, 1.1, 0.9, 8);
+                s.Frustum(band, 'z', 0, v, 6.6, 0.9, 1.15, 1.15, 8);
+                s.Sphere(iron, 0, v, 8.8, 1.35);
+            }
+            // the chains from post to post (the last reaches into the next tile's first post)
+            foreach (double[] span in new[] { new[] { -9.0, 3.0 }, new[] { 3.0, 15.0 }, new[] { -12.0, -9.0 } })
+            {
+                double a = span[0], b = span[1];
+                if (b > 12) b = 12;
+                for (double v = a; v < b - 0.01; v += 1.5)
+                {
+                    double t = (v + 0.75 - span[0]) / 12.0;                                     // along a span of 12 from post to post
+                    if (span[0] < -11) t = (v + 0.75 + 21) / 12.0;
+                    double sag = 4 * t * (1 - t) * 1.8;
+                    foreach (double z in new[] { 6.6, 4.2 }) s.Box(chain, -0.35, 0.35, v, Math.Min(b, v + 1.5), z - sag * (z > 5 ? 1.0 : 0.6), z - sag * (z > 5 ? 1.0 : 0.6) + 0.8);
+                }
+            }
+        }
 
         /// <summary>A bench. The seed turns it: 0 faces +j (the usual view), 1 faces -j, 2 faces +i, 3 faces -i.</summary>
         static void Bench(RayScene s, int o)

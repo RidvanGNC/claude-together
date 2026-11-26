@@ -92,6 +92,7 @@ namespace ClaudeTogether
             AssetDef train = Make("prop.airport.baggage-train", "Baggage train", "Bagaj treni", "decor/airport", "prop", 57, "Prop", 1.4, 0.3, 14, 0, 1);
             train.Footprint.OffsetI = 1.0;
             r.AddBuiltin(train);
+            prop(58, "prop.river.barrier", "Riverside barrier", "Nehir bariyeri", "structure/bridge", 0.05, 0.5, 10, 0, 1);
 
             // trees (CityTree.Kind)
             string[][] trees =
