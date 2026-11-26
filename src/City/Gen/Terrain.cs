@@ -98,7 +98,32 @@ namespace ClaudeTogether
                 for (int x = 0; x < t.Wide; x++)
                     t.Data[y * t.Wide + x] = (short)Math.Max(0, Math.Min(32000, Math.Round(Shape(t.I0 + x * Step, t.J0 + y * Step, seed) * 2)));
             MakeMouths(t);
+            CarveEastMouths(t);
             return t;
+        }
+
+        /// <summary>How far a tunnel at the east edge reaches out of the map (tiles): its concrete head stands on that stretch.</summary>
+        public const double PortalDepth = 1.1;
+
+        /// <summary>
+        /// The tunnels at the east edge look away from the camera, so each has a concrete head standing out of the map (see the painter). The hill just behind and beside it is cut low,
+        /// so the head is seen and the hill does not cover it.
+        /// </summary>
+        static void CarveEastMouths(TerrainModel t)
+        {
+            foreach (TunnelMouth m in t.Mouths)
+            {
+                if (m.Edge != 2) continue;
+                for (int y = 0; y < t.High; y++)
+                    for (int x = 0; x < t.Wide; x++)
+                    {
+                        double i = t.I0 + x * Step, j = t.J0 + y * Step;
+                        if (i < CityMap.IMax || i > CityMap.IMax + 3.0 || j < m.A0 - 1.0 || j > m.A1 + 1.5) continue;
+                        double far = Smooth((i - CityMap.IMax - PortalDepth) / 2.0);              // low next to the head, up again further out
+                        short cap = (short)Math.Round(2 * (3 + 22 * far));
+                        if (t.Data[y * t.Wide + x] > cap) t.Data[y * t.Wide + x] = cap;
+                    }
+            }
         }
 
         /// <summary>A tunnel for every street that reaches the edge of the map (the north and the west and east edges; the streets end in the sea in the south).</summary>

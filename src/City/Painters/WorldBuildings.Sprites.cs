@@ -217,7 +217,7 @@ namespace ClaudeTogether
                     int tw = PixelFont.Width(lines[k]) * 2;
                     g.WallText(lines[k], tx, ty + 3 + k * 7, (cols - tw) / 2, Pal.NeonYellow, 2, false);
                 }
-                if (curGlows != null) curGlows.Add(new[] { tx, ty, cols, 28, Pal.NeonYellow });
+                if (curGlows != null) curGlows.Add(new[] { tx, ty, cols, 28, Pal.NeonYellow, 1 });
             }
             int dx = g.X(b.I0 + 1.6, b.J0 + 0.8), dy = g.Y(b.I0 + 1.6, b.J0 + 0.8, H);
             g.P.E(dx - 8, dy - 18, 17, 14, C(Ramp.Steel, 3)); g.P.E(dx - 6, dy - 17, 13, 10, C(Ramp.White, 3)); g.P.R(dx, dy - 5, 2, 5, C(Ramp.Steel, 1));

@@ -71,7 +71,7 @@ namespace ClaudeTogether
                         if (night)
                         {
                             Sprite ss = s;
-                            items.Add(Mk(ItemKind.Glow, bb3, sx, sy, bsx1, bsy1, delegate(Px p) { foreach (int[] gl in ss.Glows) Halo(p, sx + gl[0], sy + gl[1], gl[2], gl[3], gl[4]); }));
+                            if (ss.Glows.Count > 0) items.Add(Mk(ItemKind.Glow, bb3, sx - 4, sy - 4, bsx1 + 4, bsy1 + 4, delegate(Px p) { DrawHalos(p, ss, sx, sy); }));
                         }
                     }
                     foreach (CityTree tr in lot.Trees)
@@ -159,10 +159,36 @@ namespace ClaudeTogether
             }
         }
 
-        /// <summary>The light round a lit sign or window: a few frames of fading light.</summary>
-        static void Halo(Px p, int x, int y, int w, int h, int rgb)
+        /// <summary>
+        /// The light round the lit signs and windows of a sprite: a few frames of fading light round each, slanting with its wall (a square frame round a slanting sign would lie on the
+        /// roof). Made once for a sprite and kept with it.
+        /// </summary>
+        static void DrawHalos(Px p, Sprite s, int sx, int sy)
         {
-            for (int k = 3; k >= 1; k--) p.RA(x - k, y - k, w + k * 2, h + k * 2, rgb, 11);
+            if (s.Halo == null)
+            {
+                int x0 = int.MaxValue, y0 = int.MaxValue, x1 = int.MinValue, y1 = int.MinValue;
+                foreach (int[] gl in s.Glows)
+                {
+                    int slope = gl.Length > 5 ? gl[5] : 0, run = slope * ((gl[2] + 6) / 2);
+                    x0 = Math.Min(x0, gl[0] - 4); x1 = Math.Max(x1, gl[0] + gl[2] + 4);
+                    y0 = Math.Min(y0, gl[1] - 5 + Math.Min(0, run)); y1 = Math.Max(y1, gl[1] + gl[3] + 5 + Math.Max(0, run));
+                }
+                Bitmap bmp = new Bitmap(Math.Max(1, x1 - x0), Math.Max(1, y1 - y0), PixelFormat.Format32bppPArgb);
+                using (Graphics gr = Graphics.FromImage(bmp))
+                using (Px hp = new Px(gr))
+                    foreach (int[] gl in s.Glows)
+                    {
+                        int slope = gl.Length > 5 ? gl[5] : 0;
+                        for (int k = 3; k >= 1; k--)
+                        {
+                            if (slope == 0) { hp.RA(gl[0] - k - x0, gl[1] - k - y0, gl[2] + k * 2, gl[3] + k * 2, gl[4], 11); continue; }
+                            for (int c = -k; c < gl[2] + k; c++) hp.RA(gl[0] + c - x0, gl[1] + slope * (c >= 0 ? c / 2 : -((1 - c) / 2)) - k - y0, 1, gl[3] + k * 2, gl[4], 11);
+                        }
+                    }
+                s.Halo = bmp; s.HaloX = x0; s.HaloY = y0;
+            }
+            p.G.DrawImageUnscaled(s.Halo, sx + s.HaloX, sy + s.HaloY);
         }
     }
 }

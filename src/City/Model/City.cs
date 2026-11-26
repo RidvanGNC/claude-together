@@ -57,6 +57,7 @@ namespace ClaudeTogether
             if (lots.TryGetValue(key, out l)) return l;
             l = Make(bi, bj);
             ClampToTramStreet(l);
+            ClearFootbridges(l);
             lots[key] = l;
             return l;
         }
@@ -81,6 +82,31 @@ namespace ClaudeTogether
                     if (di >= 0 && di < 5 && dj >= 0 && dj < 5) l.Tiles[di, dj] = Ground.Path;
                 }
             l.Trees.RemoveAll(delegate(CityTree t) { return west ? t.I >= l.A + 4.0 : t.I < l.A + 1.0; });
+        }
+
+        /// <summary>
+        /// True where a footbridge over the avenue stands (its deck and its two stairs along the pavements), made wider by a margin on every side. Nothing else may stand there:
+        /// a lamp or a tree inside the bridge is drawn through its steps and rails.
+        /// </summary>
+        public static bool NearFootbridge(double i, double j, double margin)
+        {
+            for (int n = 0; n < CityFlow.StopI.Length; n++)
+            {
+                double ib = CityFlow.BridgeI(n);
+                if (InBox(i, j, ib - 0.4, ib + 0.4, 16.2, 21.8, margin)) return true;                         // the deck over the avenue
+                if (InBox(i, j, ib - 3.45, ib - 0.35, 16.05, 16.65, margin)) return true;                     // the stair on the north pavement
+                if (InBox(i, j, ib + 0.35, ib + 3.45, 21.35, 21.95, margin)) return true;                     // the stair on the south pavement
+            }
+            return false;
+        }
+
+        static bool InBox(double i, double j, double i0, double i1, double j0, double j1, double m) { return i > i0 - m && i < i1 + m && j > j0 - m && j < j1 + m; }
+
+        /// <summary>Takes away the trees and things that would stand in a footbridge (a tree needs more room than a post: its crown is wide).</summary>
+        static void ClearFootbridges(CityLot l)
+        {
+            l.Trees.RemoveAll(delegate(CityTree t) { return NearFootbridge(t.I, t.J, 1.0); });
+            l.Props.RemoveAll(delegate(CityProp p) { return p.Kind != 47 && p.Kind != 48 && NearFootbridge(p.I, p.J, 0.6); });
         }
 
         static readonly LotKind[] Table = { LotKind.House, LotKind.Houses, LotKind.Apartment, LotKind.Park, LotKind.House, LotKind.Office, LotKind.Houses, LotKind.Shop, LotKind.Apartment, LotKind.Pond, LotKind.House, LotKind.Office };

@@ -48,6 +48,7 @@ namespace ClaudeTogether
                 AddAirfieldLights(items, g, f);
                 BuoyLine(items, g, f.Ms);
                 AddTerrain(items, g);
+                AddEastPortals(items, g);
                 if (!EditMode) AddFlow(items, g, f);
                 AddLights(items, g, f);
                 AddDumpster(items, g, f);

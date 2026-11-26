@@ -98,11 +98,10 @@ namespace ClaudeTogether
             {
                 double ci = t.Cx, cj = t.Cy;
                 int sx0 = g.X(ci, cj), sy0 = g.Y(ci, cj, 0);
-                if (!OnScreen(sx0 - 70, sy0 - 50, 140, 70) || BehindAirportWall(ci, cj, 4.0)) continue;
+                if (!OnScreen(sx0 - 70, sy0 - 50, 140, 70)) continue;
                 int dir = Math.Abs(t.Hx) >= Math.Abs(t.Hy) ? (t.Hx > 0 ? 0 : 1) : (t.Hy > 0 ? 2 : 3);
                 Sprite sp = GetSprite("tram" + dir, delegate { return MakeTram(dir); }, true);
                 Tram tt = t;
-                bool edge = NearEdge(ci, cj);
                 double hx = dir < 2 ? (dir == 0 ? 1 : -1) : 0, hy = dir < 2 ? 0 : (dir == 2 ? 1 : -1);
                 // the tram is long: drawn in two halves, each in the depth of its own place, so a car beside it is in front of the half it stands next to and behind the other
                 double ai = ci - hx * 0.65, aj = cj - hy * 0.65, bi = ci + hx * 0.65, bj = cj + hy * 0.65;
@@ -113,9 +112,12 @@ namespace ClaudeTogether
                     double ki = half == 0 ? ai : bi, kj = half == 0 ? aj : bj;
                     Rectangle part = left ? new Rectangle(sx0 - 400, sy0 - 300, 400, 600) : new Rectangle(sx0, sy0 - 300, 400, 600);
                     bool alongI = Math.Abs(hx) > Math.Abs(hy);
-                    items.Add(MkBox(g, ItemKind.Tram, Box3.Around(ki, kj, alongI ? 0.65 : 0.3, alongI ? 0.3 : 0.65, 0, 21), delegate(Px p)
+                    Box3 whole = Box3.Around(ci, cj, alongI ? 1.3 : 0.3, alongI ? 0.3 : 1.3, 0, 28);
+                    items.Add(MkBox(g, ItemKind.Tram, InMap(Box3.Around(ki, kj, alongI ? 0.65 : 0.3, alongI ? 0.3 : 0.65, 0, 21)), delegate(Px p)
                     {
-                        if (edge) { ClipToMap(p, g); p.G.IntersectClip(part); } else p.G.SetClip(part);
+                        System.Drawing.Drawing2D.GraphicsState was = p.G.Save();
+                        p.G.IntersectClip(part);
+                        if (CrossesEdge(whole) && !ClipToMap(p, g, whole)) { p.G.Restore(was); return; }
                         p.G.DrawImageUnscaled(sp.Bmp, sx0 - sp.Ax, sy0 - sp.Ay);
                         if (tt.Braking) { Point b1 = g.Pt3(ci * Iso.HW - hx * 31.6, cj * Iso.HW - hy * 31.6, 7); DrawLightAt(p, AssetLights.TramBrake, b1.X, b1.Y, TramDir(dir), -1, 1); }
                         if (Pal.Night) { Point hl = g.Pt3(ci * Iso.HW + hx * 33, cj * Iso.HW + hy * 33, 7); DrawLightAt(p, AssetLights.TramHeadGlow, hl.X, hl.Y, TramDir(dir), -1, 1); DrawLightAt(p, AssetLights.TramHeadCone, hl.X, hl.Y, TramDir(dir), -1, 1); }
@@ -125,7 +127,7 @@ namespace ClaudeTogether
                                 Point d1 = g.Pt3(ci * Iso.HW + du + 1.7, cj * Iso.HW + 7.2, 15);
                                 p.R(d1.X - 1, d1.Y, 3, 12, Pal.Shift(0xF2D88A));
                             }
-                        p.G.ResetClip();
+                        p.G.Restore(was);
                     }));
                 }
             }

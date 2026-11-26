@@ -571,6 +571,7 @@ namespace ClaudeTogether
             { "The door must not open onto road or water", "Kapı yola ya da suya açılamaz" },
             { "The door is blocked by another building", "Kapıyı başka bir bina kapatıyor" },
             { "It cannot stand on road or water", "Yolda ya da suda duramaz" },
+            { "The footbridge needs that room", "Orası yaya köprüsünün yeri" },
             { "It overlaps another building", "Başka bir binanın üstüne biniyor" },
             { "A building stands there", "Orada bir bina var" },
             { "A tree stands there", "Orada bir ağaç var" },

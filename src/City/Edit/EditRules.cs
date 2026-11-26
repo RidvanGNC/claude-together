@@ -151,6 +151,7 @@ namespace ClaudeTogether
                 CityTree t = cand as CityTree; CityProp p = cand as CityProp;
                 int kind = t != null ? t.Kind : p.Kind;
                 if (!PointGround(City.GroundAt((int)Math.Floor(ai), (int)Math.Floor(aj)), kind, t != null)) return Loc.T("It cannot stand on road or water");
+                if ((p == null || !EditGeom.IsFixedProp(p.Kind)) && City.NearFootbridge(ai, aj, t != null ? 1.0 : 0.6)) return Loc.T("The footbridge needs that room");
             }
             // against the others, the lots round it
             // the lots round it; a building belongs to the lot of its back corner and may be 30 tiles wide (the terminal), so the scan reaches that far to the west and the north

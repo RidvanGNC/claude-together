@@ -298,8 +298,11 @@ namespace ClaudeTogether
 
         static TerrainModel TerrainOf() { return MapGenerator.Current.Terrain; }
 
-        /// <summary>A chunk of the land that lies east of the map stands in front of the city on the screen: it is sorted with the things of the world, the others lie behind everything.</summary>
-        static bool EastChunk(int ci) { return ci * ChunkTiles >= CityMap.IMax; }
+        /// <summary>
+        /// A chunk whose land lies east of the map stands in front of the city on the screen: it is sorted with the things of the world (by the part of it outside the map), the others
+        /// lie behind everything. The chunk that holds the first strip of the eastern cliff also covers a piece of the map, so only its rows beside the map count.
+        /// </summary>
+        static bool EastChunk(int ci, int cj) { return ci * ChunkTiles >= CityMap.IMax || ((ci + 1) * ChunkTiles > CityMap.IMax && cj * ChunkTiles >= CityMap.JMin); }
 
         /// <summary>Puts the chunks of the land that are in view among the things to draw.</summary>
         static void AddTerrain(List<Item> items, Iso g)
@@ -327,8 +330,8 @@ namespace ClaudeTogether
                     Sprite sp = GetSprite(tk, delegate { return PaintChunk(t, cci, ccj); });
                     if (sp == null) continue;
                     int sx = g.X(i0, j0) - sp.Ax, sy = g.Y(i0, j0, 0) - sp.Ay;
-                    bool east = EastChunk(ci);
-                    items.Add(Mk(east ? ItemKind.TerrainFront : ItemKind.Mountain, east ? new Box3(i0, i1, j0, j1, 0, top + 12) : Box3.Around((i0 + i1) / 2.0, (j0 + j1) / 2.0, 0, 0, 0, 0),
+                    bool east = EastChunk(ci, cj);
+                    items.Add(Mk(east ? ItemKind.TerrainFront : ItemKind.Mountain, east ? new Box3(Math.Max(i0, CityMap.IMax), i1, j0, j1, 0, top + 12) : Box3.Around((i0 + i1) / 2.0, (j0 + j1) / 2.0, 0, 0, 0, 0),
                         sx, sy, sx + sp.Bmp.Width, sy + sp.Bmp.Height, delegate(Px p) { p.G.DrawImageUnscaled(sp.Bmp, sx, sy); }));
                 }
         }

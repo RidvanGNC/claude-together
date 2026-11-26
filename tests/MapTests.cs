@@ -122,6 +122,28 @@ static class MapTests
             foreach (TunnelMouth b in t0.Mouths) if (a != b && a.Edge == b.Edge && a.A0 < b.A1 && b.A0 < a.A1) mouthsOk = false;
         }
         Check(mouthsOk, "terrain: every street that reaches the edge of the map has its tunnel (" + t0.Mouths.Count + " of " + expected + "), inside the edge, none over another");
+        bool lowOk = true; int eastMouths = 0;
+        foreach (TunnelMouth a in t0.Mouths)
+        {
+            if (a.Edge != 2) continue;
+            eastMouths++;
+            for (double j = a.A0 - 0.5; j <= a.A1 + 0.5; j += 0.5) if (t0.Height((int)((CityMap.IMax + 0.5) * 24), (int)(j * 24)) > 12) lowOk = false;
+        }
+        Check(eastMouths > 0 && lowOk, "terrain: the hill is cut low beside every tunnel at the east edge, so its head is seen (" + eastMouths + " heads)");
+        bool clear = true; string inBridge = "";
+        for (int seed = 0; seed < 4; seed++)
+        {
+            CityMap.Use(seed);
+            for (int bi = CityMap.BiMin; bi <= CityMap.BiMax; bi++)
+                for (int bj = 1; bj <= 2; bj++)
+                {
+                    CityLot l = City.Lot(bi, bj);
+                    foreach (CityTree tr in l.Trees) if (City.NearFootbridge(tr.I, tr.J, 0.9)) { clear = false; inBridge = "tree " + tr.I + "," + tr.J; }
+                    foreach (CityProp pr in l.Props) if (pr.Kind != 47 && pr.Kind != 48 && City.NearFootbridge(pr.I, pr.J, 0.5)) { clear = false; inBridge = "prop " + pr.Kind + " " + pr.I + "," + pr.J; }
+                }
+        }
+        CityMap.Use(0);
+        Check(clear && City.NearFootbridge(CityFlow.BridgeI(0), 19, 0) && City.NearFootbridge(CityFlow.BridgeI(1) - 2, 16.4, 0) && !City.NearFootbridge(CityFlow.BridgeI(0) + 6, 16.4, 0.5), "street: no tree, lamp or other thing stands in a footbridge " + inBridge);
         MapGenerator.Reset();
         FileTests(Check);
     }

@@ -80,7 +80,7 @@ namespace ClaudeTogether
         {
             foreach (Chunk c in chunks.Values) c.Bmp.Dispose();
             chunks.Clear();
-            foreach (Sprite s in sprites.Values) s.Bmp.Dispose();
+            foreach (Sprite s in sprites.Values) s.Free();
             sprites.Clear();
             readyList = null; readyStep = int.MinValue;
             ResetPan();
@@ -128,7 +128,7 @@ namespace ClaudeTogether
             if (sprites.TryGetValue(key, out s))
             {
                 if (s.Step == cacheStep || frameWatch.ElapsedMilliseconds > budget) return s;          // a sprite for the old light stays until there is time to make it again
-                s.Bmp.Dispose();
+                s.Free();
             }
             else if (!must && frameWatch.ElapsedMilliseconds > budget) return null;
             s = make();

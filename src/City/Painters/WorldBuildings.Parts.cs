@@ -55,7 +55,7 @@ namespace ClaudeTogether
                 }
                 g.P.P(x, top + hh - 1, frameDark);
             }
-            if (lit && curGlows != null) curGlows.Add(new[] { xBase + c0, yBase + dyStep * (c0 / 2) - z0 - hh, ww, hh, Pal.WarmLight });
+            if (lit && curGlows != null) curGlows.Add(new[] { xBase + c0, yBase + dyStep * (c0 / 2) - z0 - hh, ww, hh, Pal.WarmLight, dyStep });
             int fw = ww, fh = hh;
             bool fl = left;
             BlitRelief(g, "wf" + (left ? "L" : "R") + ww + "_" + hh, delegate { return MakeWindowFrame(fl, fw, fh); }, xBase + c0, yBase + dyStep * (c0 / 2) - z0);
@@ -131,7 +131,7 @@ namespace ClaudeTogether
             int rgb = on ? letter : Pal.Shift(letter);
             int xs = tw * 2 <= cols - 4 ? 2 : 1;
             g.WallText(text, xW, yW - z - h + (h - 5) / 2, c0 + (cols - tw * xs) / 2, rgb, xs, false);
-            if (glows && curGlows != null) curGlows.Add(new[] { xW + c0, yW + c0 / 2 - z - h, cols, h + 2, letter });
+            if (glows && curGlows != null) curGlows.Add(new[] { xW + c0, yW + c0 / 2 - z - h, cols, h + 2, letter, 1 });
         }
 
         /// <summary>A gable roof with tile rows, a ridge cap and a shadow under the eaves; the ridge runs along i or along j.</summary>

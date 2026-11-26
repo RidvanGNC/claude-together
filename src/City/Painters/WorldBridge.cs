@@ -132,7 +132,7 @@ namespace ClaudeTogether
             if (!OnScreen(sx0 - 200, sy0 - 120, 400, 260)) return;
             if (fbSprites == null || (fbStep != cacheStep && frameWatch.ElapsedMilliseconds < 12))
             {
-                if (fbSprites != null) foreach (Sprite o in fbSprites) if (o != null) o.Bmp.Dispose();
+                if (fbSprites != null) foreach (Sprite o in fbSprites) if (o != null) o.Free();
                 fbSprites = MakeBridgePieces(); fbStep = cacheStep;
             }
             Sprite[] sp = fbSprites;
