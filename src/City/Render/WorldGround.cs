@@ -290,10 +290,10 @@ namespace ClaudeTogether
         /// <summary>The rails of the tram where the line leaves the avenue: the two curves in the junction, the two straight tracks in the gravel of the tram street, the U-turn at its end.</summary>
         static void RouteRails(Iso g, int i, int j)
         {
-            if (i < 44 || i > 47 || j < CityMap.JMin) return;
-            int endJ = (int)Math.Floor(CityFlow.TerminalJ);
-            if ((j >= 16 && j <= 21) || j == endJ) { SampleRails(g, i, j); return; }
-            if ((i != 45 && i != 46) || j > 15 || j < endJ) return;
+            if (j < Forecourt.J0 || j > 21) return;
+            bool forecourt = j < Forecourt.J1 && i >= (int)Forecourt.TramEndI - 1 && i <= 47;
+            if (i >= 44 && i <= 47 && j >= 16 || forecourt) { SampleRails(g, i, j); return; }
+            if ((i != 45 && i != 46) || j > 15 || j < Forecourt.J1) return;
             double c = i == 45 ? 0.4 : 0.6;                                                   // the straight tracks, like those of the avenue turned round
             for (int q = 0; q < 2; q++) { double o = i + c + (q == 0 ? -0.13 : 0.13); g.Line(g.X(o, j), g.Y(o, j, 0), g.X(o, j + 1), g.Y(o, j + 1, 0), C(Ramp.Steel, 3), 1); }
             for (int q = 0; q < 2; q++) { double jj = j + 0.2 + q * 0.5; g.Line(g.X(i + c - 0.2, jj), g.Y(i + c - 0.2, jj, 0), g.X(i + c + 0.2, jj), g.Y(i + c + 0.2, jj, 0), C(Ramp.Wood, 0), 1); }
@@ -309,7 +309,7 @@ namespace ClaudeTogether
             for (double s = s0; s < path.Total; s += 0.12)
             {
                 path.At(s, out sx, out sy, out hx, out hy);
-                if (sx < 44.0 || sx >= 48.0 || sy < -33.0 || (sy > 22.0)) continue;
+                if (sx >= 48.0 || sy < Forecourt.J0 || sy > 22.0) continue;
                 if ((int)Math.Floor(sx) != i || (int)Math.Floor(sy) != j) continue;
                 path.At(s + 0.14, out ex, out ey, out ux, out uy);
                 for (int q = 0; q < 2; q++)

@@ -684,7 +684,7 @@ static class UpperTests
                         if (lot.Kind == LotKind.Wing) { anyWing = true; MapWing w = CityMap.WingAt(bi, bj); bool hasBridge = false; foreach (CityBuilding b in lot.Buildings) if (b.Kind == 13) hasBridge = true; if (w.Index < w.Count - 1 && !hasBridge) wingsBridged = false; }
                         if (lot.Kind == LotKind.Plaza) anyPlaza = true;
                         // the walk next to a lot is a walk on the ground too
-                        if (!Airport.LotIn(bi, bj) && !CityMap.IsCarLine(1, bi + 1) && City.GroundAt((bi + 1) * 9 + 1, bj * 9 + 5) != Ground.Walk) ringCars = false;
+                        if (!Airport.LotIn(bi, bj) && !Forecourt.LotIn(bi, bj) && !CityMap.IsCarLine(1, bi + 1) && City.GroundAt((bi + 1) * 9 + 1, bj * 9 + 5) != Ground.Walk) ringCars = false;
                     }
             }
             CityMap.Use(0);
@@ -783,7 +783,7 @@ static class UpperTests
                 }
             bool riverGround = City.GroundAt(59, 5) == Ground.Water && City.GroundAt(59, 9) == Ground.Road && City.GroundAt(59, 17) == Ground.Road && City.GroundAt(59, 18) == Ground.Road && City.GroundAt(30, 18) == Ground.Tram && City.GroundAt(46, 18) == Ground.Road && City.GroundAt(59, 72) == Ground.Sea;
             Check(airportLots == 14 && stations == 0 && sites >= 1 && bigPlaces && riverOk, "edge: the top of the map is the airport (" + airportLots + " lots; the train station made room for its terminal), " + sites + " building sites are left in the row below, and the mall, its car park, the library and the funfair are in the same lots on every map " + frames + machines + bigPlaces + riverOk);
-            Check(riverGround && City.GroundAt(-12, 5) == Ground.Rock && City.GroundAt(30, -40) == Ground.Rock && City.GroundAt(70, 30) == Ground.Rock && CityFlow.Lo(0) < CityMap.IMin && CityFlow.Hi(0) > CityMap.IMax && CityFlow.Lo(1) < CityMap.JMin, "edge: the river is crossed by bridges (the streets stay roads over the water), clouds lie outside the map and the streets run through tunnels at its edge " + riverGround + City.GroundAt(59, 5) + City.GroundAt(59, 9) + City.GroundAt(59, 17) + City.GroundAt(59, 18) + City.GroundAt(59, 72));
+            Check(riverGround && City.GroundAt(-12, 5) == Ground.Rock && City.GroundAt(30, -50) == Ground.Rock && City.GroundAt(70, 30) == Ground.Rock && CityFlow.Lo(0) < CityMap.IMin && CityFlow.Hi(0) > CityMap.IMax && CityFlow.Lo(1) < CityMap.JMin, "edge: the river is crossed by bridges (the streets stay roads over the water), clouds lie outside the map and the streets run through tunnels at its edge " + riverGround + City.GroundAt(59, 5) + City.GroundAt(59, 9) + City.GroundAt(59, 17) + City.GroundAt(59, 18) + City.GroundAt(59, 72));
 
             // the avenue and its tram: it runs between the two lanes, turns into the street with index 5 and runs in the middle of it to the station and back, stops at its two
             // stops with the doors open, goes only when the cross streets are red, people wait at the stops and use the bridges
@@ -805,7 +805,7 @@ static class UpperTests
                     if (tram.AtStop && tram.Served == CityFlow.StopI.Length) reachedEnd = true;
                     if (tram.Route == 1 && tram.Cy < 0) cameBack = true;
                     bool onLeg = tram.Cy < 16.5;
-                    if (onLeg) { inLeg++; legSteps++; if (tram.Cy > CityFlow.TerminalJ + 1.2 && Math.Abs(tram.Cx - (tram.Route == 0 ? CityFlow.TramLegOut : CityFlow.TramLegBack)) > 0.05) onRoute = false; }
+                    if (onLeg) { inLeg++; legSteps++; if (tram.Cy > Forecourt.J1 + 0.5 && Math.Abs(tram.Cx - (tram.Route == 0 ? CityFlow.TramLegOut : CityFlow.TramLegBack)) > 0.05) onRoute = false; }
                     foreach (CityCar car in tf.Cars)
                     {
                         if (car.Free) continue;

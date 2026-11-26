@@ -71,7 +71,7 @@ namespace ClaudeTogether
                 items.Add(MkBox(g, ItemKind.Walker, Box3.Around(w.I, w.J, 0.12, 0.12, lift, lift + 16), delegate(Px p)
                 {
                     double di = ww.Axis == 0 ? ww.Dir : 0, dj = ww.Axis == 0 ? 0 : ww.Dir;
-                    Citizen(p, ww.Style, 0, sx, sy - OnBridge(ww.I, ww.J), di, dj, ww.Walked, !ww.Waiting);
+                    FadedCitizen(p, ww.Style, sx, sy - OnBridge(ww.I, ww.J), di, dj, ww.Walked, !ww.Waiting, ww.Alpha, false);
                 }));
             }
             AddBeach(items, g, f);

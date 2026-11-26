@@ -93,6 +93,14 @@ namespace ClaudeTogether
             train.Footprint.OffsetI = 1.0;
             r.AddBuiltin(train);
             prop(58, "prop.river.barrier", "Riverside barrier", "Nehir bariyeri", "structure/bridge", 0.05, 0.5, 10, 0, 1);
+            // the wall of the airport: five looks (two blank, three with graffiti), the gates, the entrance
+            for (int w = 0; w < 5; w++) prop(CityMap.WallKind + w, "prop.airport.airport_wall" + (w + 1), "airport_wall" + (w + 1), "airport_wall" + (w + 1), "decor/airport", 1.0, 0.23, 36, 0, 1);
+            prop(CityMap.GateKind, "prop.airport.vehicle-gate", "Airport vehicle gate", "Havalimanı araç kapısı", "decor/airport", 2.0, 0.28, 36, 0, 1);
+            AssetDef entrance = Make("prop.airport.entrance", "Airport main entrance", "Havalimanı ana girişi", "decor/airport", "prop", CityMap.EntranceKind, "Prop", 3.5, 0.82, 78, 0, 1);
+            entrance.Footprint.OffsetJ = 0.6;
+            r.AddBuiltin(entrance);
+            prop(CityMap.PierKind, "prop.airport.wall-pier", "Airport wall, short piece", "Havalimanı duvarı, kısa parça", "decor/airport", 0.5, 0.23, 36, 0, 1);
+            prop(CityMap.BusStopKind, "prop.transit.bus-stop", "Bus stop shelter", "Otobüs durağı", "structure/transit", 1.25, 0.35, 36, 0, 1);
 
             // trees (CityTree.Kind)
             string[][] trees =

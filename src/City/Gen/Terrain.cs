@@ -131,14 +131,14 @@ namespace ClaudeTogether
         {
             for (int m = CityMap.MinKI; m <= CityMap.BiMax; m++)
             {
-                if (m * 9 >= Airport.I0 && m * 9 < Airport.I1) continue;                // the airport fills the north edge there: its streets end at the portals in its wall
+                if (m * 9 >= Airport.I0 && m * 9 < Airport.I1) continue;                // the airport fills the north edge there: no street reaches it
                 double a, b; CityFlow.StripOf(0, m, out a, out b);
                 TunnelMouth x = new TunnelMouth(); x.Edge = 0; x.A0 = a; x.A1 = b; x.Kind = CityMap.IsCarLine(1, m) ? 2 : 1;
                 t.Mouths.Add(x);
             }
             for (int k = CityMap.MinKJ; k <= CityMap.CoastK; k++)
             {
-                if (k * 9 >= Airport.J0 && k * 9 < Airport.J1) continue;                // and the west and east edges of its rows
+                if (k * 9 < Forecourt.J1) continue;                                     // nor the west and east edges beside the airport and its forecourt
                 double a, b; CityFlow.StripOf(1, k, out a, out b);
                 int kind = CityMap.IsCarLine(0, k) ? 2 : 1;
                 foreach (int edge in new[] { 1, 2 })

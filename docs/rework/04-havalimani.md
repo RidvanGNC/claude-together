@@ -2,6 +2,8 @@
 
 Kullanıcı isteği (2026-11-26): havalimanı haritanın **en üstündeki 7x2 lotluk alanın tamamını** kaplayacak; pistler büyük; uçaklar iner-kalkar **ve gökyüzünden geçer** (tam canlılık); parçalar asset olacak, zemin kilitli kompleks olacak (binalar düzenleme modunda taşınabilir); yapmadan önce internetten bakılacak.
 
+> **2026-11-27:** duvardaki yol ağızları kaldırıldı, havalimanı bir blok kuzeye alındı ve önüne ön alan eklendi. 2. bölümdeki 1, 2 ve 3. kararların yerini [05-hata-ve-on-alan.md](05-hata-ve-on-alan.md) aldı.
+
 ## 1. Araştırma (özet)
 
 - Bileşenler (FAA AC 150/5300-4B, Britannica, ders notları): **pist** (iniş-kalkış), **taksi yolu** (pisti apron/hangar/terminalle bağlar; paralel taksi yolu + çıkış taksi yolları + bekleme noktası), **apron** (park, yolcu bindirme, yakıt, servis), **terminal**, **kontrol kulesi** (tüm saha görüş hattında olmalı), **hangar**, yakıt, itfaiye, yardımcı yollar. Büyük OpenTTD havalimanı 11x9 karo, 4 pist; küçük havalimanları tek pist + paralel taksi yolu.

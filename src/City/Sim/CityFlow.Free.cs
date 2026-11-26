@@ -137,7 +137,7 @@ namespace ClaudeTogether
             {
                 if (o.Free) { if (o.Mode == MMerge && Math.Abs(o.I - centre) < 4) return false; continue; }
                 if (o.Axis != 0 || o.Road != CityMap.CoastK || o.Lane != 1) continue;
-                if (o.S > CityMap.ExitI + 1.0 - len / 2 - 4.6 && o.S - o.Len < front + 0.5) return false;           // the cars behind brake for a car that is merging, so a gap of a few tiles is enough
+                if (o.S > TramStripA - 1.32 && o.S - o.Len < front + 0.5) return false;           // from the line before the junction on: a car in it must not have to stop there for the one that merges
             }
             return true;
         }
@@ -169,8 +169,15 @@ namespace ClaudeTogether
                 foreach (CityCar o in Cars)
                 {
                     if (o.Free || o.Axis != 0 || o.Road != CityMap.CoastK || o.Lane != 1) continue;
+                    if (o.V < 0.05 && o.S <= c.I - c.Len / 2 + 0.05) continue;                 // it already waits behind: never both for each other
                     if (c.J > 47.0) { if (o.S > c.I - c.Len / 2 - 4.6 && o.S - o.Len < c.I + c.Len / 2 + 1.0) { c.Why = "lane"; return true; } }
                     else if (SweptHit(c, x, y, hx, hy, 0.22, o.I, o.J, o.Len / 2, o.Width / 2)) { c.Why = "lane"; return true; }
+                }
+            if (c.Mode == MTurnN || c.Mode == MTurnS)                              // a car that turns into a lane does not drive into the queue standing there
+                foreach (CityCar o in Cars)
+                {
+                    if (o.Free || !InTurnTarget(c, o)) continue;
+                    if (SweptHit(c, x, y, hx, hy, 0.1, o.I, o.J, o.Axis == 0 ? o.Len / 2 : o.Width / 2, o.Axis == 0 ? o.Width / 2 : o.Len / 2)) { c.Why = "queue"; return true; }
                 }
             // people on foot have the right of way: a car in the car park waits while one is just in front of it (a car that turns at the coast road only turns when the crossing is clear)
             foreach (CityWalker w in Walkers)
@@ -270,6 +277,12 @@ namespace ClaudeTogether
                 case MTurnU:
                     InsertInLane(c, 1, c.Road, 1, c.J);
                     break;
+                case MTurnN:
+                    InsertInLane(c, 0, Forecourt.RoadK, 1, c.I);
+                    break;
+                case MTurnS:
+                    InsertInLane(c, 1, c.Road, 0, c.J);
+                    break;
             }
         }
 
@@ -280,7 +293,7 @@ namespace ClaudeTogether
             c.Axis = axis; c.Road = road; c.Lane = lane; c.Dir = LaneDir(axis, lane);
             c.S = centre + c.Dir * c.Len / 2;
             c.V = Math.Min(c.V, MaxSpeed * 0.7);
-            c.Checked = true; c.Mode = 0; c.Passed = int.MaxValue;
+            c.Checked = true; c.Passed = c.Mode == MTurnN ? int.MaxValue : 0; c.Mode = 0;
             Place(c);
         }
     }

@@ -37,7 +37,7 @@ static class AirportTests
         CityMap.Use(0);
         HashSet<long> seen = new HashSet<long>();
         Queue<int[]> q = new Queue<int[]>();
-        q.Enqueue(new[] { 20, -26 }); seen.Add(20L * 1000 + (-26 + 500));
+        q.Enqueue(new[] { 20, Airport.ApronJ0 + 3 }); seen.Add(20L * 1000 + (Airport.ApronJ0 + 3 + 500));
         while (q.Count > 0)
         {
             int[] c = q.Dequeue();
@@ -52,12 +52,12 @@ static class AirportTests
         bool westEnd = seen.Contains(Airport.RunwayI0 * 1000L + (Airport.RunwayJ0 + 500)), eastEnd = seen.Contains(Airport.RunwayI1 * 1000L + (Airport.RunwayJ1 + 500));
         bool exits = true;
         foreach (int e in Airport.ExitI)
-            if (City.GroundAt(e, Airport.ConnectJ) != Ground.Taxiway || City.GroundAt(e, -33) != Ground.Runway || City.GroundAt(e, -31) != Ground.Taxiway) exits = false;
+            if (City.GroundAt(e, Airport.ConnectJ) != Ground.Taxiway || City.GroundAt(e, Airport.RunwayJ1) != Ground.Runway || City.GroundAt(e, Airport.TaxiJ0) != Ground.Taxiway) exits = false;
         Check(westEnd && eastEnd && exits, "airport: from the apron one reaches both ends of the runway, and every exit taxiway joins the runway to the parallel taxiway");
 
         // outside the compound the streets are what they were: the street along j at the river goes on to the north edge, the road along i just below the wall is still a road
         bool outsideOk = true;
-        for (int i = 0; i < 50; i++) { Ground g = City.GroundAt(i, -18); if (g != Ground.Road && g != Ground.Walk && g != Ground.Tram) outsideOk = false; }
+        for (int i = 0; i < 50; i++) { Ground g = City.GroundAt(i, Forecourt.J1); if (g != Ground.Road && g != Ground.Walk && g != Ground.Tram) outsideOk = false; }
         for (int j = CityMap.JMin; j < Airport.J1; j++) { Ground g = City.GroundAt(54, j); if (g != Ground.Road && g != Ground.Walk) outsideOk = false; }
         Check(outsideOk, "airport: the road below the wall and the street at the river are still streets");
 
@@ -122,13 +122,13 @@ static class AirportTests
         EditSession es = new EditSession();
         EditTemplate house = EditPalette.Items().First(delegate(EditTemplate t) { return t.Kind == EditKind.Building && t.Number == 0; });
         EditTemplate tree = EditPalette.Items().First(delegate(EditTemplate t) { return t.Kind == EditKind.Tree; });
-        bool editOk = es.WhyNotPlace(house, 20, -34) != null && es.WhyNotPlace(house, 20, -30) != null && es.WhyNotPlace(house, 20, -26) != null && es.WhyNotPlace(tree, 20, -26) != null;
+        bool editOk = es.WhyNotPlace(house, 20, -43) != null && es.WhyNotPlace(house, 20, -39) != null && es.WhyNotPlace(house, 20, -35) != null && es.WhyNotPlace(tree, 20, -35) != null;
         CityBuilding term = airB.First(delegate(CityBuilding b) { return b.Kind == 26; }), tower = airB.First(delegate(CityBuilding b) { return b.Kind == 27; });
-        editOk = editOk && es.Move(term, 12, -23) != null && es.Delete(term) != null && es.Rotate(term) != null;
+        editOk = editOk && es.Move(term, 12, -32) != null && es.Delete(term) != null && es.Rotate(term) != null;
         CityLot bl = City.Lot(2, -3); CityProp jb = null; foreach (CityLot lot in City.AllLots()) foreach (CityProp p in lot.Props) if (p.Kind == 56) jb = p;
-        editOk = editOk && jb != null && es.Delete(jb) != null && es.Move(jb, 10, -23) != null;
-        string tw = es.Move(tower, 46, -22);                                           // the tower may go to the car park side? (parking is not firm ground: refused) ...
-        string tw2 = es.Move(tower, 6.5, -22);                                         // ... but the plaza beside the terminal is firm ground
+        editOk = editOk && jb != null && es.Delete(jb) != null && es.Move(jb, 10, -32) != null;
+        string tw = es.Move(tower, 46, -31);                                           // the tower may go to the car park side? (parking is not firm ground: refused) ...
+        string tw2 = es.Move(tower, 6.5, -31);                                         // ... but the plaza beside the terminal is firm ground
         editOk = editOk && tw != null && tw2 == null && es.Undo();
         Check(editOk, "airport: nothing can be put on the runway, taxiway or apron; the terminal and the jet bridges are locked; the tower can be moved onto firm ground " + tw + "|" + tw2);
 
@@ -210,6 +210,85 @@ static class AirportTests
         bool aircraftLights = reg.ByLegacy("aircraft", 0) != null && reg.ByLegacy("aircraft", 0).Lights.Count == 5 && reg.ByLegacy("aircraft", 1).Lights.Count == 5
             && reg.ByLegacy("aircraft", 0).Lights.Count(delegate(AssetLight l) { return l.Shape == LightShape.Cone; }) == 1 && AssetLights.AirfieldLamps.Length == 6;
         Check(lampsOk && aircraftLights, "airport: the runway and taxiway lamps stand on their own ground (white and green at the ends, red at the far end, blue and green on the taxiways), and the aircraft have wing lights, a strobe, a beacon and a landing light " + lampWhy);
+        Front(Check);
         CityMap.Use(0);
+    }
+
+    /// <summary>The wall of the airport, its forecourt, and what drives and walks there.</summary>
+    static void Front(Action<bool, string> Check)
+    {
+        bool wallOk = true; string wallWhy = ""; bool allLooks = true;
+        HashSet<int> looks = new HashSet<int>();
+        foreach (int seed in new[] { 0, 3, 8 })
+        {
+            CityMap.Use(seed);
+            List<CityProp> wall = new List<CityProp>();
+            foreach (CityLot l in City.AllLots()) foreach (CityProp p in l.Props) if (p.Kind >= CityMap.WallKind && p.Kind <= CityMap.PierKind) wall.Add(p);
+            wall.Sort(delegate(CityProp a, CityProp b) { return a.I.CompareTo(b.I); });
+            double at = Airport.I0; int plain = 0, art = 0, gates = 0, doors = 0; bool lastArt = false;
+            foreach (CityProp p in wall)
+            {
+                double len = p.Kind == CityMap.GateKind ? Forecourt.GateWidth : (p.Kind == CityMap.EntranceKind ? Forecourt.EntranceI1 - Forecourt.EntranceI0 : (p.Kind == CityMap.PierKind ? 1 : 2));
+                if (Math.Abs(p.I - len / 2 - at) > 1e-6 || Math.Floor(p.J) != Airport.WallJ) { wallOk = false; wallWhy = "gap or overlap at " + at + " (" + p.Kind + " at " + p.I + ")"; }
+                at = p.I + len / 2;
+                bool isArt = p.Kind >= CityMap.WallKind + 2 && p.Kind < CityMap.GateKind;
+                if (isArt) { art++; looks.Add(p.Kind); if (lastArt) { wallOk = false; wallWhy = "two pictures side by side at " + p.I; } }
+                if (p.Kind == CityMap.WallKind || p.Kind == CityMap.WallKind + 1) plain++;
+                if (p.Kind == CityMap.GateKind) { gates++; bool before = false; foreach (CityLot l in City.AllLots()) foreach (CityBuilding b in l.Buildings) if (b.Kind == 28 && p.I > b.I0 && p.I < b.I0 + b.W) before = true; if (!before) { wallOk = false; wallWhy = "a gate with no hangar behind it"; } }
+                if (p.Kind == CityMap.EntranceKind) doors++;
+                if (!EditGeom.Locked(p)) { wallOk = false; wallWhy = "a piece of the wall can be moved"; }
+                lastArt = isArt;
+            }
+            if (Math.Abs(at - Airport.I1) > 1e-6 || gates != 2 || doors != 1 || plain <= art * 2 || art < 2) { wallOk = false; wallWhy = "end " + at + " gates " + gates + " doors " + doors + " plain " + plain + " pictures " + art; }
+        }
+        allLooks = looks.Count == 3;
+        AssetRegistry reg = AssetRegistry.Current;
+        for (int w = 0; w < 5; w++) { AssetDef d = reg.Prop(CityMap.WallKind + w); if (d == null || d.Name != "airport_wall" + (w + 1)) allLooks = false; }
+        Check(wallOk && allLooks, "front: a flat wall closes the airport from end to end, mostly blank (airport_wall1 to airport_wall5), pictures never side by side, a gate before each hangar and one entrance for people, all locked " + wallWhy);
+
+        CityMap.Use(0);
+        int air = 0; bool front = true; string frontWhy = "";
+        for (int bi = CityMap.BiMin; bi <= CityMap.BiMax; bi++) if (City.Lot(bi, Forecourt.Bj).Kind == LotKind.Forecourt) air++;
+        for (int j = Forecourt.J0; j < Forecourt.J1; j++) for (int i = Forecourt.I0; i < Forecourt.I1; i++) { Ground g = City.GroundAt(i, j); if (g == Ground.Road || g == Ground.Water) { front = false; frontWhy = g + " at " + i + "," + j; } if (j == Forecourt.J0 && g != Ground.Sidewalk) front = false; }
+        CarPath route = CityFlow.RoutePath();
+        double top = 99;
+        for (double s = 0; s < route.Total; s += 0.1)
+        {
+            double x, y, hx, hy; route.At(s, out x, out y, out hx, out hy); top = Math.Min(top, y);
+            if (y < Forecourt.J1 - 1 && City.GroundAt((int)Math.Floor(x), (int)Math.Floor(y)) != Ground.Tram) { front = false; frontWhy = "track off its bed at " + x.ToString("0.0") + "," + y.ToString("0.0"); }
+        }
+        foreach (CityLot l in City.AllLots()) foreach (CityProp p in l.Props) if (p.Kind != 47 && p.J < Forecourt.J1 && p.J > Forecourt.J0 && City.GroundAt((int)Math.Floor(p.I), (int)Math.Floor(p.J)) == Ground.Tram) { front = false; frontWhy = "a thing on the tracks " + p.Kind + " " + p.I + "," + p.J; }
+        Check(air == 7 && front && top > Airport.FaceJ + 2, "front: one by seven lots of forecourt lie between the airport and the city, with a pavement along the wall, no road in them and the tram's loop on its own bed " + frontWhy);
+
+        CityFlow f = new CityFlow(21);
+        bool noCars = true, noWalkers = true; string who = "";
+        HashSet<int> north = new HashSet<int>(), south = new HashSet<int>(), busStops = new HashSet<int>(), tramStops = new HashSet<int>(), waitTram = new HashSet<int>(), waitBus = new HashSet<int>(), boarded = new HashSet<int>(), arrived = new HashSet<int>(), southStreets = new HashSet<int>();
+        for (int step = 0; step < 9000; step++)
+        {
+            f.Step(0.1);
+            foreach (CityCar c in f.Cars)
+            {
+                double halfJ = c.Axis == 1 ? c.Len / 2 : c.Width / 2;
+                if (c.I < Forecourt.I1 && c.J - halfJ < Forecourt.J1 - 0.05) { noCars = false; who = "car at " + c.I.ToString("0.0") + "," + c.J.ToString("0.0"); }
+                if (c.Free && c.Mode == 7) north.Add(c.Id);
+                if (c.Free && c.Mode == 8) south.Add(c.Id);
+                if (!c.Free && c.Axis == 1 && c.Lane == 0 && CityFlow.EndsAtAirport(c.Road) && c.J < 0) southStreets.Add(c.Road);
+                if (CityFlow.BusAtStop(c) && Math.Abs(c.I - Forecourt.BusStopI) < 0.4 && !c.Free && c.Road == Forecourt.RoadK) busStops.Add(c.Id);
+            }
+            foreach (CityWalker w in f.Walkers) if (w.I < Forecourt.I1 - 1 && w.J < Forecourt.J1 - 0.8) { noWalkers = false; who = "walker at " + w.I.ToString("0.0") + "," + w.J.ToString("0.0"); }
+            foreach (Tram t in f.Trams) if (t.AtStop && t.Served == CityFlow.AirTram && Math.Abs(t.Cx - Forecourt.TramStopI) < 0.3 && Math.Abs(t.Cy - Forecourt.TrackNorth) < 0.05) tramStops.Add(t.Id);
+            foreach (Commuter q in f.Commuters)
+            {
+                if (q.Stop < CityFlow.AirTram) continue;
+                if (q.Waiting) (q.Stop == CityFlow.AirTram ? waitTram : waitBus).Add(q.Id);
+                else if (q.FadeOut) boarded.Add(q.Id);
+                else if (q.Leaves) arrived.Add(q.Id);
+                if (q.Y < Forecourt.DoorJ - 0.2) { noWalkers = false; who = "a traveller behind the doors"; }
+            }
+        }
+        Check(noCars && noWalkers, "front: in a quarter of an hour no car comes into the forecourt or the airport and no passer-by walks into it " + who);
+        Check(north.Count >= 20 && south.Count >= 10 && southStreets.Count >= 3, "front: the cars turn at the road in front of the airport instead (" + north.Count + " turn off, " + south.Count + " turn into the " + southStreets.Count + " streets)");
+        Check(tramStops.Count >= 4 && busStops.Count >= 5 && waitTram.Count > 5 && waitBus.Count > 5 && boarded.Count > 5 && arrived.Count > 5,
+            "front: trams and buses stop in front of the airport and travellers come, wait, get in and get out (" + tramStops.Count + " trams, " + busStops.Count + " buses, " + (waitTram.Count + waitBus.Count) + " waited, " + boarded.Count + " got in, " + arrived.Count + " got out)");
     }
 }

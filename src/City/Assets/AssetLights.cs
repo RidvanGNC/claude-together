@@ -34,13 +34,21 @@ namespace ClaudeTogether
             }
             if (table == "building" && kind == 26)
             {
-                // the terminal: pools of light on the landside plaza in front of the glass (the front is at j = 3 tiles from the anchor, the middle at i = 14)
+                // the terminal: floodlights on the apron behind it, by the stands (its front looks at the wall)
                 foreach (double i in new[] { 5.0, 14.0, 23.0 })
                 {
-                    AssetLight pool = Make(LightShape.Area, i * 24, 4.2 * 24, 0, 0xFFE3A0, 36, 100, 0.26, 4, LightWhen.Night);
+                    AssetLight pool = Make(LightShape.Point, i * 24, -2.2 * 24, 0, 0xFFE3A0, 24, 80, 0.2, 5, LightWhen.Night);
                     l.Add(pool);
                 }
             }
+            if (table == "prop" && kind == CityMap.EntranceKind)
+            {
+                // the lamps under the canopy of the airport's entrance light the way in
+                foreach (double i in new[] { -30.0, 30.0 }) l.Add(Make(LightShape.Point, i, 52, 0, 0xFFE3A0, 16, 52, 0.26, 5, LightWhen.Night));
+                foreach (double i in new[] { -44.0, -15.0, 15.0, 44.0 }) l.Add(Make(LightShape.Point, i, 57, 42, 0xFFF0C8, 1, 8, 0.4, 0, LightWhen.Night));
+            }
+            if (table == "prop" && kind == CityMap.GateKind) foreach (double i in new[] { -44.5, 44.5 }) l.Add(Make(LightShape.Point, i, 2, 35, 0xFF5A4A, 1, 8, 0.6, 0, LightWhen.Night));
+            if (table == "prop" && kind == CityMap.BusStopKind) { l.Add(Make(LightShape.Point, -3, 0, 22, 0xE8F4FF, 3, 16, 0.4, 0, LightWhen.Night)); l.Add(Make(LightShape.Area, -3, 4, 0, 0xE8F4FF, 12, 34, 0.2, 4, LightWhen.Night)); }
             if (table == "building" && kind == 27) l.Add(Make(LightShape.Point, 24, 24, 95, 0xFF5A4A, 1, 9, 0.7, 0, LightWhen.Night));      // the red lamp on the mast of the tower
             if (table == "aircraft")
             {

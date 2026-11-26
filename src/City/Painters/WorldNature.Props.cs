@@ -42,6 +42,11 @@ namespace ClaudeTogether
                 case 56: JetBridge(s); break;
                 case 57: BaggageTrain(s); break;
                 case 58: RiverBarrier(s); break;
+                case 59: case 60: case 61: case 62: case 63: return MakeAirportWall(kind - CityMap.WallKind, 24);
+                case 64: return MakeAirportGate();
+                case 65: return MakeAirportEntrance();
+                case 66: return MakeAirportWall(0, 12);
+                case 67: BusShelter(s); break;
                 default: if (kind >= 29 && kind <= 39) SiteProp(s, kind, seed); else if (kind >= 41 && kind <= 46) FunProp(s, kind, seed); else if (kind >= 49 && kind <= 53) PublicProp(s, kind, seed); else if (kind >= 54 && kind <= 57) { } else if (kind >= 19) BeachProp(s, kind, seed); break;
             }
             return s.Render(true);

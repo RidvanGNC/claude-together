@@ -118,6 +118,7 @@ namespace ClaudeTogether
             {
                 case "prop":
                     if (k == 48 || k == 40) return null;
+                    if (k == CityMap.EntranceKind) return EntrancePicture();
                     return FromSprite(MakeProp(k, 0));
                 case "tree": return FromSprite(MakeTree(k, 0));
                 case "car": return FromSprite(MakeCar(k, 0, 0, 1, false, false));

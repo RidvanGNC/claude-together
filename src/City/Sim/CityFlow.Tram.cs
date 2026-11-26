@@ -6,8 +6,9 @@ namespace ClaudeTogether
 {
     /// <summary>
     /// A tram. It follows one route (<see cref="CityFlow.RoutePath"/>): east along the avenue (the track at j = 19.6), a left turn at the street with index 5, north in the
-    /// middle of that street on its northbound track (i = 46.6) to the station, a U-turn at its end, back south on the other track (i = 45.4), a right turn and west along the
-    /// avenue (j = 18.4). The street is as wide as the avenue (a lane for cars, two tracks, a lane for cars). S is the distance of its front along the route.
+    /// middle of that street on its northbound track (i = 46.6) into the forecourt of the airport, west along it to the stop in front of the entrance, a U-turn, back east, south on
+    /// the other track (i = 45.4), a right turn and west along the avenue (j = 18.4). The street is as wide as the avenue (a lane for cars, two tracks, a lane for cars). S is the
+    /// distance of its front along the route.
     /// </summary>
     sealed class Tram
     {
@@ -15,7 +16,7 @@ namespace ClaudeTogether
         public double S, V, Dwell, Cx, Cy, Hx = 1, Hy;
         public bool Braking, AtStop, Handled, Holding;
         public int Doors;                      // 0 shut, 1 opening/open
-        /// <summary>0 on the way out (to the station), 1 on the way back.</summary>
+        /// <summary>0 on the way out (to the airport), 1 on the way back.</summary>
         public int Route { get { return S > CityFlow.ApexS ? 1 : 0; } }
         /// <summary>The way it runs on the avenue: +1 towards +i (on the way out), -1 towards -i (on the way back).</summary>
         public int Dir { get { return Route == 0 ? 1 : -1; } }
@@ -32,6 +33,7 @@ namespace ClaudeTogether
         public double Speed = 0.5;
         public double Alpha = 1;                                          // 0 to 1: people fade in when they get out of a tram and fade out when they get in
         public bool FadeOut;
+        public bool Bag;                                                  // a traveller with a suitcase (to or from the airport)
     }
 
     // The tram runs in the middle of the avenue, between the two lanes of cars. It stops at the stops (the platform island between the two tracks), waits for
@@ -43,13 +45,15 @@ namespace ClaudeTogether
         public const int TramStreet = 5;                                            // the street the line turns into: as wide as the avenue, columns 44 to 47
         public const double TramStripA = 44, TramStripB = 48;                       // where its strip lies (the junction with the avenue and the other streets)
         public const double TramLegOut = 46.6, TramLegBack = 45.4;                  // its two tracks: northbound (on the way out) and southbound
-        public const double TerminalJ = -31.0, RouteX0 = -14.0;                     // where the line turns round in the north, where it begins in the west
+        public const double RouteX0 = -14.0;                                       // where the line begins in the west
+        /// <summary>The stops in the forecourt of the airport (the <see cref="Commuter.Stop"/> numbers after those of the avenue): the end of the tram line, and the bus stop.</summary>
+        public const int AirTram = 2, AirBus = 3;
         public static double TrackJ(int dir) { return dir < 0 ? 18.4 : 19.6; }
         /// <summary>Where the middle of a tram stands at stop n.</summary>
         public static double StopCentre(int n) { return StopI[n] + 0.5; }
 
         public readonly List<Commuter> Commuters = new List<Commuter>();
-        readonly double[] commuterTimer = new double[3], crossTimer = new double[3];
+        readonly double[] commuterTimer = new double[4], crossTimer = new double[3];
 
         /// <summary>The footbridge of a stop crosses the avenue 0.5 tiles east of the middle of the tram (its anchor); its stairs go down along the pavements and onto the platform.</summary>
         public static double BridgeI(int n) { return StopI[n] + 1.0; }
@@ -112,8 +116,86 @@ namespace ClaudeTogether
 
         int nextCommuter = 1;
 
+        // ---------- the travellers in the forecourt of the airport ----------
+
+        static double DoorI { get { return Forecourt.EntranceCentre; } }
+        const double PlatWest = Forecourt.TramStopI - 2.2;                     // the west end of the platform at the airport, where people step on and off it
+
+        Commuter NewTraveller(int stop)
+        {
+            Commuter c = new Commuter(); c.Id = nextCommuter++; c.Style = rng.Next(1 << 20); c.Stop = stop; c.Bag = rng.Next(3) != 0; c.Alpha = 0;
+            return c;
+        }
+
+        /// <summary>Somebody comes out of the entrance and walks to the tram platform or to the bus shelter.</summary>
+        void SpawnDeparting(int stop, int waiting)
+        {
+            Commuter c = NewTraveller(stop); c.WantDir = 1;
+            c.X = DoorI + (rng.NextDouble() - 0.5) * 1.2; c.Y = Forecourt.DoorJ;
+            if (stop == AirTram)
+            {
+                c.Way.Add(Pt(DoorI + 1.2, -25.3, 0)); c.Way.Add(Pt(DoorI + 1.8, -24.6, 0)); c.Way.Add(Pt(PlatWest - 0.3, -24.4, 0)); c.Way.Add(Pt(PlatWest + 0.3, Forecourt.PlatformJ, PlatZ));
+                c.Way.Add(Pt(Forecourt.TramStopI - 1.0 + 0.34 * waiting, Forecourt.PlatformJ, PlatZ));
+            }
+            else
+            {
+                c.Way.Add(Pt(DoorI - 1.8, -24.6, 0)); c.Way.Add(Pt(Forecourt.BusStopI + 2.2, -19.8, 0)); c.Way.Add(Pt(Forecourt.BusStopI + 0.9 - 0.32 * waiting, -18.75, 0));
+            }
+            Commuters.Add(c);
+        }
+
+        /// <summary>Somebody gets out of a tram at the airport and walks to the entrance.</summary>
+        void SpawnArrivingByTram(double doorI)
+        {
+            Commuter c = NewTraveller(AirTram); c.Leaves = true;
+            c.X = doorI; c.Y = Forecourt.TrackNorth; c.Z = PlatZ;
+            c.Way.Add(Pt(doorI, Forecourt.PlatformJ, PlatZ)); c.Way.Add(Pt(PlatWest + 0.3, Forecourt.PlatformJ, PlatZ)); c.Way.Add(Pt(PlatWest - 0.3, -24.4, 0)); c.Way.Add(Pt(DoorI + 1.8, -24.6, 0)); c.Way.Add(Pt(DoorI + 1.2, -25.3, 0));
+            c.Way.Add(Pt(DoorI + (rng.NextDouble() - 0.5), Forecourt.DoorJ, 0)); c.Way.Add(Pt(DoorI, Forecourt.DoorJ - 0.1, 0));
+            Commuters.Add(c);
+        }
+
+        /// <summary>Somebody gets out of a bus at the airport and walks to the entrance.</summary>
+        void SpawnArrivingByBus(double doorI)
+        {
+            Commuter c = NewTraveller(AirBus); c.Leaves = true;
+            c.X = doorI; c.Y = -17.9;
+            c.Way.Add(Pt(doorI, -18.75, 0)); c.Way.Add(Pt(Forecourt.BusStopI + 2.2 + rng.NextDouble() * 0.6, -19.8, 0)); c.Way.Add(Pt(DoorI - 1.8, -24.6, 0));
+            c.Way.Add(Pt(DoorI + (rng.NextDouble() - 0.5), Forecourt.DoorJ, 0)); c.Way.Add(Pt(DoorI, Forecourt.DoorJ - 0.1, 0));
+            Commuters.Add(c);
+        }
+
+        void StepAirport(double dt)
+        {
+            foreach (int stop in new[] { AirTram, AirBus })
+            {
+                commuterTimer[stop] -= dt;
+                if (commuterTimer[stop] > 0) continue;
+                commuterTimer[stop] = 6 + rng.NextDouble() * 14;
+                int waiting = Commuters.FindAll(delegate(Commuter q) { return q.Stop == stop && !q.Leaves; }).Count;
+                if (waiting < 5) SpawnDeparting(stop, waiting);
+            }
+            foreach (CityCar bus in Cars)
+            {
+                if (bus.Free || bus.Axis != 0 || bus.Road != Forecourt.RoadK || bus.Lane != 0 || !BusAtStop(bus)) continue;
+                double door = bus.I - 0.9;
+                if (!bus.Alighted && bus.Dwell > 1.0)
+                {
+                    bus.Alighted = true;
+                    int n = 1 + rng.Next(3);
+                    for (int k = 0; k < n; k++) SpawnArrivingByBus(door + 0.35 * k);
+                }
+                foreach (Commuter c in Commuters)
+                    if (c.Waiting && c.Stop == AirBus && bus.Dwell > 3.5 && bus.Dwell < BusDwell - 2.5)
+                    {
+                        c.Waiting = false; c.Leaves = true; c.FadeOut = true; c.Way.Clear();
+                        c.Way.Add(Pt(door + (c.Id % 3) * 0.2, -18.75, 0)); c.Way.Add(Pt(door + (c.Id % 3) * 0.2, -18.0, 0));
+                    }
+            }
+        }
+
         void StepCommuters(double dt)
         {
+            StepAirport(dt);
             for (int n = 0; n < StopI.Length; n++)
             {
                 commuterTimer[n] -= dt; crossTimer[n] -= dt;
@@ -123,7 +205,16 @@ namespace ClaudeTogether
             }
             foreach (Tram t in Trams)
             {
-                if (!t.AtStop || t.Handled || t.Dwell > TramDwell - 1.0 || t.Served < 0 || t.Served >= StopI.Length) continue;
+                if (!t.AtStop || t.Handled || t.Served < 0) continue;
+                if (t.Served == AirTram)
+                {
+                    if (t.Dwell > 12 - 1.0) continue;
+                    t.Handled = true;
+                    int off = 1 + rng.Next(3);
+                    for (int k = 0; k < off; k++) SpawnArrivingByTram(t.Cx + (k % 2 == 0 ? -0.67 : 0.69) + 0.2 * (k / 2));
+                    continue;
+                }
+                if (t.Dwell > TramDwell - 1.0 || t.Served >= StopI.Length) continue;
                 t.Handled = true;
                 int n = t.Served; double A = StopI[n] + 0.5;
                 int out_ = rng.Next(4);
@@ -138,9 +229,10 @@ namespace ClaudeTogether
                     foreach (Tram t in Trams)
                         if (t.AtStop && t.Served == c.Stop && t.Dir == c.WantDir && t.Doors > 0 && t.Dwell > 1.5)
                         {
-                            double A = StopI[c.Stop] + 0.5, door = A + (c.Id % 2 == 0 ? -0.67 : 0.69);
+                            bool air = c.Stop == AirTram;
+                            double middle = air ? t.Cx : StopI[c.Stop] + 0.5, door = middle + (c.Id % 2 == 0 ? -0.67 : 0.69), platform = air ? Forecourt.PlatformJ : 19.0, track = air ? Forecourt.TrackNorth : TrackJ(t.Dir);
                             c.Waiting = false; c.Leaves = true; c.FadeOut = true; c.Way.Clear();
-                            c.Way.Add(Pt(door, 19.0, PlatZ)); c.Way.Add(Pt(door, TrackJ(t.Dir), PlatZ));
+                            c.Way.Add(Pt(door, platform, PlatZ)); c.Way.Add(Pt(door, track, PlatZ));
                             break;
                         }
                     continue;
@@ -173,13 +265,15 @@ namespace ClaudeTogether
         {
             if (routePath == null)
             {
-                routePath = new CarPath(1.4, new[] { RouteX0, 19.6, TramLegOut, 19.6, TramLegOut, TerminalJ, TramLegBack, TerminalJ, TramLegBack, 18.4, RouteX0, 18.4 });
+                routePath = new CarPath(1.4, new[] { RouteX0, 19.6, TramLegOut, 19.6, TramLegOut, Forecourt.TrackNorth, Forecourt.TramEndI, Forecourt.TrackNorth, Forecourt.TramEndI, Forecourt.TrackSouth,
+                    TramLegBack, Forecourt.TrackSouth, TramLegBack, 18.4, RouteX0, 18.4 });
                 double x, y, hx, hy;
                 for (double s = 0; s < routePath.Total; s += 0.02)
                 {
                     routePath.At(s, out x, out y, out hx, out hy);
-                    if (terminalS < 0 && y <= TerminalJ + 0.62) terminalS = s;
-                    if (apexS < 0 && y <= TerminalJ + 0.02) { apexS = s; break; }
+                    bool north = y < Forecourt.TrackNorth + 0.05;
+                    if (terminalS < 0 && north && x <= Forecourt.TramStopI - TramLen / 2) terminalS = s;
+                    if (apexS < 0 && y < Forecourt.PlatformJ && x <= Forecourt.TramEndI + 0.02) { apexS = s; break; }
                 }
             }
             return routePath;
@@ -188,7 +282,7 @@ namespace ClaudeTogether
         /// <summary>Where on the route the U-turn is (the tram is on its way back after it).</summary>
         public static double ApexS { get { RoutePath(); return apexS; } }
 
-        /// <summary>The front of a tram that stands at the station before it turns round.</summary>
+        /// <summary>The front of a tram that stands at the airport before it turns round.</summary>
         public static double TerminalS { get { RoutePath(); return terminalS; } }
 
         /// <summary>The place of the front of a tram on the avenue (S of a stop) when it runs out (route 0) or back (route 1): the middle of the tram at <paramref name="centre"/>.</summary>
@@ -206,6 +300,9 @@ namespace ClaudeTogether
             RoutePath().At(Math.Max(0, t.S - TramLen / 2), out x, out y, out hx, out hy);
             t.Cx = x; t.Cy = y; t.Hx = hx; t.Hy = hy;
         }
+
+        /// <summary>The tram stands, or runs, in the forecourt of the airport, where there are no lights (it only stops for the road when it leaves).</summary>
+        static bool InForecourt(double y, int axis, int dir) { return y < Forecourt.J1 - 0.9 && !(axis == 1 && dir > 0); }
 
         static bool InJunctionBox(double x, double y) { return x > TramStripA - 0.4 && x < TramStripB + 0.4 && y > AvenueJ0 - 0.7 && y < AvenueJ1 + 0.3; }
 
@@ -305,7 +402,7 @@ namespace ClaudeTogether
             }
             double stopGap = 99;
             int route = t.Route;
-            if (route == 1 && t.Served == StopI.Length) t.Served = -1;                                // it has turned round at the station: on the way back both stops are served again
+            if (route == 1 && t.Served == AirTram) t.Served = -1;                                     // it has turned round at the airport: on the way back both stops are served again
             // the stops on the avenue
             for (int n = 0; n < StopI.Length; n++)
             {
@@ -313,12 +410,12 @@ namespace ClaudeTogether
                 double front = StopS(route, StopCentre(n)), toStop = front - t.S;
                 if (toStop > -0.04 && toStop < stopGap) { stopGap = toStop; if (toStop < 0.03 && t.V < 0.06) { t.AtStop = true; t.Served = n; t.Dwell = TramDwell; t.Doors = 1; t.Handled = false; t.S = front; t.V = 0; PlaceTram(t); return; } }
             }
-            // the station at the end of the line, before the tram turns round
-            if (route == 0 && t.Served != StopI.Length)
+            // the stop at the airport, the end of the line, before the tram turns round
+            if (route == 0 && t.Served != AirTram)
             {
                 double toEnd = TerminalS - t.S;
                 if (toEnd < stopGap) stopGap = toEnd;
-                if (toEnd < 0.03 && t.V < 0.06) { t.AtStop = true; t.Served = StopI.Length; t.Dwell = 12; t.Doors = 1; t.Handled = true; t.S = TerminalS; t.V = 0; PlaceTram(t); return; }
+                if (toEnd < 0.03 && t.V < 0.06) { t.AtStop = true; t.Served = AirTram; t.Dwell = 12; t.Doors = 1; t.Handled = false; t.S = TerminalS; t.V = 0; PlaceTram(t); return; }
             }
             // the lights: the same as the cars next to it (along the avenue those of the avenue, along the street those of the street)
             double fx, fy, hx, hy;
@@ -331,7 +428,7 @@ namespace ClaudeTogether
                 double pos = axis == 0 ? fx : fy, sl, ze;
                 NextJunction(axis, pos, dir, out sl, out ze);
                 double toLine = dir > 0 ? sl - pos : pos - sl;
-                if (toLine > -0.05)
+                if (toLine > -0.05 && !InForecourt(fy, axis, dir))
                 {
                     int light = Light(Time, axis);
                     bool canStop = toLine > t.V * t.V / (2 * 1.6) + 0.15;

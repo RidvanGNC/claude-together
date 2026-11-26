@@ -43,9 +43,18 @@ namespace ClaudeTogether
             return s.Render(false);
         }
 
+        /// <summary>
+        /// Puts a relief on a wall. A relief is part of the picture of its building, so it must be in the light the building is painted for: one kept from another time of day is made
+        /// again at once (it is tiny), never taken as it is because the time for sprites has run out.
+        /// </summary>
         static void BlitRelief(Iso g, string key, Func<Sprite> make, int x, int y)
         {
-            Sprite sp = GetSprite(key, make, true);
+            Sprite sp;
+            if (!sprites.TryGetValue(key, out sp) || sp.Step != cacheStep)
+            {
+                if (sp != null) sp.Free();
+                sp = make(); sp.Step = cacheStep; sprites[key] = sp;
+            }
             g.P.G.DrawImageUnscaled(sp.Bmp, x - sp.Ax, y - sp.Ay);
         }
 

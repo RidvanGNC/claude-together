@@ -51,6 +51,7 @@ namespace ClaudeTogether
             MapModel m = MapStore.Load(CityMap.Seed, out lots, out why);
             if (m != null) { m.Stamp = CityMap.Stamp; City.InstallLots(lots); LoadedFromFile = true; return m; }
             LoadedFromFile = false;
+            MapStore.MoveAside(CityMap.Seed);              // a file that cannot be used (older rules, damaged) may hold the user's changes: it is kept under another name, never written over
             m = Build();
             MapStore.Save(m, City.AllLots());
             return m;
@@ -86,7 +87,7 @@ namespace ClaudeTogether
                     MapJunction j = new MapJunction();
                     j.M = mi; j.K = kj;
                     StripI(mi, out j.I0, out j.I1); StripJ(kj, out j.J0, out j.J1);
-                    if (Airport.Inside(j.I0, j.J0)) continue;         // the airport has no junctions of its own: behind its wall nothing is drawn
+                    if (Airport.Inside(j.I0, j.J0) || Forecourt.Inside((int)j.I0, (int)j.J0)) continue;      // no streets cross in the airport or its forecourt
                     j.CarAlongJ = CityMap.IsCarLine(1, mi);          // the street along j carries cars
                     j.CarAlongI = CityMap.IsCarLine(0, kj);          // the street along i carries cars
                     if (!j.Signal) { m.Junctions.Add(j); continue; }

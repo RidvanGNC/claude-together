@@ -5,7 +5,7 @@ using System.Drawing;
 
 namespace ClaudeTogether
 {
-    // The airport's ground (runway, taxiways, apron, with their markings) and its wall with the portals the streets go in through.
+    // The airport's ground (runway, taxiways, apron, with their markings) and the lamps of the airfield. Its wall is made of props (WorldForecourt.cs).
     static partial class WorldArt
     {
         /// <summary>One painted mark on the ground, inside one tile (marks that cross tile edges are cut at them): a rectangle in tile coordinates and its colour.</summary>
@@ -149,90 +149,6 @@ namespace ClaudeTogether
                     p.R(sx, sy - (int)al.SourceZ, 1, 1, l.Kind == 1 ? Pal.NeonGreen : (l.Kind == 2 ? Pal.NeonRed : (l.Kind == 4 ? Pal.NeonBlue : Pal.NeonWhite)));
                 }
             }));
-        }
-
-        // ---------- the wall and its portals ----------
-
-        sealed class WallPiece { public double I0, Len, Pa = -1, Pb = -1; }
-
-        static List<WallPiece> wallPieces;
-
-        /// <summary>The pieces of the south wall: a portal piece for every street that goes in (the opening as wide as the street), plain pieces between them.</summary>
-        static List<WallPiece> WallPieces()
-        {
-            if (wallPieces != null) return wallPieces;
-            List<WallPiece> l = new List<WallPiece>();
-            List<double[]> portals = new List<double[]>();
-            for (int m = CityMap.MinKI; m <= CityMap.BiMax; m++)
-            {
-                double a, b; CityFlow.StripOf(0, m, out a, out b);
-                if (a >= Airport.I0 && a < Airport.I1) portals.Add(new[] { a, b });
-            }
-            portals.Sort(delegate(double[] x, double[] y) { return x[0].CompareTo(y[0]); });
-            double cur = Airport.I0;
-            foreach (double[] pt in portals)
-            {
-                double start = Math.Max(Airport.I0, pt[0] - 0.7), end = Math.Min(Airport.I1, pt[1] + 0.7);
-                while (start - cur > 0.01) { double len = Math.Min(6, start - cur); WallPiece w = new WallPiece(); w.I0 = cur; w.Len = len; l.Add(w); cur += len; }
-                WallPiece pw = new WallPiece(); pw.I0 = start; pw.Len = end - start; pw.Pa = (pt[0] - start) * Iso.HW; pw.Pb = (pt[1] - start) * Iso.HW; l.Add(pw);
-                cur = end;
-            }
-            while (Airport.I1 - cur > 0.01) { double len = Math.Min(6, Airport.I1 - cur); WallPiece w = new WallPiece(); w.I0 = cur; w.Len = len; l.Add(w); cur += len; }
-            wallPieces = l;
-            return l;
-        }
-
-        /// <summary>A piece of the wall: a plinth, the wall with pilasters, a coping and a fence on top; a portal piece has an arch-less opening with a frame and a dark inside.</summary>
-        static Sprite MakeWallPiece(double lenTiles, double pa, double pb)
-        {
-            RayScene s = new RayScene();
-            double L = lenTiles * Iso.HW, T = (Airport.FaceJ - Airport.WallJ) * Iso.HW;           // length and thickness in pixels
-            RMat wall = RMat.Of(Ramp.Concrete), trim = RMat.Of(Ramp.Concrete, 1), dark = RMat.Of(Ramp.Dark, 0), steel = RMat.Of(Ramp.Steel);
-            bool portal = pa >= 0;
-            s.Shadow(L / 2, T + 2, L / 2 + 2, 4);
-            double[] cuts = portal ? new[] { 0, pa, pb, L } : new[] { 0, L };
-            for (int k = 0; k < cuts.Length - 1; k++)
-            {
-                bool opening = portal && k == 1;
-                double u0 = cuts[k], u1 = cuts[k + 1];
-                if (opening)
-                {
-                    s.Box(wall, u0, u1, 0, T, 18, 22);                                           // the lintel
-                    s.Box(trim, u0 - 2.5, u1 + 2.5, -1.2, T, 18, 21);                           // its band, standing out of the wall
-                    s.Box(trim, u0 - 2.5, u0 + 0.5, -1.2, T, 0, 18); s.Box(trim, u1 - 0.5, u1 + 2.5, -1.2, T, 0, 18);   // the jambs
-                    s.Box(dark, u0, u1, T * 0.4, T, 0, 18);                                      // the dark inside
-                    foreach (double q in new[] { 0.25, 0.75 }) s.Box(RMat.Lamp(Pal.Night ? Pal.WarmLight : 0xF4EEDC), u0 + (u1 - u0) * q - 1.2, u0 + (u1 - u0) * q + 1.2, 1.0, 3.0, 16.4, 17.6);
-                }
-                else
-                {
-                    s.Box(trim, u0, u1, -0.6, T + 0.6, 0, 3);                                    // the plinth
-                    s.Box(wall, u0, u1, 0, T, 3, 22);
-                }
-            }
-            for (double u = 0; u <= L + 0.1; u += 3 * Iso.HW) { bool inOpening = portal && u > pa - 2 && u < pb + 2; if (!inOpening) s.Box(trim, Math.Max(0, u - 1.6), Math.Min(L, u + 1.6), -1.2, T + 1.0, 0, 23); }   // pilasters
-            s.Box(RMat.Of(Ramp.Stone, 1), -0.5, L + 0.5, -1.4, T + 1.4, 22, 24.4);              // the coping
-            for (double u = 1.5; u < L; u += 9)                                                  // the fence on top: posts and two rails
-            {
-                if (portal && u > pa - 4 && u < pb + 4) { }
-                s.Box(steel, u - 0.4, u + 0.4, T * 0.5 - 0.4, T * 0.5 + 0.4, 24.4, 32);
-            }
-            s.Box(steel, 0, L, T * 0.5 - 0.3, T * 0.5 + 0.3, 30, 31); s.Box(steel, 0, L, T * 0.5 - 0.3, T * 0.5 + 0.3, 26.5, 27.5);
-            return s.Render(true);
-        }
-
-        /// <summary>Puts the pieces of the wall that are in view among the things to draw.</summary>
-        static void AddAirportWall(List<Item> items, Iso g)
-        {
-            foreach (WallPiece w in WallPieces())
-            {
-                int x0 = g.X(w.I0, Airport.FaceJ), x1 = g.X(w.I0 + w.Len, Airport.WallJ), y0 = g.Y(w.I0, Airport.WallJ, 40), y1 = g.Y(w.I0 + w.Len, Airport.FaceJ, 0);
-                if (!OnScreen(x0 - 6, y0, x1 - x0 + 12, y1 - y0 + 6)) continue;
-                WallPiece ww = w;
-                Sprite sp = GetSprite("aw" + w.Len.ToString("0.##") + "_" + w.Pa.ToString("0.#") + "_" + w.Pb.ToString("0.#"), delegate { return MakeWallPiece(ww.Len, ww.Pa, ww.Pb); });
-                if (sp == null) continue;
-                int sx = g.X(w.I0, Airport.WallJ) - sp.Ax, sy = g.Y(w.I0, Airport.WallJ, 0) - sp.Ay;
-                items.Add(Mk(ItemKind.Building, new Box3(w.I0, w.I0 + w.Len, Airport.WallJ, Airport.FaceJ, 0, 32), sx, sy, sx + sp.Bmp.Width, sy + sp.Bmp.Height, delegate(Px p) { p.G.DrawImageUnscaled(sp.Bmp, sx, sy); }));
-            }
         }
     }
 }

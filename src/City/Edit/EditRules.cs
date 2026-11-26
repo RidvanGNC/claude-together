@@ -69,8 +69,8 @@ namespace ClaudeTogether
             CityProp p = (CityProp)src; CityProp e = (CityProp)dst; e.I = p.I; e.J = p.J; e.Kind = p.Kind; e.Seed = p.Seed;
         }
 
-        /// <summary>The kinds of thing that belong to how the city works: the parapets of the bridges, the tram stops, the footbridges, the jet bridges.</summary>
-        public static bool IsFixedProp(int kind) { return kind == 40 || kind == 47 || kind == 48 || kind == 56 || kind == CityMap.BarrierKind; }
+        /// <summary>The kinds of thing that belong to how the city works: the parapets and barriers of the river, the tram stops, the footbridges, the jet bridges, the airport's wall, gates, entrance and bus stop.</summary>
+        public static bool IsFixedProp(int kind) { return kind == 40 || kind == 47 || kind == 48 || kind == 56 || kind == CityMap.BarrierKind || (kind >= CityMap.WallKind && kind <= CityMap.BusStopKind); }
 
         /// <summary>The things that are part of how the city works are not moved or deleted: our office, the tram stops and the footbridges, the parapets of the bridges.</summary>
         public static bool Locked(object o)

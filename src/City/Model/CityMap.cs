@@ -30,8 +30,8 @@ namespace ClaudeTogether
     /// </summary>
     static class CityMap
     {
-        public const int IMin = -9, IMax = 63, JMin = -36, JMax = 92;       // the map, in tiles
-        public const int BiMin = -1, BiMax = 6, BjMin = -4, BjMax = 4;      // the lots of the city (the rows -4 to -2 are the building sites at the edge, the column 6 is the river)
+        public const int IMin = -9, IMax = 63, JMin = -45, JMax = 92;       // the map, in tiles
+        public const int BiMin = -1, BiMax = 6, BjMin = -5, BjMax = 4;      // the lots of the city (the rows -5 and -4 are the airport, -3 its forecourt; the column 6 is the river)
         public const int RiverBi = 6, RiverI0 = 57, RiverI1 = 61;          // the river along the east edge: tiles i = 57 to 61 (56 and 62 are its banks); the streets along i cross it on bridges
         public const int CoastK = 5;                                         // the road along the coast: the road along i with index 5 (j = 45 and 46)
         public const int BeachBj = 5;                                        // the row of lots that hold the things of the coast
@@ -46,7 +46,7 @@ namespace ClaudeTogether
         static int seed;
         static bool built;
         static bool[] carJ, carI;                                            // car roads along i (index k - MinK) and along j
-        public const int MinKI = -1, MinKJ = -4;
+        public const int MinKI = -1, MinKJ = -5;
         static readonly Dictionary<long, MapWing> wings = new Dictionary<long, MapWing>();
         static readonly List<CityProp> beachProps = new List<CityProp>();
         static readonly List<CityTree> beachTrees = new List<CityTree>();
@@ -91,15 +91,17 @@ namespace ClaudeTogether
 
         static bool LineIsCar(int axis, int k)
         {
-            // the border streets, the streets round our office (the garbage truck drives there) and the coast road always carry cars
-            if (axis == 0 && (k == MinKJ || k == -1 || k == 1 || k == 2 || k == CoastK)) return true;
+            // no street along i runs through the airport or its forecourt
+            if (axis == 0 && k < Forecourt.RoadK) return false;
+            // the road in front of the forecourt, the streets round our office (the garbage truck drives there) and the coast road always carry cars
+            if (axis == 0 && (k == Forecourt.RoadK || k == -1 || k == 1 || k == 2 || k == CoastK)) return true;
             if (axis == 1 && (k == -1 || k == 1 || k == 2 || k == BiMax)) return true;
             // the mall and its car park stand side by side across a walk, and so do the two halves of the funfair
             if (axis == 1) { if (k == 4 || k == 0) return false; if (k == 3 || k == 5) return true; }
             if (axis == 0 && k == 0) return false;
             // the others are walks for people only, now and then; never two walks side by side
             bool walk = H(k, axis, 100) % 100 < (axis == 0 ? 42 : 45);
-            if (walk && k > (axis == 0 ? MinKJ : MinKI))
+            if (walk && k > (axis == 0 ? Forecourt.RoadK : MinKI))
             {
                 bool before = axis == 0 ? !carJ[k - 1 - MinKJ] : !carI[k - 1 - MinKI];
                 if (before) walk = false;
@@ -114,7 +116,7 @@ namespace ClaudeTogether
         public static bool IsCarLine(int axis, int k)
         {
             Ensure();
-            if (axis == 0) return k < MinKJ || k > CoastK ? true : carJ[k - MinKJ];
+            if (axis == 0) return k > CoastK ? true : (k < MinKJ ? false : carJ[k - MinKJ]);
             return k < MinKI || k > BiMax ? true : carI[k - MinKI];
         }
 
@@ -241,6 +243,8 @@ namespace ClaudeTogether
         }
 
         public const int BarrierKind = 58;
+        /// <summary>The things of the airport's wall and its forecourt (kind numbers of props): the five looks of the wall (airport_wall1 to airport_wall5), the gate for vehicles, the main entrance, a one tile pier, the bus stop.</summary>
+        public const int WallKind = 59, GateKind = 64, EntranceKind = 65, PierKind = 66, BusStopKind = 67;
         public const double BarrierIn = 0.1;                    // how far from the water's edge a barrier stands, on the paving
 
         static void AddBeachTree(double i, double j, int kind, int s)

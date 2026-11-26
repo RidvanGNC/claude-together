@@ -63,7 +63,7 @@ namespace ClaudeTogether
             AssetRegistry reg = AssetRegistry.Current;
             if (itemKindsVersion == reg.Version) return;
             itemKindsVersion = reg.Version;
-            ItemKind[] k = new ItemKind[64];
+            ItemKind[] k = new ItemKind[128];
             for (int i = 0; i < k.Length; i++)
             {
                 k[i] = ItemKind.Prop;

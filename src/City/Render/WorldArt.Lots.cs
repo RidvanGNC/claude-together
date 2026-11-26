@@ -124,6 +124,7 @@ namespace ClaudeTogether
                         int psx1 = sx + s.Bmp.Width, psy1 = sy + s.Bmp.Height;
                         Item pit = Mk(PropItemKind(pr.Kind), pb, sx, sy, psx1, psy1, delegate(Px p) { p.G.DrawImageUnscaled(s.Bmp, sx, sy); });
                         items.Add(pit); NoteHit(pit, pr, s.Bmp, sx, sy);
+                        if (pr.Kind == CityMap.EntranceKind) AddEntranceParts(items, g, pr);
                         if (pr.Kind >= 41 && pr.Kind <= 43)                                     // the moving parts of the funfair
                         {
                             double fi = pr.I, fj = pr.J; long fms = f.Ms; int fk = pr.Kind;

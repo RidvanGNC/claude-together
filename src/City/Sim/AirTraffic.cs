@@ -27,8 +27,8 @@ namespace ClaudeTogether
     static class AirTraffic
     {
         public const double Period = 420;
-        public const double StandJ = -26.4;                 // the middle of an aircraft parked at a stand (its nose points to the terminal, +j)
-        public const double RunwayJ = -33.5, TaxiJ = -30.0, ExitX = 31.0, LineUpX = 42.0, LiftX = 14.0, TouchX = 2.0;
+        public const double StandJ = Airport.ApronJ1 - 2.4;                 // the middle of an aircraft parked at a stand (its nose points to the terminal, +j)
+        public const double RunwayJ = Airport.RunwayJ0 + 1.5, TaxiJ = Airport.TaxiJ0 + 1.0, ExitX = 31.0, LineUpX = 42.0, LiftX = 14.0, TouchX = 2.0;
         public const double Length = 3.5, Span = 3.3;        // an aircraft in tiles
 
         // ---------- a flight is a list of pieces: moves along a path with a speed profile, waits, turns on the spot ----------

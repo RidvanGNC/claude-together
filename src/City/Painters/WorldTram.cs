@@ -66,6 +66,35 @@ namespace ClaudeTogether
             s.Box(RMat.Of(Ramp.White), -9.6, -6.4, 3.7, 4.6, 29.5, 32.5);
         }
 
+        /// <summary>A person, with a suitcase for a traveller; one who is coming or going is drawn on its own and put on the picture a little see-through.</summary>
+        static void FadedCitizen(Px p, int style, int x, int y, double di, double dj, double walked, bool moving, double alpha, bool bag)
+        {
+            if (alpha >= 0.99) { Citizen(p, style, 0, x, y, di, dj, walked, moving); if (bag) Suitcase(p, style, x, y, di - dj); return; }
+            if (alpha <= 0.02) return;
+            using (Bitmap tb = new Bitmap(40, 50, System.Drawing.Imaging.PixelFormat.Format32bppPArgb))
+            {
+                using (Graphics tg = Graphics.FromImage(tb)) using (Px tp = new Px(tg)) { Citizen(tp, style, 0, 20, 44, di, dj, walked, moving); if (bag) Suitcase(tp, style, 20, 44, di - dj); }
+                System.Drawing.Imaging.ColorMatrix cmx = new System.Drawing.Imaging.ColorMatrix();
+                cmx.Matrix33 = (float)alpha;
+                using (System.Drawing.Imaging.ImageAttributes ia = new System.Drawing.Imaging.ImageAttributes())
+                {
+                    ia.SetColorMatrix(cmx);
+                    p.G.DrawImage(tb, new Rectangle(x - 20, y - 44, 40, 50), 0, 0, 40, 50, GraphicsUnit.Pixel, ia);
+                }
+            }
+        }
+
+        /// <summary>A suitcase on wheels pulled behind a traveller (to the side one walks away from).</summary>
+        static void Suitcase(Px p, int style, int x, int y, double heading)
+        {
+            int bx = heading >= 0 ? x - 9 : x + 5;
+            Ramp[] cols = { Ramp.Red, Ramp.Blue, Ramp.Green, Ramp.Orange, Ramp.Dark };
+            Ramp c = cols[(style >> 7) % cols.Length];
+            p.R(bx + 1, y - 10, 2, 3, Pal.C(Ramp.Steel, 2));                    // the handle
+            p.R(bx, y - 7, 4, 6, Pal.C(c, 2)); p.R(bx, y - 7, 4, 1, Pal.C(c, 3)); p.R(bx + 3, y - 6, 1, 5, Pal.C(c, 1));
+            p.P(bx, y - 1, Pal.C(Ramp.Dark, 0)); p.P(bx + 3, y - 1, Pal.C(Ramp.Dark, 0));
+        }
+
         static void AddTrams(List<Item> items, Iso g, AnimFrame f)
         {
             if (f.Flow == null) return;
@@ -79,19 +108,7 @@ namespace ClaudeTogether
                     double di = c2.FaceI, dj = c2.FaceJ;
                     bool moving = !c2.Waiting;
                     double fi = Math.Abs(di) >= Math.Abs(dj) ? di : 0, fj = Math.Abs(di) >= Math.Abs(dj) ? 0 : dj;
-                    if (c2.Alpha >= 0.99) { Citizen(p, c2.Style, 0, cx, cy, fi, fj, c2.Walked, moving); return; }
-                    // getting in or out of a tram: the person fades (drawn on its own, then put on the picture a little see-through)
-                    using (Bitmap tb = new Bitmap(40, 50, System.Drawing.Imaging.PixelFormat.Format32bppPArgb))
-                    {
-                        using (Graphics tg = Graphics.FromImage(tb)) using (Px tp = new Px(tg)) Citizen(tp, c2.Style, 0, 20, 44, fi, fj, c2.Walked, moving);
-                        System.Drawing.Imaging.ColorMatrix cmx = new System.Drawing.Imaging.ColorMatrix();
-                        cmx.Matrix33 = (float)Math.Max(0, c2.Alpha);
-                        using (System.Drawing.Imaging.ImageAttributes ia = new System.Drawing.Imaging.ImageAttributes())
-                        {
-                            ia.SetColorMatrix(cmx);
-                            p.G.DrawImage(tb, new Rectangle(cx - 20, cy - 44, 40, 50), 0, 0, 40, 50, GraphicsUnit.Pixel, ia);
-                        }
-                    }
+                    FadedCitizen(p, c2.Style, cx, cy, fi, fj, c2.Walked, moving, c2.Alpha, c2.Bag);
                 }));
             }
             foreach (Tram t in f.Flow.Trams)

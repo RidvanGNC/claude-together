@@ -23,6 +23,7 @@ namespace ClaudeTogether
             MapWing wing = CityMap.WingAt(bi, bj);
             l.Kind = wing != null ? LotKind.Wing : BaseKind(bi, bj);
             if (l.Kind == LotKind.Airport) { FillAirport(l); return l; }
+            if (l.Kind == LotKind.Forecourt) { FillForecourt(l); return l; }
             int a = l.A, b = l.B;
             switch (l.Kind)
             {

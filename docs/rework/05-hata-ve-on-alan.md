@@ -30,3 +30,11 @@ Kullanıcı isteği (2026-11-27): sekiz ekran görüntüsündeki hataların kayn
 ## 3. Aşamalar
 
 A çizim hataları (1–7) → B nehir kıyısı → C harita kayması ve ön alan zemini → D duvar, giriş, kapı, duraklar → E trafik, tramvay, yolcular → F testler, görüntüler, belgeler. Her aşama ekran görüntüsüyle doğrulanır ve ayrı commit olur.
+
+## 4. Yapılanlar (2026-11-27)
+
+- Aşama A–E tamamlandı; testler 358/358. Mono testleri ve MSI derlemesi yerelde çalıştırılamadı.
+- Kullanıcının ek isteği: giriş daha dışarı alındı, üstüne düz yağmurluk ve ucunda iki demir kolon eklendi (örnek görsel: cam ızgaralı cephe, geniş saçak).
+- Doğrulama sırasında bulunan eski hatalar da düzeltildi: gece, gündüz hazırlanan pencere kabartmaları parlak kalıyordu (`BlitRelief`); sahilde yürüyüş sokağındaki yayalar tramvay sokağı kuralıyla trafiğin içine kayıyordu; otoparktan çıkan araçla sahil yolundaki araç birbirini bekleyip kavşakta kalabiliyordu.
+- Tren istasyonu artık yeraltında değil: tramvayın son durağı ön alanda, girişin önünde.
+

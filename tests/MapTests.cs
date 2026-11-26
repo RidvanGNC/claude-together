@@ -113,7 +113,7 @@ static class MapTests
 
         int expected = 0;
         for (int m = CityMap.MinKI; m <= CityMap.BiMax; m++) if (!(m * 9 >= Airport.I0 && m * 9 < Airport.I1)) expected++;
-        for (int k = CityMap.MinKJ; k <= CityMap.CoastK; k++) if (!(k * 9 >= Airport.J0 && k * 9 < Airport.J1)) expected += 2;
+        for (int k = CityMap.MinKJ; k <= CityMap.CoastK; k++) if (!(k * 9 < Forecourt.J1)) expected += 2;
         bool mouthsOk = t0.Mouths.Count == expected;
         foreach (TunnelMouth a in t0.Mouths)
         {
@@ -255,6 +255,8 @@ static class MapTests
         MapModel again = MapGenerator.Current;
         bool mended = !MapGenerator.LoadedFromFile && again.Digest() == m5.Digest() && MapFile.Read(System.IO.File.ReadAllBytes(path5), 5, out outLots, out r) != null;
         Check(mended, "mapfile: a damaged file on disk is ignored, the map is made again and the file is written anew");
+        bool kept = false; foreach (string f in System.IO.Directory.GetFiles(Paths.MapsDir)) if (f.StartsWith(path5 + ".old-") && System.IO.File.ReadAllBytes(f).SequenceEqual(flip)) kept = true;
+        Check(kept, "mapfile: the file that could not be used is kept under another name, never written over (it may hold the user's changes)");
         System.IO.File.Delete(path5);
         bool noTemp = true; foreach (string f in System.IO.Directory.GetFiles(Paths.MapsDir)) if (f.EndsWith(".tmp")) noTemp = false;
         Check(noTemp, "mapfile: no temporary file is left behind");

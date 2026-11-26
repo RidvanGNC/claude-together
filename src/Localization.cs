@@ -389,6 +389,7 @@ namespace ClaudeTogether
             { "GYM", "SPOR SALONU" },
             { "FIRE", "İTFAİYE" },
             { "HOSPITAL", "HASTANE" },
+            { "AIRPORT", "HAVALİMANI" },
             { "POST", "POSTA" },
             { "STATION", "GAR" },
             { "LIBRARY", "KÜTÜPHANE" },
