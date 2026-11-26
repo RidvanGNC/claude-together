@@ -117,8 +117,8 @@ namespace ClaudeTogether
                     {
                         if (edge) { ClipToMap(p, g); p.G.IntersectClip(part); } else p.G.SetClip(part);
                         p.G.DrawImageUnscaled(sp.Bmp, sx0 - sp.Ax, sy0 - sp.Ay);
-                        if (tt.Braking) { Point b1 = g.Pt3(ci * Iso.HW - hx * 31.6, cj * Iso.HW - hy * 31.6, 7); p.RA(b1.X - 2, b1.Y - 2, 5, 5, 0xFF5A4A, 90); }
-                        if (Pal.Night) { Point hl = g.Pt3(ci * Iso.HW + hx * 33, cj * Iso.HW + hy * 33, 7); Glow(p, hl.X, hl.Y, 14, 0xFFF2C0, 90); }
+                        if (tt.Braking) { Point b1 = g.Pt3(ci * Iso.HW - hx * 31.6, cj * Iso.HW - hy * 31.6, 7); DrawLightAt(p, AssetLights.TramBrake, b1.X, b1.Y, TramDir(dir), -1, 1); }
+                        if (Pal.Night) { Point hl = g.Pt3(ci * Iso.HW + hx * 33, cj * Iso.HW + hy * 33, 7); DrawLightAt(p, AssetLights.TramHeadGlow, hl.X, hl.Y, TramDir(dir), -1, 1); DrawLightAt(p, AssetLights.TramHeadCone, hl.X, hl.Y, TramDir(dir), -1, 1); }
                         if (tt.Doors > 0 && dir < 2)                                                                          // the doors stand open: two bright strips
                             foreach (double du in new[] { -16.0, 16.5 })
                             {

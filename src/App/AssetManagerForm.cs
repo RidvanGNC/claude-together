@@ -69,7 +69,7 @@ namespace ClaudeTogether
         TextBox search;
         CheckBox onlyIncomplete, showOff, symmetric, mirrorI, mirrorJ;
         Label status, title, why;
-        PicturePanel picI, picJ;
+        PicturePanel picI, picJ, picL;
         ListBox issues;
         ComboBox cmbCategory, cmbKind;
         Button btnSave, btnRevert, btnNew, btnCopy, btnDelete, btnRestore, btnAddGroup, btnDelGroup, btnPngI, btnPngJ;
@@ -178,9 +178,9 @@ namespace ClaudeTogether
             // the right column: pictures, fields, issues
             Panel rightCol = new Panel(); rightCol.Dock = DockStyle.Right; rightCol.Width = Theme.S(470); rightCol.BackColor = Theme.Bg; rightCol.Padding = new Padding(Theme.S(8), Theme.S(10), Theme.S(12), Theme.S(8));
             Panel pics = new Panel(); pics.Dock = DockStyle.Top; pics.Height = Theme.S(190); pics.BackColor = Theme.Bg;
-            picI = new PicturePanel(); picJ = new PicturePanel();
-            picI.SetBounds(0, 0, Theme.S(220), Theme.S(184)); picJ.SetBounds(Theme.S(230), 0, Theme.S(220), Theme.S(184));
-            pics.Controls.Add(picI); pics.Controls.Add(picJ);
+            picI = new PicturePanel(); picJ = new PicturePanel(); picL = new PicturePanel();
+            picI.SetBounds(0, 0, Theme.S(148), Theme.S(184)); picJ.SetBounds(Theme.S(154), 0, Theme.S(148), Theme.S(184)); picL.SetBounds(Theme.S(308), 0, Theme.S(148), Theme.S(184));
+            pics.Controls.Add(picI); pics.Controls.Add(picJ); pics.Controls.Add(picL);
             issues = new ListBox(); issues.Dock = DockStyle.Bottom; issues.Height = Theme.S(120); issues.BackColor = Theme.Surface; issues.ForeColor = Theme.Text; issues.BorderStyle = BorderStyle.None;
             issues.DrawMode = DrawMode.OwnerDrawVariable; issues.IntegralHeight = false;
             issues.MeasureItem += delegate(object s, MeasureItemEventArgs e) { e.ItemHeight = Math.Max(Theme.S(20), TextRenderer.MeasureText(Convert.ToString(issues.Items[e.Index]), Theme.F(9f, false), new Size(issues.Width - Theme.S(30), 0), TextFormatFlags.WordBreak).Height + Theme.S(6)); };
@@ -263,6 +263,12 @@ namespace ClaudeTogether
             row("symmetric", "", symmetric);
             row("tags", Loc.T("Tags"), Box("tags", false));
             row("notes", Loc.T("Notes"), Box("notes", false));
+            // the lights of the asset: one a line (what the light engine draws), with a picture of them at night beside the other two
+            Label ll = Lab(Loc.T("Lights"), true); ll.SetBounds(x0, y + Theme.S(3), labW, Theme.S(22)); p.Controls.Add(ll);
+            TextBox lb = Box("lights", true); lb.Multiline = true; lb.WordWrap = false; lb.AcceptsReturn = true; lb.ScrollBars = ScrollBars.Both; lb.Font = new Font("Consolas", 9f);
+            lb.SetBounds(x0 + labW, y, w, Theme.S(96)); p.Controls.Add(lb); y += Theme.S(102);
+            Label hint = Lab(Loc.T("One light a line: shape=point|cone|area src=i,j,z color=RRGGBB core outer falloff cone dir=i|j|-i|-j steps strength flicker when=always|night|dark|braking"), true);
+            hint.SetBounds(x0 + labW, y, w, Theme.S(60)); hint.ForeColor = Theme.Muted; p.Controls.Add(hint); y += Theme.S(66);
         }
 
         // ---------- drawing the list and the issues ----------
@@ -392,7 +398,7 @@ namespace ClaudeTogether
         {
             loading = true;
             bool has = d != null;
-            foreach (KeyValuePair<string, TextBox> kv in boxes) { kv.Value.Enabled = has; kv.Value.Text = has ? AssetEditing.Read(d, kv.Key) : ""; kv.Value.BackColor = Theme.Surface2; }
+            foreach (KeyValuePair<string, TextBox> kv in boxes) { kv.Value.Enabled = has; kv.Value.Text = has ? AssetEditing.Read(d, kv.Key).Replace("\n", "\r\n") : ""; kv.Value.BackColor = Theme.Surface2; }
             if (has) boxes["id"].Text = d.Id;
             boxes["id"].ReadOnly = !has || !session.IsNew;
             FillCategories(has ? d.Category : "");
@@ -423,9 +429,10 @@ namespace ClaudeTogether
         void ShowPictures()
         {
             AssetDef d = session.Draft;
-            if (d == null) { picI.Show(null, "+i", Loc.T("Select an asset")); picJ.Show(null, "+j", ""); return; }
+            if (d == null) { picI.Show(null, "+i", Loc.T("Select an asset")); picJ.Show(null, "+j", ""); picL.Show(null, Loc.T("lights at night"), ""); return; }
             picI.Show(WorldArt.AssetPicture(d, ViewDir.PlusI), Loc.T("looks towards +i"), Loc.T("no picture yet"));
             picJ.Show(WorldArt.AssetPicture(d, ViewDir.PlusJ), Loc.T("looks towards +j"), Loc.T("no picture yet"));
+            picL.Show(d.Lights.Count > 0 ? WorldArt.LightPicture(d, 140, 96) : null, Loc.T("lights at night"), Loc.T("no lights"));
         }
 
         // ---------- editing ----------
@@ -435,7 +442,7 @@ namespace ClaudeTogether
             if (session.Draft == null) return;
             if (session.Set(key, text)) { badText.Remove(key); if (boxes.ContainsKey(key)) boxes[key].BackColor = Theme.Surface2; }
             else { badText[key] = session.LastWhy; if (boxes.ContainsKey(key)) boxes[key].BackColor = Color.FromArgb(70, 36, 38); }
-            if (key == "view-i" || key == "view-j" || key == "symmetric" || key == "recipe") { ShowPictures(); }
+            if (key == "view-i" || key == "view-j" || key == "symmetric" || key == "recipe" || key == "lights") { ShowPictures(); }
             RefreshState();
         }
 

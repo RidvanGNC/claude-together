@@ -1,0 +1,71 @@
+// Copyright (c) 2026 Rıdvan Gonca. Licensed under the MIT License (see LICENSE). Keep this notice.
+using System;
+using System.Collections.Generic;
+
+namespace ClaudeTogether
+{
+    /// <summary>
+    /// The lights the built-in assets are made with. A car's lights are in the car's own frame: i along its length (forward is +i), j to its side; the picture turns them with the car.
+    /// A light that is not part of an asset (the signal lamps of the traffic lights, the flash of a police car) is made here too, so every light of the city is one kind of thing.
+    /// </summary>
+    static class AssetLights
+    {
+        /// <summary>The length of every kind of car in pixels (the lights, the pictures and the boxes all read it).</summary>
+        public static readonly double[] CarLen = { 32.4, 28.8, 36.0, 32.4, 33.6, 72.0, 42.0, 30.0, 34.0, 36.0, 25.0, 36.0, 50.0 };
+
+        static AssetLight Make(LightShape shape, double si, double sj, double sz, int color, double core, double outer, double strength, int steps, LightWhen when)
+        {
+            AssetLight l = new AssetLight();
+            l.Shape = shape; l.SourceI = si; l.SourceJ = sj; l.SourceZ = sz; l.Color = color; l.CoreRadius = core; l.OuterRadius = outer; l.Strength = strength; l.Steps = steps; l.When = when;
+            l.Dir = ViewDir.PlusI;
+            return l;
+        }
+
+        /// <summary>The lights of a built-in asset of the given table and number (empty for most).</summary>
+        public static List<AssetLight> Defaults(string table, int kind)
+        {
+            List<AssetLight> l = new List<AssetLight>();
+            if (table == "prop" && kind == 1)
+            {
+                // a street lamp: the glow round the lamp, and a pool of light on the pavement below
+                l.Add(Make(LightShape.Point, 11.3, 0, 49, 0xFFF0B8, 2, 10, 0.55, 0, LightWhen.Night));
+                l.Add(Make(LightShape.Point, 11.3, 0, 49, 0xFFF0B8, 2, 20, 0.18, 0, LightWhen.Night));
+                l.Add(Make(LightShape.Point, 14.25, 2.95, 0, 0xFFF0B8, 6, 27, 0.14, 4, LightWhen.Night));
+            }
+            if (table == "car")
+            {
+                double hl = CarLen[kind] / 2, hw = kind == 5 ? 8.65 : (kind == 12 ? 8.1 : 7.45);
+                double side = hw * 0.55;
+                foreach (double s in new[] { -side, side })
+                {
+                    AssetLight head = Make(LightShape.Cone, hl, s, 6, 0xFFF3B0, 3, 60, 0.38, 5, LightWhen.Night);
+                    head.ConeAngle = 46; head.Falloff = 1.2;
+                    l.Add(head);
+                    l.Add(Make(LightShape.Point, hl, s, 6, 0xFFF3B0, 1, 7, 0.45, 0, LightWhen.Night));
+                    l.Add(Make(LightShape.Point, -hl, s, kind == 5 ? 8 : 7, 0xFF4030, 1, 7, 0.45, 0, LightWhen.Braking));
+                }
+                if (kind == 3) l.Add(Make(LightShape.Point, -1, 0, 17, 0xFFE860, 1, 6, 0.5, 0, LightWhen.Night));                     // the sign on a taxi roof
+                if (kind == 4) l.Add(Make(LightShape.Point, 0, 0, 18, 0xFF5A4A, 2, 10, 0.4, 0, LightWhen.Always));                    // the flash of a police car (red and blue by turns)
+                if (kind == 11) l.Add(Make(LightShape.Point, hl - 11.5, 0, 23, 0xFF5A4A, 2, 10, 0.4, 0, LightWhen.Always));          // and of an ambulance
+            }
+            return l;
+        }
+
+        /// <summary>The lamp of a traffic signal (the colour is set by the state of the signal).</summary>
+        public static readonly AssetLight Signal = Make(LightShape.Point, 0, 0, 0, 0x5CFFA0, 1, 5, 0.36, 0, LightWhen.Night);
+
+        /// <summary>The headlight of a tram: a wide cone ahead and a glow at the lamp.</summary>
+        public static readonly AssetLight TramHeadCone = Cone(0xFFF2C0, 70, 60, 0.30);
+
+        public static readonly AssetLight TramHeadGlow = Make(LightShape.Point, 0, 0, 0, 0xFFF2C0, 1, 9, 0.4, 0, LightWhen.Night);
+
+        public static readonly AssetLight TramBrake = Make(LightShape.Point, 0, 0, 0, 0xFF4030, 1, 5, 0.4, 0, LightWhen.Braking);
+
+        static AssetLight Cone(int color, double outer, double angle, double strength)
+        {
+            AssetLight c = Make(LightShape.Cone, 0, 0, 6, color, 4, outer, strength, 5, LightWhen.Night);
+            c.ConeAngle = angle;
+            return c;
+        }
+    }
+}

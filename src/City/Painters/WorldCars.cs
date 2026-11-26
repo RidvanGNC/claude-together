@@ -20,7 +20,7 @@ namespace ClaudeTogether
             return "v" + kind + "_" + style + "_" + axis + "_" + dir + (brake ? "b" : "") + (flash ? "f" : "");
         }
 
-        public static readonly double[] CarLen = { 32.4, 28.8, 36.0, 32.4, 33.6, 72.0, 42.0, 30.0, 34.0, 36.0, 25.0, 36.0, 50.0 };
+        public static readonly double[] CarLen = AssetLights.CarLen;
 
         /// <summary>How many looks a kind has: the cars made like saloons also come with a dark or a white roof; the taxi, the police car and the ambulance have one.</summary>
         public static int StylesFor(int kind) { return (kind == 3 || kind == 4 || kind == 11) ? 1 : ((kind == 0 || kind == 1 || kind == 7 || kind == 8 || kind == 9 || kind == 10) ? 24 : 8); }
@@ -451,29 +451,8 @@ namespace ClaudeTogether
             Sprite sp = GetSprite(key, delegate { return MakeCar(kind, style, a, dr, brake, flash); }, true);
             int cx = g.X(c.I, c.J), cy = g.Y(c.I, c.J, 0);
             p.G.DrawImageUnscaled(sp.Bmp, cx - sp.Ax, cy - sp.Ay);
-            double hl = CarLen[kind] / 2, hw = (kind == 5 ? 17.3 : (kind == 12 ? 16.2 : 14.9)) / 2;
-            int dx, dy;
-            if (Pal.Night)
-            {
-                for (int k = 1; k <= 6; k++)                                   // the headlights on the road ahead
-                {
-                    CarPoint(a, dr, hl + k * 8.0, 0, 0, out dx, out dy);
-                    p.RA(cx + dx - 6, cy + dy - 2, 12, 4, 0xFFF3B0, 80 - k * 11);
-                }
-                CarPoint(a, dr, hl, 0, 6, out dx, out dy);
-                Glow(p, cx + dx, cy + dy, 9, 0xFFF3B0, 70);
-                if (kind == 3) { CarPoint(a, dr, -1, 0, 17, out dx, out dy); Glow(p, cx + dx, cy + dy, 8, Pal.NeonYellow, 90); }
-            }
-            if (brake)
-            {
-                CarPoint(a, dr, -hl, 0, kind == 5 ? 8 : 7, out dx, out dy);
-                Glow(p, cx + dx, cy + dy, 9, 0xFF4030, 60);
-            }
-            if (kind == 4 || kind == 11)
-            {
-                CarPoint(a, dr, kind == 11 ? hl - 11.5 : 0, 0, kind == 11 ? 23 : 18, out dx, out dy);
-                Glow(p, cx + dx, cy + dy, 14, flash ? Pal.NeonRed : Pal.NeonBlue, Pal.Night ? 110 : 60);
-            }
+            AssetDef ca = AssetRegistry.Current.Car(kind);
+            if (ca != null && ca.Lights.Count > 0) DrawLights(p, ca.Lights, cx, cy, CarTurns(a, dr), brake, ms, (int)(c.I * 7 + c.J * 13), flash ? Pal.NeonRed : Pal.NeonBlue);
         }
     }
 }

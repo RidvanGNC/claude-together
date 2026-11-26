@@ -118,17 +118,11 @@ namespace ClaudeTogether
                             double fi = pr.I, fj = pr.J; long fms = f.Ms;
                             items.Add(Mk(ItemKind.PropMotion, pb, sx, sy, psx1, psy1, delegate(Px p) { FountainSpray(p, g, fi, fj, fms); }));
                         }
-                        if (pr.Kind == 1 && night)
+                        AssetDef lightAsset = AssetRegistry.Current.Prop(pr.Kind);
+                        if (night && lightAsset != null && lightAsset.Lights.Count > 0)
                         {
-                            int gx = g.X(pr.I + 0.47, pr.J), gy = g.Y(pr.I + 0.47, pr.J, 0);
-                            items.Add(Mk(ItemKind.Glow, pb, gx - 60, gy - 80, gx + 60, gy + 40, delegate(Px p)
-                            {
-                                Glow(p, gx, gy - 49, 6, Pal.LampLight, 150);
-                                Glow(p, gx, gy - 49, 12, Pal.LampLight, 45);
-                                for (int k = 0; k < 46; k += 3) p.RA(gx - 3 - k * 2 / 5, gy - 46 + k, 7 + k * 4 / 5, 3, Pal.LampLight, 6);        // a faint cone of light
-                                Glow(p, gx, gy + 3, 38, Pal.LampLight, 13);                                                                    // and a small pool on the pavement
-                                Glow(p, gx, gy + 3, 20, Pal.LampLight, 17);
-                            }));
+                            int lx = sx0, ly = sy0, lseed = pr.Seed; List<AssetLight> pl = lightAsset.Lights; long lms = f.Ms;
+                            items.Add(Mk(ItemKind.Glow, pb, lx - 120, ly - 130, lx + 120, ly + 70, delegate(Px p) { DrawLights(p, pl, lx, ly, 0, false, lms, lseed, -1); }));
                         }
                     }
                 }

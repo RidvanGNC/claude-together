@@ -34,7 +34,7 @@ namespace ClaudeTogether
                                 int state = face == 0 ? a0 : a1;
                                 int k = 2 - state;
                                 Point lp = LampSpot(s, face, k);
-                                Glow(p, sx - s.Ax + lp.X, sy - s.Ay + lp.Y, 7, state == 0 ? Pal.NeonGreen : (state == 1 ? Pal.NeonYellow : Pal.NeonRed), 90);
+                                DrawLightAt(p, AssetLights.Signal, sx - s.Ax + lp.X, sy - s.Ay + lp.Y, ViewDir.PlusJ, state == 0 ? Pal.NeonGreen : (state == 1 ? Pal.NeonYellow : Pal.NeonRed), 1);
                             }
                     }));
                 }

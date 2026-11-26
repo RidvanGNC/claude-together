@@ -46,6 +46,9 @@ Shot "saved"
 [void]$form.SelectAsset("vehicle.tram"); Shot "tram"
 [void]$form.SelectAsset("building.hospital"); Shot "hospital"
 [void]$form.SelectAsset("plant.tree.pine"); Shot "pine"
+[void]$form.SelectAsset("vehicle.saloon"); Shot "saloon-lights"
+$form.TypeInto("lights", "shape=bogus"); Shot "bad-light"
+$form.TypeInto("lights", "shape=cone src=16,0,6 core=3 outer=50 cone=40 steps=4 when=night"); Shot "cone-light"
 $form.Close()
 "screens: $Out-*.png"
 if ($bad -eq 0) { "ALL PASS" } else { "FAILURES: $bad" }

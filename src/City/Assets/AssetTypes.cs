@@ -13,7 +13,7 @@ namespace ClaudeTogether
 
     enum LightShape { Point, Cone, Area, Mask }
 
-    enum LightWhen { Always, Night, Dark }
+    enum LightWhen { Always, Night, Dark, Braking }
 
     /// <summary>One look of an asset from one side: a variant of its recipe or a PNG file, or the mirror of another view (only for symmetric assets).</summary>
     sealed class AssetView
@@ -40,6 +40,7 @@ namespace ClaudeTogether
         public double SourceI, SourceJ, SourceZ;
         public int Color = 0xFFE9B0;
         public double CoreRadius = 4, OuterRadius = 24, Falloff = 1, ConeAngle = 60, Flicker;
+        public double Strength = 0.6;                   // how bright the middle is, 0 to 1 (the share of the colour that covers what lies under it)
         public ViewDir Dir = ViewDir.PlusJ;
         public int Steps = 5;                           // brightness steps; 0 is a smooth light
         public LightWhen When = LightWhen.Night;
@@ -75,7 +76,7 @@ namespace ClaudeTogether
             Action<AssetFootprint> q = delegate(AssetFootprint f) { f.HalfI = R4(f.HalfI); f.HalfJ = R4(f.HalfJ); f.Height = R4(f.Height); f.OffsetI = R4(f.OffsetI); f.OffsetJ = R4(f.OffsetJ); };
             q(Footprint);
             foreach (AssetFootprint f in VariantFootprints) q(f);
-            foreach (AssetLight l in Lights) { l.SourceI = R4(l.SourceI); l.SourceJ = R4(l.SourceJ); l.SourceZ = R4(l.SourceZ); l.CoreRadius = R4(l.CoreRadius); l.OuterRadius = R4(l.OuterRadius); l.Falloff = R4(l.Falloff); l.ConeAngle = R4(l.ConeAngle); l.Flicker = R4(l.Flicker); }
+            foreach (AssetLight l in Lights) { l.SourceI = R4(l.SourceI); l.SourceJ = R4(l.SourceJ); l.SourceZ = R4(l.SourceZ); l.CoreRadius = R4(l.CoreRadius); l.OuterRadius = R4(l.OuterRadius); l.Falloff = R4(l.Falloff); l.ConeAngle = R4(l.ConeAngle); l.Flicker = R4(l.Flicker); l.Strength = R4(l.Strength); }
         }
 
         public AssetFootprint FootprintOf(int variant)
@@ -146,7 +147,7 @@ namespace ClaudeTogether
                 Dictionary<string, object> ld = new Dictionary<string, object>();
                 ld["shape"] = l.Shape.ToString(); ld["sourceI"] = l.SourceI; ld["sourceJ"] = l.SourceJ; ld["sourceZ"] = l.SourceZ; ld["color"] = l.Color;
                 ld["coreRadius"] = l.CoreRadius; ld["outerRadius"] = l.OuterRadius; ld["falloff"] = l.Falloff; ld["coneAngle"] = l.ConeAngle; ld["flicker"] = l.Flicker;
-                ld["dir"] = l.Dir.ToString(); ld["steps"] = l.Steps; ld["when"] = l.When.ToString();
+                ld["dir"] = l.Dir.ToString(); ld["steps"] = l.Steps; ld["when"] = l.When.ToString(); ld["strength"] = l.Strength;
                 lights.Add(ld);
             }
             d["lights"] = lights;
@@ -187,7 +188,7 @@ namespace ClaudeTogether
                     l.Shape = Enum_(Get(ld, "shape"), LightShape.Point); l.SourceI = D(Get(ld, "sourceI"), 0); l.SourceJ = D(Get(ld, "sourceJ"), 0); l.SourceZ = D(Get(ld, "sourceZ"), 0);
                     l.Color = I(Get(ld, "color"), l.Color); l.CoreRadius = D(Get(ld, "coreRadius"), l.CoreRadius); l.OuterRadius = D(Get(ld, "outerRadius"), l.OuterRadius);
                     l.Falloff = D(Get(ld, "falloff"), 1); l.ConeAngle = D(Get(ld, "coneAngle"), 60); l.Flicker = D(Get(ld, "flicker"), 0);
-                    l.Dir = Enum_(Get(ld, "dir"), ViewDir.PlusJ); l.Steps = I(Get(ld, "steps"), 5); l.When = Enum_(Get(ld, "when"), LightWhen.Night);
+                    l.Dir = Enum_(Get(ld, "dir"), ViewDir.PlusJ); l.Steps = I(Get(ld, "steps"), 5); l.When = Enum_(Get(ld, "when"), LightWhen.Night); l.Strength = D(Get(ld, "strength"), 0.6);
                     a.Lights.Add(l);
                 }
             return a;

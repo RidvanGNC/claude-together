@@ -17,6 +17,7 @@ namespace ClaudeTogether
             d.Recipe = "legacy." + table + "." + kind; d.LegacyTable = table; d.LegacyKind = kind; d.ItemKind = itemKind;
             d.Footprint.HalfI = hi; d.Footprint.HalfJ = hj; d.Footprint.Height = h; d.Footprint.OffsetI = offI;
             d.Variants = variants;
+            d.Lights = AssetLights.Defaults(table, kind);
             d.Tags.Add("legacy");
             return d;
         }
@@ -103,7 +104,7 @@ namespace ClaudeTogether
                 new[] { "9", "estate", "Estate", "Station wagon", "vehicle/car", "16" }, new[] { "10", "mini", "Mini", "Mini", "vehicle/car", "14" }, new[] { "11", "ambulance", "Ambulance", "Ambulans", "vehicle/emergency", "20" },
                 new[] { "12", "delivery", "Delivery truck", "Teslimat kamyonu", "vehicle/heavy", "24" }
             };
-            double[] carLen = { 32.4, 28.8, 36.0, 32.4, 33.6, 72.0, 42.0, 30.0, 34.0, 36.0, 25.0, 36.0, 50.0 };
+            double[] carLen = AssetLights.CarLen;
             foreach (string[] c in cars)
             {
                 int k = int.Parse(c[0]);

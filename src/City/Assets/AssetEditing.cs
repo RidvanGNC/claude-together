@@ -15,7 +15,7 @@ namespace ClaudeTogether
         /// <summary>The keys that can be set, in the order a window would list them.</summary>
         public static readonly string[] Keys =
         {
-            "name", "name-tr", "category", "item-kind", "notes", "half-i", "half-j", "height", "offset-i", "offset-j", "variants", "symmetric", "tags", "view-i", "view-j", "view-minus-i", "view-minus-j", "recipe"
+            "name", "name-tr", "category", "item-kind", "notes", "half-i", "half-j", "height", "offset-i", "offset-j", "variants", "symmetric", "tags", "view-i", "view-j", "view-minus-i", "view-minus-j", "recipe", "lights"
         };
 
         static bool Num(string text, out double v) { return double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out v); }
@@ -36,6 +36,7 @@ namespace ClaudeTogether
                 case "item-kind": d.ItemKind = v; return true;
                 case "notes": d.Notes = v; return true;
                 case "recipe": d.Recipe = v; return true;
+                case "lights": { List<AssetLight> parsed; if (!ParseLights(v, out parsed, out why)) return false; d.Lights = parsed; return true; }
                 case "half-i": if (!Num(v, out n)) { why = Loc.T("{0} is not a number.", v); return false; } d.Footprint.HalfI = n; return true;
                 case "half-j": if (!Num(v, out n)) { why = Loc.T("{0} is not a number.", v); return false; } d.Footprint.HalfJ = n; return true;
                 case "height": if (!Num(v, out n)) { why = Loc.T("{0} is not a number.", v); return false; } d.Footprint.Height = n; return true;
@@ -85,6 +86,7 @@ namespace ClaudeTogether
                 case "item-kind": return d.ItemKind;
                 case "notes": return d.Notes;
                 case "recipe": return d.Recipe;
+                case "lights": return LightsText(d);
                 case "half-i": return Text(d.Footprint.HalfI);
                 case "half-j": return Text(d.Footprint.HalfJ);
                 case "height": return Text(d.Footprint.Height);
@@ -99,6 +101,82 @@ namespace ClaudeTogether
                 case "view-minus-j": return ViewText(d, ViewDir.MinusJ);
             }
             return "";
+        }
+
+        // ---------- lights as text: one light a line, words like shape=cone src=12,3,6 color=FFF3B0 core=3 outer=60 falloff=1 cone=46 dir=i steps=5 strength=0.4 flicker=0 when=night ----------
+
+        static string DirText(ViewDir d) { return d == ViewDir.PlusI ? "i" : (d == ViewDir.PlusJ ? "j" : (d == ViewDir.MinusI ? "-i" : "-j")); }
+
+        /// <summary>One light as a line of text (the other way round of <see cref="ParseLights"/>).</summary>
+        public static string LightText(AssetLight l)
+        {
+            return "shape=" + l.Shape.ToString().ToLowerInvariant() + " src=" + Text(l.SourceI) + "," + Text(l.SourceJ) + "," + Text(l.SourceZ) + " color=" + l.Color.ToString("X6") + " core=" + Text(l.CoreRadius) + " outer=" + Text(l.OuterRadius)
+                + " falloff=" + Text(l.Falloff) + " cone=" + Text(l.ConeAngle) + " dir=" + DirText(l.Dir) + " steps=" + l.Steps + " strength=" + Text(l.Strength) + " flicker=" + Text(l.Flicker) + " when=" + l.When.ToString().ToLowerInvariant();
+        }
+
+        /// <summary>The lights of an asset as text, one a line.</summary>
+        public static string LightsText(AssetDef d)
+        {
+            List<string> lines = new List<string>();
+            foreach (AssetLight l in d.Lights) lines.Add(LightText(l));
+            return string.Join("\n", lines.ToArray());
+        }
+
+        /// <summary>Reads lights from text (lines or parts separated by semicolons). False, with the reason and the line, when a word is not understood. The rules (ranges) are the validator's.</summary>
+        public static bool ParseLights(string text, out List<AssetLight> lights, out string why)
+        {
+            lights = new List<AssetLight>(); why = "";
+            int lineNo = 0;
+            foreach (string raw in (text ?? "").Replace("\r", "").Split(new[] { '\n', ';' }))
+            {
+                string line = raw.Trim();
+                if (line.Length == 0) continue;
+                lineNo++;
+                AssetLight l = new AssetLight();
+                foreach (string word in line.Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries))
+                {
+                    int eq = word.IndexOf('=');
+                    if (eq <= 0) { why = Loc.T("Light {0}: {1} is not key=value.", lineNo, word); return false; }
+                    string k = word.Substring(0, eq).ToLowerInvariant(), v = word.Substring(eq + 1);
+                    double n;
+                    switch (k)
+                    {
+                        case "shape":
+                            switch (v.ToLowerInvariant()) { case "point": l.Shape = LightShape.Point; break; case "cone": l.Shape = LightShape.Cone; break; case "area": l.Shape = LightShape.Area; break; case "mask": l.Shape = LightShape.Mask; break; default: why = Loc.T("Light {0}: the shape {1} is not point, cone, area or mask.", lineNo, v); return false; }
+                            break;
+                        case "src":
+                            {
+                                string[] p = v.Split(',');
+                                double a, b, c;
+                                if (p.Length != 3 || !Num(p[0], out a) || !Num(p[1], out b) || !Num(p[2], out c)) { why = Loc.T("Light {0}: src needs three numbers i,j,z.", lineNo); return false; }
+                                l.SourceI = a; l.SourceJ = b; l.SourceZ = c;
+                                break;
+                            }
+                        case "color":
+                            {
+                                int rgb;
+                                if (!int.TryParse(v.TrimStart('#'), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out rgb)) { why = Loc.T("Light {0}: the colour {1} is not six hex digits.", lineNo, v); return false; }
+                                l.Color = rgb; break;
+                            }
+                        case "core": if (!Num(v, out n)) { why = Loc.T("Light {0}: {1} is not a number.", lineNo, v); return false; } l.CoreRadius = n; break;
+                        case "outer": if (!Num(v, out n)) { why = Loc.T("Light {0}: {1} is not a number.", lineNo, v); return false; } l.OuterRadius = n; break;
+                        case "falloff": if (!Num(v, out n)) { why = Loc.T("Light {0}: {1} is not a number.", lineNo, v); return false; } l.Falloff = n; break;
+                        case "cone": if (!Num(v, out n)) { why = Loc.T("Light {0}: {1} is not a number.", lineNo, v); return false; } l.ConeAngle = n; break;
+                        case "strength": if (!Num(v, out n)) { why = Loc.T("Light {0}: {1} is not a number.", lineNo, v); return false; } l.Strength = n; break;
+                        case "flicker": if (!Num(v, out n)) { why = Loc.T("Light {0}: {1} is not a number.", lineNo, v); return false; } l.Flicker = n; break;
+                        case "steps": if (!Num(v, out n) || n != Math.Floor(n) || Math.Abs(n) > 1000) { why = Loc.T("Light {0}: {1} is not a whole number.", lineNo, v); return false; } l.Steps = (int)n; break;
+                        case "dir":
+                            switch (v.ToLowerInvariant()) { case "i": l.Dir = ViewDir.PlusI; break; case "j": l.Dir = ViewDir.PlusJ; break; case "-i": l.Dir = ViewDir.MinusI; break; case "-j": l.Dir = ViewDir.MinusJ; break; default: why = Loc.T("Light {0}: the direction {1} is not i, j, -i or -j.", lineNo, v); return false; }
+                            break;
+                        case "when":
+                            switch (v.ToLowerInvariant()) { case "always": l.When = LightWhen.Always; break; case "night": l.When = LightWhen.Night; break; case "dark": l.When = LightWhen.Dark; break; case "braking": l.When = LightWhen.Braking; break; default: why = Loc.T("Light {0}: when must be always, night, dark or braking.", lineNo); return false; }
+                            break;
+                        default: why = Loc.T("Light {0}: unknown word {1}.", lineNo, k); return false;
+                    }
+                }
+                lights.Add(l);
+            }
+            return true;
         }
 
         static string ViewText(AssetDef d, ViewDir dir) { AssetView v = d.ViewOf(dir); return v == null ? "" : (v.MirrorOf >= 0 ? "mirror" : v.Ref); }
