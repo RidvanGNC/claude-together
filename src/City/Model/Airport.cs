@@ -58,6 +58,27 @@ namespace ClaudeTogether
             return Ground.Grass;
         }
 
+        /// <summary>One lamp of the airfield: where it stands (tiles), its kind (0 runway edge, white; 1 threshold, green; 2 runway end, red; 3 centre line, white; 4 taxiway edge, blue; 5 taxiway centre, green).</summary>
+        public sealed class Lamp { public double I, J; public int Kind; }
+
+        static List<Lamp> lamps;
+
+        /// <summary>The lamps of the runway and the taxiways (they burn at night, brighter while an aircraft uses the runway).</summary>
+        public static List<Lamp> Lamps()
+        {
+            if (lamps != null) return lamps;
+            List<Lamp> l = new List<Lamp>();
+            double rI0 = RunwayI0, rI1 = RunwayI1 + 1, rJ0 = RunwayJ0, rJ1 = RunwayJ1 + 1, cj = (rJ0 + rJ1) / 2;
+            Action<double, double, int> add = delegate(double i, double j, int k) { Lamp a = new Lamp(); a.I = i; a.J = j; a.Kind = k; l.Add(a); };
+            for (double i = rI0 + 1; i < rI1; i += 2) { add(i, rJ0 + 0.16, 0); add(i, rJ1 - 0.16, 0); }          // the edges
+            for (double i = rI0 + 2; i < rI1 - 1; i += 1.6) add(i, cj, 3);                                       // the centre line
+            for (double j = rJ0 + 0.3; j < rJ1; j += 0.5) { add(rI0 + 0.12, j, 1); add(rI1 - 0.12, j, 2); }       // the green threshold lights, the red lights of the end
+            for (double i = TaxiI0 + 1; i < TaxiI1 + 1; i += 3) { add(i, TaxiJ0 + 0.12, 4); add(i, TaxiJ1 + 0.88, 4); }
+            for (double i = TaxiI0 + 1.5; i < TaxiI1 + 1; i += 2.5) add(i, TaxiJ0 + 1.0, 5);
+            lamps = l;
+            return l;
+        }
+
         /// <summary>True for the ground aircraft use (the compound's locked ground: nothing may be built on it).</summary>
         public static bool IsAirfield(Ground g) { return g == Ground.Runway || g == Ground.Taxiway || g == Ground.Apron; }
     }

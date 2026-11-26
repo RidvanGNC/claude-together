@@ -32,7 +32,7 @@ namespace ClaudeTogether
             a("building", "Buildings", "Bina");
             a("building/residential", "Homes", "Konut"); a("building/commercial", "Shops and offices", "Ticaret ve ofis"); a("building/public", "Public", "Kamu"); a("building/special", "Special", "Özel"); a("building/construction", "Construction", "İnşaat"); a("building/part", "Parts", "Bina parçası");
             a("vehicle", "Vehicles", "Araç");
-            a("vehicle/car", "Cars", "Otomobil"); a("vehicle/heavy", "Trucks and buses", "Kamyon ve otobüs"); a("vehicle/emergency", "Emergency", "Acil durum"); a("vehicle/rail", "Rail", "Raylı"); a("vehicle/construction", "Construction", "İş makinesi");
+            a("vehicle/car", "Cars", "Otomobil"); a("vehicle/heavy", "Trucks and buses", "Kamyon ve otobüs"); a("vehicle/air", "Aircraft", "Hava taşıtı"); a("vehicle/emergency", "Emergency", "Acil durum"); a("vehicle/rail", "Rail", "Raylı"); a("vehicle/construction", "Construction", "İş makinesi");
             a("living", "Living", "Canlı");
             a("living/people", "People", "İnsan"); a("living/animal", "Animals", "Hayvan");
             a("plant", "Plants", "Bitki");

@@ -25,6 +25,7 @@ namespace ClaudeTogether
         Dumpster, TrashCan, Truck, Cleaner,
         BeachCar, BeachPerson, BeachLier, Castle, Buoy,
         PropMotion,
+        Aircraft, AircraftShadow,
         Glow, Floating
     }
 
@@ -88,6 +89,8 @@ namespace ClaudeTogether
             put(ItemKind.Castle,      R(W, 0.05, 0.3,  0.3,  14, 20,  30));
             put(ItemKind.Buoy,        R(W, 0,    0.15, 0.15, 6,  8,   14));
             put(ItemKind.PropMotion,  R(W, 0.2,  0.25, 0.25, 22, 60,  190));
+            put(ItemKind.Aircraft,    R(W, 0.6,  1.7,  1.7,  30, 60,  80));
+            put(ItemKind.AircraftShadow, R(D, 0, 1.7,  1.7,  0,  60,  20));
             put(ItemKind.Glow,        R(O, 0,    0,    0,    0,  60,  60));
             put(ItemKind.Floating,    R(O, 0,    0.1,  0.1,  0,  20,  40));
             for (int k = 0; k < t.Length; k++) if (!set[k]) throw new InvalidOperationException("The layer table has no rule for " + (ItemKind)k);

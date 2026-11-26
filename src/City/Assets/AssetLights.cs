@@ -42,6 +42,15 @@ namespace ClaudeTogether
                 }
             }
             if (table == "building" && kind == 27) l.Add(Make(LightShape.Point, 24, 24, 95, 0xFF5A4A, 1, 9, 0.7, 0, LightWhen.Night));      // the red lamp on the mast of the tower
+            if (table == "aircraft")
+            {
+                double span = kind == 0 ? 39 : 34, back = kind == 0 ? -40 : -33, nose = kind == 0 ? 40 : 30;
+                l.Add(Make(LightShape.Point, kind == 0 ? -12 : 1, -span, kind == 0 ? 9.5 : 14, 0xFF3020, 1, 7, 0.6, 0, LightWhen.Night));         // the red light on the left wing tip
+                l.Add(Make(LightShape.Point, kind == 0 ? -12 : 1, span, kind == 0 ? 9.5 : 14, 0x30FF70, 1, 7, 0.6, 0, LightWhen.Night));          // the green one on the right
+                AssetLight strobe = Make(LightShape.Point, back, 0, kind == 0 ? 30 : 24, 0xFFFFFF, 1, 8, 0.7, 0, LightWhen.Night); strobe.Flicker = 0.85; l.Add(strobe);       // the white strobe on the tail
+                AssetLight beacon = Make(LightShape.Point, 0, 0, 14.5, 0xFF3020, 1, 6, 0.7, 0, LightWhen.Night); beacon.Flicker = 0.9; l.Add(beacon);                          // the beacon on top
+                AssetLight landing = Make(LightShape.Cone, nose, 0, 6, 0xFFF3C0, 3, 70, 0.3, 5, LightWhen.Night); landing.ConeAngle = 24; l.Add(landing);                      // the landing light
+            }
             if (table == "car")
             {
                 double hl = CarLen[kind] / 2, hw = kind == 5 ? 8.65 : (kind == 12 ? 8.1 : 7.45);
@@ -63,6 +72,13 @@ namespace ClaudeTogether
 
         /// <summary>The lamp of a traffic signal (the colour is set by the state of the signal).</summary>
         public static readonly AssetLight Signal = Make(LightShape.Point, 0, 0, 0, 0x5CFFA0, 1, 5, 0.36, 0, LightWhen.Night);
+
+        /// <summary>The lamps of the airfield by kind (see <see cref="Airport.Lamp"/>): runway edge, threshold, runway end, centre line, taxiway edge, taxiway centre.</summary>
+        public static readonly AssetLight[] AirfieldLamps =
+        {
+            Make(LightShape.Point, 0, 0, 1, 0xFFFFFF, 0.5, 5, 0.42, 0, LightWhen.Night), Make(LightShape.Point, 0, 0, 1, 0x30FF70, 0.5, 5, 0.5, 0, LightWhen.Night), Make(LightShape.Point, 0, 0, 1, 0xFF3020, 0.5, 5, 0.5, 0, LightWhen.Night),
+            Make(LightShape.Point, 0, 0, 0, 0xFFFFFF, 0.4, 3.5, 0.34, 0, LightWhen.Night), Make(LightShape.Point, 0, 0, 1, 0x3070FF, 0.5, 4.5, 0.5, 0, LightWhen.Night), Make(LightShape.Point, 0, 0, 0, 0x30FF70, 0.4, 3.5, 0.3, 0, LightWhen.Night)
+        };
 
         /// <summary>The headlight of a tram: a wide cone ahead and a glow at the lamp.</summary>
         public static readonly AssetLight TramHeadCone = Cone(0xFFF2C0, 70, 60, 0.30);

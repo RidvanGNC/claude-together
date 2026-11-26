@@ -24,8 +24,7 @@ namespace ClaudeTogether
                 if (mull) g.P.R(x, yb - h - 2, 1, h, C(Ramp.White, 2));
                 else { g.P.R(x, yb - h - 2, 1, h / 2, Pal.Shift(top)); g.P.R(x, yb - h - 2 + h / 2, 1, h - h / 2, Pal.Shift(low)); }
             }
-            g.P.R(xW + 8, yW + 4 - (int)H + 1, 1, 1, 0);                                              // (keeps the first column's row defined)
-            if (night && curGlows != null) curGlows.Add(new[] { xW + 8, yW + 4 - (int)H + 1, cols - 16, (int)H - 4, Pal.WarmLightDeep });
+            if (night && curGlows != null) for (int c = 8; c + 12 <= cols - 8; c += 12) curGlows.Add(new[] { xW + c, yW + (c + 6) / 2 - (int)H - 2, 12, (int)H - 4, Pal.WarmLightDeep });       // the glass wall slants: one glow for every piece of it
             WindowsRow(g, b, false, 0, 2, 12, 9, 5, false);                                            // the end wall
             int mid = cols / 2;
             Awning(g, b, mid - 30, 60, (int)H - 6, 4, Ramp.Steel, Ramp.White);

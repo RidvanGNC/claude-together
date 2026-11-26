@@ -144,6 +144,8 @@ namespace ClaudeTogether
             r.AddBuiltin(Make("landform.mountain", "Mountain", "Dağ", "landform/mountain", "special", 0, "Mountain", 3.0, 3.0, 200, 0, 6));
             r.AddBuiltin(Make("landform.edge-wall", "Wall of the edge", "Kenar dağ duvarı", "landform/edge", "special", 1, "EdgeWall", 4.5, 3.5, 100, 0, 3));
             r.AddBuiltin(Make("structure.footbridge", "Footbridge", "Yaya köprüsü", "structure/bridge", "special", 2, "BridgePiece", 0.4, 2.8, 38, 0, 1));
+            r.AddBuiltin(Make("vehicle.aircraft-jet", "Jet aircraft", "Jet uçak", "vehicle/air", "aircraft", 0, "Aircraft", 1.75, 1.65, 30, 0, 5));
+            r.AddBuiltin(Make("vehicle.aircraft-prop", "Propeller aircraft", "Pervaneli uçak", "vehicle/air", "aircraft", 1, "Aircraft", 1.4, 1.35, 28, 0, 5));
             r.AddBuiltin(Make("vehicle.tram", "Tram", "Tramvay", "vehicle/rail", "special", 3, "Tram", 1.3, 0.3, 21, 0, 1));
             r.AddBuiltin(Make("living.citizen", "Citizen", "Vatandaş", "living/people", "special", 4, "Walker", 0.12, 0.12, 16, 0, 24));
             r.AddBuiltin(Make("structure.tunnel", "Tunnel mouth", "Tünel ağzı", "structure/transit", "special", 5, "EdgeWall", 2.0, 0.3, 30, 0, 1));

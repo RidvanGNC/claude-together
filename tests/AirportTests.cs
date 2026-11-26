@@ -131,6 +131,85 @@ static class AirportTests
         string tw2 = es.Move(tower, 6.5, -22);                                         // ... but the plaza beside the terminal is firm ground
         editOk = editOk && tw != null && tw2 == null && es.Undo();
         Check(editOk, "airport: nothing can be put on the runway, taxiway or apron; the terminal and the jet bridges are locked; the tower can be moved onto firm ground " + tw + "|" + tw2);
+
+        // the aircraft: a schedule that repeats; runway and stands never wanted twice; nobody on the ground comes near another; smooth motion; parked exactly at the stands
+        IList<AirTraffic.Flight> fl = AirTraffic.Flights;
+        bool schedOk = fl.Count >= 5; string schedWhy = "";
+        HashSet<int> usedStands = new HashSet<int>();
+        foreach (AirTraffic.Flight f in fl) { usedStands.Add(f.Stand); if (f.Life >= AirTraffic.Period - 5) { schedOk = false; schedWhy += "flight " + f.Index + " lives " + f.Life + "; "; } }
+        schedOk = schedOk && usedStands.Count == Airport.StandColumns.Length;
+        int maxOnRunway = 0, overSeen = 0; double minGap = 99; string gapWhy = ""; bool jumps = false, ground = true, heading = true, zOk = true; string flowWhy = "";
+        Dictionary<int, AircraftState> prev = new Dictionary<int, AircraftState>();
+        bool parkedExact = false;
+        for (double t = 0; t < AirTraffic.Period; t += 0.1)
+        {
+            List<AircraftState> now = AirTraffic.At(t);
+            int onRunway = 0;
+            foreach (AircraftState a in now)
+            {
+                if (a.Phase == AirPhase.Over) { overSeen++; if (a.Z < 150) zOk = false; continue; }
+                if (a.I > -9 && a.I < 44 && Math.Abs(a.J - AirTraffic.RunwayJ) < 1.7 && a.Z < 45) onRunway++;
+                if (a.Z < 0 || a.Z > 200) { zOk = false; flowWhy += "z " + a.Z + "; "; }
+                if (a.OnGround && a.Phase != AirPhase.Approach)
+                {
+                    Ground g = City.GroundAt((int)Math.Floor(a.I), (int)Math.Floor(a.J));
+                    if (!Airport.IsAirfield(g)) { ground = false; if (flowWhy.Length < 300) flowWhy += "aircraft on " + g + " at " + a.I + "," + a.J + " (" + a.Phase + "); "; }
+                }
+                if (a.Phase == AirPhase.Park) { parkedExact = Math.Abs(a.J - AirTraffic.StandJ) < 1e-6 && Math.Abs(a.I - (Airport.StandColumns[a.Stand] + 0.5)) < 1e-6 && Math.Abs(a.Heading - Math.PI / 2) < 1e-6; if (!parkedExact) flowWhy += "parked off the stand; "; }
+                AircraftState p;
+                if (prev.TryGetValue(a.Flight, out p) && p != null)
+                {
+                    double step = Math.Sqrt((a.I - p.I) * (a.I - p.I) + (a.J - p.J) * (a.J - p.J));
+                    if (step > 0.8) { jumps = true; if (flowWhy.Length < 300) flowWhy += "jump " + step + " at " + t + " (" + a.Phase + "); "; }
+                    double dh = Math.Abs(a.Heading - p.Heading); while (dh > Math.PI) dh = Math.Abs(dh - 2 * Math.PI);
+                    if (dh > 0.3) { jumps = true; if (flowWhy.Length < 300) flowWhy += "turn " + dh + " at " + t + " (" + a.Phase + "); "; }
+                    if (step > 0.02 && a.Phase != AirPhase.Pivot)                                    // the nose points the way it moves (the other way when pushed back)
+                    {
+                        double mv = Math.Atan2(a.J - p.J, a.I - p.I) + (a.Reverse ? Math.PI : 0), dd = Math.Abs(mv - a.Heading); while (dd > Math.PI) dd = Math.Abs(dd - 2 * Math.PI);
+                        if (dd > 0.35) { heading = false; if (flowWhy.Length < 300) flowWhy += "heading " + dd + " at " + t + " (" + a.Phase + "); "; }
+                    }
+                }
+                prev[a.Flight] = a;
+            }
+            maxOnRunway = Math.Max(maxOnRunway, onRunway);
+            for (int x = 0; x < now.Count; x++) for (int y = x + 1; y < now.Count; y++)
+                if (now[x].OnGround && now[y].OnGround && now[x].Phase != AirPhase.Over && now[y].Phase != AirPhase.Over)
+                {
+                    double gap = Math.Sqrt((now[x].I - now[y].I) * (now[x].I - now[y].I) + (now[x].J - now[y].J) * (now[x].J - now[y].J));
+                    if (gap < minGap) { minGap = gap; gapWhy = " at " + Math.Round(t, 1) + " s: flights " + now[x].Flight + " (" + now[x].Phase + ") and " + now[y].Flight + " (" + now[y].Phase + ")"; }
+                }
+            // flights that are not there any more must not be remembered as moving
+            HashSet<int> alive = new HashSet<int>(); foreach (AircraftState a in now) alive.Add(a.Flight);
+            foreach (int k in prev.Keys.ToList()) if (!alive.Contains(k)) prev.Remove(k);
+        }
+        Check(schedOk, "airport: the schedule has six flights over four stands and none lasts as long as the period " + schedWhy);
+        Check(maxOnRunway <= 1, "airport: never two aircraft on or low over the runway at once (at most " + maxOnRunway + ")");
+        Check(minGap >= 3.4, "airport: aircraft on the ground never come nearer than " + Math.Round(minGap, 2) + " tiles to each other" + gapWhy);
+        Check(!jumps && heading, "airport: every aircraft moves smoothly (no jumps, no sudden turns) and its nose points the way it goes (tail first when pushed back) " + flowWhy);
+        Check(ground && zOk && parkedExact, "airport: aircraft on the ground keep to the runway, taxiways and apron, park exactly at their stands, fly at sensible heights, and overflights stay high " + flowWhy);
+        // time is a function: the same at a moment and one period later, and overflights do pass
+        bool periodic = true;
+        foreach (double t in new[] { 3.3, 77.7, 155.5, 301.1 })
+        {
+            List<AircraftState> a1 = AirTraffic.At(t), a2 = AirTraffic.At(t + AirTraffic.Period);
+            if (a1.Count != a2.Count) periodic = false;
+            for (int k = 0; k < a1.Count && k < a2.Count; k++) if (Math.Abs(a1[k].I - a2[k].I) > 1e-6 || Math.Abs(a1[k].J - a2[k].J) > 1e-6 || Math.Abs(a1[k].Z - a2[k].Z) > 1e-6) periodic = false;
+        }
+        Check(periodic && overSeen > 100, "airport: the schedule repeats exactly every period, and aircraft cross the sky (" + overSeen + " samples of overflights)");
+
+        // the lamps of the airfield and the lights of the aircraft
+        bool lampsOk = true; int[] byKind = new int[6]; string lampWhy = "";
+        foreach (Airport.Lamp lamp in Airport.Lamps())
+        {
+            byKind[lamp.Kind]++;
+            Ground lg = City.GroundAt((int)Math.Floor(lamp.I), (int)Math.Floor(lamp.J));
+            bool taxiKind = lamp.Kind == 4 || lamp.Kind == 5;
+            if (!(taxiKind ? lg == Ground.Taxiway : lg == Ground.Runway)) { lampsOk = false; lampWhy += "lamp " + lamp.Kind + " on " + lg + " at " + lamp.I + "," + lamp.J + "; "; }
+        }
+        for (int k = 0; k < 6; k++) if (byKind[k] < 6) { lampsOk = false; lampWhy += "kind " + k + " has " + byKind[k] + "; "; }
+        bool aircraftLights = reg.ByLegacy("aircraft", 0) != null && reg.ByLegacy("aircraft", 0).Lights.Count == 5 && reg.ByLegacy("aircraft", 1).Lights.Count == 5
+            && reg.ByLegacy("aircraft", 0).Lights.Count(delegate(AssetLight l) { return l.Shape == LightShape.Cone; }) == 1 && AssetLights.AirfieldLamps.Length == 6;
+        Check(lampsOk && aircraftLights, "airport: the runway and taxiway lamps stand on their own ground (white and green at the ends, red at the far end, blue and green on the taxiways), and the aircraft have wing lights, a strobe, a beacon and a landing light " + lampWhy);
         CityMap.Use(0);
     }
 }

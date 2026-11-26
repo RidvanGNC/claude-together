@@ -121,6 +121,7 @@ namespace ClaudeTogether
                     return FromSprite(MakeProp(k, 0));
                 case "tree": return FromSprite(MakeTree(k, 0));
                 case "car": return FromSprite(MakeCar(k, 0, 0, 1, false, false));
+                case "aircraft": return FromSprite(MakeAircraft(k, 0, 2, 0, true, true));
                 case "building": return FromSprite(MakeBuilding(SampleBuilding(k)));
                 case "ground": return GroundPreview(d.Id.Substring(d.Id.IndexOf('.') + 1));
                 case "special":

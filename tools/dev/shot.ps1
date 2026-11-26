@@ -20,7 +20,7 @@ foreach ($s in $Shots.Split(';')) {
   $a = $s.Split(',')
   $name = $a[0]; $i = [double]$a[1]; $j = [double]$a[2]; $hour = [double]$a[3]; $scale = [int]$a[4]; $zs = 1; if ($a.Count -gt 5) { $zs = [int]$a[5] }; $fms = 5000; if ($a.Count -gt 6) { $fms = [int]$a[6] }
   $wa.GetField('ZoomStep').SetValue($null, $zs)
-  $v.Freeze((New-Object DateTime 2026,6,15,([int][math]::Floor($hour)),([int](($hour - [math]::Floor($hour))*60)),0), $fms)
+  $v.Freeze(([datetime]'2026-06-15').AddHours($hour), $fms)           # to the second: the hour may have decimals
   $px = [int]($camX + ($i - $j) * 24 - 248); $py = [int]($camY + ($i + $j) * 12 - 150)
   $wa.GetField('PanX').SetValue($null, $px); $wa.GetField('PanY').SetValue($null, $py)
   $v.Simulate(0.2)

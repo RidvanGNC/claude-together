@@ -131,6 +131,26 @@ namespace ClaudeTogether
             if (airMarks.TryGetValue(AirKey(i, j), out l)) foreach (GMark m in l) FillGroundQuad(p, g, m.I0, m.I1, m.J0, m.J1, C(m.R, m.T));
         }
 
+        /// <summary>The lights of the runway and the taxiways at night, all in one thing drawn over the airfield (only the ones in view).</summary>
+        static void AddAirfieldLights(List<Item> items, Iso g, AnimFrame f)
+        {
+            if (!Pal.Night) return;
+            int x0 = g.X(Airport.I0, Airport.J1), x1 = g.X(Airport.I1, Airport.J0), y0 = g.Y(Airport.I0, Airport.J0, 10), y1 = g.Y(Airport.I1, Airport.J1, 0);
+            if (!OnScreen(x0, y0, x1 - x0, y1 - y0)) return;
+            double mult = AirTraffic.RunwayInUse(f.Hour * 3600.0) ? 1.0 : 0.65;
+            items.Add(Mk(ItemKind.Glow, new Box3(Airport.I0, Airport.I1, Airport.J0, Airport.J1, 0, 2), x0, y0, x1, y1, delegate(Px p)
+            {
+                foreach (Airport.Lamp l in Airport.Lamps())
+                {
+                    int sx = g.X(l.I, l.J), sy = g.Y(l.I, l.J, 0);
+                    if (!OnScreen(sx - 8, sy - 8, 16, 16)) continue;
+                    AssetLight al = AssetLights.AirfieldLamps[l.Kind];
+                    DrawLightAt(p, al, sx, sy - (int)al.SourceZ, ViewDir.PlusI, -1, l.Kind == 3 || l.Kind == 5 ? mult * 0.8 : mult);
+                    p.R(sx, sy - (int)al.SourceZ, 1, 1, l.Kind == 1 ? Pal.NeonGreen : (l.Kind == 2 ? Pal.NeonRed : (l.Kind == 4 ? Pal.NeonBlue : Pal.NeonWhite)));
+                }
+            }));
+        }
+
         // ---------- the wall and its portals ----------
 
         sealed class WallPiece { public double I0, Len, Pa = -1, Pb = -1; }

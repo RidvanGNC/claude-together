@@ -44,6 +44,8 @@ namespace ClaudeTogether
                 List<Item> items = new List<Item>();
                 AddLots(items, g, f);
                 AddAirportWall(items, g);
+                if (!EditMode) AddAircraft(items, g, f);
+                AddAirfieldLights(items, g, f);
                 BuoyLine(items, g, f.Ms);
                 AddTerrain(items, g);
                 if (!EditMode) AddFlow(items, g, f);
