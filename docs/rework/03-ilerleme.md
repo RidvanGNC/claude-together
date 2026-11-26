@@ -5,7 +5,7 @@ Commit: küçük düzeltmeler için ayrı commit atılmaz; her aşama (veya anla
 
 ## Nereden devam
 
-**5a, 5b, 5c bitti**: harita modeli, arazi halkası (tek yükseklik alanı, chunk boyama, tünel ağızları) ve `.map` dosyası (`src/City/Bake`). Sıradaki: **aşama 6 – Texture Connection Generator**. Plan: (1) ayrık malzemeler (yol/kaldırım/çim/su/kum…) için köşe sahipliği (dual-grid ya da öncelik tablosu): iki karenin kesiştiği köşede hangi malzemenin çizileceği kuralla belirlenir, çakışma ve boşluk kalmaz; (2) `WorldGround` chunk boyama bu kuralı kullanır; (3) testler: her köşede tek sahip, simetri, boşluk/çakışma yok, rastgele haritalarda. İsteğe bağlı: arazi chunk'larını `GetReady` listesine ekleyip sprite belirmesini azalt.
+**Aşama 6 bitti**: `src/City/Connect/Connections.cs` (köşe sahipliği: kural tablosu, `Owner`/`OwnerAt`), `WorldConnect.cs` (çizim geçişi), `tests/ConnectTests.cs`. Sıradaki: **aşama 7 – Düzenleme modu**. Plan: (1) `src/City/Edit/` (mantık): `EditSession` + komut yığını (taşı, döndür, sil, kopyala/yapıştır, değiştir, yeni yerleştir) ve geri al/yinele; her komut `MapValidator`/yerleşim kurallarından geçer (bina ayak izi çakışması, lot içi, yola bakan kapı), geçersizse reddedilir; (2) kirli chunk işaretleme (zemin ve sprite önbelleği yalnız değişen chunk'ı yeniler); (3) düzenleme modunda simülasyon (araç, yaya, tramvay, plaj, hava) durur ve gizlenir, hesap yapılmaz; (4) araç çubuğu arayüzü (piksel stili, `PixelUi`), asset paleti Asset Manager kayıtlarından; (5) fuzz testleri (rastgele oluştur/sil/taşı/yapıştır/uzaklaştır/anormal yerleşim, geri al = önceki hal, kaydet-yükle eşitliği).
 Hızlı komutlar: `powershell -File tools/dev/floorcheck.ps1` (testler), `tools/dev/build.ps1`, `tools/dev/shot.ps1`, `tools/dev/assetui.ps1`.
 
 ## Yapılacaklar
@@ -19,7 +19,7 @@ Hızlı komutlar: `powershell -File tools/dev/floorcheck.ps1` (testler), `tools/
   - [x] 5a MapModel (zemin ızgarası + kavşaklar + direkler), MapGenerator, MapValidator; trafik ışığı direkleri kavşaklardan türetilir (harita dışı direk hatası çözüldü)
   - [x] 5b arazi halkası: tek yükseklik alanı (kuzey/batı/doğu), chunk chunk boyama, tünel ağızları yol uçlarından; duvar parçaları ve tepe spritelerinin kaldırılması
   - [x] 5c `.map` dosyası (ikili): zemin + parseller + kavşak + arazi, sürüm başlığı, CRC, bozuksa yeniden üretme
-- [ ] 6 Texture Connection Generator + dağ halkası chunk boyama
+- [x] 6 Texture Connection Generator (zemin köşe sahipliği; dağ halkası chunk boyama 5b'de yapıldı)
 - [ ] 7 Düzenleme modu (araçlar, geri al/yinele, fuzz)
 - [ ] 8 Işık motoru
 - [ ] 9 Cilalama, belgeler
@@ -35,3 +35,4 @@ Hızlı komutlar: `powershell -File tools/dev/floorcheck.ps1` (testler), `tools/
 - 2026-11-26: aşama 5a: `src/City/Gen/` (MapModel, MapGenerator, MapValidator, README), `City.GroundAt` modelden okur (`GroundAtRaw` kuraldan), `CityMap.Stamp`, `AddLights` kavşak direklerini modelden alır, `tests/MapTests.cs` (40 harita: model = kural, doğrulayıcı, deterministik, direkler harita içinde, negatif testler), `tests/FloorCheck.cs` kontrol sayısını yazar (292).
 - 2026-11-26: aşama 5b: `src/City/Gen/Terrain.cs` (TerrainModel: tek yükseklik alanı, uçurum, tepeler, güneyde denize iniş, tünel ağızları), `WorldMountain.cs` dünya-koordinatlı chunk boyayıcı (8x8 kare, piksel sanat: dither, çim/toprak/kaya, katmanlı uçurum, çalı/çakıl/ağaç, tünel ağızları), `ItemKind.TerrainFront`, eski duvar/tepe sprite kodu kaldırıldı, `tests/MapTests.cs` arazi testleri.
 - 2026-11-26: aşama 5c: `src/City/Bake/` (MapFile ikili biçim + CRC, MapStore tohum başına dosya, atomik yazma), `MapGenerator.Obtain` önce dosyayı okur, `City.AllLots/InstallLots`, `MapGenerator.RulesVersion`, `Paths.MapsDir`; testler: gidiş-dönüş eşitliği (5 harita), bozuk/kesik/yabancı dosya reddi + rastgele bozma (exception yok), bozuk dosyada yeniden üretim. ALL PASS (302).
+- 2026-11-26: aşama 6: `src/City/Connect/` (Connections: öncelik + kural tablosu, `Owner` köşe sahipliği: tek çeyrek yuvarlanır, üç çeyrek dolgu alır, düz kenar ve dama dokunulmaz), `src/City/Render/WorldConnect.cs` (her karo boyandıktan sonra komşu malzemenin sahip olduğu pikseller boyanır; köprü karoları nötr), göletler, çimen ve kaldırım köşeleri, kavşak kaldırım yuvarlaması; `tests/ConnectTests.cs` (kural tablosu, 6 malzemenin tüm 1296 düzeni x 1681 yer: tek sahip, uzakta değişmez, ayna/dönüş simetrisi, düz kenar, şekiller, rastgele harita, gerçek şehir). ALL PASS (310). Ekran görüntüsünde gölet uçları yuvarlak.

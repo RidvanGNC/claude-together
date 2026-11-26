@@ -125,7 +125,7 @@ namespace ClaudeTogether
         {
             Ground k = City.GroundAt(i, j);
             // a bridge over the river: water below, the deck a little higher with a concrete edge
-            if (i >= CityMap.RiverI0 && i <= CityMap.RiverI1 && (j <= CityMap.PavJ || (j >= CityMap.PromJ && j < CityMap.SandJ)) && (k == Ground.Road || k == Ground.Walk || k == Ground.Sidewalk || k == Ground.Tram || k == Ground.Boardwalk))
+            if (BridgeTile(i, j, k))
             {
                 Tile(p, cx, cy, C(Ramp.Water, 2), -1, C(Ramp.Water, 3), City.Hash(i, j, 9));
                 Tile(p, cx, cy, C(Ramp.Concrete, 1), -1, -1, 0);
@@ -135,6 +135,7 @@ namespace ClaudeTogether
                 return;
             }
             PaintTileKind(p, g, i, j, k, cx, cy);
+            ConnectPass(p, i, j, cx, cy);
             RouteRails(g, i, j);
         }
 

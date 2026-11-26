@@ -1,0 +1,3 @@
+# src/City/Connect
+
+The Texture Connection Generator for the ground. Tiles are painted whole; where different materials meet, the **corner** (the point four tiles share) decides who owns each pixel near it. A rule says which material rounds into which (a pond into the lawn, a lawn into the pavement, the kerb at a junction). `Connections.Owner` is a pure function of the four tiles round a corner and a place near it, so every pixel has exactly one owner (no overlap, no gap), a mirrored arrangement gives a mirrored answer, and far from a corner nothing changes. The painter (`src/City/Render/WorldConnect.cs`) only asks it and colours the pixels. Logic only (compiled by the tests).
