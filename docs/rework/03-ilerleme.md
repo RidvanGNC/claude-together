@@ -5,7 +5,7 @@ Commit: küçük düzeltmeler için ayrı commit atılmaz; her aşama (veya anla
 
 ## Nereden devam
 
-**Aşama 8 bitti**: ışık motoru (`src/City/Light`, `AssetLights`, `WorldLight.cs`). Sıradaki: **aşama 9 – Cilalama ve belgeler**. Plan: (1) elle kalan `Halo` (pencere/tabela dikdörtgen parlaması) ve `Glow` kullanımları gözden geçirilir, pencere ışıkları `Area` ışığına taşınabilir mi karar verilir; (2) gerçek uygulamada baştan sona deneme: düzenleme modu + harita dosyası + gece/gündüz geçişi + yakınlaştırma, hız ölçümü (kare süresi, chunk/sprite ısınma); (3) arazi chunk'larını `GetReady` listesine ekleyip belirmeyi azaltma; (4) AGENTS.md ve README tutarlılığı, `docs/rework` kapanış notu, yapılacaklar listesi (havalimanı ve ofis iç tasarımında kabartmalı öğeler hatırlatması: kullanıcıya söylenecek); (5) son tam test + derleme + MSI yapı denemesi.
+**Yeniden yapılanma bitti (aşama 0–9).** Açık kalan isteğe bağlı işler: (1) pencere/tabela `Halo` parlaması hâlâ sprite çizilirken toplanan dikdörtgenlerle yapılıyor (alan ışığına çevrilebilir); (2) istasyona tıklayınca yeraltı durağı görünümü; (3) kullanıcıya hatırlatılacaklar: **büyük bir alana havalimanı** ve **ofis iç tasarımında kabartmalı öğeler ve ayrıntılar**; (4) GitHub Actions'ta Mono testleri (`sh tests/run.sh`) yeni test dosyalarıyla bu makinede çalıştırılamadı (Mono yok): ilk push'ta CI sonucuna bakılmalı.
 Hızlı komutlar: `powershell -File tools/dev/floorcheck.ps1` (testler), `tools/dev/build.ps1`, `tools/dev/shot.ps1`, `tools/dev/assetui.ps1`.
 
 ## Yapılacaklar
@@ -22,7 +22,7 @@ Hızlı komutlar: `powershell -File tools/dev/floorcheck.ps1` (testler), `tools/
 - [x] 6 Texture Connection Generator (zemin köşe sahipliği; dağ halkası chunk boyama 5b'de yapıldı)
 - [x] 7 Düzenleme modu (araçlar, geri al/yinele, fuzz)
 - [x] 8 Işık motoru
-- [ ] 9 Cilalama, belgeler
+- [x] 9 Cilalama, belgeler
 
 ## Yapılanlar
 
@@ -38,3 +38,4 @@ Hızlı komutlar: `powershell -File tools/dev/floorcheck.ps1` (testler), `tools/
 - 2026-11-26: aşama 6: `src/City/Connect/` (Connections: öncelik + kural tablosu, `Owner` köşe sahipliği: tek çeyrek yuvarlanır, üç çeyrek dolgu alır, düz kenar ve dama dokunulmaz), `src/City/Render/WorldConnect.cs` (her karo boyandıktan sonra komşu malzemenin sahip olduğu pikseller boyanır; köprü karoları nötr), göletler, çimen ve kaldırım köşeleri, kavşak kaldırım yuvarlaması; `tests/ConnectTests.cs` (kural tablosu, 6 malzemenin tüm 1296 düzeni x 1681 yer: tek sahip, uzakta değişmez, ayna/dönüş simetrisi, düz kenar, şekiller, rastgele harita, gerçek şehir). ALL PASS (310). Ekran görüntüsünde gölet uçları yuvarlak.
 - 2026-11-26: aşama 7: `src/City/Edit/` (EditGeom, EditRules: yerleşim kuralları; EditSession: Move/Rotate/Delete/Place/Replace/Copy/Paste, geri al/yinele, Save; EditPalette), `City.NewBuilding`, `MapGenerator.Prepare` (parseller sorulma sırasından bağımsız), bina sprite anahtarı konumdan bağımsız (`BuildingKey`), `WorldArt.Edit.cs` (EditMode: trafik/yaya/tramvay kapalı, seçim için PickAt, EditHook), `FloorView.CityEdit.cs` (piksel araç çubuğu, sürükle-taşı, hayalet, kısayollar), HUD'da **Şehri düzenle / Bitti**, 42 Türkçe metin, `tools/dev/cityedit.ps1`, `tests/EditTests.cs` (kurallar, her işlem, hepsini geri al = üretilen harita, kaydet-oku eşitliği, bozuk dosya, ~4500 rastgele/anormal düzenleme). ALL PASS (323).
 - 2026-11-26: aşama 8: `src/City/Light/LightMath.cs` (Intensity: nokta/koni/alan, adımlar, Reach, Turn, On, Flicker), `AssetLight.Strength` ve `LightWhen.Braking`, `src/City/Assets/AssetLights.cs` (sokak lambası, her arabanın far konileri ve stop lambaları, taksi tabelası, polis/ambulans flaşörü, sinyal lambası, tramvay farı), `src/City/Render/WorldLight.cs` (ışık damgası önbelleği, DrawLights/DrawLightAt, LightPicture), elle yazılmış Glow'ların (lamba, araç, tramvay, sinyal) yerine motor, asset yöneticisinde Işıklar alanı + gece önizlemesi, `AssetEditing.ParseLights/LightsText` (CLI ile aynı), 15 Türkçe metin, `tests/LightTests.cs`. ALL PASS (333).
+- 2026-11-26: aşama 9: arazi chunk'ları boştaki zamanda önceden hazırlanıyor (`warm`), süre ölçümü (`tools/dev/perf.ps1`: ilk kare en çok ~150 ms, sonrası 3-13 ms ortalama, yakınlaştırmadan ve geceden bağımsız), `CityMap.Reload`, `MapStore.MoveAside` ve menüde **Şehri ilk yapıldığı haline döndür** (dosya silinmez, kenara alınır), `assets show` ışıkları da yazar, README (İngilizce ve Türkçe) şehir özelliğiyle güncellendi, AGENTS.md depo haritası yeni dosyalarla, build.cmd ile iki exe derlendi, testler ALL PASS (334).

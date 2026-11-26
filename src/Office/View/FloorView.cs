@@ -192,6 +192,20 @@ namespace ClaudeTogether
             Invalidate();
         }
 
+        /// <summary>Puts the city back as the rules made it: the file with the changes is kept aside, the map is made again.</summary>
+        public void ResetMapEdits()
+        {
+            EndCityEdit(false);
+            int seed = Updates.MapSeed();
+            MapStore.MoveAside(seed);
+            CityMap.Use(seed);
+            CityMap.Reload();
+            MapGenerator.Reset();
+            WorldArt.NewMap();
+            flow = null;
+            Invalidate();
+        }
+
         void NewUpperSwings()
         {
             upperSwings = new Swing[upper.Doors.Count];

@@ -316,9 +316,15 @@ namespace ClaudeTogether
                     for (int a = 0; a <= 4; a++) for (int b = 0; b <= 4; b++) top = Math.Max(top, t.Macro(i0 + a * ChunkTiles / 4.0, j0 + b * ChunkTiles / 4.0));
                     if (top < 1) continue;                                                                                      // sunk into the sea
                     int x0 = g.X(i0, j1) - 4, x1 = g.X(i1, j0) + 4, y0 = g.Y(i0, j0, top + 24), y1 = g.Y(i1, j1, 0) + 4;
-                    if (!OnScreen(x0, y0, x1 - x0, y1 - y0)) continue;
                     int cci = ci, ccj = cj;
-                    Sprite sp = GetSprite("terr" + ci + "_" + cj, delegate { return PaintChunk(t, cci, ccj); });
+                    string tk = "terr" + ci + "_" + cj;
+                    if (!OnScreen(x0, y0, x1 - x0, y1 - y0))
+                    {
+                        // not in view but near: made in the time that is left over, so dragging the map towards the edge shows no hold-up
+                        if (NearScreen(x0, y0, x1 - x0, y1 - y0) && !sprites.ContainsKey(tk)) warm.Add(new KeyValuePair<double, Action>(FromView((x0 + x1) / 2, (y0 + y1) / 2), delegate { GetSprite(tk, delegate { return PaintChunk(t, cci, ccj); }); }));
+                        continue;
+                    }
+                    Sprite sp = GetSprite(tk, delegate { return PaintChunk(t, cci, ccj); });
                     if (sp == null) continue;
                     int sx = g.X(i0, j0) - sp.Ax, sy = g.Y(i0, j0, 0) - sp.Ay;
                     bool east = EastChunk(ci);

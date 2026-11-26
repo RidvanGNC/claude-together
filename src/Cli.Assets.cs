@@ -81,6 +81,7 @@ namespace ClaudeTogether
                         Console.WriteLine("  " + Loc.T("footprint") + ": " + d.Footprint.HalfI.ToString(CultureInfo.InvariantCulture) + " x " + d.Footprint.HalfJ.ToString(CultureInfo.InvariantCulture) + " tiles, " + d.Footprint.Height.ToString(CultureInfo.InvariantCulture) + " px");
                         Console.WriteLine("  " + Loc.T("views") + ": " + (d.Views.Count == 0 ? "-" : string.Join(", ", d.Views.Select(delegate(AssetView v) { return v.Dir + "=" + (v.MirrorOf >= 0 ? "mirror" : v.Ref); }).ToArray())));
                         Console.WriteLine("  " + Loc.T("tags") + ": " + string.Join(", ", d.Tags.ToArray()));
+                        foreach (AssetLight lt in d.Lights) Console.WriteLine("  " + Loc.T("light") + ": " + AssetEditing.LightText(lt));
                         PrintIssues(r.Validate(d));
                         return ExitOk;
                     }

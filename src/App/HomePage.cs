@@ -546,6 +546,7 @@ namespace ClaudeTogether
                 Updates.SaveSettings(ms);
                 floor.NewMap(ms.MapSeed);
             }));
+            list.Add(MenuEntry.Item(Loc.T("Put the city back as it was made"), delegate { floor.ResetMapEdits(); }));
             list.Add(MenuEntry.Item(Loc.T("Check for updates"), delegate { updates.CheckNow(); }));
             list.Add(MenuEntry.Toggle(Loc.T("Look for updates when the app starts"), Updates.LoadSettings().CheckOnStart, delegate
             {

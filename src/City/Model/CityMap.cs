@@ -65,6 +65,14 @@ namespace ClaudeTogether
             Ensure();
         }
 
+        /// <summary>Makes the map of the current seed again from scratch (its lots are forgotten and read or made again).</summary>
+        public static void Reload()
+        {
+            built = false;
+            City.Reset();
+            Ensure();
+        }
+
         public static void Ensure()
         {
             if (built) return;

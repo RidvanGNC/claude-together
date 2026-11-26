@@ -184,6 +184,22 @@ namespace ClaudeTogether
             catch (Exception e) { why = e.GetType().Name; return null; }
         }
 
+        /// <summary>Puts the file of a seed aside (it is never deleted): the map is made again from the rules the next time. Returns the new name, or null when there was no file.</summary>
+        public static string MoveAside(int seed)
+        {
+            string path = FileOf(seed);
+            try
+            {
+                if (!File.Exists(path)) return null;
+                string aside = path + ".old-" + DateTime.Now.ToString("yyyyMMdd-HHmmss");
+                int n = 1; string name = aside;
+                while (File.Exists(name)) name = aside + "-" + (n++);
+                File.Move(path, name);
+                return name;
+            }
+            catch (Exception) { return null; }
+        }
+
         /// <summary>Writes the map of a seed (a temporary file first, then it replaces the old one). False when it could not be written (the program goes on without the file).</summary>
         public static bool Save(MapModel m, IList<CityLot> lots)
         {

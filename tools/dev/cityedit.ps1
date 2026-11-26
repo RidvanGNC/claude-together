@@ -79,5 +79,9 @@ Check (-not $s.Dirty) "Save writes the map"
 $vt.GetMethod('EndCityEdit').Invoke($v, @($true))
 Compose 3
 Check (-not $v.CityEditing) "the editor ends"
+$mapsDir = Join-Path $home_ "AppData\Roaming\claude-together\maps"
+Check ((Get-ChildItem $mapsDir -Filter "*.map").Count -ge 1) "the map file is on disk"
+$v.ResetMapEdits(); Compose 5; Shot "reset"
+Check ((Get-ChildItem $mapsDir -Filter "*.map.old-*").Count -ge 1) "putting the city back keeps the edited file aside"
 "screens: $Out-*.png"
 if ($bad -eq 0) { "ALL PASS" } else { "FAILURES: $bad" }

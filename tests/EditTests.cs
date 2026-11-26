@@ -207,6 +207,19 @@ static class EditTests
         CityMap.Use(1); CityMap.Use(EditSeed); MapGenerator.Reset(); MapGenerator.Prepare();
         bool damagedOk = !MapGenerator.LoadedFromFile && EditSession.Digest() == initial;
         Check(readBack && damagedOk, "edit: a saved edit is read back at the next start; a damaged file is ignored and the map is made again (saved " + saved2 + " read " + readBack + " damaged ok " + damagedOk + " why " + why + ")");
+        // putting the city back: the file with the changes is kept aside (never deleted) and the map is made again from the rules
+        CityMap.Use(1); CityMap.Use(EditSeed); MapGenerator.Reset(); MapGenerator.Prepare();
+        EditSession y = new EditSession();
+        double yi, yj; bool f3 = FindFree(y, house, out yi, out yj);
+        object placed3 = f3 ? y.Place(house, yi, yj, 2, out why) : null;
+        bool saved3 = placed3 != null && y.Save();
+        string edited = EditSession.Digest();
+        string aside = MapStore.MoveAside(EditSeed);
+        CityMap.Reload(); MapGenerator.Reset(); MapGenerator.Prepare();
+        bool reset = saved3 && aside != null && File.Exists(aside);
+        reset = reset && !MapGenerator.LoadedFromFile && EditSession.Digest() == initial && EditSession.Digest() != edited;
+        Check(reset, "edit: putting the city back keeps the edited file aside (" + (aside ?? "none") + ") and makes the map again as the rules made it");
+        if (aside != null && File.Exists(aside)) File.Delete(aside);
         if (File.Exists(MapStore.FileOf(EditSeed))) File.Delete(MapStore.FileOf(EditSeed));
         CityMap.Use(0); MapGenerator.Reset(); MapGenerator.Prepare();
     }
