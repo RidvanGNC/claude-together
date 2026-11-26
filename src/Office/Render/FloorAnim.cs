@@ -240,6 +240,8 @@ namespace ClaudeTogether
             p.G.ResetClip();
             WeatherParticles(p, gx0, gy0, gw, Outdoor.Rows, f);
             p.R(px + w / 2 - 1, py + 2, 1, 11, frame);
+            p.RA(gx0, gy0, gw, 1, 0x000000, 90); p.RA(gx0, gy0 + 1, gw, 1, 0x000000, 42); p.RA(gx0, gy0, 1, Outdoor.Rows, 0x000000, 56);          // the frame shades the glass a little on its top and left (the glass lies set back)
+            p.RA(px + w / 2, py + 2, 1, 11, 0x000000, 38);
             p.RA(px + 5, py + 3, 1, 4, 0xFFFFFF, 90);
             p.RA(px + 6, py + 4, 1, 3, 0xFFFFFF, 60);
         }
@@ -323,11 +325,14 @@ namespace ClaudeTogether
                 int w = d.Len * 16;
                 int leaf = (int)Math.Round((w / 2 - 1) * (1.0 - 0.8 * open));        // shut, the leaves meet in the middle: no gap
                 p.R(x, y, w, 16, 0x5A3B1F);
+                p.R(x, y, w, 1, FloorArt.Tone(0x5A3B1F, 44)); p.R(x, y, 1, 16, FloorArt.Tone(0x5A3B1F, 28)); p.R(x + w - 1, y + 1, 1, 15, FloorArt.Tone(0x5A3B1F, -26));        // the frame stands out: lit top and left, shaded right
                 Street(p, x + 1, y + 1, w - 2, 14, f);                       // the way out: the street, seen through the open door
+                p.RA(x + 1, y + 1, w - 2, 1, 0x000000, 80); p.RA(x + 1, y + 2, w - 2, 1, 0x000000, 36);                     // the lintel shades the doorway
                 for (int i = 0; i < 2; i++)
                 {
                     int lx = i == 0 ? x + 1 : x + w - 1 - leaf;
                     p.R(lx, y + 1, leaf, 14, 0x8A5E34);
+                    p.R(lx, y + 1, leaf, 1, 0xA97A48); p.R(lx, y + 1, 1, 14, 0xA07044); p.R(lx + leaf - 1, y + 1, 1, 14, 0x6A4624); p.R(lx, y + 14, leaf, 1, 0x6A4624);       // the leaf is raised a little: lit edges, shaded edges
                     if (leaf > 5)
                     {
                         p.R(lx + 2, y + 2, leaf - 4, 7, 0x9FD3F0);
@@ -342,7 +347,9 @@ namespace ClaudeTogether
                 int w = d.Len * 16;                                           // a door in the wall face: two wooden leaves that slide apart
                 int leaf = (int)Math.Round((w / 2 - 1) * (1.0 - 0.85 * open));
                 p.R(x, y + 1, w, 15, 0x5A3B1F);
+                p.R(x, y + 1, w, 1, FloorArt.Tone(0x5A3B1F, 44)); p.R(x, y + 1, 1, 15, FloorArt.Tone(0x5A3B1F, 28)); p.R(x + w - 1, y + 2, 1, 14, FloorArt.Tone(0x5A3B1F, -26));
                 p.R(x + 1, y + 2, w - 2, 13, 0x2A2F3A);                       // what is beyond: dark
+                p.RA(x + 1, y + 2, w - 2, 1, 0x000000, 70);
                 for (int i = 0; i < 2; i++)
                 {
                     int lx = i == 0 ? x + 1 : x + w - 1 - leaf;

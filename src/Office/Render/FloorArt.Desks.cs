@@ -52,12 +52,11 @@ namespace ClaudeTogether
             int x = X(s.X), y = Y(s.Y);
             p.RA(x + 1, y + 16, 30, 3, 0x000000, 45);
             Chair(p, x, y, false);
-            // desk
-            p.R(x, y + 4, 32, 10, 0xD9A66B);
-            p.R(x, y + 4, 32, 1, 0xE8BE86);
-            p.R(x, y + 13, 32, 6, 0x8A5A33);
+            int seed = Hash(name.Length * 31 + (name.Length > 0 ? name[0] : 0), name.Length > 1 ? name[1] : 3);
+            DeskSurface(p, x, y, seed, true);
             // monitor
             p.R(x + 3, y - 5, 14, 11, 0x2B2F3A);
+            p.R(x + 3, y - 5, 14, 1, 0x464C5A); p.R(x + 3, y - 5, 1, 11, 0x3A404D); p.R(x + 16, y - 4, 1, 10, 0x1E222B); p.R(x + 4, y + 5, 12, 1, 0x1E222B);          // the bezel: lit on top and left, dark below and right
             p.R(x + 8, y + 6, 4, 3, 0x3C414E);
             bool blink = (ms / 600) % 2 == 0;
             bool live = state == CardState.Running && inUse;
@@ -89,16 +88,40 @@ namespace ClaudeTogether
             if (hover) p.Frame(x - 2, y - 8, 36, 40, 0xFFD27F);
         }
 
+        /// <summary>
+        /// The desk itself, with its relief: the top with wood grain and a lit front edge, the end in shade, the front panel with a lit left side, the legs; and, on a desk in
+        /// use, the things people leave on it (which ones depends on the seed): a pen cup, a stack of papers, a sticky note on the screen, a small plant.
+        /// </summary>
+        static void DeskSurface(Px p, int x, int y, int seed, bool things)
+        {
+            const int top = 0xD9A66B, front = 0x8A5A33;
+            p.R(x, y + 4, 32, 10, top);
+            for (int i = 0; i < 6; i++) p.R(x + 1 + (Hash(seed, i) % 28), y + 5 + (i * 3 + seed % 3) % 8, 2 + Hash(i, seed) % 3, 1, Tone(top, -10));   // the grain
+            p.R(x, y + 4, 32, 1, 0xE8BE86);
+            p.R(x, y + 4, 1, 10, Tone(top, 14)); p.R(x + 31, y + 5, 1, 9, Tone(top, -28));              // the left end catches the light, the right end is in shade
+            p.R(x, y + 13, 32, 6, front);
+            p.R(x, y + 13, 32, 1, Tone(front, 34));                                                      // the front edge of the top
+            p.R(x, y + 14, 1, 5, Tone(front, 26)); p.R(x + 31, y + 14, 1, 5, Tone(front, -30));
+            p.R(x + 2, y + 15, 28, 3, Tone(front, -14)); p.R(x + 2, y + 15, 28, 1, Tone(front, -30));   // the sunk panel
+            p.R(x + 3, y + 17, 26, 1, Tone(front, 10));
+            p.R(x + 1, y + 18, 2, 1, Tone(front, -44)); p.R(x + 29, y + 18, 2, 1, Tone(front, -44));    // the feet
+            if (!things) return;
+            int pick = seed % 4;
+            p.R(x + 1, y + 7, 3, 4, 0xB9C4CC); p.R(x + 1, y + 7, 3, 1, 0xDDE4E9); p.P(x + 1, y + 5, 0xD04040); p.P(x + 2, y + 6, 0x3A6EC8); p.P(x + 3, y + 5, 0x2F9A52);   // pen cup with pens
+            if (pick == 0 || pick == 2) { p.R(x + 26, y + 5, 5, 3, 0xF4F1E8); p.R(x + 26, y + 5, 5, 1, 0xFFFFFF); p.R(x + 26, y + 7, 5, 1, 0xC8C2B2); p.R(x + 27, y + 6, 3, 1, 0xA8B4C8); }   // a stack of papers
+            if (pick == 1 || pick == 3) { p.R(x + 28, y + 1, 4, 4, 0xB5654A); p.R(x + 28, y + 1, 4, 1, 0xCC7B5C); p.R(x + 29, y - 1, 2, 3, 0x3E8E41); p.R(x + 28, y, 1, 2, 0x4FA654); p.R(x + 31, y + 1, 1, 2, 0x4FA654); }   // a small plant
+            p.R(x + 13, y - 5, 3, 3, 0xF2D660); p.R(x + 13, y - 5, 3, 1, 0xFFF2A0); p.P(x + 14, y - 3, 0xC8B040);                                                       // a sticky note on the screen
+        }
+
         /// <summary>A desk nobody sits at yet: dark monitor, empty chair and a small plus on the right part of the desk. Clicking it adds an account.</summary>
         public static void DrawEmptyDesk(Px p, Slot s, bool hover)
         {
             int x = X(s.X), y = Y(s.Y);
             p.RA(x + 1, y + 16, 30, 3, 0x000000, 45);
             Chair(p, x, y, true);
-            p.R(x, y + 4, 32, 10, 0xD9A66B);                           // desk
-            p.R(x, y + 4, 32, 1, 0xE8BE86);
-            p.R(x, y + 13, 32, 6, 0x8A5A33);
+            DeskSurface(p, x, y, 0, false);                            // desk
             p.R(x + 3, y - 5, 14, 11, 0x2B2F3A);                       // monitor, switched off
+            p.R(x + 3, y - 5, 14, 1, 0x464C5A); p.R(x + 3, y - 5, 1, 11, 0x3A404D); p.R(x + 16, y - 4, 1, 10, 0x1E222B); p.R(x + 4, y + 5, 12, 1, 0x1E222B);
             p.R(x + 8, y + 6, 4, 3, 0x3C414E);
             p.R(x + 4, y - 4, 12, 8, 0x1B2230);
             p.P(x + 15, y + 5, 0x6B7380);

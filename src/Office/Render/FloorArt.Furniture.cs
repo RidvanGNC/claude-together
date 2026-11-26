@@ -552,14 +552,24 @@ namespace ClaudeTogether
             p.R(px + 5, py + 3, 6, 1, 0x4A90C8);                                   // collar
         }
 
+        /// <summary>The raised border of a rug: the top and left edge catch the light, the bottom and right edge are in shade.</summary>
+        static void RugBevel(Px p, int x, int y, int w, int h, int border)
+        {
+            p.R(x, y, w, 1, Tone(border, 38)); p.R(x, y, 1, h, Tone(border, 26));
+            p.R(x + 1, y + h - 1, w - 1, 1, Tone(border, -46)); p.R(x + w - 1, y + 1, 1, h - 1, Tone(border, -36));
+            p.R(x + 1, y + 1, w - 2, 1, Tone(border, -22));                                              // the inner step of the border: a shade just inside it
+        }
+
         static void Rug(Px p, Prop pr, int px, int py, int w, int h)
         {
             if (UpperRug(p, pr.Variant, px, py, w, h)) return;
+            p.RA(px + w, py + 3, 1, h - 2, 0x000000, 46); p.RA(px + 3, py + h, w - 2, 1, 0x000000, 46);                 // the rug lies a little above the floor: a thin shadow along its far edges
             if (pr.Variant == 0)
             {
                 p.R(px + 2, py + 2, w - 4, h - 4, 0x6B4A3A);
                 p.Frame(px + 2, py + 2, w - 4, h - 4, 0x8A6650);
                 for (int i = 6; i < w - 6; i += 4) p.R(px + i, py + 6, 2, h - 12, 0x7A5848);
+                RugBevel(p, px + 2, py + 2, w - 4, h - 4, 0x8A6650);
                 return;
             }
             if (pr.Variant == 2)         // large rug for the office: blue with a gold border and diamonds
@@ -574,6 +584,7 @@ namespace ClaudeTogether
                         p.R(px + cx - half, py + h / 2 + dy, half * 2 + 1, 1, (cx / 12) % 2 == 0 ? 0xE8B04A : 0x4A8BA8);
                     }
                 for (int yy = 3; yy < h - 3; yy += 2) { p.P(px, py + yy, 0xC9B79A); p.P(px + w - 1, py + yy, 0xC9B79A); }
+                RugBevel(p, px + 1, py + 1, w - 2, h - 2, 0xE8B04A);
                 return;
             }
             // game room rug: red-orange border, dotted inner band, fringe at both short ends
@@ -596,6 +607,7 @@ namespace ClaudeTogether
             }
             for (int yy = 12; yy < h - 12; yy += 4)
                 for (int xx = 12 + (yy / 4 % 2) * 2; xx < w - 12; xx += 4) p.P(px + xx, py + yy, 0x4C3668);
+            RugBevel(p, px + 2, py + 2, w - 4, h - 4, 0xD97757);
         }
 
         /// <summary>The felt of the pool table with its pattern, the head string and the spot. Also used to repaint it under the moving balls.</summary>
