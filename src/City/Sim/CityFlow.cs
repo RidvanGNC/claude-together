@@ -58,7 +58,7 @@ namespace ClaudeTogether
         /// <summary>Where the people of a street that ends in front of the airport come and go: the pavement beside the forecourt.</summary>
         public const double WalkNorthEnd = Forecourt.J1 - 0.5;
         /// <summary>True for a street that carries cars and exists in this map (the others are walks, or not there).</summary>
-        public static bool Active(int axis, int road) { return CityMap.IsCarLine(axis, road) && road >= (axis == 0 ? Forecourt.RoadK : -1) && road <= (axis == 0 ? CityMap.CoastK : CityMap.BiMax); }
+        public static bool Active(int axis, int road) { return CityMap.IsCarLine(axis, road) && road >= (axis == 0 ? Forecourt.RoadK : CityMap.MinKI) && road <= (axis == 0 ? CityMap.CoastK : CityMap.BiMax); }
         public const double WalkSpeed = 0.55, CrossSpeed = 0.85;
 
         public double Time;
@@ -263,6 +263,10 @@ namespace ClaudeTogether
                     if (fr < 1e8) rearAhead = dir > 0 ? Math.Min(rearAhead, fr) : Math.Min(rearAhead, -fr);
                     double room = dir > 0 ? rearAhead - zoneExit : rearAhead + zoneExit;
                     bool blocked = room < c.Len + 1.2;
+                    // on the road in front of the airport the cars from the north land just behind the junction: while one waits there, a queue further on must not reach back to where it
+                    // comes down, or it would wait for ever
+                    int mAhead = (int)Math.Round((sl + 1.3) / City.P);
+                    if (axis == 0 && road == Forecourt.RoadK && lane == 1 && room < c.Len + 1.2 + TurnLanding && NorthWaiting(mAhead)) blocked = true;
                     bool coastBlock = false;
                     bool tramBlock = axis == 0 && road == AvenueK && lane == 0 && Math.Abs(sl - (TramStripB + 1.3)) < 1e-6 && TramTurning();         // the tram turns across this lane
                     bool turnsHere = axis == 1 && lane == 1 && EndsAtAirport(road) && Math.Abs(sl - NorthLine) < 1e-6;               // it turns right here: it waits for green and for room round the corner
@@ -422,7 +426,7 @@ namespace ClaudeTogether
                     for (int side = 0; side < 2; side++)
                     {
                         int ti = (axis * Roads + (road - FirstRoad)) * 2 + side;
-                        if (road > (axis == 0 ? CityMap.CoastK : CityMap.BiMax) || road < (axis == 0 ? Forecourt.Bj : -1)) continue;
+                        if (road > (axis == 0 ? CityMap.CoastK : CityMap.BiMax) || road < (axis == 0 ? Forecourt.Bj : CityMap.MinKI)) continue;
                         if (axis == 0 && road == Forecourt.Bj && side == 0) continue;        // the pavement along the wall is for those who go to the airport (see the commuters)
                         if (axis == 0 && road == CityMap.CoastK && side == 1) continue;       // the coast road has a pavement on the city side only; the other side is the car park
                         walkTimer[ti] -= dt;

@@ -7,7 +7,7 @@ namespace ClaudeTogether
     /// <summary>
     /// The airport: a walled compound that fills the seven by two lots at the top of the map (see docs/rework/04-havalimani.md). It has a runway along i with a parallel taxiway, an apron, the
     /// hall of the waiting passengers behind it, the main lobby on the landside (it stands in the south wall), hangars in the west, the tower and a car park in the east. Pure rules: where
-    /// every kind of ground lies. A flat wall closes the south side (row <see cref="WallJ"/>) and the east side (column <see cref="EastWallI"/>); in front of the south wall lies the
+    /// every kind of ground lies. A flat wall closes the south side (row <see cref="WallJ"/>), the east side (column <see cref="EastWallI"/>) and the west side; in front of the south wall lies the
     /// <see cref="Forecourt"/>. No street goes into the compound.
     /// </summary>
     static class Airport
@@ -22,6 +22,8 @@ namespace ClaudeTogether
         /// <summary>The column of the east wall (it runs along j from the north edge to the south wall), and where its east face stands.</summary>
         public const int EastWallI = 53;
         public const double EastFaceI = 54;
+        /// <summary>Where the west wall stands (tiles along i): it runs along j in the westmost column, its outer face on the edge of the compound.</summary>
+        public const double WestWallAcross = I0 + 0.225;
 
         /// <summary>The lots of the airport: the blocks i = -1 to 5 in the rows j = -6 to -4.</summary>
         public static bool LotIn(int bi, int bj) { return bi >= -1 && bi <= 5 && bj >= -6 && bj <= -4; }
@@ -47,7 +49,7 @@ namespace ClaudeTogether
         /// <summary>The ground of a tile of the compound (what the map model stores there).</summary>
         public static Ground GroundAt(int i, int j)
         {
-            if (j == WallJ || i == EastWallI) return Ground.Slab;                             // the foot of the walls
+            if (j == WallJ || i == EastWallI || i == I0) return Ground.Slab;                  // the foot of the walls
             if (j >= LandJ0 && j <= LandJ1)
             {
                 foreach (int r in Forecourt.HangarRoadI) if (i >= r - 1 && i < r + 1) return Ground.Road;        // from the gates to the hangars

@@ -106,7 +106,7 @@ namespace ClaudeTogether
 
         bool EntryClear()
         {
-            foreach (CityCar o in Cars) if (o.Free && Math.Abs(o.I - (CityMap.EntI + 0.5)) < 3.2 && o.J < 52.5) return false;
+            foreach (CityCar o in Cars) if (o.Free && Math.Abs(o.I - (CityMap.EntI + 0.5)) < 3.2 && (o.J < 52.5 || o.Mode == MBack)) return false;     // also not while a car backs out by the way in
             return true;
         }
 
@@ -182,7 +182,8 @@ namespace ClaudeTogether
                 foreach (CityCar o in Cars)
                 {
                     if (o.Free || !InTurnTarget(c, o)) continue;
-                    if (SweptHit(c, x, y, hx, hy, 0.1, o.I, o.J, o.Axis == 0 ? o.Len / 2 : o.Width / 2, o.Axis == 0 ? o.Width / 2 : o.Len / 2)) { c.Why = "queue"; return true; }
+                    double left = c.Path.Total - c.PathS + 0.3;                                      // only as far as the turn still goes: after it the lane keeps the distance
+                    if (SweptHit(c, x, y, hx, hy, 0.1, o.I, o.J, o.Axis == 0 ? o.Len / 2 : o.Width / 2, o.Axis == 0 ? o.Width / 2 : o.Len / 2, false, left)) { c.Why = "queue"; return true; }
                 }
             // people on foot have the right of way: a car in the car park waits while one is just in front of it (a car that turns at the coast road only turns when the crossing is clear)
             foreach (CityWalker w in Walkers)
@@ -190,6 +191,11 @@ namespace ClaudeTogether
                 // a person who stands waiting is only in the way where the car would touch it in its next bit of road (else the car and the queue behind it, which the person
                 // waits for, would wait for each other)
                 if (w.Waiting && !(Math.Abs(w.I - x - hx * 0.25) < (Math.Abs(hx) >= Math.Abs(hy) ? c.Len : c.Width) / 2 + 0.2 && Math.Abs(w.J - y - hy * 0.25) < (Math.Abs(hx) >= Math.Abs(hy) ? c.Width : c.Len) / 2 + 0.2)) continue;
+                if (c.Stuck > 6)                                                       // held for long: somebody who is still on the pavement (and waits for this car) no longer holds it
+                {
+                    int crossed; double sa, sb;
+                    if (!StripNear(w.Axis, w.S, w.Dir, out crossed, out sa, out sb)) continue;
+                }
                 double sp = WalkSpeed * w.Dir;
                 for (int t = 0; t < 4; t++)                                                                     // where the person is now and where it will be in a moment
                 {
@@ -213,14 +219,17 @@ namespace ClaudeTogether
         static bool SweptHit(CityCar c, double x, double y, double hx, double hy, double margin, double ox, double oy, double ow, double od) { return SweptHit(c, x, y, hx, hy, margin, ox, oy, ow, od, false); }
 
         /// <param name="around">true for people: the place where the car is now counts too, whichever side the person is on</param>
-        static bool SweptHit(CityCar c, double x, double y, double hx, double hy, double margin, double ox, double oy, double ow, double od, bool around)
+        static bool SweptHit(CityCar c, double x, double y, double hx, double hy, double margin, double ox, double oy, double ow, double od, bool around) { return SweptHit(c, x, y, hx, hy, margin, ox, oy, ow, od, around, 9); }
+
+        /// <param name="far">how far ahead (tiles) the car looks at the most</param>
+        static bool SweptHit(CityCar c, double x, double y, double hx, double hy, double margin, double ox, double oy, double ow, double od, bool around, double far)
         {
             if (!around && (ox - x) * hx + (oy - y) * hy <= 0) return false;                       // behind it: not in the way (and two cars never wait for each other)
             bool alongI = Math.Abs(hx) >= Math.Abs(hy);
             double hw = alongI ? c.Len / 2 : c.Width / 2, hd = alongI ? c.Width / 2 : c.Len / 2;
             for (int k = around ? 0 : 1; k <= 7; k++)
             {
-                double d = 0.25 * k;
+                double d = Math.Min(0.25 * k, far);
                 if (Math.Abs(x + hx * d - ox) < hw + ow + margin && Math.Abs(y + hy * d - oy) < hd + od + margin) return true;
             }
             return false;

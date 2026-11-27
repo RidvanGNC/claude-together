@@ -110,11 +110,11 @@ namespace ClaudeTogether
             g = new Geo();
             double xs = Airport.StandColumns[stand] + 0.5; g.Xs = xs;
             // the way in: the approach from the west over the mountains, the landing, the exit, the taxiway, the lead-in to the stand
-            g.Arr = new CarPath(1.4, new[] { -45.0, RunwayJ, ExitX, RunwayJ, ExitX, TaxiJ, xs, TaxiJ, xs, StandJ });
+            g.Arr = new CarPath(1.4, new[] { CityMap.IMin - 20.0, RunwayJ, ExitX, RunwayJ, ExitX, TaxiJ, xs, TaxiJ, xs, StandJ });
             g.STouch = SAtX(g.Arr, TouchX, true); g.SExit = SAtX(g.Arr, ExitX - 1.4, true); g.SLead = g.Arr.Total - (StandJ - (TaxiJ + 1.4));
             // pushed back tail first onto the taxiway, turns to the east, taxis to the east end of the runway
             g.Push = new CarPath(0.5, new[] { xs, StandJ, xs, TaxiJ });
-            g.Dep = new CarPath(1.3, new[] { xs, TaxiJ, LineUpX, TaxiJ, LineUpX, RunwayJ, -45.0, RunwayJ });
+            g.Dep = new CarPath(1.3, new[] { xs, TaxiJ, LineUpX, TaxiJ, LineUpX, RunwayJ, CityMap.IMin - 20.0, RunwayJ });
             g.SLift = SAtX(g.Dep, LiftX, false); g.SLine = 0;
             for (double s = 0; s <= g.Dep.Total; s += 0.01)             // the line-up point: where the path has turned onto the runway, heading to -i
             {

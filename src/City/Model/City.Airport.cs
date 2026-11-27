@@ -17,7 +17,7 @@ namespace ClaudeTogether
         }
 
         /// <summary>
-        /// The south wall of the airport, from end to end, with the gates before the hangars and the main lobby standing in it, and the east wall along the river side. Plain pieces are two
+        /// The south wall of the airport, from end to end, with the gates before the hangars and the main lobby standing in it, the east wall along the river side and the west wall. Plain pieces are two
         /// tiles long (the odd tile at an end is one pier wide); most are blank; now and then one carries graffiti, never two next to each other.
         /// </summary>
         static void AddWall(List<double[]> p)
@@ -27,6 +27,7 @@ namespace ClaudeTogether
             openings.Add(new double[] { Forecourt.LobbyI0, Forecourt.LobbyI1, -1 });             // the lobby itself closes the wall there
             AddWallRun(p, Airport.I0, Airport.I1, openings, Airport.WallJ + (Airport.FaceJ - Airport.WallJ) / 2, false, 311);
             AddWallRun(p, Airport.J0, Airport.WallJ, new List<double[]>(), Airport.EastFaceI - (Airport.FaceJ - Airport.WallJ) / 2, true, 331);
+            AddWallRun(p, Airport.J0, Airport.WallJ, new List<double[]>(), Airport.WestWallAcross, true, 353);
         }
 
         /// <summary>One straight run of wall from <paramref name="from"/> to <paramref name="to"/> along i (or along j, then <paramref name="across"/> is its place along i).</summary>

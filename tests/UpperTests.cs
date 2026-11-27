@@ -691,7 +691,7 @@ static class UpperTests
             Check(sameMap && officeFixed && seedsDiffer, "map: a seed makes the same map every time, other seeds make other maps, and the streets and lots round our office never change");
             Check(anyWalk && noTwoWalks && wingsBridged && ringCars, "map: some streets are walks for people (never two side by side), the ground there is paving, and the wings of a long complex are joined by a bridge");
             Check(anyWing && anyPlaza, "map: there are long complexes of flats and glass towers on plazas");
-            bool coastOk = City.GroundAt(20, CityMap.PavJ) == Ground.Sidewalk && City.GroundAt(CityMap.EntI, CityMap.PavJ) == Ground.Road && City.GroundAt(30, 55) == Ground.Boardwalk && City.GroundAt(30, 62) == Ground.Sand && City.GroundAt(30, 70) == Ground.WetSand && City.GroundAt(30, 76) == Ground.Sea && City.GroundAt(30, 90) == Ground.Sea && City.GroundAt(30, 99) == Ground.Sea && City.GroundAt(-20, 20) == Ground.Rock && City.GroundAt(25, 51) == Ground.Road;
+            bool coastOk = City.GroundAt(20, CityMap.PavJ) == Ground.Sidewalk && City.GroundAt(CityMap.EntI, CityMap.PavJ) == Ground.Road && City.GroundAt(30, 55) == Ground.Boardwalk && City.GroundAt(30, 62) == Ground.Sand && City.GroundAt(30, 70) == Ground.WetSand && City.GroundAt(30, 76) == Ground.Sea && City.GroundAt(30, 90) == Ground.Sea && City.GroundAt(30, 99) == Ground.Sea && City.GroundAt(CityMap.IMin - 11, 20) == Ground.Rock && City.GroundAt(25, 51) == Ground.Road;
             int bays = CityMap.Bays.Length; bool baysOk = bays > 30;
             foreach (Bay by in CityMap.Bays) if (City.GroundAt(by.Tile, by.Row == 0 ? CityMap.BayAJ : CityMap.BayBJ) != Ground.Parking) baysOk = false;
             Check(coastOk && baysOk, "map: going towards +j there are the coast road, a pavement, a car park with its bays and driveways, a boardwalk, sand, wet sand and the sea (" + bays + " bays)");
@@ -783,7 +783,7 @@ static class UpperTests
                 }
             bool riverGround = City.GroundAt(59, 5) == Ground.Water && City.GroundAt(59, 9) == Ground.Road && City.GroundAt(59, 17) == Ground.Road && City.GroundAt(59, 18) == Ground.Road && City.GroundAt(30, 18) == Ground.Tram && City.GroundAt(46, 18) == Ground.Road && City.GroundAt(59, 72) == Ground.Sea;
             Check(airportLots == 21 && stations == 0 && sites >= 1 && bigPlaces && riverOk, "edge: the top of the map is the airport (" + airportLots + " lots; the train station made room for its terminal), " + sites + " building sites are left in the row below, and the mall, its car park, the library and the funfair are in the same lots on every map " + frames + machines + bigPlaces + riverOk);
-            Check(riverGround && City.GroundAt(-12, 5) == Ground.Rock && City.GroundAt(30, -60) == Ground.Rock && City.GroundAt(70, 30) == Ground.Rock && CityFlow.Lo(0) < CityMap.IMin && CityFlow.Hi(0) > CityMap.IMax && CityFlow.Lo(1) < CityMap.JMin, "edge: the river is crossed by bridges (the streets stay roads over the water), clouds lie outside the map and the streets run through tunnels at its edge " + riverGround + City.GroundAt(59, 5) + City.GroundAt(59, 9) + City.GroundAt(59, 17) + City.GroundAt(59, 18) + City.GroundAt(59, 72));
+            Check(riverGround && City.GroundAt(CityMap.IMin - 3, 5) == Ground.Rock && City.GroundAt(30, -60) == Ground.Rock && City.GroundAt(70, 30) == Ground.Rock && CityFlow.Lo(0) < CityMap.IMin && CityFlow.Hi(0) > CityMap.IMax && CityFlow.Lo(1) < CityMap.JMin, "edge: the river is crossed by bridges (the streets stay roads over the water), clouds lie outside the map and the streets run through tunnels at its edge " + riverGround + City.GroundAt(59, 5) + City.GroundAt(59, 9) + City.GroundAt(59, 17) + City.GroundAt(59, 18) + City.GroundAt(59, 72));
 
             // the avenue and its tram: it runs between the two lanes, turns into the street with index 5 and runs in the middle of it to the station and back, stops at its two
             // stops with the doors open, goes only when the cross streets are red, people wait at the stops and use the bridges
@@ -899,7 +899,7 @@ static class UpperTests
             }
             Check(dryFeet, "city: nobody walks on the water of the river or the sea (seed " + wetSeeds + ")");
             // the edge is a wall of mountains painted as pixel art, with a tunnel for every street; there are no clouds
-            Check(City.GroundAt(-12, 5) == Ground.Rock && City.GroundAt(70, 30) == Ground.Rock && City.GroundAt(30, 99) == Ground.Sea && Enum.GetNames(typeof(Ground)).All(n => n != "Cloud"), "edge: outside the map there are mountains, no clouds, and the sea goes on beyond the coast");
+            Check(City.GroundAt(CityMap.IMin - 3, 5) == Ground.Rock && City.GroundAt(70, 30) == Ground.Rock && City.GroundAt(30, 99) == Ground.Sea && Enum.GetNames(typeof(Ground)).All(n => n != "Cloud"), "edge: outside the map there are mountains, no clouds, and the sea goes on beyond the coast");
             CityMap.Use(0);
 
             // the cleaner takes a full bag out

@@ -30,8 +30,8 @@ namespace ClaudeTogether
     /// </summary>
     static class CityMap
     {
-        public const int IMin = -9, IMax = 63, JMin = -54, JMax = 92;       // the map, in tiles
-        public const int BiMin = -1, BiMax = 6, BjMin = -6, BjMax = 4;      // the lots of the city (the rows -6 to -4 are the airport, -3 its forecourt; the column 6 is the river)
+        public const int IMin = -36, IMax = 63, JMin = -54, JMax = 92;       // the map, in tiles
+        public const int BiMin = -4, BiMax = 6, BjMin = -6, BjMax = 4;      // the lots of the city (the airport fills the columns -1 to 5 of the rows -6 to -4, its forecourt is the row -3; the column 6 is the river)
         public const int RiverBi = 6, RiverI0 = 57, RiverI1 = 61;          // the river along the east edge: tiles i = 57 to 61 (56 and 62 are its banks); the streets along i cross it on bridges
         public const int CoastK = 5;                                         // the road along the coast: the road along i with index 5 (j = 45 and 46)
         public const int BeachBj = 5;                                        // the row of lots that hold the things of the coast
@@ -46,7 +46,7 @@ namespace ClaudeTogether
         static int seed;
         static bool built;
         static bool[] carJ, carI;                                            // car roads along i (index k - MinK) and along j
-        public const int MinKI = -1, MinKJ = -6;
+        public const int MinKI = -4, MinKJ = -6;
         static readonly Dictionary<long, MapWing> wings = new Dictionary<long, MapWing>();
         static readonly List<CityProp> beachProps = new List<CityProp>();
         static readonly List<CityTree> beachTrees = new List<CityTree>();
@@ -95,7 +95,8 @@ namespace ClaudeTogether
             if (axis == 0 && k < Forecourt.RoadK) return false;
             // the road in front of the forecourt, the streets round our office (the garbage truck drives there) and the coast road always carry cars
             if (axis == 0 && (k == Forecourt.RoadK || k == -1 || k == 1 || k == 2 || k == CoastK)) return true;
-            if (axis == 1 && (k == -1 || k == 1 || k == 2 || k == BiMax)) return true;
+            if (axis == 1 && (k == MinKI || k == -1 || k == 1 || k == 2 || k == BiMax)) return true;
+            if (axis == 1 && (k == -3 || k == -2)) return false;                            // the funfair lies across these two
             // the mall and its car park stand side by side across a walk, and so do the two halves of the funfair
             if (axis == 1) { if (k == 4 || k == 0) return false; if (k == 3 || k == 5) return true; }
             if (axis == 0 && k == 0) return false;

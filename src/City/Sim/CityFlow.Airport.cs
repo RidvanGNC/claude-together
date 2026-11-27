@@ -16,7 +16,7 @@ namespace ClaudeTogether
         double busTimer = 12;
 
         /// <summary>True for a street along j that ends in the road in front of the airport (the street at the river goes on to the north).</summary>
-        public static bool EndsAtAirport(int m) { return m >= CityMap.MinKI && m * City.P < Airport.I1; }
+        public static bool EndsAtAirport(int m) { return m * City.P >= Airport.I0 && m * City.P < Airport.I1; }
 
         /// <summary>The middle of the eastbound and westbound lanes of the road in front of the airport.</summary>
         static double FrontEast { get { return LaneAcross(0, Forecourt.RoadK, 1); } }
@@ -31,6 +31,17 @@ namespace ClaudeTogether
             if (o.Mode == MDropMerge) return axis == 0 && road == Forecourt.RoadK && lane == 0;
             if (o.Mode == MTurnN) return axis == 0 && road == Forecourt.RoadK && lane == 1;
             return o.Mode == MTurnS && axis == 1 && road == o.Road && lane == 0;
+        }
+
+        /// <summary>How much further than usual (tiles) the room behind a junction must reach for an eastbound car: where the cars turning out of the north street come down.</summary>
+        const double TurnLanding = 2.0;
+
+        /// <summary>Does a car stand at the end of north street m, waiting to turn into the road in front of the airport?</summary>
+        bool NorthWaiting(int m)
+        {
+            if (!EndsAtAirport(m) || !Active(1, m)) return false;
+            foreach (CityCar o in Cars) if (!o.Free && o.Axis == 1 && o.Road == m && o.Lane == 1 && o.V < 0.05 && Math.Abs(o.S - NorthLine) < 0.3) return true;
+            return false;
         }
 
         static bool Turning(CityCar o) { return o.Mode == MTurnN || o.Mode == MTurnS || o.Mode == MDropIn || o.Mode == MDropMerge; }
@@ -108,9 +119,9 @@ namespace ClaudeTogether
             for (int k = cars.Count - 1; k >= 0; k--)
             {
                 CityCar c = cars[k];
-                for (int m = CityMap.MinKI; EndsAtAirport(m); m++)
+                for (int m = CityMap.MinKI; m <= CityMap.BiMax; m++)
                 {
-                    if (!Active(1, m)) continue;
+                    if (!EndsAtAirport(m) || !Active(1, m)) continue;
                     double a, b; StripOf(0, m, out a, out b);
                     double past = c.S - (a - 1.3);
                     if (past < -0.1 || past > 0.35) continue;
@@ -180,7 +191,7 @@ namespace ClaudeTogether
                 bool taxi = c.Kind == 3;
                 if (rng.NextDouble() > (taxi ? 0.9 : 0.45)) continue;
                 int spot = FreeDropSpot();
-                if (spot < 0) continue;
+                if (spot < 0 || TurnerNear(Forecourt.DropInI - 5.0, Forecourt.DropInI + 3.0)) continue;      // not beside a car turning out of the north: they would wait for each other
                 double lane = LaneAcross(0, Forecourt.RoadK, 0);
                 c.Spot = spot;
                 c.Path = new CarPath(0.9, new[] { c.I, lane, Forecourt.DropInI, lane, Forecourt.DropInI, Forecourt.DropLaneJ, Forecourt.DropSpots[spot], Forecourt.DropLaneJ });
@@ -188,6 +199,13 @@ namespace ClaudeTogether
                 LeaveLane(c, cars);
                 PlaceOnPath(c);
             }
+        }
+
+        /// <summary>Is a car from a north street turning into the road between these places along i?</summary>
+        bool TurnerNear(double from, double to)
+        {
+            foreach (CityCar o in Cars) if (o.Free && o.Mode == MTurnN && o.I > from && o.I < to) return true;
+            return false;
         }
 
         /// <summary>Is there room on the westbound lane where a car comes back out of the drop-off lane?</summary>

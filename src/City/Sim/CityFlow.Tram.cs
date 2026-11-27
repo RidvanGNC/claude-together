@@ -45,7 +45,7 @@ namespace ClaudeTogether
         public const int TramStreet = 5;                                            // the street the line turns into: as wide as the avenue, columns 44 to 47
         public const double TramStripA = 44, TramStripB = 48;                       // where its strip lies (the junction with the avenue and the other streets)
         public const double TramLegOut = 46.6, TramLegBack = 45.4;                  // the two tracks in it: track 0 (east) and track 1 (west)
-        public const double RouteX0 = -14.0;                                       // where the tracks begin in the west
+        public const double RouteX0 = CityMap.IMin - 5.0;                          // where the tracks begin in the west
         /// <summary>The stops in the forecourt of the airport (the <see cref="Commuter.Stop"/> numbers after those of the avenue): the end of the tram tracks, the bus stop and the kerb where cars drop people.</summary>
         public const int AirTram = 2, AirBus = 3, AirDrop = 4;
         /// <summary>Where a track lies across the avenue, and across the forecourt.</summary>
