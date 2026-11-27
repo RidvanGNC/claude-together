@@ -538,7 +538,7 @@ static class UpperTests
             Check(md.X == front.X && md.Y == front.Y && md.W == front.Len, "street: the front door that is clicked is the front door of the floor plan");
 
             // the city: a regular grid of roads and pavements, lots with things that do not overlap, our office where the floor plan says
-            Check(City.GroundAt(9, 9) == Ground.Road && City.GroundAt(9, 14) == Ground.Road && City.GroundAt(2, 5) == Ground.Sidewalk && City.GroundAt(8, 8) == Ground.Sidewalk && City.GroundAt(14, 17) == Ground.Road && City.GroundAt(14, 18) == Ground.Tram && City.GroundAt(14, 20) == Ground.Road && City.GroundAt(15, 16) == Ground.Plaza, "city: roads, pavements and the paving in front of our office are where they should be");
+            Check(City.GroundAt(9, 9) == Ground.Road && City.GroundAt(9, 14) == Ground.Road && City.GroundAt(2, 14) == Ground.Sidewalk && City.GroundAt(8, 8) == Ground.Sidewalk && City.GroundAt(14, 17) == Ground.Road && City.GroundAt(14, 18) == Ground.Tram && City.GroundAt(14, 20) == Ground.Road && City.GroundAt(15, 16) == Ground.Plaza, "city: roads, pavements and the paving in front of our office are where they should be");
             CityLot ours = City.Lot(City.OursBi, City.OursBj);
             Check(ours.Kind == LotKind.Ours && ours.Buildings.Count == 1 && ours.Buildings[0].Name == "office" && Math.Abs(ours.Buildings[0].I0 - WorldScene.OfficeI0) < 1e-9 && ours.Buildings[0].I0 + ours.Buildings[0].W <= ours.A + 5 && ours.Buildings[0].J0 + ours.Buildings[0].D <= ours.B + 5, "city: our office stands on its lot, and nothing else can be clicked");
             Check(City.Lot(0, 1).Kind == LotKind.Bank && City.Lot(1, 0).Kind == LotKind.Mosque && City.Lot(2, 1).Kind == LotKind.Police && City.Lot(1, 2).Kind == LotKind.Doner && City.Lot(2, 2).Kind == LotKind.Coffee, "city: round our office there are a bank, a mosque, a police station, a doner place and a coffee house");
@@ -556,7 +556,7 @@ static class UpperTests
                     {
                         CityBuilding b = lot.Buildings[x];
                         buildingsSeen++;
-                        if (b.Kind != 13 && (b.I0 < lot.A - 0.01 || b.J0 < lot.B - 0.01 || b.I0 + b.W > lot.A + 5.01 || b.J0 + b.D > lot.B + 5.01)) inside = false;       // a sky bridge reaches over the walk to the next wing
+                        if (b.Kind != 13 && lot.Kind != LotKind.School && (b.I0 < lot.A - 0.01 || b.J0 < lot.B - 0.01 || b.I0 + b.W > lot.A + 5.01 || b.J0 + b.D > lot.B + 5.01)) inside = false;       // a sky bridge reaches over the walk to the next wing
                         if (b.Name != null && lot.Kind != LotKind.Ours) namedOthers = true;
                         for (int y = x + 1; y < lot.Buildings.Count; y++)
                         {
@@ -571,6 +571,20 @@ static class UpperTests
                     treesSeen += lot.Trees.Count;
                 }
             Check(inside && !overlap && treesFree && !namedOthers, "city: every building stands inside its lot, buildings and trees do not overlap, and only our office is a place to click");
+            // the school campus: two by two blocks, fenced all round, two gates side by side with the guard, the school two blocks wide towards the sea, the sports hall and the cafeteria
+            List<CityBuilding> campus = new List<CityBuilding>(); List<CityProp> things = new List<CityProp>(); bool campusLots = true;
+            for (int bi = -1; bi <= 0; bi++) for (int bj = -1; bj <= 0; bj++) { CityLot campusLot = City.Lot(bi, bj); if (campusLot.Kind != LotKind.School) campusLots = false; campus.AddRange(campusLot.Buildings); things.AddRange(campusLot.Props); }
+            CityBuilding school = campus.FirstOrDefault(x => x.Kind == 20), hall = campus.FirstOrDefault(x => x.Kind == 21), cafe = campus.FirstOrDefault(x => x.Kind == 31);
+            bool buildingsOk = campus.Count == 3 && school != null && hall != null && cafe != null && school.W >= 11 && school.J0 > hall.J0 + hall.D && school.J0 > cafe.J0 + cafe.D
+                && campus.All(x => x.I0 > Campus.I0 && x.I0 + x.W < Campus.I1 && x.J0 > Campus.J0 && x.J0 + x.D < Campus.J1) && !campus.Any(x => campus.Any(y => x != y && x.I0 < y.I0 + y.W && y.I0 < x.I0 + x.W && x.J0 < y.J0 + y.D && y.J0 < x.J0 + x.D));
+            CityProp walkGate = things.FirstOrDefault(x => x.Kind == CityMap.PedGateKind), carGate = things.FirstOrDefault(x => x.Kind == CityMap.CarGateKind), guard = things.FirstOrDefault(x => x.Kind == CityMap.GuardKind);
+            bool gatesOk = walkGate != null && carGate != null && guard != null && walkGate.J == carGate.J && carGate.I - walkGate.I < 4 && guard.I > walkGate.I && guard.I < carGate.I;
+            bool fenced = true;
+            for (double fi = Campus.I0 + 0.5; fi < Campus.I1; fi += 1.0) { if (!things.Any(x => x.Kind == CityMap.FenceKind && Math.Abs(x.I - fi) < 0.01 && x.J < Campus.J0 + 0.5)) fenced = false; if ((fi < Campus.PedFrom || fi > Campus.CarTo) && !things.Any(x => x.Kind == CityMap.FenceKind && Math.Abs(x.I - fi) < 0.01 && x.J > Campus.J1 - 0.5)) fenced = false; }
+            for (double fj = Campus.J0 + 0.5; fj < Campus.J1; fj += 1.0) if (things.Count(x => x.Kind == CityMap.FenceKind && Math.Abs(x.J - fj) < 0.01 && (x.I < Campus.I0 + 0.5 || x.I > Campus.I1 - 0.5)) != 2) fenced = false;
+            bool quiet = true; CityFlow campusFlow = new CityFlow(9, 0);
+            for (int stp = 0; stp < 6000; stp++) { campusFlow.Step(0.1); if (campusFlow.Walkers.Any(x => x.I > Campus.I0 + 0.05 && x.I < Campus.I1 - 0.05 && x.J > Campus.J0 + 0.05 && x.J < Campus.J1 - 0.05) || campusFlow.Cars.Any(x => Campus.Inside(x.I, x.J))) quiet = false; }
+            Check(campusLots && buildingsOk && gatesOk && fenced && quiet, "campus: a fenced school ground of two by two blocks with the school two blocks wide towards the sea, a sports hall and a cafeteria, a gate for people and one for cars side by side with the guard, and nobody walks or drives through it " + campusLots + buildingsOk + gatesOk + fenced + quiet);
             Check(pathToDoor && buildingsSeen > 40 && treesSeen > 120 && seenKinds.Count >= 11 && lampsSeen > 60 && signsSeen > 2 && signsSeen < 45, "city: the lots are full, every door has a path or paving in front, and there are lamps and a few traffic signs (" + buildingsSeen + " buildings, " + treesSeen + " trees, " + lampsSeen + " lamps, " + signsSeen + " signs, " + seenKinds.Count + " kinds of lot)" + doorInfo);
 
             // the lights: both ways are never green together, there is a pause with both red
@@ -684,7 +698,7 @@ static class UpperTests
                         if (lot.Kind == LotKind.Wing) { anyWing = true; MapWing w = CityMap.WingAt(bi, bj); bool hasBridge = false; foreach (CityBuilding b in lot.Buildings) if (b.Kind == 13) hasBridge = true; if (w.Index < w.Count - 1 && !hasBridge) wingsBridged = false; }
                         if (lot.Kind == LotKind.Plaza) anyPlaza = true;
                         // the walk next to a lot is a walk on the ground too
-                        if (!Airport.LotIn(bi, bj) && !Forecourt.LotIn(bi, bj) && !CityMap.IsCarLine(1, bi + 1) && City.GroundAt((bi + 1) * 9 + 1, bj * 9 + 5) != Ground.Walk) ringCars = false;
+                        if (!Airport.LotIn(bi, bj) && !Forecourt.LotIn(bi, bj) && !Campus.LotIn(bi, bj) && !CityMap.IsCarLine(1, bi + 1) && City.GroundAt((bi + 1) * 9 + 1, bj * 9 + 5) != Ground.Walk) ringCars = false;
                     }
             }
             CityMap.Use(0);

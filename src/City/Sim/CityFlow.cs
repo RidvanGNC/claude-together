@@ -58,6 +58,14 @@ namespace ClaudeTogether
         /// <summary>Where the people of a street that ends in front of the airport come and go: the pavement beside the forecourt.</summary>
         public const double WalkNorthEnd = Forecourt.J1 - 0.5;
         /// <summary>True for a street that carries cars and exists in this map (the others are walks, or not there).</summary>
+        /// <summary>Would this walker be on a fenced ground at the place s along its street?</summary>
+        static bool Fenced(CityWalker w, double s)
+        {
+            double across = w.Axis == 0 ? w.J : w.I;
+            if (across == 0) across = w.Road * City.P + (CityMap.IsCarLine(w.Axis, w.Road) ? (w.Side == 0 ? 2.3 : 8.7) : 0.5 + w.Side);          // not placed yet
+            return w.Axis == 0 ? Campus.Inside(s, across) : Campus.Inside(across, s);
+        }
+
         public static bool Active(int axis, int road) { return CityMap.IsCarLine(axis, road) && road >= (axis == 0 ? Forecourt.RoadK : CityMap.MinKI) && road <= (axis == 0 ? CityMap.CoastK : CityMap.BiMax); }
         public const double WalkSpeed = 0.55, CrossSpeed = 0.85;
 
@@ -444,6 +452,7 @@ namespace ClaudeTogether
             for (int k = Walkers.Count - 1; k >= 0; k--)
             {
                 CityWalker w = Walkers[k];
+                if (Fenced(w, w.S)) { Walkers.RemoveAt(k); continue; }                  // came into being behind a fence: not seen
                 int crossRoad; double sa, sb;
                 bool inside = StripNear(w.Axis, w.S, w.Dir, out crossRoad, out sa, out sb);     // inside a street that it crosses, or the next street ahead
                 double toRoad = inside ? 99 : (w.Dir > 0 ? sa - w.S : w.S - sb);                  // the distance to the edge of the next street, in the direction of walking
@@ -461,6 +470,9 @@ namespace ClaudeTogether
                     else if (toRoad <= 0.15) speed = CrossSpeed;
                 }
                 if (speed > 0 && CarInTheWay(w, speed * dt)) { speed = 0; w.Waiting = true; }
+                // nobody walks into a fenced ground: one turns back before the street in front of it (or at the fence)
+                if (!inside && toRoad < 1.0 && Fenced(w, w.Dir > 0 ? sb + 1.2 : sa - 1.2)) { w.Dir = -w.Dir; continue; }
+                if (Fenced(w, w.S + w.Dir * 0.4)) { w.Dir = -w.Dir; continue; }
                 w.S += w.Dir * speed * dt;
                 w.Walked += speed * dt;
                 double across = w.Road * City.P + (CityMap.IsCarLine(w.Axis, w.Road) ? (w.Side == 0 ? 2.3 : 8.7) : 0.5 + w.Side);

@@ -363,7 +363,7 @@ namespace ClaudeTogether
                 }
                 if (j == 16) north = true;                                  // the rows beside the avenue
                 if (j == 21) south = true;
-                if (north || south)
+                if ((north || south) && !Campus.Inside(i - li - 2, j) && !Campus.Inside(i - li + 3, j))         // no crossing into a fence
                 {
                     for (int k = 0; k < 5; k++) { double off = 0.1 + k * 0.2; g.Line(g.X(i, j + off), g.Y(i, j + off, 0), g.X(i + 1, j + off), g.Y(i + 1, j + off, 0), C(Ramp.White, 3), 1); }
                     double sj = north ? j - 0.12 : j + 1.12;
@@ -380,7 +380,7 @@ namespace ClaudeTogether
                 if (i == CityFlow.TramStripB) east = true;
                 if (li == 0 && !Car1(bi)) west = true;
                 if (li == 1 && !Car1(bi)) east = true;
-                if (west || east)
+                if ((west || east) && !Campus.Inside(i, j - lj - 2) && !Campus.Inside(i, j - lj + 3))
                 {
                     for (int k = 0; k < 5; k++) { double off = 0.1 + k * 0.2; g.Line(g.X(i + off, j), g.Y(i + off, j, 0), g.X(i + off, j + 1), g.Y(i + off, j + 1, 0), C(Ramp.White, 3), 1); }
                     double si = west ? i - 0.12 : i + 1.12;

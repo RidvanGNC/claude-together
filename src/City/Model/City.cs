@@ -150,9 +150,7 @@ namespace ClaudeTogether
             if (Forecourt.LotIn(bi, bj)) return LotKind.Forecourt;
             if (k == LotKind.Ours || k == LotKind.Bank || k == LotKind.Mosque || k == LotKind.Police || k == LotKind.Doner || k == LotKind.Coffee) return k;
             // the big places of the city are in the same lots on every map; the edge to the north is one big building site
-            if (bi == 0 && bj == 0) return LotKind.School;                   // the school with its yard (to the west) and its gym (to the north), side by side across walks
-            if (bi == -1 && bj == 0) return LotKind.Yard;
-            if (bi == 0 && bj == -1) return LotKind.Gym;
+            if (Campus.LotIn(bi, bj)) return LotKind.School;                 // the fenced school campus, two by two blocks
             if (bi == 2 && bj == 0) return LotKind.Post;
             if (bi == 5 && bj == 1) return LotKind.Fire;
             if (bi == 5 && bj == 0) return LotKind.Hospital;

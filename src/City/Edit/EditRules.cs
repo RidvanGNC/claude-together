@@ -70,9 +70,9 @@ namespace ClaudeTogether
         }
 
         /// <summary>The kinds of thing that belong to how the city works: the parapets and barriers of the river, the tram stops, the footbridges, the jet bridges, the airport's wall, gates, bus stop, buffer stops and police barriers.</summary>
-        public static bool IsFixedProp(int kind) { return kind == 40 || kind == 47 || kind == 48 || kind == 56 || kind == CityMap.BarrierKind || (kind >= CityMap.WallKind && kind <= CityMap.CheckpointKind); }
+        public static bool IsFixedProp(int kind) { return kind == 40 || kind == 47 || kind == 48 || kind == 56 || kind == CityMap.BarrierKind || (kind >= CityMap.WallKind && kind <= CityMap.GuardKind); }
 
-        /// <summary>The things that are part of how the city works are not moved or deleted: our office, the tram stops and the footbridges, the parapets of the bridges.</summary>
+        /// <summary>The things that are part of how the city works are not moved or deleted: our office, the tram stops and the footbridges, the parapets of the bridges, the walls and fences with their gates.</summary>
         public static bool Locked(object o)
         {
             CityBuilding b = o as CityBuilding;

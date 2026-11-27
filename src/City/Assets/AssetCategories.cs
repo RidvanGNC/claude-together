@@ -42,7 +42,7 @@ namespace ClaudeTogether
             a("landform", "Land", "Arazi");
             a("landform/mountain", "Mountains", "Dağ"); a("landform/edge", "Edge of the map", "Harita kenarı");
             a("structure", "Structures", "Yapı");
-            a("structure/bridge", "Bridges", "Köprü"); a("structure/transit", "Transit", "Ulaşım");
+            a("structure/bridge", "Bridges", "Köprü"); a("structure/transit", "Transit", "Ulaşım"); a("structure/school", "Fences and gates", "Çit ve kapılar");
             a("light", "Lights", "Işık");
             a("light/lamp", "Lamps", "Lamba"); a("light/vehicle", "Vehicle lights", "Araç farı");
             a("effect", "Effects", "Efekt");

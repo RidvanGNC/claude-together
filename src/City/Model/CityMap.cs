@@ -246,6 +246,8 @@ namespace ClaudeTogether
         public const int BarrierKind = 58;
         /// <summary>The things of the airport's wall and its forecourt (kind numbers of props): the five looks of the wall (airport_wall1 to airport_wall5), the gate for vehicles, a one tile pier, the bus stop, the buffer stop of a track, the police barrier.</summary>
         public const int WallKind = 59, GateKind = 64, PierKind = 66, BusStopKind = 67, BufferKind = 68, CheckpointKind = 69;
+        /// <summary>The fence round a ground (variant 0 along i, 1 along j), its gate for people and its gate for cars, the guard house, a parked car (the seed picks the car).</summary>
+        public const int FenceKind = 70, PedGateKind = 71, CarGateKind = 72, GuardKind = 73, ParkedCarKind = 74;
         public const double BarrierIn = 0.1;                    // how far from the water's edge a barrier stands, on the paving
 
         static void AddBeachTree(double i, double j, int kind, int s)

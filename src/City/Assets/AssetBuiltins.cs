@@ -105,6 +105,14 @@ namespace ClaudeTogether
             prop(CityMap.PierKind, "prop.airport.wall-pier", "Airport wall, short piece", "Havalimanı duvarı, kısa parça", "decor/airport", 0.5, 0.23, 36, 0, 1);
             prop(CityMap.BusStopKind, "prop.transit.bus-stop", "Bus stop shelter", "Otobüs durağı", "structure/transit", 1.25, 0.35, 36, 0, 1);
             prop(CityMap.BufferKind, "prop.transit.buffer-stop", "Buffer stop", "Ray sonu tamponu", "structure/transit", 0.4, 0.35, 18, -0.05, 1);
+            AssetDef iron = Make("prop.school.fence", "Iron fence", "Demir parmaklık", "structure/school", "prop", CityMap.FenceKind, "Prop", 0.5, 0.08, 18, 0, 2);
+            iron.VariantFootprints.Add(new AssetFootprint { HalfI = 0.5, HalfJ = 0.08, Height = 18 });
+            iron.VariantFootprints.Add(new AssetFootprint { HalfI = 0.08, HalfJ = 0.5, Height = 18 });
+            r.AddBuiltin(iron);
+            prop(CityMap.PedGateKind, "prop.school.gate", "School gate for people", "Okul yaya kapısı", "structure/school", 0.78, 0.12, 42, 0, 1);
+            prop(CityMap.CarGateKind, "prop.school.car-gate", "School gate for cars", "Okul araç kapısı", "structure/school", 1.55, 0.15, 26, 0, 1);
+            prop(CityMap.GuardKind, "prop.school.guard", "Guard house", "Güvenlik kulübesi", "structure/school", 0.5, 0.45, 24, 0, 1);
+            prop(CityMap.ParkedCarKind, "prop.street.parked-car", "Parked car", "Park etmiş araba", "vehicle/car", 0.31, 0.72, 15, 0, 4);
             prop(CityMap.CheckpointKind, "prop.airport.checkpoint", "Police checkpoint with barrier", "Polis kontrol noktası ve bariyer", "decor/airport", 1.55, 0.5, 34, -0.4, 2);
 
             // trees (CityTree.Kind)
@@ -142,7 +150,7 @@ namespace ClaudeTogether
                 new[] { "9", "coffee", "Coffee house", "Kahvehane", "building/commercial" }, new[] { "10", "wing", "Wing of a complex of flats", "Site kanadı", "building/residential" }, new[] { "11", "glass-tower", "Glass tower", "Cam kule", "building/commercial" },
                 new[] { "12", "pavilion", "Glass pavilion", "Cam köşk", "building/commercial" }, new[] { "13", "sky-bridge", "Sky bridge", "Gökyüzü köprüsü", "structure/bridge" }, new[] { "14", "frame-tower", "Concrete frame tower", "Beton iskelet", "building/construction" },
                 new[] { "15", "mall", "Mall", "Alışveriş merkezi", "building/commercial" }, new[] { "16", "car-park", "Multi-storey car park", "Katlı otopark", "building/commercial" }, new[] { "18", "library", "Library", "Kütüphane", "building/public" },
-                new[] { "20", "school", "School", "Okul", "building/public" }, new[] { "21", "gym", "Gym", "Spor salonu", "building/public" }, new[] { "22", "fire-station", "Fire station", "İtfaiye", "building/public" },
+                new[] { "20", "school", "School", "Okul", "building/public" }, new[] { "31", "cafeteria", "Cafeteria", "Kafeterya", "building/public" }, new[] { "21", "gym", "Gym", "Spor salonu", "building/public" }, new[] { "22", "fire-station", "Fire station", "İtfaiye", "building/public" },
                 new[] { "23", "hospital", "Hospital", "Hastane", "building/public" }, new[] { "24", "post-office", "Post office", "Postane", "building/public" }, new[] { "25", "train-station", "Train station", "Tren garı", "building/public" },
                 new[] { "26", "airport-terminal", "Airport terminal", "Havalimanı terminali", "building/public" }, new[] { "27", "control-tower", "Control tower", "Kontrol kulesi", "building/public" }, new[] { "28", "hangar", "Hangar", "Hangar", "building/commercial" },
                 new[] { "29", "airport-lobby", "Airport main lobby", "Havalimanı ana lobisi", "building/public" }, new[] { "30", "airport-link", "Airport connecting hall", "Havalimanı bağlantı koridoru", "building/public" }

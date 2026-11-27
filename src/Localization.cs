@@ -385,7 +385,7 @@ namespace ClaudeTogether
             { "Go inside", "İçeri gir" },
             { "Office", "Ofis" },
             { "MALL", "AVM" },
-            { "SCHOOL", "OKUL" },
+            { "SCHOOL", "OKUL" }, { "CAFETERIA", "KAFETERYA" },
             { "GYM", "SPOR SALONU" },
             { "FIRE", "İTFAİYE" },
             { "HOSPITAL", "HASTANE" },

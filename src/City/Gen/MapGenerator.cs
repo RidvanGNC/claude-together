@@ -12,7 +12,7 @@ namespace ClaudeTogether
     {
         public const int Margin = 4;
         /// <summary>Raised whenever the rules that make a map change (so that map files made by older rules are made again).</summary>
-        public const int RulesVersion = 6;
+        public const int RulesVersion = 7;
 
         static MapModel current;
 
@@ -87,7 +87,7 @@ namespace ClaudeTogether
                     MapJunction j = new MapJunction();
                     j.M = mi; j.K = kj;
                     StripI(mi, out j.I0, out j.I1); StripJ(kj, out j.J0, out j.J1);
-                    if (Airport.Inside(j.I0, j.J0) || Forecourt.Inside((int)j.I0, (int)j.J0)) continue;      // no streets cross in the airport or its forecourt
+                    if (Airport.Inside(j.I0, j.J0) || Forecourt.Inside((int)j.I0, (int)j.J0) || Campus.Inside(j.I0, j.J0)) continue;      // no streets cross in the airport, its forecourt or the campus
                     j.CarAlongJ = CityMap.IsCarLine(1, mi);          // the street along j carries cars
                     j.CarAlongI = CityMap.IsCarLine(0, kj);          // the street along i carries cars
                     if (!j.Signal) { m.Junctions.Add(j); continue; }

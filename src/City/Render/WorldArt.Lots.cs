@@ -97,7 +97,7 @@ namespace ClaudeTogether
                         bool big = pr.Kind == 32 || (pr.Kind >= 41 && pr.Kind <= 48) || pr.Kind == 52;                 // cranes, the wheel, the coaster, the big top are tall and wide
                         int bw = big ? 110 : 40, bt = big ? 190 : 100, bwid = big ? 220 : 80, bh = big ? 220 : 120;
                         bool propSeen = OnScreen(sx0 - bw, sy0 - bt, bwid, bh);
-                        if (!propSeen && pr.Kind != 11 && pr.Kind != 48)
+                        if (!propSeen && pr.Kind != 11 && pr.Kind != 48 && pr.Kind != CityMap.ParkedCarKind)
                         {
                             CityProp pw = pr;
                             string wk = "p" + pr.Kind + "_" + PropVar(pr, f.Ms);
@@ -106,6 +106,14 @@ namespace ClaudeTogether
                         }
                         if (pr.Kind == 48) { AddFootbridge(items, g, pr.I, pr.J); continue; }
                         if (!propSeen) continue;
+                        if (pr.Kind == CityMap.ParkedCarKind)                                // a car that stands: the seed picks its kind and its colour
+                        {
+                            CityProp pk = pr;
+                            int ck = new[] { 0, 1, 8, 9, 10, 7 }[pk.Seed % 6];
+                            CityCar parked = new CityCar(); parked.Kind = ck; parked.Axis = 1; parked.Dir = -1; parked.Len = AssetLights.CarLen[ck] / 24.0; parked.Width = 0.62; parked.I = pk.I; parked.J = pk.J; parked.Style = pk.Seed / 3;
+                            items.Add(MkBox(g, ItemKind.Car, CarBox(parked), delegate(Px p) { Vehicle(g, parked, f.Ms, true); }));
+                            continue;
+                        }
                         if (pr.Kind == 11)                                                   // the patrol car in front of the police station
                         {
                             CityProp pp2 = pr;

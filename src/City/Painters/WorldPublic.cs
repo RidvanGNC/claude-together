@@ -14,7 +14,7 @@ namespace ClaudeTogether
             Walls(g, b, H, Ramp.Brick, TexFor(Ramp.Brick), 5, 3);
             for (int f = 0; f < b.Floors; f++)
             {
-                WindowsRow(g, b, true, f, 5, 10, 11, 6, false);
+                WindowsRow(g, b, true, f, Math.Max(5, (int)Math.Round(b.W * Iso.HW / 26)), 10, 11, 6, false);
                 WindowsRow(g, b, false, f, 3, 10, 11, 6, false);
             }
             DoorOnL(g, b, 16, 18, Ramp.Wood, false);

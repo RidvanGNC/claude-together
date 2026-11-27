@@ -28,33 +28,9 @@ namespace ClaudeTogether
             switch (l.Kind)
             {
                 case LotKind.School:
-                    {
-                        CityBuilding sc = new CityBuilding();
-                        sc.I0 = a + 0.1; sc.J0 = b + 0.5; sc.W = 4.8; sc.D = 3.2; sc.Floors = 3; sc.FloorH = 12; sc.Kind = 20;
-                        sc.Wall = 0xB05642; sc.Roof = 0x5A5560; sc.Trim = 0xF2EEE6; sc.Seed = h; sc.DoorI = sc.I0 + 2.4;
-                        l.Buildings.Add(sc);
-                        FrontPlaza(l, sc);
-                        AddProp(l, a + 0.4, b + 4.4, 12, 1); AddTree(l, a + 4.7, b + 4.5, 0, h); AddProp(l, a + 4.1, b + 4.3, 0, 0); AddProp(l, a + 1.0, b + 4.5, 6, h);
-                        break;
-                    }
-                case LotKind.Yard:
-                    // the school yard: a court with lines, hoops, a climbing frame and swings, a low fence, trees
-                    for (int x = 0; x < 5; x++) for (int y = 0; y < 5; y++) l.Tiles[x, y] = (x >= 1 && x <= 3 && y >= 1 && y <= 3) ? Ground.Court : Ground.Grass;
-                    AddProp(l, a + 1.1, b + 2.0, 49, 0); AddProp(l, a + 3.9, b + 2.0, 49, 1); AddProp(l, a + 0.5, b + 0.6, 50, 0); AddProp(l, a + 4.4, b + 0.7, 51, 0);
-                    AddTree(l, a + 0.4, b + 4.4, 0, h); AddTree(l, a + 4.6, b + 4.4, 4, h >> 2); AddProp(l, a + 2.5, b + 4.5, 0, 0);
-                    for (int x = 0; x < 5; x++) AddProp(l, a + x + 0.5, b + 4.75, 2, h + x);
+                    for (int x = 0; x < 5; x++) for (int y = 0; y < 5; y++) l.Tiles[x, y] = Campus.GroundAt(a + x, b + y);
+                    FillCampus(l);
                     break;
-                case LotKind.Gym:
-                    {
-                        CityBuilding gy = new CityBuilding();
-                        gy.I0 = a + 0.2; gy.J0 = b + 0.3; gy.W = 4.6; gy.D = 4.0; gy.Floors = 1; gy.FloorH = 28; gy.Kind = 21;
-                        gy.Wall = 0xC9C2B0; gy.Roof = 0x3F68CC; gy.Trim = 0xF2EEE6; gy.Seed = h; gy.DoorI = gy.I0 + 2.3;
-                        l.Buildings.Add(gy);
-                        for (int x = 0; x < 5; x++) l.Tiles[x, 4] = Ground.Plaza;
-                        l.Tiles[2, 4] = Ground.Path;
-                        AddTree(l, a + 0.3, b + 4.5, 3, h); AddTree(l, a + 4.7, b + 4.5, 3, h >> 3); AddProp(l, a + 4.0, b + 4.5, 0, 0);
-                        break;
-                    }
                 case LotKind.Fire:
                     {
                         CityBuilding fs = new CityBuilding();
@@ -297,6 +273,7 @@ namespace ClaudeTogether
             if (bj == 1) foreach (double st in CityFlow.StopI) if (Block((int)Math.Floor(st)) == bi) { AddProp(l, st + 0.5, 19.0, 47, 0); }        // the platforms in the middle of the avenue
             if (bj == 2) foreach (CityBuilding bd in l.Buildings) if (bd.J0 < b + 1.0 && bd.Kind != 13) bd.J0 = b + 1.0;      // the first row of the lots south of the avenue is its pavement
             if (l.Kind == LotKind.Site || l.Kind == LotKind.River) return l;                  // no gardens, lamps or street trees on a building site or in the river
+            if (l.Kind == LotKind.School) return l;                                      // the campus is laid out as a whole: nothing of the streets round a lot is added
             // gardens: shrubs and flowers at the front corners and flower beds along the front, on every lot but ours
             if (l.Kind != LotKind.Ours)
             {

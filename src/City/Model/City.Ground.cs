@@ -23,6 +23,7 @@ namespace ClaudeTogether
             if (j >= CityMap.PavJ) return CityMap.BeachGround(i, j);                                         // the coast
             if (Airport.Inside(i, j)) return Airport.GroundAt(i, j);                                          // the airport fills the top of the map
             if (Forecourt.Inside(i, j)) return Forecourt.GroundAt(i, j);                                      // and its forecourt lies between it and the city
+            if (Campus.Inside(i, j)) return Campus.GroundAt(i, j);                                            // the school campus, walks and all
             if (i < CityMap.IMin || i >= CityMap.IMax || j < CityMap.JMin) return Ground.Rock;
             int li = Loc(i), lj = Loc(j), bi = Block(i), bj = Block(j);
             if (CityMap.AvenueRow(j))                                                                         // the main avenue: lanes, the tracks of the tram between them

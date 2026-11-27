@@ -50,6 +50,7 @@ namespace ClaudeTogether
                 case 28: AirportHangar(g, b, H); break;
                 case 29: AirportLobby(g, b, H); break;
                 case 30: AirportLink(g, b, H); break;
+                case 31: Cafeteria(g, b, H); break;
                 default: Ours(g, b, H); break;
             }
             FinishSprite(s, gr, p);
