@@ -54,13 +54,22 @@ namespace ClaudeTogether
                 case CityMap.CarGateKind: return MakeCarGate();
                 case CityMap.GuardKind: return MakeGuardHouse();
                 case CityMap.ParkedCarKind: break;                          // drawn as a car by AddLots
+                case 45: FunGate(s, seed == 1); break;
+                case CityMap.FunFenceKind: PicketFence(s, seed == 1); break;
+                case CityMap.TicketKind: return MakeTicketBooth(seed);
+                case CityMap.PirateKind: PirateStand(s); break;
+                case CityMap.DropTowerKind: DropTower(s); break;
+                case CityMap.SwingRideKind: SwingRide(s); break;
+                case CityMap.BumperKind: BumperRing(s); break;
+                case CityMap.TeacupKind: TeacupFloor(s); break;
+                case CityMap.HauntedKind: return MakeHauntedHouse();
                 default: if (kind >= 29 && kind <= 39) SiteProp(s, kind, seed); else if (kind >= 41 && kind <= 46) FunProp(s, kind, seed); else if (kind >= 49 && kind <= 53) PublicProp(s, kind, seed); else if (kind >= 54 && kind <= 57) { } else if (kind >= 19) BeachProp(s, kind, seed); break;
             }
             return s.Render(true);
         }
 
         /// <summary>How many looks a kind of prop has (the seed of a prop is taken modulo this).</summary>
-        static int PV(int kind) { return kind == 19 ? 5 : (kind == 20 || kind == 24 ? 10 : (kind == 26 || kind == 35 || kind == 36 || kind == 44 ? 2 : (kind == 29 || kind == 33 ? 4 : (kind == 52 ? 2 : ((kind >= CityMap.WallKind && kind < CityMap.GateKind) || kind == CityMap.CheckpointKind || kind == CityMap.FenceKind ? 2 : (kind >= 30 ? 1 : 4)))))); }
+        static int PV(int kind) { return kind == 19 ? 5 : (kind == 20 || kind == 24 ? 10 : (kind == 26 || kind == 35 || kind == 36 || kind == 44 ? 2 : (kind == 29 || kind == 33 ? 4 : (kind == 52 ? 2 : ((kind >= CityMap.WallKind && kind < CityMap.GateKind) || kind == CityMap.CheckpointKind || kind == CityMap.FenceKind || kind == CityMap.FunFenceKind || kind == 45 ? 2 : (kind >= 30 ? 1 : 4)))))); }
 
         /// <summary>
         /// A short barrier along the bank of the river (one tile along j, its middle at the origin): a kerb of pale stones, short iron posts with round heads and two chains sagging

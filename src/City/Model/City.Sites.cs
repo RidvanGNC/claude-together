@@ -43,24 +43,5 @@ namespace ClaudeTogether
                     break;
             }
         }
-
-        /// <summary>
-        /// The funfair of two lots (bj = -1 and 0, one behind the other across a walk): a gate with an arch, a big wheel, a carousel, a roller coaster, a big top, stalls.
-        /// (Props: 41 big wheel, 42 carousel, 43 roller coaster, 44 stall, 45 gate arch, 46 big top.)
-        /// </summary>
-        static void MakeFunfair(CityLot l, int a, int b, int bj, int h)
-        {
-            for (int x = 0; x < 5; x++) for (int y = 0; y < 5; y++) l.Tiles[x, y] = (x + y) % 2 == 0 ? Ground.Plaza : Ground.Path;
-            if (bj == -1)
-            {
-                AddProp(l, a + 2.5, b + 2.2, 41, 0); AddProp(l, a + 0.7, b + 0.8, 42, 0); AddProp(l, a + 4.2, b + 0.9, 44, h); AddProp(l, a + 4.3, b + 3.3, 44, h >> 2);
-                AddProp(l, a + 0.7, b + 3.7, 44, h >> 4); AddTree(l, a + 4.7, b + 4.6, 4, h); AddTree(l, a + 0.3, b + 4.6, 4, h >> 3);
-            }
-            else
-            {
-                AddProp(l, a + 2.5, b + 1.8, 43, 0); AddProp(l, a + 0.9, b + 3.9, 46, 0); AddProp(l, a + 4.2, b + 3.9, 44, h); AddProp(l, a + 2.6, b + 4.6, 45, 0);
-                AddTree(l, a + 4.7, b + 0.4, 4, h); AddProp(l, a + 0.4, b + 0.5, 1, 0);
-            }
-        }
     }
 }

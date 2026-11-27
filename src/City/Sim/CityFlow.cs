@@ -63,7 +63,7 @@ namespace ClaudeTogether
         {
             double across = w.Axis == 0 ? w.J : w.I;
             if (across == 0) across = w.Road * City.P + (CityMap.IsCarLine(w.Axis, w.Road) ? (w.Side == 0 ? 2.3 : 8.7) : 0.5 + w.Side);          // not placed yet
-            return w.Axis == 0 ? Campus.Inside(s, across) : Campus.Inside(across, s);
+            return w.Axis == 0 ? City.Fenced(s, across) : City.Fenced(across, s);
         }
 
         public static bool Active(int axis, int road) { return CityMap.IsCarLine(axis, road) && road >= (axis == 0 ? Forecourt.RoadK : CityMap.MinKI) && road <= (axis == 0 ? CityMap.CoastK : CityMap.BiMax); }

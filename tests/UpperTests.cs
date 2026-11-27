@@ -571,6 +571,15 @@ static class UpperTests
                     treesSeen += lot.Trees.Count;
                 }
             Check(inside && !overlap && treesFree && !namedOthers, "city: every building stands inside its lot, buildings and trees do not overlap, and only our office is a place to click");
+            // the funfair: three by two blocks, fenced, a gate with ticket booths on each side, many rides
+            List<CityProp> fair = new List<CityProp>(); bool fairLots = true;
+            for (int bi = -4; bi <= -2; bi++) for (int bj = -1; bj <= 0; bj++) { CityLot fairLot = City.Lot(bi, bj); if (fairLot.Kind != LotKind.Funfair) fairLots = false; fair.AddRange(fairLot.Props); }
+            List<CityProp> gates = fair.Where(x => x.Kind == 45).ToList(), booths = fair.Where(x => x.Kind == CityMap.TicketKind).ToList();
+            bool fourGates = gates.Count == 4 && booths.Count == 8 && gates.Count(x => x.J < Funfair.J0 + 0.5) == 1 && gates.Count(x => x.J > Funfair.J1 - 0.5) == 1 && gates.Count(x => x.I < Funfair.I0 + 0.5) == 1 && gates.Count(x => x.I > Funfair.I1 - 0.5) == 1
+                && gates.All(x => booths.Count(y => Math.Abs(y.I - x.I) < 2.5 && Math.Abs(y.J - x.J) < 2.5) == 2);
+            int rides = new[] { 41, 42, 43, 46, CityMap.PirateKind, CityMap.DropTowerKind, CityMap.SwingRideKind, CityMap.BumperKind, CityMap.TeacupKind, CityMap.HauntedKind }.Count(k => fair.Any(x => x.Kind == k));
+            int fences = fair.Count(x => x.Kind == CityMap.FunFenceKind);
+            Check(fairLots && fourGates && rides == 10 && fences == 2 * (Funfair.I1 - Funfair.I0 - 3) + 2 * (Funfair.J1 - Funfair.J0 - 2), "funfair: a fenced ground of three by two blocks with a gate and two ticket booths on each of its four sides and ten different rides " + fairLots + fourGates + " rides " + rides + " fence " + fences);
             // the school campus: two by two blocks, fenced all round, two gates side by side with the guard, the school two blocks wide towards the sea, the sports hall and the cafeteria
             List<CityBuilding> campus = new List<CityBuilding>(); List<CityProp> things = new List<CityProp>(); bool campusLots = true;
             for (int bi = -1; bi <= 0; bi++) for (int bj = -1; bj <= 0; bj++) { CityLot campusLot = City.Lot(bi, bj); if (campusLot.Kind != LotKind.School) campusLots = false; campus.AddRange(campusLot.Buildings); things.AddRange(campusLot.Props); }
@@ -583,7 +592,7 @@ static class UpperTests
             for (double fi = Campus.I0 + 0.5; fi < Campus.I1; fi += 1.0) { if (!things.Any(x => x.Kind == CityMap.FenceKind && Math.Abs(x.I - fi) < 0.01 && x.J < Campus.J0 + 0.5)) fenced = false; if ((fi < Campus.PedFrom || fi > Campus.CarTo) && !things.Any(x => x.Kind == CityMap.FenceKind && Math.Abs(x.I - fi) < 0.01 && x.J > Campus.J1 - 0.5)) fenced = false; }
             for (double fj = Campus.J0 + 0.5; fj < Campus.J1; fj += 1.0) if (things.Count(x => x.Kind == CityMap.FenceKind && Math.Abs(x.J - fj) < 0.01 && (x.I < Campus.I0 + 0.5 || x.I > Campus.I1 - 0.5)) != 2) fenced = false;
             bool quiet = true; CityFlow campusFlow = new CityFlow(9, 0);
-            for (int stp = 0; stp < 6000; stp++) { campusFlow.Step(0.1); if (campusFlow.Walkers.Any(x => x.I > Campus.I0 + 0.05 && x.I < Campus.I1 - 0.05 && x.J > Campus.J0 + 0.05 && x.J < Campus.J1 - 0.05) || campusFlow.Cars.Any(x => Campus.Inside(x.I, x.J))) quiet = false; }
+            for (int stp = 0; stp < 6000; stp++) { campusFlow.Step(0.1); if (campusFlow.Walkers.Any(x => City.Fenced(x.I, x.J)) || campusFlow.Cars.Any(x => City.Fenced(x.I, x.J))) quiet = false; }
             Check(campusLots && buildingsOk && gatesOk && fenced && quiet, "campus: a fenced school ground of two by two blocks with the school two blocks wide towards the sea, a sports hall and a cafeteria, a gate for people and one for cars side by side with the guard, and nobody walks or drives through it " + campusLots + buildingsOk + gatesOk + fenced + quiet);
             Check(pathToDoor && buildingsSeen > 40 && treesSeen > 120 && seenKinds.Count >= 11 && lampsSeen > 60 && signsSeen > 2 && signsSeen < 45, "city: the lots are full, every door has a path or paving in front, and there are lamps and a few traffic signs (" + buildingsSeen + " buildings, " + treesSeen + " trees, " + lampsSeen + " lamps, " + signsSeen + " signs, " + seenKinds.Count + " kinds of lot)" + doorInfo);
 
@@ -698,7 +707,7 @@ static class UpperTests
                         if (lot.Kind == LotKind.Wing) { anyWing = true; MapWing w = CityMap.WingAt(bi, bj); bool hasBridge = false; foreach (CityBuilding b in lot.Buildings) if (b.Kind == 13) hasBridge = true; if (w.Index < w.Count - 1 && !hasBridge) wingsBridged = false; }
                         if (lot.Kind == LotKind.Plaza) anyPlaza = true;
                         // the walk next to a lot is a walk on the ground too
-                        if (!Airport.LotIn(bi, bj) && !Forecourt.LotIn(bi, bj) && !Campus.LotIn(bi, bj) && !CityMap.IsCarLine(1, bi + 1) && City.GroundAt((bi + 1) * 9 + 1, bj * 9 + 5) != Ground.Walk) ringCars = false;
+                        if (!Airport.LotIn(bi, bj) && !Forecourt.LotIn(bi, bj) && !Campus.LotIn(bi, bj) && !Funfair.LotIn(bi, bj) && !CityMap.IsCarLine(1, bi + 1) && City.GroundAt((bi + 1) * 9 + 1, bj * 9 + 5) != Ground.Walk) ringCars = false;
                     }
             }
             CityMap.Use(0);
@@ -784,7 +793,7 @@ static class UpperTests
 
             // the edge of the city: building sites, the big places, the river with bridges, clouds outside, tunnels at the ends of the streets
             CityMap.Use(0);
-            int sites = 0, airportLots = 0, stations = 0; bool bigPlaces = City.Lot(3, 1).Kind == LotKind.Mall && City.Lot(4, 1).Kind == LotKind.Garage && City.Lot(3, 0).Kind == LotKind.Library && City.Lot(4, 0).Kind == LotKind.Funfair && City.Lot(4, -1).Kind == LotKind.Funfair;
+            int sites = 0, airportLots = 0, stations = 0; bool bigPlaces = City.Lot(3, 1).Kind == LotKind.Mall && City.Lot(4, 1).Kind == LotKind.Garage && City.Lot(3, 0).Kind == LotKind.Library && City.Lot(-3, 0).Kind == LotKind.Funfair && City.Lot(-2, -1).Kind == LotKind.Funfair;
             bool frames = false, machines = false, riverOk = true;
             for (int bi = CityMap.BiMin; bi <= CityMap.BiMax; bi++)
                 for (int bj = CityMap.BjMin; bj <= CityMap.BjMax; bj++)

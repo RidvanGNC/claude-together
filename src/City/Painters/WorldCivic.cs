@@ -175,17 +175,6 @@ namespace ClaudeTogether
                         s.Sphere(RMat.Lamp(Pal.WarmLight), -8, 11, 21, 1.1); s.Sphere(RMat.Lamp(Pal.WarmLight), 8, 11, 21, 1.1);
                         break;
                     }
-                case 45:                                                    // the gate: two towers and an arch with lamps
-                    s.Shadow(0, 0, 32, 8);
-                    foreach (double u in new[] { -24.0, 24.0 })
-                    {
-                        s.Box(RMat.Of(Ramp.Blue), u - 4, u + 4, -4, 4, 0, 36);
-                        s.Box(RMat.Of(Ramp.Yellow), u - 5, u + 5, -5, 5, 36, 39);
-                        s.Frustum(RMat.Of(Ramp.Red), 'z', u, 0, 39, 9, 5, 0.5, 8);
-                    }
-                    s.Box(RMat.Of(Ramp.Red), -24, 24, -3, 3, 26, 34);
-                    for (int k = 0; k < 9; k++) s.Sphere(RMat.Lamp(k % 2 == 0 ? Pal.NeonYellow : Pal.NeonRed), -20 + k * 5, 3.4, 30, 1.2);
-                    break;
                 case 46:                                                    // the big top: a round tent with a striped roof, a pennant on top
                     {
                         s.Shadow(0, 0, 32, 20);
@@ -203,10 +192,34 @@ namespace ClaudeTogether
             }
         }
 
+        /// <summary>The gate of the funfair: two towers with pointed roofs and an arch with lamps; along i or along j.</summary>
+        static void FunGate(RayScene s, bool alongJ)
+        {
+            Action<RMat, double, double, double, double, double, double> box = delegate(RMat m, double a0, double a1, double d0, double d1, double z0, double z1)
+            {
+                if (alongJ) s.Box(m, d0, d1, a0, a1, z0, z1); else s.Box(m, a0, a1, d0, d1, z0, z1);
+            };
+            foreach (double u in new[] { -32.0, 32.0 })
+            {
+                box(RMat.Of(Ramp.Blue), u - 4, u + 4, -4, 4, 0, 40);
+                box(RMat.Of(Ramp.Yellow), u - 5, u + 5, -5, 5, 40, 43);
+                s.Frustum(RMat.Of(Ramp.Red), 'z', alongJ ? 0 : u, alongJ ? u : 0, 43, 10, 5.5, 0.5, 8);
+            }
+            box(RMat.Of(Ramp.Red), -28, 28, -2.5, 2.5, 30, 40);
+            box(RMat.Of(Ramp.Yellow), -28, 28, -3, 3, 40, 42);
+            for (int k = 0; k < 11; k++)
+            {
+                double u = -25 + k * 5;
+                RMat bulb = RMat.Lamp(k % 2 == 0 ? Pal.NeonYellow : Pal.NeonRed);
+                if (alongJ) s.Sphere(bulb, 2.9, u, 35, 1.2); else s.Sphere(bulb, u, 2.9, 35, 1.2);
+            }
+        }
+
         /// <summary>The moving parts of the funfair: the big wheel turns with its gondolas, the horses of the carousel go round and up and down, the cars run along the roller coaster.</summary>
         static void FunMotion(Px p, Iso g, int kind, double ci, double cj, long ms)
         {
             double t = ms / 1000.0, ox = ci * Iso.HW, oy = cj * Iso.HW;
+            if (kind >= CityMap.PirateKind) { RideMotion(p, g, kind, ox, oy, ms); return; }
             if (kind == 41)
             {
                 double hub = 60, r = 36, a0 = t * 0.32;

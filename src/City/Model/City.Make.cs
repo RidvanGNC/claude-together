@@ -123,7 +123,8 @@ namespace ClaudeTogether
                         break;
                     }
                 case LotKind.Funfair:
-                    MakeFunfair(l, a, b, bj, h);
+                    for (int x = 0; x < 5; x++) for (int y = 0; y < 5; y++) l.Tiles[x, y] = Funfair.GroundAt(a + x, b + y);
+                    FillFunfair(l);
                     break;
                 case LotKind.Wing:
                     {
@@ -273,7 +274,7 @@ namespace ClaudeTogether
             if (bj == 1) foreach (double st in CityFlow.StopI) if (Block((int)Math.Floor(st)) == bi) { AddProp(l, st + 0.5, 19.0, 47, 0); }        // the platforms in the middle of the avenue
             if (bj == 2) foreach (CityBuilding bd in l.Buildings) if (bd.J0 < b + 1.0 && bd.Kind != 13) bd.J0 = b + 1.0;      // the first row of the lots south of the avenue is its pavement
             if (l.Kind == LotKind.Site || l.Kind == LotKind.River) return l;                  // no gardens, lamps or street trees on a building site or in the river
-            if (l.Kind == LotKind.School) return l;                                      // the campus is laid out as a whole: nothing of the streets round a lot is added
+            if (l.Kind == LotKind.School || l.Kind == LotKind.Funfair) return l;          // the campus and the funfair are laid out as a whole: nothing of the streets round a lot is added
             // gardens: shrubs and flowers at the front corners and flower beds along the front, on every lot but ours
             if (l.Kind != LotKind.Ours)
             {

@@ -248,6 +248,8 @@ namespace ClaudeTogether
         public const int WallKind = 59, GateKind = 64, PierKind = 66, BusStopKind = 67, BufferKind = 68, CheckpointKind = 69;
         /// <summary>The fence round a ground (variant 0 along i, 1 along j), its gate for people and its gate for cars, the guard house, a parked car (the seed picks the car).</summary>
         public const int FenceKind = 70, PedGateKind = 71, CarGateKind = 72, GuardKind = 73, ParkedCarKind = 74;
+        /// <summary>The funfair: its fence, the ticket booth, and its rides beside the older ones (41 big wheel, 42 carousel, 43 roller coaster, 46 big top).</summary>
+        public const int FunFenceKind = 75, TicketKind = 76, PirateKind = 77, DropTowerKind = 78, SwingRideKind = 79, BumperKind = 80, TeacupKind = 81, HauntedKind = 82;
         public const double BarrierIn = 0.1;                    // how far from the water's edge a barrier stands, on the paving
 
         static void AddBeachTree(double i, double j, int kind, int s)

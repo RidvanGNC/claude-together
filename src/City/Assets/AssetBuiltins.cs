@@ -76,7 +76,10 @@ namespace ClaudeTogether
             prop(42, "prop.fun.carousel", "Carousel", "Atlıkarınca", "decor/fun", 1.2, 1.2, 50, 0, 1);
             prop(43, "prop.fun.roller-coaster", "Roller coaster", "Hız treni", "decor/fun", 2.0, 1.5, 90, 0, 1);
             prop(44, "prop.fun.stall", "Stall", "Tezgah", "decor/fun", 0.7, 0.5, 36, 0, 2);
-            prop(45, "prop.fun.gate", "Funfair gate", "Lunapark kapısı", "decor/fun", 1.2, 0.3, 70, 0, 1);
+            AssetDef funGate = Make("prop.fun.gate", "Funfair gate", "Lunapark kapısı", "decor/fun", "prop", 45, "Prop", 1.55, 0.3, 70, 0, 2);
+            funGate.VariantFootprints.Add(new AssetFootprint { HalfI = 1.55, HalfJ = 0.3, Height = 70 });
+            funGate.VariantFootprints.Add(new AssetFootprint { HalfI = 0.3, HalfJ = 1.55, Height = 70 });
+            r.AddBuiltin(funGate);
             prop(46, "prop.fun.big-top", "Big top", "Sirk çadırı", "decor/fun", 1.6, 1.6, 80, 0, 1);
             prop(47, "prop.transit.tram-stop", "Tram stop platform", "Tramvay durağı", "structure/transit", 2.67, 0.27, 26, 0.84, 1);
             prop(49, "prop.play.hoop", "Basketball hoop", "Basketbol potası", "decor/playground", 0.2, 0.2, 38, 0, 1);
@@ -113,6 +116,17 @@ namespace ClaudeTogether
             prop(CityMap.CarGateKind, "prop.school.car-gate", "School gate for cars", "Okul araç kapısı", "structure/school", 1.55, 0.15, 26, 0, 1);
             prop(CityMap.GuardKind, "prop.school.guard", "Guard house", "Güvenlik kulübesi", "structure/school", 0.5, 0.45, 24, 0, 1);
             prop(CityMap.ParkedCarKind, "prop.street.parked-car", "Parked car", "Park etmiş araba", "vehicle/car", 0.31, 0.72, 15, 0, 4);
+            AssetDef pickets = Make("prop.fun.fence", "Funfair fence", "Lunapark çiti", "decor/fun", "prop", CityMap.FunFenceKind, "Prop", 0.5, 0.08, 16, 0, 2);
+            pickets.VariantFootprints.Add(new AssetFootprint { HalfI = 0.5, HalfJ = 0.08, Height = 16 });
+            pickets.VariantFootprints.Add(new AssetFootprint { HalfI = 0.08, HalfJ = 0.5, Height = 16 });
+            r.AddBuiltin(pickets);
+            prop(CityMap.TicketKind, "prop.fun.ticket-booth", "Ticket booth", "Bilet gişesi", "decor/fun", 0.45, 0.45, 34, 0, 4);
+            prop(CityMap.PirateKind, "prop.fun.pirate-ship", "Pirate ship", "Korsan gemisi", "decor/fun", 1.4, 0.45, 70, 0, 1);
+            prop(CityMap.DropTowerKind, "prop.fun.drop-tower", "Drop tower", "Serbest düşüş kulesi", "decor/fun", 0.7, 0.7, 150, 0, 1);
+            prop(CityMap.SwingRideKind, "prop.fun.swing-ride", "Swing ride", "Uçan sandalyeler", "decor/fun", 1.3, 1.3, 70, 0, 1);
+            prop(CityMap.BumperKind, "prop.fun.bumper-cars", "Bumper cars", "Çarpışan arabalar", "decor/fun", 1.4, 1.1, 36, 0, 1);
+            prop(CityMap.TeacupKind, "prop.fun.teacups", "Teacup ride", "Dönen fincanlar", "decor/fun", 1.1, 1.1, 24, 0, 1);
+            prop(CityMap.HauntedKind, "prop.fun.haunted-house", "Haunted house", "Korku evi", "decor/fun", 1.1, 0.8, 60, 0, 1);
             prop(CityMap.CheckpointKind, "prop.airport.checkpoint", "Police checkpoint with barrier", "Polis kontrol noktası ve bariyer", "decor/airport", 1.55, 0.5, 34, -0.4, 2);
 
             // trees (CityTree.Kind)

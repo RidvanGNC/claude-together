@@ -157,7 +157,7 @@ namespace ClaudeTogether
             if (bi == 3 && bj == 1) return LotKind.Mall;
             if (bi == 4 && bj == 1) return LotKind.Garage;
             if (bi == 3 && bj == 0) return LotKind.Library;
-            if (bi == 4 && (bj == 0 || bj == -1)) return LotKind.Funfair;
+            if (Funfair.LotIn(bi, bj)) return LotKind.Funfair;               // the fenced funfair, three by two blocks
             if (bj <= -3 || (bj == -2 && HS(bi, bj, 3) % 100 < 55)) return LotKind.Site;
             return k;
         }
