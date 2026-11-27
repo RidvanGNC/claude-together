@@ -144,7 +144,7 @@ namespace ClaudeTogether
             };
             floor.ViewTurned = delegate
             {
-                if (!floor.Editing && !floor.Upstairs && !floor.Outside)    // decorating and the floor above turn the view back by themselves; that is not the player's choice
+                if (!floor.Editing && !floor.Upstairs && !floor.Outside && !floor.Indoors)    // decorating, the floor above and the city turn the view back by themselves; that is not the player's choice
                 {
                     AppSettings vs = Updates.LoadSettings();
                     if (vs.View != floor.Rotation) { vs.View = floor.Rotation; Updates.SaveSettings(vs); }

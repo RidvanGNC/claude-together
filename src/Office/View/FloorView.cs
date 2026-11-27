@@ -167,6 +167,7 @@ namespace ClaudeTogether
             m.Sub = hud.Sub; m.Status = hud.Status; m.Busy = hud.Busy; m.RunText = hud.RunText; m.ViewText = hud.ViewText; m.DecorateText = hud.DecorateText;
             m.ShowView = hud.ShowView;
             if (level == 2) { m.ShowBack = true; m.BackText = Loc.T("Back to the office"); m.ShowEdit = fadePhase == 0; m.CityEditing = cedit != null; m.EditText = cedit != null ? Loc.T("Done") : Loc.T("Edit city"); }
+            if (level == 3) { m.ShowBack = true; m.BackText = Loc.T("Back to the city"); }
             return FloorHud.Buttons(m, editing, geo, compact);
         }
 
@@ -273,6 +274,7 @@ namespace ClaudeTogether
         {
             StepCrowd(seconds);
             StepCity(seconds);
+            StepRoom(seconds);
             StepPrayer();
             StepFade(seconds);
             for (int lv = 0; lv < 2; lv++)

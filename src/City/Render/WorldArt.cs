@@ -104,11 +104,30 @@ namespace ClaudeTogether
         /// <summary>What can be pointed at, in picture pixels: set when the city is drawn.</summary>
         public static Rectangle OfficeRect, BinRect;
 
-        /// <summary>The thing under a point of the picture ("office", "bin") or null.</summary>
+        /// <summary>A building one can enter, where its picture was drawn (map pixels): set when the city is drawn.</summary>
+        sealed class Entrance { public InteriorKind Kind; public Bitmap Bmp; public int Sx, Sy; }
+
+        static readonly List<Entrance> entrances = new List<Entrance>();
+
+        /// <summary>Which inside a building of the city has, if any.</summary>
+        static bool HasInterior(int buildingKind, out InteriorKind kind) { kind = InteriorKind.Bank; return buildingKind == 5; }
+
+        /// <summary>The thing under a point of the picture ("office", "bin", "enter:bank") or null.</summary>
         public static string HotAt(Point at)
         {
             if (BinRect.Contains(at)) return "bin";
             if (OfficeRect.Contains(at)) return "office";
+            Rectangle clip = Area.IsEmpty ? FloorArt.Building() : Area;
+            if (!clip.Contains(at)) return null;
+            int x0, y0, bw, bh;
+            ViewOf(out x0, out y0, out bw, out bh);
+            int mx = x0 + (int)Math.Floor((at.X - clip.X) / Zoom), my = y0 + (int)Math.Floor((at.Y - clip.Y) / Zoom);
+            for (int k = entrances.Count - 1; k >= 0; k--)
+            {
+                Entrance d = entrances[k];
+                int x = mx - d.Sx, y = my - d.Sy;
+                if (x >= 0 && y >= 0 && x < d.Bmp.Width && y < d.Bmp.Height && d.Bmp.GetPixel(x, y).A > 40) return "enter:" + d.Kind.ToString().ToLowerInvariant();
+            }
             return null;
         }
 

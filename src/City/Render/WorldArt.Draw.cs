@@ -31,6 +31,7 @@ namespace ClaudeTogether
             double z = Zoom;
             warm.Clear();
             OfficeRect = Rectangle.Empty;
+            entrances.Clear();
             p.G.SetClip(clip);
             if (zbuf == null || zbuf.Width != bw || zbuf.Height != bh) { if (zbuf != null) zbuf.Dispose(); zbuf = new Bitmap(bw, bh, PixelFormat.Format32bppPArgb); }
             using (Graphics bg = Graphics.FromImage(zbuf))

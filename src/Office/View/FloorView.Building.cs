@@ -76,7 +76,7 @@ namespace ClaudeTogether
 
         bool ElevatorAt(Point m)
         {
-            if (editing || rot != 0 || fadePhase != 0 || menu != null || level == 2) return false;
+            if (editing || rot != 0 || fadePhase != 0 || menu != null || level >= 2) return false;
             return ElevatorRect().Contains(Logical(m));
         }
 
@@ -115,7 +115,7 @@ namespace ClaudeTogether
         /// </summary>
         void FitWorld()
         {
-            if (level != 2 || Width < 64 || Height < 64) return;
+            if (level < 2 || Width < 64 || Height < 64) return;
             int s = Math.Max(1, Math.Min(Width / FloorArt.W, Height / FloorArt.H));
             int w = Math.Max(240, Width / s), h = Math.Max(150, Height / s);
             if (geo.W == w && geo.H == h && WorldArt.Area.Width == w) return;
@@ -129,17 +129,20 @@ namespace ClaudeTogether
         protected override void OnResize(EventArgs e)
         {
             base.OnResize(e);
-            if (level == 2) { FitWorld(); Invalidate(); }
+            if (level >= 2) { FitWorld(); Invalidate(); }
         }
 
         void SwitchFloor(int to)
         {
             if (to == level) return;
-            if (to == 1 || to == 2)
+            if (to >= 1 && to <= 3)
             {
                 if (level == 0) { rotBeforeStairs = rot; if (rot != 0) SetRotation(0); }
+                int from = level;
                 level = to;
-                if (to == 2) { WorldArt.ResetPan(); FitWorld(); }
+                if (to == 2) { if (from != 3) WorldArt.ResetPan(); FitWorld(); }      // coming out of a building, the city stays where it was
+                if (to == 3) { room = RoomOf(roomKind); WorldArt.ResetRoomView(); FitWorld(); }
+                panning = false; panMoved = false;
             }
             else
             {
@@ -169,7 +172,7 @@ namespace ClaudeTogether
         {
             double a = FadeAmount;
             if (a <= 0.0) return;
-            Rectangle r = level == 2 ? WorldArt.Area : (rot == 0 ? FloorArt.Building() : geo.Rect(0, 0, FloorPlan.Cols * 16, FloorPlan.Rows * 16));
+            Rectangle r = level >= 2 ? WorldArt.Area : (rot == 0 ? FloorArt.Building() : geo.Rect(0, 0, FloorPlan.Cols * 16, FloorPlan.Rows * 16));
             p.RA(r.X, r.Y, r.Width, r.Height, 0x000000, (int)Math.Round(255 * Math.Min(1.0, a)));
         }
 

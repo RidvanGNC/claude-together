@@ -62,6 +62,8 @@ namespace ClaudeTogether
                         int bsx1 = sx + s.Bmp.Width, bsy1 = sy + s.Bmp.Height;
                         Item bit = Mk(ItemKind.Building, bb3, sx, sy, bsx1, bsy1, delegate(Px p) { p.G.DrawImageUnscaled(s.Bmp, sx, sy); });
                         items.Add(bit); NoteHit(bit, bb, s.Bmp, sx, sy);
+                        InteriorKind inside;
+                        if (!EditMode && HasInterior(b.Kind, out inside)) { Entrance door = new Entrance(); door.Kind = inside; door.Bmp = s.Bmp; door.Sx = sx; door.Sy = sy; entrances.Add(door); }
                         if (b.Kind == 29) AddLobbyCanopy(items, g, b);
                         AssetDef bas = BuildingAsset(b.Kind);
                         if (night && bas != null && bas.Lights.Count > 0)

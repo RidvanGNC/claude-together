@@ -44,6 +44,7 @@ namespace ClaudeTogether
             if (!frozen && clockMs == 0) { clockNow = DateTime.Now; clockMs = watch.ElapsedMilliseconds; }
             if (level == 1) { ComposeUpper(); return; }
             if (level == 2) { ComposeWorld(); return; }
+            if (level == 3) { ComposeRoom(); return; }
             if (staticLayer == null) staticLayer = rot == 0 ? FloorArt.RenderStatic(layout, office) : FloorArt.RenderStaticTurned(layout, office, rot);
             double hour = Daylight.Hour(clockNow);
             int step = (int)(hour * 4.0);                 // the light is made again every quarter of an hour

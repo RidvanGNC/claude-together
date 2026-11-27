@@ -194,6 +194,7 @@ namespace ClaudeTogether
         protected override void OnMouseWheel(MouseEventArgs e)
         {
             base.OnMouseWheel(e);
+            if (level == 3 && fadePhase == 0 && menu == null && e.Delta != 0) { WorldArt.ZoomRoom(room.Room, e.Delta > 0 ? 1 : -1, Logical(e.Location)); Compose(); Invalidate(); return; }
             if (level != 2 || fadePhase != 0 || menu != null || e.Delta == 0) return;
             WorldArt.ZoomAt(e.Delta > 0 ? 1 : -1, Logical(e.Location));
             mouseLogical = Logical(e.Location);
@@ -209,7 +210,7 @@ namespace ClaudeTogether
             Focus();
             if (menu != null) return;
             if (cedit != null && level == 2 && fadePhase == 0 && CityEditDown(e)) return;
-            if (level == 2 && e.Button == MouseButtons.Left && fadePhase == 0 && hudHover == null)
+            if (level >= 2 && e.Button == MouseButtons.Left && fadePhase == 0 && hudHover == null)
             {
                 panning = true; panMoved = false;
                 panStart = panLast = Logical(e.Location);
@@ -309,6 +310,7 @@ namespace ClaudeTogether
             if (menu != null) { if (e.KeyCode == Keys.Escape) CloseMenu(); return; }
             if (card != null && e.KeyCode == Keys.Escape) { CloseCard(); return; }
             if (cedit != null && level == 2) { CityEditKey(e); return; }
+            if (level == 3) { if (e.KeyCode == Keys.Escape) LeaveRoom(); return; }
             if (!editing)
             {
                 if (e.KeyCode == Keys.R && level == 0) Turn(e.Shift ? -1 : 1);

@@ -1,0 +1,3 @@
+# src/City/Interiors/Model
+
+The insides of the city's buildings, as logic only (compiled by the tests): `Interior` (the room, the things in it, what hangs on its two far walls, the places people use, the walking grid and path finding), `InteriorLife` (people who come in, walk, stay and leave) and one pair per building: `BankInterior` (the plan) and `BankLife` (the day). Coordinates are tiles: i to the lower right, j to the lower left; the way in is a gap in the front wall at j = D. Heights are pixels. The drawing is in `src/City/Interiors/Painters`. Plan and order of work: `docs/rework/08-ic-mekanlar.md`.

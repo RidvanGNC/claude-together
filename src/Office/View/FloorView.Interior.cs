@@ -1,0 +1,104 @@
+// Copyright (c) 2026 Rıdvan Gonca. Licensed under the MIT License (see LICENSE). Keep this notice.
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.Drawing.Imaging;
+using System.Windows.Forms;
+
+namespace ClaudeTogether
+{
+    // The floor control: the insides of the buildings of the city (the view of level 3).
+    partial class FloorView : Control
+    {
+        InteriorKind roomKind;
+        InteriorLife room;                                                        // the room being shown (level 3)
+        readonly Dictionary<InteriorKind, InteriorLife> rooms = new Dictionary<InteriorKind, InteriorLife>();
+
+        /// <summary>True while the inside of a building is shown.</summary>
+        public bool Indoors { get { return level == 3; } }
+
+        /// <summary>The life of a building's inside: made the first time it is looked at (with some minutes already lived), and kept.</summary>
+        InteriorLife RoomOf(InteriorKind kind)
+        {
+            InteriorLife life;
+            if (rooms.TryGetValue(kind, out life)) return life;
+            life = new BankLife(20260);
+            life.WarmUp(90, clockNow.TimeOfDay.TotalHours);
+            rooms[kind] = life;
+            return life;
+        }
+
+        /// <summary>Goes into a building from the street: the picture goes dark and comes back inside.</summary>
+        public void EnterRoom(InteriorKind kind)
+        {
+            if (fadePhase != 0 || level != 2 || cedit != null) return;
+            roomKind = kind;
+            fadeTarget = 3;
+            fadePhase = 1;
+            fadeT = 0;
+        }
+
+        /// <summary>Goes back out into the street, where one came from.</summary>
+        public void LeaveRoom()
+        {
+            if (fadePhase != 0 || level != 3) return;
+            fadeTarget = 2;
+            fadePhase = 1;
+            fadeT = 0;
+        }
+
+        /// <summary>Shows the inside of a building at once (for tests and screenshots).</summary>
+        public void ShowRoom(string kind)
+        {
+            roomKind = (InteriorKind)Enum.Parse(typeof(InteriorKind), kind, true);
+            if (level != 2) SetFloor(2);
+            SetFloor(3);
+        }
+
+        void StepRoom(double seconds)
+        {
+            if (level != 3 || room == null) return;
+            double hour = clockNow.TimeOfDay.TotalHours;
+            for (double left = seconds; left > 0.001; left -= 0.1) room.Step(Math.Min(0.1, left), hour);
+        }
+
+        void ComposeRoom()
+        {
+            Bitmap bmp = new Bitmap(geo.W, geo.H, PixelFormat.Format32bppPArgb);
+            using (Graphics g = Graphics.FromImage(bmp))
+            using (Px p = new Px(g))
+            {
+                AnimFrame f = Frame(swings, true);
+                f.Hour = clockNow.TimeOfDay.TotalHours;
+                WorldArt.DrawRoom(p, f, room);
+                DrawFade(p);
+                List<HudButton> buttons = HudButtons();
+                FloorHud.Draw(p, hud, buttons, hudHover, clockMs, geo, compact);
+                FloorHud.DrawButtons(p, buttons, hudHover);
+                if (menu != null) DrawMenu(p);
+            }
+            if (composite != null) composite.Dispose();
+            composite = bmp;
+        }
+
+        // ---------- the mouse inside ----------
+
+        void RoomMove(MouseEventArgs e)
+        {
+            if (panning && e.Button == MouseButtons.Left)
+            {
+                if (!panMoved && (Math.Abs(mouseLogical.Value.X - panStart.X) > 3 || Math.Abs(mouseLogical.Value.Y - panStart.Y) > 3)) panMoved = true;
+                if (panMoved)
+                {
+                    WorldArt.DragRoom(room.Room, mouseLogical.Value.X - panLast.X, mouseLogical.Value.Y - panLast.Y);
+                    Cursor = Cursors.SizeAll;
+                    if (watch.ElapsedMilliseconds - lastDragDraw >= 16) { lastDragDraw = watch.ElapsedMilliseconds; Compose(); Invalidate(); }
+                }
+                panLast = mouseLogical.Value;
+                return;
+            }
+            Cursor = Cursors.Default;
+            if (tipText != "") { tipText = ""; tip.SetToolTip(this, ""); }
+        }
+    }
+}

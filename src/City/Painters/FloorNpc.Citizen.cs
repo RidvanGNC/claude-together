@@ -16,6 +16,7 @@ namespace ClaudeTogether
             if (kind == 1) { c.Shirt = 0xF08A1E; c.Pants = 0x2A3A52; c.Hair = 0x2B2118; c.Long = false; }
             if (kind == 2) CleanerLook(c);
             if (kind == 3) { c.Shirt = 0x2A3A6A; c.Pants = 0x1E2233; c.Hair = 0x2B2118; c.Long = false; }
+            Uniform(c, kind);
             c.ShirtDark = Darker(c.Shirt, 0.78);
             c.Skin = Pal.Shift(c.Skin); c.Hair = Pal.Shift(c.Hair); c.Shirt = Pal.Shift(c.Shirt); c.ShirtDark = Pal.Shift(c.ShirtDark); c.Pants = Pal.Shift(c.Pants); c.Shoes = Pal.Shift(c.Shoes);
             p.RA(fx - 4, fy - 2, 9, 3, 0x000000, 55);

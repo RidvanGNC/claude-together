@@ -1,0 +1,438 @@
+// Copyright (c) 2026 Rıdvan Gonca. Licensed under the MIT License (see LICENSE). Keep this notice.
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+
+namespace ClaudeTogether
+{
+    // The bank inside: its floor, the things on its far walls, its furniture and what moves in it.
+    static partial class WorldArt
+    {
+        // ---------- the floor ----------
+
+        /// <summary>Pale marble in two tones with veins.</summary>
+        static void BankFloor(Iso g, int i, int j)
+        {
+            bool dark = ((i + j) & 1) == 1;
+            g.Top(i, j, 0, 1, 1, C(dark ? Ramp.Stone : Ramp.Cream, dark ? 2 : 3));
+            g.Line(g.X(i, j), g.Y(i, j, 0), g.X(i + 1, j), g.Y(i + 1, j, 0), C(Ramp.Stone, 1), 1);
+            g.Line(g.X(i, j), g.Y(i, j, 0), g.X(i, j + 1), g.Y(i, j + 1, 0), C(Ramp.Stone, 1), 1);
+            int h = City.Hash(i, j, 91);
+            double vi = i + 0.15 + (h % 40) / 100.0, vj = j + 0.2 + ((h >> 8) % 40) / 100.0;
+            g.Line(g.X(vi, vj), g.Y(vi, vj, 0), g.X(vi + 0.3, vj + 0.12), g.Y(vi + 0.3, vj + 0.12, 0), C(Ramp.Stone, dark ? 3 : 2), 1);
+        }
+
+        /// <summary>The floors that are not marble: boards behind the counter, steel plates in the vault, a carpet for the manager, the mat at the door, and the line one waits behind.</summary>
+        static void BankFloorAreas(Iso g, Interior r)
+        {
+            g.Top(0, 0, 0, 11.0, BankInterior.VaultFrontJ - 0.8, C(Ramp.Wood, 3));
+            for (double j = 0.4; j < BankInterior.VaultFrontJ - 0.8; j += 0.45) g.Line(g.X(0, j), g.Y(0, j, 0), g.X(11, j), g.Y(11, j, 0), C(Ramp.Wood, 2), 1);
+            for (int k = 0; k < 22; k++) { double i = 0.4 + k * 0.5, j = 0.45 * (1 + City.Hash(k, 3, 5) % 6); if (j < 3.4) g.Line(g.X(i, j), g.Y(i, j, 0), g.X(i, j + 0.45), g.Y(i, j + 0.45, 0), C(Ramp.Wood, 2), 1); }
+            g.Top(11.2, 0, 0, 4.8, BankInterior.VaultFrontJ, C(Ramp.Steel, 1));
+            for (double i = 11.2; i < 16; i += 0.8)
+                for (double j = 0; j < BankInterior.VaultFrontJ - 0.1; j += 0.87)
+                {
+                    g.Line(g.X(i, j), g.Y(i, j, 0), g.X(Math.Min(16, i + 0.8), j), g.Y(Math.Min(16, i + 0.8), j, 0), C(Ramp.Steel, 0), 1);
+                    g.Line(g.X(i, j), g.Y(i, j, 0), g.X(i, j + 0.87), g.Y(i, j + 0.87, 0), C(Ramp.Steel, 0), 1);
+                    g.P.P(g.X(i + 0.12, j + 0.12), g.Y(i + 0.12, j + 0.12, 0), C(Ramp.Steel, 3));
+                }
+            g.Top(11.3, 8.55, 0, 4.7, 3.45, C(Ramp.Red, 0));
+            g.Top(11.55, 8.8, 0, 4.2, 2.95, C(Ramp.Red, 1));
+            for (double i = 11.9; i < 15.6; i += 0.5) for (double j = 9.1; j < 11.6; j += 0.5) g.P.P(g.X(i, j), g.Y(i, j, 0), C(Ramp.Yellow, 1));
+            g.Top(r.DoorFrom, r.D - 0.85, 0, r.DoorTo - r.DoorFrom, 0.85, C(Ramp.Green, 0));
+            g.Top(r.DoorFrom + 0.15, r.D - 0.72, 0, r.DoorTo - r.DoorFrom - 0.3, 0.6, C(Ramp.Green, 1));
+            for (double i = 1.7; i < 9.7; i += 0.5) g.Line(g.X(i, 5.55), g.Y(i, 5.55, 0), g.X(i + 0.28, 5.55), g.Y(i + 0.28, 5.55, 0), C(Ramp.Yellow, 2), 2);
+        }
+
+        // ---------- the far walls ----------
+
+        static Point[] WallQuad(Iso g, bool north, double a, double b, double z0, double z1)
+        {
+            return north ? new[] { g.Pt(a, 0, z1), g.Pt(b, 0, z1), g.Pt(b, 0, z0), g.Pt(a, 0, z0) } : new[] { g.Pt(0, a, z1), g.Pt(0, b, z1), g.Pt(0, b, z0), g.Pt(0, a, z0) };
+        }
+
+        /// <summary>Writes on a far wall, from the column col of the thing's left end, so many pixels below its top.</summary>
+        static void OnWall(Iso g, WallThing w, string text, int col, int down, int rgb, int xs)
+        {
+            if (w.North) g.WallText(text, g.X(w.A, 0), g.Y(w.A, 0, w.Z1) + down, col, rgb, xs, false);
+            else g.WallText(text, g.X(0, w.B), g.Y(0, w.B, w.Z1) + down, col, rgb, xs, true);
+        }
+
+        static void BankWallThing(Iso g, WallThing w)
+        {
+            Action<double, double, double, double, int> quad = delegate(double a, double b, double z0, double z1, int rgb) { g.Poly(rgb, WallQuad(g, w.North, a, b, z0, z1)); };
+            int cols = (int)Math.Round((w.B - w.A) * Iso.HW);
+            switch (w.Kind)
+            {
+                case BankThing.Window:                                           // the frame; what is outside is drawn every picture
+                    quad(w.A - 0.08, w.B + 0.08, w.Z0 - 2, w.Z1 + 2, C(Ramp.White, 2));
+                    quad(w.A - 0.15, w.B + 0.15, w.Z0 - 4, w.Z0 - 2, C(Ramp.White, 3));
+                    break;
+                case BankThing.Sign:
+                    quad(w.A, w.B, w.Z0, w.Z1, C(Ramp.Yellow, 2));
+                    quad(w.A + 0.06, w.B - 0.06, w.Z0 + 1.5, w.Z1 - 1.5, C(Ramp.Blue, 1));
+                    OnWall(g, w, Loc.T("BANK"), (cols - PixelFont.Width(Loc.T("BANK")) * 2) / 2, 6, C(Ramp.Yellow, 3), 2);
+                    break;
+                case BankThing.Display:
+                    quad(w.A, w.B, w.Z0, w.Z1, C(Ramp.Dark, 2));
+                    quad(w.A + 0.05, w.B - 0.05, w.Z0 + 1.5, w.Z1 - 1.5, 0x0C0E14);
+                    break;
+                case BankThing.Clock:
+                    quad(w.A, w.B, w.Z0, w.Z1, C(Ramp.Wood, 1));
+                    quad(w.A + 0.06, w.B - 0.06, w.Z0 + 1.5, w.Z1 - 1.5, C(Ramp.White, 3));
+                    break;
+                case BankThing.Poster:
+                    quad(w.A, w.B, w.Z0, w.Z1, C(Ramp.White, 3));
+                    quad(w.A + 0.08, w.B - 0.08, w.Z0 + 2, w.Z1 - 2, C(Ramp.Orange, 2));
+                    quad(w.A + 0.2, w.B - 0.2, w.Z0 + 4, w.Z0 + 9, C(Ramp.White, 2));
+                    OnWall(g, w, "%", cols / 2 - 3, 6, C(Ramp.White, 3), 2);
+                    break;
+                case BankThing.AtmSign:
+                    quad(w.A, w.B, w.Z0, w.Z1, C(Ramp.Blue, 2));
+                    quad(w.A + 0.05, w.B - 0.05, w.Z0 + 1, w.Z1 - 1, C(Ramp.Blue, 1));
+                    OnWall(g, w, "ATM", (cols - PixelFont.Width("ATM") * 2) / 2, 3, C(Ramp.White, 3), 2);
+                    break;
+                case BankThing.Camera:
+                    quad(w.A, w.B, w.Z0 + 2, w.Z1, C(Ramp.Dark, 1));
+                    quad(w.A + 0.1, w.A + 0.2, w.Z0, w.Z0 + 2, C(Ramp.Steel, 1));
+                    g.P.R(g.X(0, w.A + 0.08), g.Y(0, w.A + 0.08, w.Z1 - 3), 2, 2, Pal.NeonRed);
+                    break;
+            }
+        }
+
+        static void BankLiveWalls(Px p, Iso g, BankLife bank, AnimFrame f)
+        {
+            double hour = f.Hour;
+            foreach (WallThing w in bank.Room.Walls)
+            {
+                if (w.Kind == BankThing.Window) Outlook(g, w, hour);
+                else if (w.Kind == BankThing.Display)
+                {
+                    int cols = (int)Math.Round((w.B - w.A) * Iso.HW);
+                    bool fresh = bank.Time - bank.CalledAt < 3.0 && (f.Ms / 250) % 2 == 0;
+                    string number = bank.CalledTicket == 0 ? "---" : "A" + bank.CalledTicket.ToString("000");
+                    string window = bank.CalledTicket == 0 ? Loc.T("QUEUE") : Loc.T("COUNTER") + " " + bank.CalledWindow;
+                    OnWall(g, w, number, (cols - PixelFont.Width(number)) / 2, 3, fresh ? 0xFFFFFF : Pal.NeonRed, 1);
+                    OnWall(g, w, window, (cols - PixelFont.Width(window)) / 2, 10, Pal.NeonYellow, 1);
+                }
+                else if (w.Kind == BankThing.Clock)
+                {
+                    double m = (w.A + w.B) / 2, z = (w.Z0 + w.Z1) / 2;
+                    int cx = g.X(m, 0), cy = g.Y(m, 0, z);
+                    double ha = (hour % 12) / 12 * Math.PI * 2, ma = (hour * 60 % 60) / 60 * Math.PI * 2;
+                    g.Line(cx, cy, cx + (int)Math.Round(Math.Sin(ha) * 3), cy - (int)Math.Round(Math.Cos(ha) * 3) + (int)Math.Round(Math.Sin(ha) * 1.5), 0x20242E, 1);
+                    g.Line(cx, cy, cx + (int)Math.Round(Math.Sin(ma) * 5), cy - (int)Math.Round(Math.Cos(ma) * 5) + (int)Math.Round(Math.Sin(ma) * 2.5), 0x20242E, 1);
+                    for (int k = 0; k < 4; k++) { double a = k * Math.PI / 2; p.P(cx + (int)Math.Round(Math.Sin(a) * 6), cy - (int)Math.Round(Math.Cos(a) * 6) + (int)Math.Round(Math.Sin(a) * 3), 0x20242E); }
+                }
+            }
+        }
+
+        /// <summary>What one sees through a window: the sky of the hour and the roofs of the city, their windows lit at night.</summary>
+        static void Outlook(Iso g, WallThing w, double hour)
+        {
+            bool night = hour < 6 || hour >= 19.5, dusk = !night && (hour < 7.5 || hour >= 17.5);
+            int top = night ? 0x1A2448 : (dusk ? 0xF0A060 : 0x8CC8F0), low = night ? 0x2C3A66 : (dusk ? 0xF8D090 : 0xC4E4F8), city = night ? 0x141A2E : (dusk ? 0x8A5A5A : 0x8FA4BC);
+            double mid = w.Z0 + (w.Z1 - w.Z0) * 0.45;
+            g.Poly(low, WallQuad(g, w.North, w.A, w.B, w.Z0, mid));
+            g.Poly(top, WallQuad(g, w.North, w.A, w.B, mid, w.Z1));
+            int n = 0;
+            for (double s = w.A; s < w.B - 0.05; s += 0.35, n++)
+            {
+                double b = Math.Min(w.B, s + 0.32), h = 4 + City.Hash((int)(w.A * 10) + n, w.North ? 1 : 2, 17) % 12;
+                g.Poly(city, WallQuad(g, w.North, s, b, w.Z0, w.Z0 + h));
+                if (night && n % 2 == 0)
+                {
+                    double at = s + 0.1;
+                    g.P.P(w.North ? g.X(at, 0) : g.X(0, at), (w.North ? g.Y(at, 0, w.Z0 + h - 3) : g.Y(0, at, w.Z0 + h - 3)), Pal.WarmLight);
+                }
+            }
+            for (double s = w.A; s <= w.B + 0.001; s += (w.B - w.A) / 3)
+            {
+                Point a = w.North ? g.Pt(s, 0, w.Z0) : g.Pt(0, s, w.Z0), b = w.North ? g.Pt(s, 0, w.Z1) : g.Pt(0, s, w.Z1);
+                g.Line(a.X, a.Y, b.X, b.Y, C(Ramp.White, 2), 1);
+            }
+            Point c = w.North ? g.Pt(w.A, 0, mid + 4) : g.Pt(0, w.A, mid + 4), d = w.North ? g.Pt(w.B, 0, mid + 4) : g.Pt(0, w.B, mid + 4);
+            g.Line(c.X, c.Y, d.X, d.Y, C(Ramp.White, 2), 1);
+        }
+
+        // ---------- the things that are drawn every picture ----------
+
+        static bool BankThingItem(List<Item> items, Iso g, BankLife bank, RoomThing t, Box3 box, AnimFrame f)
+        {
+            if (t.Kind == BankThing.Counter)
+            {
+                RoomThing tt = t;
+                Sprite s = RoomSprite("bankcounter", delegate { return MakeBankThing(tt); });
+                int sx = g.X(t.I0, t.J0) - s.Ax, sy = g.Y(t.I0, t.J0, 0) - s.Ay;
+                items.Add(Mk(ItemKind.Prop, box, sx, sy, sx + s.Bmp.Width, sy + s.Bmp.Height, delegate(Px p)
+                {
+                    p.G.DrawImageUnscaled(s.Bmp, sx, sy);
+                    double j = tt.J1 - 2.2 / 24.0;                                                   // the glass at the front of the counter
+                    Glaze(p.G, C(Ramp.Glass, 3), 46, g.Pt(tt.I0, j, 23), g.Pt(tt.I1, j, 23), g.Pt(tt.I1, j, 11), g.Pt(tt.I0, j, 11));
+                    for (int k = 0; k < 4; k++)
+                    {
+                        double i = BankInterior.WindowI[k];
+                        g.Line(g.X(i - 0.6, j), g.Y(i - 0.6, j, 21), g.X(i - 0.25, j), g.Y(i - 0.25, j, 13), Pal.Light(C(Ramp.Glass, 3), 0.5), 1);                    // a glint
+                        bool busy = bank.Serving(k) != null && !bank.Serving(k).Leaving;
+                        p.R(g.X(i + 0.28, j) - 1, g.Y(i + 0.28, j, 28) - 1, 3, 3, busy ? Pal.NeonRed : Pal.NeonGreen);
+                    }
+                }));
+                return true;
+            }
+            if (t.Kind == BankThing.GlassI || t.Kind == BankThing.GlassJ)
+            {
+                bool alongI = t.Kind == BankThing.GlassI;
+                double a0 = alongI ? t.I0 : t.J0, a1 = alongI ? t.I1 : t.J1, across = alongI ? t.CJ : t.CI;
+                for (double a = a0; a < a1 - 0.01; a += 1.0)                                          // a pane a tile wide, each sorted by itself
+                {
+                    double from = a, to = Math.Min(a1, a + 1.0);
+                    Box3 bb = alongI ? new Box3(from, to, t.J0, t.J1, 0, t.Z1) : new Box3(t.I0, t.I1, from, to, 0, t.Z1);
+                    items.Add(MkBox(g, ItemKind.Prop, bb, delegate(Px p)
+                    {
+                        Func<double, double, Point> at = delegate(double s, double z) { return alongI ? g.Pt(s, across, z) : g.Pt(across, s, z); };
+                        Glaze(p.G, C(Ramp.Glass, 3), 42, at(from, 29), at(to, 29), at(to, 1), at(from, 1));
+                        Glaze(p.G, C(Ramp.White, 3), 70, at(from, 14), at(to, 14), at(to, 10), at(from, 10));
+                        foreach (double s in new[] { from, to }) g.Line(at(s, 0).X, at(s, 0).Y, at(s, 30).X, at(s, 30).Y, C(Ramp.Steel, 2), 1);
+                        g.Line(at(from, 30).X, at(from, 30).Y, at(to, 30).X, at(to, 30).Y, C(Ramp.Steel, 3), 2);
+                        g.Line(at(from, 1).X, at(from, 1).Y, at(to, 1).X, at(to, 1).Y, C(Ramp.Steel, 1), 1);
+                        g.Line(at(from + 0.2, 24).X, at(from + 0.2, 24).Y, at(from + 0.45, 17).X, at(from + 0.45, 17).Y, Pal.Light(C(Ramp.Glass, 3), 0.5), 1);
+                    }));
+                }
+                return true;
+            }
+            if (t.Kind == BankThing.VaultDoor)
+            {
+                RoomThing tt = t; double open = bank.VaultOpen;
+                int x0 = g.X(t.I0 - 0.9, t.J1) - 6, x1 = g.X(t.I1 + 0.2, t.J0) + 6, y0 = g.Y(t.I0, t.J0, 46), y1 = g.Y(t.I1, t.J1 + 1.2, 0) + 6;
+                items.Add(Mk(ItemKind.Prop, box, x0, y0, x1, y1, delegate(Px p) { VaultDoorPicture(p, g, tt, open); }));
+                return true;
+            }
+            return false;
+        }
+
+        /// <summary>The round steel door of the vault in its frame; its wheel turns first, then it swings out on the hinge at its left.</summary>
+        static void VaultDoorPicture(Px p, Iso g, RoomThing t, double open)
+        {
+            double j = t.J1 - 0.02, width = (t.I1 - t.I0) * 24, ac = width / 2, zc = 18, radius = 17;
+            // the frame: two pillars and a heavy beam over them
+            g.Box(t.I0 - 0.04, t.J0, 0, 0.16, t.J1 - t.J0, 36, Ramp.Steel);
+            g.Box(t.I1 - 0.12, t.J0, 0, 0.16, t.J1 - t.J0, 36, Ramp.Steel);
+            g.Box(t.I0 - 0.04, t.J0, 35, t.I1 - t.I0 + 0.08, t.J1 - t.J0, 4, Ramp.Steel);
+            double swing = Math.Max(0, open - 0.25) / 0.75 * 1.45, hinge = ac - radius;
+            Func<double, double, double, Point> at = delegate(double a, double z, double thick)
+            {
+                double d = a - hinge, ax = hinge + d * Math.Cos(swing), outward = d * Math.Sin(swing) + thick;
+                return g.Pt(t.I0 + ax / 24.0, j + outward / 24.0, z);
+            };
+            Func<double, double, Point[]> disc = delegate(double r, double thick)
+            {
+                Point[] pts = new Point[24];
+                for (int k = 0; k < 24; k++) { double an = k * Math.PI / 12; pts[k] = at(ac + r * Math.Cos(an), zc + r * Math.Sin(an), thick); }
+                return pts;
+            };
+            g.Poly(C(Ramp.Dark, 1), disc(radius, 0));
+            g.Poly(C(Ramp.Steel, 1), disc(radius, 2.4));
+            g.Poly(C(Ramp.Steel, 2), disc(radius - 2, 2.6));
+            g.Poly(C(Ramp.Steel, 3), disc(radius - 5.5, 2.8));
+            g.Poly(C(Ramp.Steel, 2), disc(radius - 7, 3.0));
+            for (int k = 0; k < 10; k++) { double an = k * Math.PI / 5; Point b = at(ac + (radius - 3.4) * Math.Cos(an), zc + (radius - 3.4) * Math.Sin(an), 3.1); p.R(b.X - 1, b.Y - 1, 2, 2, C(Ramp.Steel, 0)); }
+            double turn = Math.Min(1, open / 0.25) * Math.PI * 1.2;
+            Point hub = at(ac, zc, 4.4);
+            for (int k = 0; k < 3; k++)
+            {
+                double an = turn + k * Math.PI / 3;
+                Point a = at(ac - 7.5 * Math.Cos(an), zc - 7.5 * Math.Sin(an), 4.2), b = at(ac + 7.5 * Math.Cos(an), zc + 7.5 * Math.Sin(an), 4.2);
+                g.Line(a.X, a.Y, b.X, b.Y, C(Ramp.Yellow, 2), 1);
+                p.R(a.X - 1, a.Y - 1, 2, 2, C(Ramp.Yellow, 3)); p.R(b.X - 1, b.Y - 1, 2, 2, C(Ramp.Yellow, 3));
+            }
+            p.R(hub.X - 2, hub.Y - 2, 4, 4, C(Ramp.Yellow, 3));
+        }
+
+        // ---------- the furniture ----------
+
+        /// <summary>One thing of the bank as a picture of solids; its far corner on the floor is the origin (u along i, v along j, in pixels).</summary>
+        static Sprite MakeBankThing(RoomThing t)
+        {
+            double w = (t.I1 - t.I0) * 24, v = (t.J1 - t.J0) * 24, h = t.Z1;
+            RayScene s = new RayScene();
+            RMat wood = RMat.Of(Ramp.Wood), woodDark = RMat.Of(Ramp.Wood, -1), steel = RMat.Of(Ramp.Steel), dark = RMat.Of(Ramp.Dark, 1), white = RMat.Of(Ramp.White),
+                 gold = RMat.Of(Ramp.Yellow), blue = RMat.Of(Ramp.Blue), red = RMat.Of(Ramp.Red), stone = RMat.Of(Ramp.Stone), paper = RMat.Of(Ramp.Cream, 1), concrete = RMat.Of(Ramp.Concrete);
+            switch (t.Kind)
+            {
+                case BankThing.Counter:
+                    {
+                        s.Shadow(w / 2, v / 2 + 2, w / 2, v / 2 + 3);
+                        s.Box(wood, 0, w, 4, v - 1, 0, 9);
+                        for (double u = 4; u < w - 18; u += 24) s.Box(woodDark, u, u + 18, v - 1, v - 0.3, 2, 7);
+                        s.Box(gold, 0, w, v - 1, v - 0.4, 0, 1.2);
+                        s.Box(stone, -1, w + 1, 2, v + 1.5, 9, 11);
+                        foreach (double wi in BankInterior.WindowI)
+                        {
+                            double u = (wi - t.I0) * 24;
+                            s.Box(dark, u - 6, u + 6, 4, 6, 12, 18); s.Box(steel, u - 1, u + 1, 4.5, 5.5, 11, 12.4);
+                            s.Box(paper, u + 7, u + 13, 9, 15, 11, 11.8);
+                            s.Box(blue, u - 4, u + 4, v - 3.2, v - 1.8, 24, 31);
+                        }
+                        foreach (double b in new[] { 0.6, 48.0, 96.0, 144.0, w - 0.6 }) s.Box(steel, b - 0.7, b + 0.7, v - 2.9, v - 1.5, 11, 25);
+                        s.Box(steel, 0, w, v - 2.8, v - 1.6, 23, 24.4);
+                        Sprite sp = s.Render(true);
+                        for (int k = 0; k < 4; k++) { double u = (BankInterior.WindowI[k] - t.I0) * 24; FaceText(sp, (k + 1).ToString(), u - 1.5, v - 1.6, 30, 0xFFFFFF, 1, false); }
+                        return sp;
+                    }
+                case BankThing.Gate:
+                    s.Box(wood, 1, w - 1, 0, v, 2, 9); s.Box(gold, 1, w - 1, 0, v, 9, 10);
+                    for (double u = 4; u < w - 4; u += 7) s.Box(woodDark, u, u + 4, v, v + 0.5, 3, 7.5);
+                    foreach (double u in new[] { 0.0, w - 1.6 }) s.Box(steel, u, u + 1.6, 0, v, 0, 11);
+                    break;
+                case BankThing.Atm:
+                    {
+                        s.Shadow(w / 2 + 2, v / 2 + 1, w / 2 + 2, v / 2 + 1);
+                        s.Box(blue, 0, w, 0.5, v - 0.5, 0, 24); s.Box(dark, -0.2, w + 0.6, 0.2, v - 0.2, 24, 26.5);
+                        s.Box(gold, w, w + 0.5, 2, v - 2, 20.5, 23.5);
+                        s.Box(dark, w, w + 0.4, 2.5, v - 2.5, 12.5, 20);
+                        s.Box(RMat.Lamp(t.Seed == 1 ? 0x8CD8FF : 0x7FE8C8), w + 0.4, w + 0.7, 4, v - 4, 13.5, 19);
+                        s.Box(steel, w, w + 2.2, 4, v - 4, 8.5, 10);
+                        for (int k = 0; k < 6; k++) s.Box(dark, w + 2.2, w + 2.5, 5 + (k % 3) * 3, 6.6 + (k % 3) * 3, 8.8 + (k / 3) * 0.1, 9.4 + (k / 3) * 0.1);
+                        s.Box(RMat.Of(Ramp.Orange), w, w + 0.6, v - 7, v - 3.5, 10.8, 11.8);
+                        s.Box(dark, w, w + 0.4, 3, 8, 4, 5.2);
+                        Sprite sp = s.Render(true);
+                        FaceText(sp, "ATM", w + 0.8, v - 4, 24.4, 0x20242E, 1, true);
+                        return sp;
+                    }
+                case BankThing.Seat:
+                    {
+                        RMat seat = t.Seed == 1 ? red : blue;
+                        s.Shadow(w / 2 + 1, v / 2 + 1, w / 2, v / 2);
+                        foreach (double u in new[] { 1.0, w - 2.2 }) { s.Box(steel, u, u + 1.2, 1, 2.2, 0, 4); s.Box(steel, u, u + 1.2, v - 2.2, v - 1, 0, 4); }
+                        s.Box(seat, 0, w, 0, v, 3.6, 6);
+                        break;
+                    }
+                case BankThing.SeatBack:
+                    {
+                        RMat seat = t.Seed == 1 ? red : blue;
+                        foreach (double u in new[] { 1.0, w - 2.2 }) s.Box(steel, u, u + 1.2, 0.4, v - 0.4, 0, 7);
+                        s.Box(seat, 0, w, 0, v, 6.5, 13);
+                        break;
+                    }
+                case BankThing.Kiosk:
+                    {
+                        s.Shadow(w / 2 + 2, v / 2 + 1, w / 2 + 2, v / 2 + 1);
+                        s.Box(dark, 0, w, 0, v, 0, 2);
+                        s.Box(red, 1.5, w - 1.5, 2, v - 2, 2, 18);
+                        s.Box(steel, 1, w - 1, 1.5, v - 1.5, 18, 19.5);
+                        s.Box(RMat.Lamp(0xFFF4C0), 3.5, w - 3.5, 3.5, v - 3.5, 19.5, 20.4);
+                        s.Box(dark, 3.5, w - 3.5, v - 2, v - 1.6, 7, 8.2); s.Box(white, 5, w - 5, v - 1.7, v - 1.2, 4.5, 7.4);
+                        Sprite sp = s.Render(true);
+                        string label = Loc.T("QUEUE");
+                        FaceText(sp, label, Math.Max(0.5, w / 2 - PixelFont.Width(label) / 2.0), v - 1.5, 16, 0xFFF4D0, 1, false);
+                        return sp;
+                    }
+                case BankThing.Desk:
+                    s.Shadow(w / 2 + 1, v / 2 + 2, w / 2 + 1, v / 2 + 1);
+                    s.Box(woodDark, 1, 3, 1, v - 1, 0, 8); s.Box(woodDark, w - 3, w - 1, 1, v - 1, 0, 8);
+                    s.Box(wood, 3, w - 3, v - 2.6, v - 1.4, 1.5, 8);
+                    s.Box(wood, -0.5, w + 0.5, 0, v, 8, 10);
+                    s.Box(dark, 6, 17, 3, 5, 11.4, 18.5); s.Box(steel, 10.5, 12.5, 3.4, 4.6, 10, 11.6);
+                    s.Box(paper, 20, 27, 7, 13, 10, 10.7);
+                    s.Box(RMat.Of(t.Seed == 1 ? Ramp.Green : Ramp.Orange), w - 7, w - 4, 3, 6, 10, 13.5);
+                    break;
+                case BankThing.Chair:
+                    {
+                        double mid = w / 2;
+                        s.Box(dark, mid - 3.5, mid + 3.5, v + 1.5, v + 8, 0, 1.2);
+                        s.Box(steel, mid - 0.8, mid + 0.8, v + 3.5, v + 5.2, 1.2, 5);
+                        s.Box(dark, 1, w - 1, v, v + 9, 5, 7);
+                        s.Box(steel, mid - 0.8, mid + 0.8, 0.6, v, 5, 9);
+                        s.Box(h > 16 ? RMat.Of(Ramp.Red, -1) : dark, 1.5, w - 1.5, 0, v - 0.5, 8, h);
+                        break;
+                    }
+                case BankThing.VaultWallI:
+                case BankThing.VaultWallJ:
+                    {
+                        bool alongI = t.Kind == BankThing.VaultWallI;
+                        s.Box(concrete, 0, w, 0, v, 0, h - 2); s.Box(stone, -0.4, w + 0.4, -0.4, v + 0.4, h - 2, h);
+                        double len = alongI ? w : v;
+                        for (double a = 12; a < len - 4; a += 20)
+                        {
+                            if (alongI) s.Box(RMat.Of(Ramp.Concrete, -1), a, a + 0.8, v, v + 0.4, 2, h - 4);
+                            else s.Box(RMat.Of(Ramp.Concrete, -1), w, w + 0.4, a, a + 0.8, 2, h - 4);
+                        }
+                        break;
+                    }
+                case BankThing.Boxes:
+                    {
+                        s.Box(RMat.Of(Ramp.Steel, -1), 0, w, 0, v - 1, 0, h);
+                        for (double u = 2; u < w - 9; u += 9.4)
+                            for (double z = 3; z < h - 6; z += 7)
+                            {
+                                s.Box(steel, u, u + 8, v - 1, v - 0.3, z, z + 5.8);
+                                s.Box(gold, u + 5.4, u + 6.8, v - 0.3, v + 0.2, z + 2.2, z + 3.6);
+                                s.Box(dark, u + 1.4, u + 3.4, v - 0.3, v + 0.1, z + 2.6, z + 3.2);
+                            }
+                        break;
+                    }
+                case BankThing.VaultTable:
+                    {
+                        s.Shadow(w / 2 + 2, v / 2 + 2, w / 2 + 1, v / 2 + 1);
+                        foreach (double u in new[] { 0.5, w - 2 }) foreach (double q in new[] { 0.5, v - 2 }) s.Box(steel, u, u + 1.5, q, q + 1.5, 0, 7);
+                        s.Box(steel, -0.5, w + 0.5, -0.5, v + 0.5, 7, 9);
+                        RMat note = RMat.Of(Ramp.Green, 1), band = RMat.Of(Ramp.Cream);
+                        for (int k = 0; k < 6; k++)
+                        {
+                            double u = 2 + (k % 3) * 7.2, q = 2 + (k / 3) * 6, up = 2.2 + (k * 7 % 3);
+                            s.Box(note, u, u + 6, q, q + 4, 9, 9 + up); s.Box(band, u + 2.2, u + 3.8, q - 0.1, q + 4.1, 9, 9.2 + up);
+                        }
+                        for (int k = 0; k < 3; k++) s.Box(gold, w - 6, w - 1.5, 2 + k * 3.8, 5 + k * 3.8, 9, 11);
+                        break;
+                    }
+                case BankThing.Booth:
+                    {
+                        s.Box(woodDark, 0, w, 0, 2, 0, h); s.Box(woodDark, 0, 2, 2, v - 1, 0, h);
+                        s.Box(wood, 2, w - 2, 3, v * 0.45, 7, 9); s.Box(RMat.Lamp(Pal.WarmLight), w / 2 - 1.5, w / 2 + 1.5, 3, 4.5, h - 9, h - 7);
+                        s.Box(wood, 0, w, 0, 4, h - 2, h);
+                        for (double u = 2.5; u < w * 0.55; u += 2.6) s.Box(RMat.Of(Ramp.Red, (int)(u / 2.6) % 2 == 0 ? 0 : -1), u, u + 2.4, v - 1.4, v - 0.4, 3, h - 5);
+                        s.Box(gold, 1, w - 1, v - 1.6, v - 0.2, h - 5, h - 3.8);
+                        s.Box(woodDark, w - 2, w, v - 2.5, v, 0, h - 3);
+                        break;
+                    }
+                case BankThing.BossDesk:
+                    s.Shadow(w / 2 + 2, v / 2 + 2, w / 2 + 1, v / 2 + 2);
+                    s.Box(woodDark, 0, w, 3, v - 1, 0, 9);
+                    s.Box(wood, 3, w - 3, v - 1, v - 0.3, 2, 7); s.Box(gold, w / 2 - 6, w / 2 + 6, v - 0.3, v + 0.2, 4.5, 6);
+                    s.Box(wood, -1.5, w + 1.5, 1, v + 0.5, 9, 11.4);
+                    s.Box(dark, 6, 18, 4, 6, 12.6, 20); s.Box(steel, 11, 13, 4.4, 5.6, 11.4, 12.8);
+                    s.Box(paper, 22, 29, 8, 15, 11.4, 12.2);
+                    s.Frustum(RMat.Of(Ramp.Green), 'z', w - 7, 7, 15.5, 3, 3.6, 1.8, 8); s.Box(gold, w - 7.6, w - 6.4, 6.4, 7.6, 11.4, 15.6);
+                    break;
+                case BankThing.Cabinet:
+                    s.Shadow(w / 2 + 2, v / 2 + 2, w / 2 + 1, v / 2 + 1);
+                    s.Box(woodDark, 0, w, 0, v, 0, h);
+                    s.Box(wood, -0.5, w + 0.5, -0.5, v + 0.5, h, h + 1.5);
+                    foreach (double z in new[] { 12.0, 18.5 })
+                    {
+                        s.Box(dark, w - 0.2, w + 0.2, 2, v - 2, z, z + 5);
+                        for (double q = 3; q < v - 4; q += 3.2) s.Box(RMat.Of(new[] { Ramp.Red, Ramp.Blue, Ramp.Green, Ramp.Yellow }[(int)(q / 3.2) % 4]), w + 0.2, w + 0.5, q, q + 2.4, z, z + 4 - (int)(q / 3.2) % 2);
+                    }
+                    foreach (double q in new[] { v / 2 - 2.5, v / 2 + 1.5 }) s.Box(gold, w, w + 0.5, q, q + 1, 5, 7);
+                    break;
+                case BankThing.Plant:
+                    s.Shadow(w / 2 + 1, v / 2 + 1, 6, 5);
+                    s.Frustum(RMat.Of(Ramp.Terra), 'z', w / 2, v / 2, 0, 7, 4, 5.4, 10);
+                    s.Frustum(RMat.Of(Ramp.Terra, 1), 'z', w / 2, v / 2, 7, 1.4, 6, 6, 10);
+                    if (t.Seed == 1) { s.Sphere(RMat.Leaf(Ramp.Pine), w / 2, v / 2, 13, 6); s.Sphere(RMat.Leaf(Ramp.Pine), w / 2, v / 2, 19, 4.2); }
+                    else { s.Sphere(RMat.Leaf(Ramp.Leaf), w / 2 - 2, v / 2, 14, 5.2); s.Sphere(RMat.Leaf(Ramp.Leaf), w / 2 + 3, v / 2 + 1, 16, 4.4); s.Sphere(RMat.Leaf(Ramp.Leaf), w / 2, v / 2 - 1, 20, 3.6); }
+                    break;
+                case BankThing.Water:
+                    s.Shadow(w / 2 + 1, v / 2 + 1, w / 2, v / 2);
+                    s.Box(white, 1, w - 1, 1, v - 1, 0, 12); s.Box(dark, 3, w - 3, v - 1, v - 0.5, 6, 10);
+                    s.Box(blue, 3.5, 5, v - 0.5, v, 8.4, 9.4); s.Box(red, w - 5, w - 3.5, v - 0.5, v, 8.4, 9.4);
+                    s.Frustum(RMat.Glassy(1), 'z', w / 2, v / 2, 12, 8, 4, 3.6, 10); s.Frustum(blue, 'z', w / 2, v / 2, 20, 1, 2, 1.5, 8);
+                    break;
+                default:
+                    s.Box(stone, 0, w, 0, v, 0, Math.Max(2, h));
+                    break;
+            }
+            return s.Render(true);
+        }
+    }
+}

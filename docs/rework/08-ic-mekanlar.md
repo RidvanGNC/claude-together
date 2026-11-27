@@ -2,7 +2,7 @@
 
 Kullanıcı isteği (2026-11-27): Cami, alışveriş merkezi, okulun kapalı spor salonu, havalimanı lobisi ve bekleme bloğu, market, kütüphane, polis karakolu ve banka için iç tasarım. İç kısımlar ofisteki gibi düz (üstten) değil, dış haritadaki gibi **izometrik düzlemde** olacak. Önce geniş internet araştırması.
 
-**Durum: onay bekliyor.** Aşağıda hiçbir kod yazılmadı. Planlardaki görseller yalnız yerleşim taslağıdır, nihai piksel çizimi değildir.
+**Durum: onaylandı (2026-11-27). Aşama 0 + 1 (altyapı ve banka) yapıldı**; ayrıntı en altta. Planlardaki görseller yalnız yerleşim taslağıdır, nihai piksel çizimi değildir.
 
 ## 1. Ortak yaklaşım
 
@@ -135,3 +135,11 @@ Her aşama ayrı commit olur, ekran görüntüsüyle doğrulanır ve onaya sunul
 3. Market: tüm "MARKET" dükkânları mı, tek bir özel market mi?
 4. Ofisteki çalışanlar (hesapların küçük insanları) boş zamanlarında ve namaz vaktinde bu mekânlara gitsin mi? Öneri: mekânlar bittikten sonra ayrı iş.
 5. Karakol ve okulda Türk bayrağı ve Atatürk portresi olsun mu? Şehirdeki bayraklar şu an temsilî.
+
+## 5. Aşama 0 + 1: altyapı ve banka (2026-11-27)
+
+- Onaylanan kararlar: giriş, görünüm ve duvar düzeni bölüm 1'deki gibi; sıra bölüm 3'teki gibi; "MARKET" dükkânlarının hepsi girilebilir olacak; ofis çalışanlarının mekânlara gitmesi sonraki iş; camide soyut hat deseni. Karakol ve okul için Türk bayrağı ve Atatürk portresi sorusu karakol aşamasında sorulacak.
+- Yapıldı: şehirde bankanın üstünde "Banka" balonu; tıklayınca içeri, **Şehre dön** ya da Esc ile geri (şehir aynı yerde kalır); sürükleme ve tekerlekle yakınlaştırma; alçak kesik ön duvarlar, açılıp kapanan cam kapı; gece sıcak iç ışık ve pencerelerde gece gökyüzü; sıramatik, bekleme koltukları, sıra tabelası, dört gişe, ATM'ler, müşteri temsilcileri, müdür odası, güvenlik turu, açılan kasa kapısı.
+- Planın bir farkı: asset yöneticisinde `interior/...` kategorileri henüz yok; iç mekân eşyaları şimdilik yalnız kodda.
+- Testler: `tests/InteriorTests.cs` (yerleşim, her noktaya yol, bir saatlik gün: kimse eşyanın içinden geçmiyor, numaralar sırayla, kasa açılıyor, gece yalnız ATM).
+

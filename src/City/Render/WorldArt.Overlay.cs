@@ -32,6 +32,11 @@ namespace ClaudeTogether
         {
             // the bubbles are drawn on the picture itself, so they stay the same size whatever the zoom
             if (!OfficeRect.IsEmpty) BubbleOver(p, f, "office", Loc.T("Office"), OfficeRect.X + OfficeRect.Width / 2 - 8, OfficeRect.Y + 18);
+            foreach (Entrance d in entrances)                                  // the buildings one can go into
+            {
+                Rectangle r = ToPicture(d.Sx, d.Sy, d.Bmp.Width, d.Bmp.Height);
+                BubbleOver(p, f, "enter:" + d.Kind.ToString().ToLowerInvariant(), Loc.T("Bank"), r.X + r.Width / 2, r.Y + 6);
+            }
 
         }
 

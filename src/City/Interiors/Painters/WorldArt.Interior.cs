@@ -1,0 +1,252 @@
+// Copyright (c) 2026 Rıdvan Gonca. Licensed under the MIT License (see LICENSE). Keep this notice.
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.Drawing.Imaging;
+
+namespace ClaudeTogether
+{
+    // The inside of a building: the same angle as the street, the floor and the two far walls kept as a picture, the near walls cut low, everything that stands or moves
+    // sorted by its box like in the street.
+    static partial class WorldArt
+    {
+        public const int WallH = 52;                                  // how high the far walls of a room stand (pixels)
+        static readonly int[] RoomZooms = { 1, 2, 3, 4 };
+        static int roomZoom = -1;                                     // -1: not chosen yet (the largest at which the room fits)
+        static double roomPanX, roomPanY;                             // how far the room has been dragged from the middle (room pixels)
+        static Bitmap roomBuf;
+
+        public static void ResetRoomView() { roomZoom = -1; roomPanX = roomPanY = 0; }
+
+        static int RoomZoomNow(Interior r)
+        {
+            if (roomZoom >= 0) return RoomZooms[roomZoom];
+            Rectangle clip = Area.IsEmpty ? FloorArt.Building() : Area;
+            int w = (r.W + r.D) * Iso.HW + 16, h = (r.W + r.D) * Iso.HH + WallH + 20, best = 0;
+            for (int k = 0; k < RoomZooms.Length; k++) if (w * RoomZooms[k] <= clip.Width && h * RoomZooms[k] <= clip.Height) best = k;
+            return RoomZooms[best];
+        }
+
+        /// <summary>Drags the room by an amount of picture pixels; it stays in view.</summary>
+        public static void DragRoom(Interior r, int dx, int dy)
+        {
+            int z = RoomZoomNow(r);
+            double mx = (r.W + r.D) * Iso.HW / 2.0, my = (r.W + r.D) * Iso.HH / 2.0 + 20;
+            roomPanX = Math.Max(-mx, Math.Min(mx, roomPanX - dx / (double)z));
+            roomPanY = Math.Max(-my, Math.Min(my, roomPanY - dy / (double)z));
+        }
+
+        /// <summary>One step of zoom in or out, keeping the place under the mouse where it is.</summary>
+        public static void ZoomRoom(Interior r, int steps, Point at)
+        {
+            int now = roomZoom >= 0 ? roomZoom : Array.IndexOf(RoomZooms, RoomZoomNow(r));
+            int next = Math.Max(0, Math.Min(RoomZooms.Length - 1, now + steps));
+            roomZoom = next;
+            if (next == now) return;
+            Rectangle clip = Area.IsEmpty ? FloorArt.Building() : Area;
+            double k = 1.0 / RoomZooms[now] - 1.0 / RoomZooms[next];
+            roomPanX += (at.X - (clip.X + clip.Width / 2.0)) * k;
+            roomPanY += (at.Y - (clip.Y + clip.Height / 2.0)) * k;
+            DragRoom(r, 0, 0);
+        }
+
+        // ---------- the picture ----------
+
+        static readonly Dictionary<string, Sprite> roomSprites = new Dictionary<string, Sprite>();
+        static readonly Dictionary<string, Sprite> roomShells = new Dictionary<string, Sprite>();
+        static string roomLight = "d";
+
+        static Sprite RoomSprite(string key, Func<Sprite> make)
+        {
+            string k = key + roomLight;
+            Sprite s;
+            if (!roomSprites.TryGetValue(k, out s)) { s = make(); roomSprites[k] = s; }
+            return s;
+        }
+
+        /// <summary>The picture of a room in a moment: the hour sets the light and what one sees through the windows.</summary>
+        public static void DrawRoom(Px p, AnimFrame f, InteriorLife life)
+        {
+            Interior r = life.Room;
+            // indoors the lamps are lit: it never gets as dark as the street, and at night the light is warmer
+            bool evening = f.Level < 0.55;
+            double keepLevel = Pal.Level, keepWarm = Pal.Warmth;
+            Pal.Level = evening ? 0.88 : 1.0; Pal.Warmth = evening ? 0.35 : f.Warmth * 0.4;
+            roomLight = evening ? "n" : "d";
+            Rectangle clip = Area.IsEmpty ? FloorArt.Building() : Area;
+            int z = RoomZoomNow(r), bw = (int)Math.Ceiling(clip.Width / (double)z), bh = (int)Math.Ceiling(clip.Height / (double)z);
+            if (roomBuf == null || roomBuf.Width != bw || roomBuf.Height != bh) { if (roomBuf != null) roomBuf.Dispose(); roomBuf = new Bitmap(bw, bh, PixelFormat.Format32bppPArgb); }
+            double cx = (r.W - r.D) * Iso.HW / 2.0, cy = ((r.W + r.D) * Iso.HH - WallH) / 2.0;
+            int ox = (int)Math.Round(bw / 2.0 - cx - roomPanX), oy = (int)Math.Round(bh / 2.0 - cy - roomPanY);
+            using (Graphics bg = Graphics.FromImage(roomBuf))
+            using (Px bp = new Px(bg))
+            {
+                bg.Clear(Color.FromArgb(255, 0x1C, 0x1E, 0x2A));
+                Iso g = new Iso(bp, ox, oy);
+                Sprite shell = RoomShell(r);
+                bg.DrawImageUnscaled(shell.Bmp, ox - shell.Ax, oy - shell.Ay);
+                LiveWalls(bp, g, life, f);
+                List<Item> items = new List<Item>();
+                foreach (RoomThing t in r.Things) AddThing(items, g, life, t, f);
+                AddNearWalls(items, g, life);
+                foreach (RoomPerson person in life.People) AddPerson(items, g, life, person, f);
+                sortIn.Clear();
+                foreach (Item it in items) sortIn.Add(it);
+                DepthSorter.Order(sortIn, sortOut);
+                foreach (SortItem it in sortOut) ((Item)it).Draw(bp);
+            }
+            p.G.SetClip(clip);
+            p.G.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.NearestNeighbor;
+            p.G.PixelOffsetMode = System.Drawing.Drawing2D.PixelOffsetMode.Half;
+            p.G.DrawImage(roomBuf, new Rectangle(clip.X, clip.Y, bw * z, bh * z), 0, 0, bw, bh, GraphicsUnit.Pixel);
+            p.G.ResetClip();
+            Pal.Level = keepLevel; Pal.Warmth = keepWarm;
+        }
+
+        /// <summary>The floor and the two far walls with what is painted on them for good, made once for each light.</summary>
+        static Sprite RoomShell(Interior r)
+        {
+            string key = r.Kind + roomLight;
+            Sprite s;
+            if (roomShells.TryGetValue(key, out s)) return s;
+            Iso g; Graphics gr; Px px;
+            s = NewSprite(-r.D * Iso.HW - 8, -WallH - 12, r.W * Iso.HW + 8, (r.W + r.D) * Iso.HH + 8, out g, out gr, out px);
+            g.Ox = s.Ax; g.Oy = s.Ay;
+            for (int j = 0; j < r.D; j++)
+                for (int i = 0; i < r.W; i++) RoomFloor(g, r, i, j);
+            if (r.Kind == InteriorKind.Bank) BankFloorAreas(g, r);
+            FarWalls(g, r);
+            foreach (WallThing w in r.Walls) PaintWallThing(g, r, w);
+            FinishSprite(s, gr, px);
+            roomShells[key] = s;
+            return s;
+        }
+
+        static void RoomFloor(Iso g, Interior r, int i, int j)
+        {
+            if (r.Kind == InteriorKind.Bank) BankFloor(g, i, j);
+        }
+
+        /// <summary>The far walls: plaster above a panelled foot, a rail between them, a cap on top and a shadow at the floor; the left one in the shade.</summary>
+        static void FarWalls(Iso g, Interior r)
+        {
+            for (int side = 0; side < 2; side++)
+            {
+                bool north = side == 0;
+                int len = north ? r.W : r.D;
+                Func<double, double, Point> at = delegate(double s, double z) { return north ? g.Pt(s, 0, z) : g.Pt(0, s, z); };
+                Action<double, double, double, double, int> band = delegate(double a, double b, double z0, double z1, int rgb) { g.Poly(rgb, at(a, z1), at(b, z1), at(b, z0), at(a, z0)); };
+                band(0, len, 0, WallH, C(Ramp.Cream, north ? 3 : 2));
+                band(0, len, 0, 13, C(Ramp.Stone, north ? 2 : 1));
+                for (double s = 0.2; s < len - 0.4; s += 1.0) { band(s, s + 0.7, 3, 10, C(Ramp.Stone, north ? 3 : 2)); band(s, s + 0.7, 3, 4, C(Ramp.Stone, north ? 1 : 0)); }
+                band(0, len, 13, 15, C(Ramp.Wood, north ? 2 : 1));
+                band(0, len, WallH - 4, WallH, C(Ramp.Stone, north ? 3 : 2));
+                band(0, len, WallH - 5, WallH - 4, C(Ramp.Stone, 0));
+                band(0, len, 0, 2, C(Ramp.Wood, 0));
+            }
+            // the tops of the walls, so they look thick, and the corner between them
+            g.Poly(C(Ramp.Stone, 3), g.Pt(-0.2, -0.2, WallH), g.Pt(r.W, -0.2, WallH), g.Pt(r.W, 0, WallH), g.Pt(0, 0, WallH));
+            g.Poly(C(Ramp.Stone, 2), g.Pt(-0.2, -0.2, WallH), g.Pt(0, 0, WallH), g.Pt(0, r.D, WallH), g.Pt(-0.2, r.D, WallH));
+            g.Line(g.X(0, 0), g.Y(0, 0, 0), g.X(0, 0), g.Y(0, 0, WallH), C(Ramp.Stone, 0), 1);
+        }
+
+        static void PaintWallThing(Iso g, Interior r, WallThing w)
+        {
+            if (r.Kind == InteriorKind.Bank) BankWallThing(g, w);
+        }
+
+        static void LiveWalls(Px p, Iso g, InteriorLife life, AnimFrame f)
+        {
+            BankLife bank = life as BankLife;
+            if (bank != null) BankLiveWalls(p, g, bank, f);
+        }
+
+        /// <summary>A quadrangle of a colour with some of what is behind it showing through (glass).</summary>
+        static void Glaze(Graphics gr, int rgb, int alpha, params Point[] pts)
+        {
+            using (SolidBrush b = new SolidBrush(Color.FromArgb(alpha, (rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255))) gr.FillPolygon(b, pts);
+        }
+
+        static void AddThing(List<Item> items, Iso g, InteriorLife life, RoomThing t, AnimFrame f)
+        {
+            BankLife bank = life as BankLife;
+            Box3 box = new Box3(t.I0, t.I1, t.J0, t.J1, t.Z0, t.Z1);
+            if (bank != null && BankThingItem(items, g, bank, t, box, f)) return;
+            RoomThing tt = t;
+            Sprite s = RoomSprite("t" + (int)life.Room.Kind + "_" + t.Kind + "_" + t.Seed + "_" + (int)((t.I1 - t.I0) * 100) + "x" + (int)((t.J1 - t.J0) * 100), delegate { return MakeBankThing(tt); });
+            if (s == null) return;
+            int sx = g.X(t.I0, t.J0) - s.Ax, sy = g.Y(t.I0, t.J0, 0) - s.Ay;
+            items.Add(Mk(ItemKind.Prop, box, sx, sy, sx + s.Bmp.Width, sy + s.Bmp.Height, delegate(Px p) { p.G.DrawImageUnscaled(s.Bmp, sx, sy); }));
+        }
+
+        /// <summary>The walls towards the viewer, cut low, with the way in left open and its glass doors sliding apart for somebody near.</summary>
+        static void AddNearWalls(List<Item> items, Iso g, InteriorLife life)
+        {
+            Interior r = life.Room;
+            const double t = 0.14, high = 9;
+            Action<double, double, double, double> stub = delegate(double i0, double i1, double j0, double j1)
+            {
+                items.Add(MkBox(g, ItemKind.Prop, new Box3(i0, i1, j0, j1, 0, high), delegate(Px p)
+                {
+                    g.Box(i0, j0, 0, i1 - i0, j1 - j0, (int)high - 2, Ramp.Stone);
+                    g.Box(i0, j0, high - 2, i1 - i0, j1 - j0, 2, Ramp.Cream);
+                }));
+            };
+            // short pieces, so each is sorted well against what stands beside it
+            for (double a = 0; a < r.DoorFrom - 0.01; a += 2) stub(a, Math.Min(r.DoorFrom, a + 2), r.D, r.D + t);
+            for (double a = r.DoorTo; a < r.W - 0.01; a += 2) stub(a, Math.Min(r.W, a + 2), r.D, r.D + t);
+            for (double a = 0; a < r.D - 0.01; a += 2) stub(r.W, r.W + t, a, Math.Min(r.D, a + 2));
+            bool near = life.People.Exists(delegate(RoomPerson q) { return q.J > r.D - 1.3 && Math.Abs(q.I - r.DoorI) < 1.8; });
+            double slide = near ? 0.85 : 0.0, half = (r.DoorTo - r.DoorFrom) / 2;
+            foreach (double post in new[] { r.DoorFrom, r.DoorTo })
+            {
+                double at = post;
+                items.Add(MkBox(g, ItemKind.Prop, new Box3(at - 0.07, at + 0.07, r.D, r.D + t, 0, 30), delegate(Px p) { g.Box(at - 0.07, r.D, 0, 0.14, t, 30, Ramp.Steel); }));
+            }
+            for (int leaf = 0; leaf < 2; leaf++)
+            {
+                double a = leaf == 0 ? r.DoorFrom - slide * half : r.DoorI + slide * half, b = a + half;
+                items.Add(MkBox(g, ItemKind.Prop, new Box3(Math.Max(r.DoorFrom, a), Math.Min(r.DoorTo, b), r.D + 0.05, r.D + 0.09, 0, 26), delegate(Px p)
+                {
+                    double j = r.D + 0.07;
+                    Glaze(p.G, C(Ramp.Glass, 3), 70, g.Pt(a, j, 25), g.Pt(b, j, 25), g.Pt(b, j, 1), g.Pt(a, j, 1));
+                    foreach (double s in new[] { a, b }) g.Line(g.X(s, j), g.Y(s, j, 1), g.X(s, j), g.Y(s, j, 25), C(Ramp.Steel, 2), 1);
+                    g.Line(g.X(a, j), g.Y(a, j, 25), g.X(b, j), g.Y(b, j, 25), C(Ramp.Steel, 3), 1);
+                    g.Line(g.X(a, j), g.Y(a, j, 12), g.X(b, j), g.Y(b, j, 12), C(Ramp.Steel, 1), 1);
+                }));
+            }
+        }
+
+        static void AddPerson(List<Item> items, Iso g, InteriorLife life, RoomPerson q, AnimFrame f)
+        {
+            bool sit = q.Sitting;
+            int look = 0;
+            if (life is BankLife) look = q.Role == BankLife.Guard ? 3 : (q.Role == BankLife.Boss ? 5 : (q.Role == BankLife.Customer ? 0 : 4));
+            int x = g.X(q.I, q.J), y = g.Y(q.I, q.J, 0);
+            Box3 box = sit ? new Box3(q.I - 0.13, q.I + 0.13, q.J - 0.12, q.J + 0.1, 6.1, 20) : Box3.Around(q.I, q.J, 0.12, 0.1, 0.5, 16);
+            Facing face = q.Walking ? (q.Face == Heading.North || q.Face == Heading.West ? Facing.Up : (q.Face == Heading.East ? Facing.Right : Facing.Left))
+                : (q.Face == Heading.South ? Facing.Down : (q.Face == Heading.East ? Facing.Right : Facing.Up));
+            int step = q.Walking ? (int)(q.Walked * 3.2) % 4 : 0;
+            RoomPerson who = q;
+            Action<Px, int, int> paint = delegate(Px px, int fx, int fy)
+            {
+                if (sit) FloorNpc.DrawSeated(px, who.Style, look, fx, fy - 4, face, f.Ms);
+                else FloorNpc.DrawCitizen(px, who.Style, look, fx, fy, face, step);
+                if (who.Role == 0 && who.Ticket > 0 && !who.Leaving) { px.R(fx + 4, fy - 10, 3, 4, 0xFFFFFF); px.P(fx + 5, fy - 9, 0x303038); }        // the ticket in the hand
+            };
+            items.Add(Mk(ItemKind.Walker, box, x - 10, y - 26, x + 10, y + 3, delegate(Px p)
+            {
+                if (who.Alpha >= 0.99) { paint(p, x, y); return; }
+                using (Bitmap tb = new Bitmap(40, 48, PixelFormat.Format32bppPArgb))
+                {
+                    using (Graphics tg = Graphics.FromImage(tb)) using (Px tp = new Px(tg)) paint(tp, 20, 44);
+                    System.Drawing.Imaging.ImageAttributes ia = new System.Drawing.Imaging.ImageAttributes();
+                    System.Drawing.Imaging.ColorMatrix cm = new System.Drawing.Imaging.ColorMatrix(); cm.Matrix33 = (float)Math.Max(0, who.Alpha);
+                    ia.SetColorMatrix(cm);
+                    p.G.DrawImage(tb, new Rectangle(x - 20, y - 44, 40, 48), 0, 0, 40, 48, GraphicsUnit.Pixel, ia);
+                    ia.Dispose();
+                }
+            }));
+        }
+    }
+}

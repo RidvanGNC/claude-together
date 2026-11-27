@@ -94,6 +94,7 @@ namespace ClaudeTogether
                 return;
             }
             mouseLogical = Logical(e.Location);
+            if (level == 3 && panning && e.Button == MouseButtons.Left) { RoomMove(e); return; }
             if (level == 2 && panning && e.Button == MouseButtons.Left)
             {
                 if (!panMoved && (Math.Abs(mouseLogical.Value.X - panStart.X) > 3 || Math.Abs(mouseLogical.Value.Y - panStart.Y) > 3)) panMoved = true;
@@ -125,13 +126,14 @@ namespace ClaudeTogether
                 if (buttonTip != tipText) { tipText = buttonTip; tip.SetToolTip(this, buttonTip); }
                 if (hb != null) return;
             }
+            if (level == 3) { RoomMove(e); return; }
             if (level == 2)
             {
                 if (cedit != null) { CityEditMove(mouseLogical.Value); return; }
                 string hot = fadePhase == 0 && menu == null ? WorldArt.HotAt(mouseLogical.Value) : null;
                 if (hot != worldHover) { worldHover = hot; Compose(); Invalidate(); }
                 Cursor = hot != null ? Cursors.Hand : Cursors.Default;
-                string st = hot == "office" ? Loc.T("Go inside") : (hot == "bin" ? Loc.T("Dumpster: {0} of {1} bags", crowd != null ? crowd.Street.Bags : 0, WorldLife.Capacity) : "");
+                string st = hot == "office" || hot != null && hot.StartsWith("enter:") ? Loc.T("Go inside") : (hot == "bin" ? Loc.T("Dumpster: {0} of {1} bags", crowd != null ? crowd.Street.Bags : 0, WorldLife.Capacity) : "");
                 if (st != tipText) { tipText = st; tip.SetToolTip(this, st); }
                 return;
             }
@@ -201,7 +203,7 @@ namespace ClaudeTogether
         {
             base.OnMouseUp(e);
             if (menu != null) { ClickMenu(Logical(e.Location)); return; }
-            if (level == 2 && e.Button == MouseButtons.Left)
+            if (level >= 2 && e.Button == MouseButtons.Left)
             {
                 bool dragged = panMoved;
                 panning = false; panMoved = false;
@@ -222,11 +224,12 @@ namespace ClaudeTogether
             }
             if (e.Button == MouseButtons.Left && hudHover != null && FloorHud.ButtonAt(HudButtons(), Logical(e.Location)) == hudHover)
             {
-                if (hudHover == "back") { LeaveWorld(); return; }
+                if (hudHover == "back") { if (level == 3) LeaveRoom(); else LeaveWorld(); return; }
                 if (hudHover == "cityedit") { ToggleCityEdit(); return; }
                 if (HudAction != null) HudAction(hudHover);
                 return;
             }
+            if (level == 3) return;
             if (e.Button == MouseButtons.Left && ElevatorAt(e.Location)) { UseElevator(); return; }
             if (cedit != null && level == 2) { CityEditUp(e); return; }
             if (level == 2)
@@ -234,6 +237,7 @@ namespace ClaudeTogether
                 if (e.Button != MouseButtons.Left || fadePhase != 0) return;
                 string hot = WorldArt.HotAt(Logical(e.Location));
                 if (hot == "office") LeaveWorld();
+                else if (hot != null && hot.StartsWith("enter:")) EnterRoom((InteriorKind)Enum.Parse(typeof(InteriorKind), hot.Substring(6), true));
                 else if (hot == "bin") { binLidUntil = (frozen ? clockMs : watch.ElapsedMilliseconds) + 1800; Compose(); Invalidate(); }
                 return;
             }
