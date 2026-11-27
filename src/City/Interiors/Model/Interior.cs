@@ -5,7 +5,7 @@ using System.Collections.Generic;
 namespace ClaudeTogether
 {
     /// <summary>The buildings of the city that can be entered.</summary>
-    enum InteriorKind { Bank, Market, Library }
+    enum InteriorKind { Bank, Market, Library, Mosque }
 
     /// <summary>Which way somebody looks: towards -j (the far wall on the right), +i, +j (towards the viewer) or -i.</summary>
     enum Heading { North, East, South, West }

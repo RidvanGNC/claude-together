@@ -72,6 +72,114 @@ static class InteriorTests
         Check(one.People.Count == two.People.Count && one.People.Zip(two.People, (a, b) => Math.Abs(a.I - b.I) + Math.Abs(a.J - b.J)).All(d => d < 1e-9), "interior: the same seed gives the same day");
         Market(Check);
         Library(Check);
+        Mosque(Check);
+    }
+
+    static void Mosque(Action<bool, string> Check)
+    {
+        Interior house = MosqueInterior.Make();
+        string wrong = "";
+        foreach (RoomThing t in house.Things) if (t.I0 < -0.01 || t.J0 < -0.01 || t.I1 > house.W + 0.01 || t.J1 > house.D + 0.01 || t.I1 <= t.I0 || t.J1 <= t.J0) wrong += " out " + t.Kind;
+        for (int a = 0; a < house.Things.Count; a++)
+            for (int b = a + 1; b < house.Things.Count; b++)
+            {
+                RoomThing x = house.Things[a], y = house.Things[b];
+                if (x.Solid && y.Solid && x.I0 < y.I1 - 0.01 && y.I0 < x.I1 - 0.01 && x.J0 < y.J1 - 0.01 && y.J0 < x.J1 - 0.01) wrong += " " + x.Kind + "/" + y.Kind;
+            }
+        foreach (WallThing w in house.Walls) if (w.A < 0 || w.B > (w.North ? house.W : house.D) || w.B <= w.A || w.Z1 > 52) wrong += " wall " + w.Kind;
+        Check(wrong == "", "mosque: everything stands inside it, nothing solid stands in another, the wall things are on their walls" + wrong);
+
+        string noWay = "";
+        foreach (RoomSpot s in house.Spots)
+        {
+            if (s.Group == "gallery" || s.Group == "caller") continue;
+            if (!house.Walkable(s.FromI, s.FromJ)) noWay += " " + s.Group + s.Index + " blocked";
+            else if (house.Path(house.DoorI, house.D - 0.25, s.FromI, s.FromJ) == null) noWay += " " + s.Group + s.Index;
+        }
+        if (house.Path(house.DoorI, house.D - 0.25, MosqueInterior.StairI, MosqueInterior.StairFoot + 0.4) == null) noWay += " stair";
+        if (house.Path(6.7, 1.5, MosqueInterior.MinberI, MosqueInterior.MinberFoot + 0.45) == null) noWay += " minbar";
+        List<RoomSpot> rows = house.SpotsOf("row");
+        bool ordered = true;
+        for (int k = 1; k < rows.Count; k++) if (rows[k].J < rows[k - 1].J - 0.01 || (Math.Abs(rows[k].J - rows[k - 1].J) < 0.01 && Math.Abs(rows[k].I - 8) < Math.Abs(rows[k - 1].I - 8) - 0.01)) ordered = false;
+        Check(noWay == "" && rows.Count >= MosqueLife.FridayCrowd && ordered && house.SpotsOf("gallery").Count >= 10,
+            "mosque: a way from the door to every place, rows enough for a Friday (" + rows.Count + " places) listed from the front and from the middle" + noWay);
+
+        // the movements of the prayer
+        int bows = 0, prostrations = 0; Posture last = Posture.None;
+        for (double s = 0; s < MosqueLife.Length(4); s += 0.25)
+        {
+            Posture now = MosqueLife.At(4, s);
+            if (now != last) { if (now == Posture.Bowing) bows++; if (now == Posture.Prostrate) prostrations++; last = now; }
+        }
+        Check(bows == 4 && prostrations == 8 && MosqueLife.At(4, MosqueLife.Length(4) - 2) == Posture.GreetRight || bows == 4 && prostrations == 8 && MosqueLife.At(4, MosqueLife.Length(4) - 0.5) == Posture.GreetLeft,
+            "mosque: a prayer of four cycles has four bows, eight prostrations and ends with the greeting");
+
+        string bad = "";
+        Action<MosqueLife> look = delegate(MosqueLife life)
+        {
+            foreach (RoomPerson p in life.People)
+            {
+                if (p.I < -0.01 || p.J < -0.01 || p.I > life.Room.W + 0.01 || p.J > life.Room.D + 0.01) bad = " outside";
+                if (!p.Leaving && p.J < 9.9 && !p.Socks) bad = " shoes on the carpet at " + p.I.ToString("0.0") + "," + p.J.ToString("0.0") + " " + p.State;
+                if (p.Walking && !p.Leaving && p.Lift == 0 && p.Way.Count > 0 && p.Way[0].Length == 2 && p.Spot != null && p.Spot.Group != "gallery" && !life.Room.Walkable(p.I, p.J) && Math.Abs(p.I - p.Spot.I) + Math.Abs(p.J - p.Spot.J) > 0.9) bad = " through a thing at " + p.I.ToString("0.00") + "," + p.J.ToString("0.00") + " " + p.State;
+                if (p.Lift > 0 && p.Role == MosqueLife.Man) bad = " a man upstairs";
+            }
+            if (life.People.Where(p => p.Spot != null && !p.Leaving).GroupBy(p => p.Spot).Any(g => g.Count() > 1)) bad = " two on one place";
+        };
+
+        // an ordinary afternoon with no prayer times known
+        MosqueLife plain = new MosqueLife(2); bool together = false; int most = 0;
+        for (int step = 0; step < 36000; step++) { plain.Step(0.1, 15.0); look(plain); together |= plain.Together; most = Math.Max(most, plain.People.Count); }
+        Check(bad == "" && !together && plain.Held == 0 && plain.Alone >= 40 && plain.Readers >= 10 && most >= 6 && most <= 14,
+            "mosque: without the prayer times a few come, take their shoes off, pray alone or read, and nobody gathers (" + plain.Alone + " prayers alone, " + plain.Readers + " readers)" + bad);
+
+        // the noon prayer of an ordinary day, then of a Friday
+        foreach (bool friday in new[] { false, true })
+        {
+            bad = "";
+            MosqueLife life = new MosqueLife(7); life.Times = new[] { 5.0, 13.2, 17.0, 20.5, 22.0 }; life.Friday = friday;
+            double hour = 13.2 - 7.0 / 60;
+            int atStart = 0, women = 0, front = 0, second = 0, apart = 0, checks = 0; bool preached = false, seated = true;
+            for (int step = 0; step < 12000; step++)
+            {
+                life.Step(0.1, hour); look(life);
+                RoomPerson imam = life.People.First(p => p.Role == MosqueLife.Imam);
+                if (life.Prayer == 1 && life.Sermon && life.Since > 30 && life.Since < 80)
+                {
+                    preached |= imam.Lift >= 19 && imam.Face == Heading.South;
+                    if (life.People.Any(p => p.State == "row" && p.Arrived && p.Posture != (int)Posture.Sitting)) seated = false;
+                }
+                if (life.Together && life.Since > life.Begins + 1 && life.Since < life.End - 1)
+                {
+                    List<RoomPerson> praying = life.People.FindAll(p => p.State == "row" && p.Arrived);
+                    atStart = Math.Max(atStart, praying.Count + life.People.Count(p => p.State == "row" && !p.Arrived));
+                    women = Math.Max(women, praying.Count(p => p.Role == MosqueLife.Woman && p.Lift > 0));
+                    front = Math.Max(front, praying.Count(p => p.Role == MosqueLife.Man && Math.Abs(p.J - MosqueInterior.RowJ[0]) < 0.1));
+                    checks++;
+                    if (praying.Any(p => p.Posture != imam.Posture)) apart++;
+                }
+            }
+            string day = friday ? "Friday" : "weekday";
+            Check(bad == "" && life.Held == 1 && atStart >= (friday ? 40 : 24) && women >= 2 && front == rows.Count(r => Math.Abs(r.J - MosqueInterior.RowJ[0]) < 0.1) && apart <= 2 && checks > 100,
+                "mosque: at noon on a " + day + " the rows fill from the front (" + atStart + " pray, " + women + " women in the gallery) and all move with the imam" + bad + (apart > 2 ? " out of step " + apart : ""));
+            Check(life.Prayer == -1 && life.People.First(p => p.Role == MosqueLife.Imam).Spot.Group == "rest" && life.People.Count(p => p.Role == MosqueLife.Man || p.Role == MosqueLife.Woman) <= 16 && preached == friday && seated,
+                "mosque: afterwards they leave and the imam sits again" + (friday ? "; on Friday he spoke from the minbar while all sat" : ""));
+        }
+
+        // looking in a minute after the time: the prayer is already going on
+        MosqueLife late = new MosqueLife(3); late.Times = new[] { 5.0, 13.2, 17.0, 20.5, 22.0 };
+        late.Step(0.1, 13.2 + 60.0 / 3600);
+        late.Step(0.1, 13.2 + 60.0 / 3600);
+        RoomPerson leader = late.People.First(p => p.Role == MosqueLife.Imam);
+        Check(late.Together && late.People.Count(p => p.State == "row" && p.Arrived) >= 18 && Math.Abs(leader.I - 8) < 0.1 && leader.Posture != (int)Posture.None,
+            "mosque: somebody who looks in just after the time finds the prayer going on");
+        late.Times = new[] { 5.0, 13.2, 17.0, 20.5, 22.0 };
+        for (int step = 0; step < 20; step++) late.Step(0.1, 15.0);                       // looked at again two hours later
+        Check(late.Prayer == -1 && late.People.Count(p => p.Role == MosqueLife.Man && p.State == "row") == 0 && late.People.First(p => p.Role == MosqueLife.Imam).Spot.Group == "rest",
+            "mosque: looked at again hours later, that prayer is over and the imam sits");
+        MosqueLife one = new MosqueLife(9), two = new MosqueLife(9);
+        for (int step = 0; step < 3000; step++) { one.Step(0.1, 12); two.Step(0.1, 12); }
+        Check(one.People.Count == two.People.Count && one.People.Zip(two.People, (a, b) => Math.Abs(a.I - b.I) + Math.Abs(a.J - b.J)).All(d => d < 1e-9), "mosque: the same seed gives the same day");
     }
 
     static void Library(Action<bool, string> Check)

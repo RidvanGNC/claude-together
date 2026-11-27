@@ -12,6 +12,9 @@ namespace ClaudeTogether
         public Heading Face = Heading.South;
         public bool Sitting, Walking, Leaving, Gone;
         public bool Kid;                            // a child: smaller
+        public double Lift;                         // how high above the floor they stand (a stair, a gallery), pixels
+        public int Posture;                         // at prayer or at rest (the mosque): 0 for the usual
+        public bool Socks;                          // the shoes are off
         public double Walked;                       // tiles walked (the step of the picture)
         public double Alpha = 1;                    // people fade in at the door and out when they leave
         public readonly List<double[]> Way = new List<double[]>();
@@ -75,10 +78,11 @@ namespace ClaudeTogether
             double left = Speed * dt;
             while (left > 0 && p.Way.Count > 0)
             {
-                double[] to = p.Way[0];
+                double[] to = p.Way[0];                      // a place to walk to, with a height on the way up or down a stair
                 double di = to[0] - p.I, dj = to[1] - p.J, d = Math.Sqrt(di * di + dj * dj);
                 if (d > 1e-6) p.Face = Math.Abs(di) >= Math.Abs(dj) ? (di > 0 ? Heading.East : Heading.West) : (dj > 0 ? Heading.South : Heading.North);
                 double go = Math.Min(left, d);
+                if (to.Length > 2) p.Lift = d > go + 1e-6 ? p.Lift + (to[2] - p.Lift) * go / d : to[2];
                 if (d > 1e-6) { p.I += di / d * go; p.J += dj / d * go; }
                 left -= go; p.Walked += go;
                 if (d - go < 1e-6) p.Way.RemoveAt(0);
@@ -93,6 +97,21 @@ namespace ClaudeTogether
         }
 
         // ---------- places ----------
+
+        /// <summary>Gives up the place one has (or is going to), without walking anywhere.</summary>
+        protected void Release(RoomPerson p) { Free(p); p.Spot = null; p.Arrived = false; }
+
+        /// <summary>Takes somebody out of the room at once (when time has moved on while nobody was looking).</summary>
+        protected void Remove(RoomPerson p) { Free(p); p.Gone = true; People.Remove(p); }
+
+        /// <summary>Walks a way laid out by hand (up a stair, say) to a place that is taken at once; with no place, just along the way.</summary>
+        protected void Claim(RoomPerson p, RoomSpot s, List<double[]> way)
+        {
+            Free(p);
+            p.Spot = s; p.Arrived = false; p.Sitting = false; p.Walking = true; p.Stood = 0;
+            if (s != null) taken[s] = p;
+            p.Way.Clear(); p.Way.AddRange(way);
+        }
 
         public RoomPerson Holder(RoomSpot s) { RoomPerson p; return taken.TryGetValue(s, out p) ? p : null; }
 

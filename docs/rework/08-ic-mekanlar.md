@@ -158,3 +158,12 @@ Her aşama ayrı commit olur, ekran görüntüsüyle doğrulanır ve onaya sunul
 - Planın farkları: raf sıraları insanlar görünsün diye alçak (yine de iki sıra arasında yürüyen biri kısmen arkada kalır).
 - Testler: `tests/InteriorTests.cs` ("library:").
 - Sırada: cami.
+
+## 8. Aşama 3: cami (2026-11-27)
+
+- Yapıldı: caminin üstünde "Cami" balonu. Çinili mihrap, kubbeli minber (basamakları çıkılır), vaaz kürsüsü, dört paye, zincirle asılı halka avize, saf çizgili ve yer işaretli halı, renkli camlı kemerli pencereler (gündüz halıya renkli ışık), soyut ve geometrik süslemeli madalyonlar ile yazısız bordür, mahfil direkleri, kafesi ve merdiveniyle kadınlar mahfili, müezzin mahfili, son cemaat yerini ayıran alçak kafesler, ayakkabılıklar (çıkarılan her çift görünür), Kur'an rafı, rahleler, tesbihlik.
+- İnsanlar: ayakkabı çıkarıp rafa koyar, çıkarken giyer; halıda herkes çoraplıdır. Vakit arasında birkaç kişi tek başına namaz kılar, rahlede okur, sessizce oturur. Namaz vakitleri biliniyorsa (yalnız isteğe bağlı çevrimiçi özellik açıkken; yeni istek yok) saflar önden ve imamın arkasından dolar, imam mihraba geçer, herkes onunla kıyam, rükû, secde, oturuş ve selamı yapar; cuma öğlesi imam minberde hutbe okur, cemaat oturup dinler. Namazdan sonra bir süre oturup dağılırlar. Kadınlar mahfilde.
+- Namazın uzunluğu oyun için kısaltılmıştır; rekât sayıları farz namazların sayılarıdır (2, 4, 4, 3, 4; cuma 2).
+- Planın farkları: Kur'an rafı sağ duvar yerine mihrap duvarının sağ köşesinde (sağ duvar bakış yönünde kesik); vaaz kürsüsü şimdilik kullanılmıyor.
+- Testler: `tests/InteriorTests.cs` ("mosque:").
+- Sırada: polis karakolu (Türk bayrağı ve Atatürk portresi sorusu sorulacak).

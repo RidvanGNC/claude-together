@@ -135,13 +135,20 @@ namespace ClaudeTogether
             public virtual bool Moving(List<Item> items, Iso g, InteriorLife life, RoomThing t, Box3 box, AnimFrame f) { return false; }
             public abstract Sprite Make(Interior r, RoomThing t);
             public abstract int Look(RoomPerson p);
+            /// <summary>A figure the room draws its own way (at prayer, say): true when it did.</summary>
+            public virtual bool Figure(Px p, RoomPerson who, int fx, int fy, Facing face, int step, long ms) { return false; }
             /// <summary>What somebody has in the hand, drawn over them.</summary>
             public virtual void Held(Px p, RoomPerson who, int fx, int fy, Facing face) { if (who.Carry != 0) Carried(p, who.Carry, fx, fy, face, who.Style); }
         }
 
-        static readonly RoomStyle bankStyle = new BankStyle(), marketStyle = new MarketStyle(), libraryStyle = new LibraryStyle();
+        static readonly RoomStyle bankStyle = new BankStyle(), marketStyle = new MarketStyle(), libraryStyle = new LibraryStyle(), mosqueStyle = new MosqueStyle();
 
-        static RoomStyle StyleOf(Interior r) { return r.Kind == InteriorKind.Market ? marketStyle : (r.Kind == InteriorKind.Library ? libraryStyle : bankStyle); }
+        static RoomStyle StyleOf(Interior r)
+        {
+            if (r.Kind == InteriorKind.Market) return marketStyle;
+            if (r.Kind == InteriorKind.Library) return libraryStyle;
+            return r.Kind == InteriorKind.Mosque ? mosqueStyle : bankStyle;
+        }
 
         /// <summary>The far walls: plaster above a panelled foot, a rail between them, a cap on top and a shadow at the floor; the left one in the shade.</summary>
         static void FarWalls(Iso g, Interior r)
@@ -258,15 +265,16 @@ namespace ClaudeTogether
             bool sit = q.Sitting;
             RoomStyle style = StyleOf(life.Room);
             int look = style.Look(q);
-            int x = g.X(q.I, q.J), y = g.Y(q.I, q.J, 0);
-            Box3 box = sit ? new Box3(q.I - 0.13, q.I + 0.13, q.J - 0.12, q.J + 0.1, q.Kid ? 5.1 : 6.1, q.Kid ? 15 : 20) : Box3.Around(q.I, q.J, 0.12, 0.1, 0.5, q.Kid ? 11 : 16);
+            int x = g.X(q.I, q.J), y = g.Y(q.I, q.J, q.Lift);
+            Box3 box = sit ? new Box3(q.I - 0.13, q.I + 0.13, q.J - 0.12, q.J + 0.1, q.Kid ? 5.1 : 6.1, q.Kid ? 15 : 20) : new Box3(q.I - 0.12, q.I + 0.12, q.J - 0.1, q.J + 0.1, q.Lift + 0.5, q.Lift + (q.Kid ? 11 : 16));
             Facing face = q.Walking ? (q.Face == Heading.North || q.Face == Heading.West ? Facing.Up : (q.Face == Heading.East ? Facing.Right : Facing.Left))
                 : (q.Face == Heading.South ? Facing.Down : (q.Face == Heading.East ? Facing.Right : Facing.Up));
             int step = q.Walking ? (int)(q.Walked * 3.2) % 4 : 0;
             RoomPerson who = q;
             Action<Px, int, int> paint = delegate(Px px, int fx, int fy)
             {
-                if (who.Kid) FloorNpc.DrawIndoorChild(px, who.Style, fx, sit ? fy - 3 : fy, face, step, sit);
+                if (style.Figure(px, who, fx, fy, face, step, f.Ms)) { }
+                else if (who.Kid) FloorNpc.DrawIndoorChild(px, who.Style, fx, sit ? fy - 3 : fy, face, step, sit);
                 else if (sit) FloorNpc.DrawSeated(px, who.Style, look, fx, fy - 4, face, f.Ms);
                 else FloorNpc.DrawCitizen(px, who.Style, look, fx, fy, face, step);
                 if (who.Role == 0 && who.Ticket > 0 && !who.Leaving) { px.R(fx + 4, fy - 10, 3, 4, 0xFFFFFF); px.P(fx + 5, fy - 9, 0x303038); }        // the ticket in the hand

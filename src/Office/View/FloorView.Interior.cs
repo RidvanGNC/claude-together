@@ -26,10 +26,27 @@ namespace ClaudeTogether
             if (rooms.TryGetValue(key, out life)) return life;
             if (kind == InteriorKind.Market) life = new MarketLife(variant, 20261 + variant % 100000);
             else if (kind == InteriorKind.Library) life = new LibraryLife(20262);
+            else if (kind == InteriorKind.Mosque) life = new MosqueLife(20263);
             else life = new BankLife(20260);
+            TellPrayerTimes(life);
             life.WarmUp(90, clockNow.TimeOfDay.TotalHours);
             rooms[key] = life;
             return life;
+        }
+
+        // the mosque knows the prayer times of the day when the optional online feature gives them (never otherwise)
+        void TellPrayerTimes(InteriorLife life)
+        {
+            MosqueLife mosque = life as MosqueLife;
+            if (mosque == null) return;
+            double[] hours = null;
+            if (prayerDay != null && prayerDay.Date == clockNow.Date)
+            {
+                hours = new double[prayerDay.Times.Length];
+                for (int k = 0; k < hours.Length; k++) hours[k] = prayerDay.Times[k].TimeOfDay.TotalHours;
+            }
+            mosque.Times = hours;
+            mosque.Friday = clockNow.DayOfWeek == DayOfWeek.Friday;
         }
 
         // "market:1234": the kind of the building and which one it is
@@ -72,6 +89,7 @@ namespace ClaudeTogether
         {
             if (level != 3 || room == null) return;
             double hour = clockNow.TimeOfDay.TotalHours;
+            TellPrayerTimes(room);
             for (double left = seconds; left > 0.001; left -= 0.1) room.Step(Math.Min(0.1, left), hour);
         }
 
