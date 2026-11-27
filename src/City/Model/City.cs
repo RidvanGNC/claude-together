@@ -58,6 +58,7 @@ namespace ClaudeTogether
             l = Make(bi, bj);
             ClampToTramStreet(l);
             ClearFootbridges(l);
+            ShowPatrolCar(l);
             lots[key] = l;
             return l;
         }
@@ -101,6 +102,16 @@ namespace ClaudeTogether
         }
 
         static bool InBox(double i, double j, double i0, double i1, double j0, double j1, double m) { return i > i0 - m && i < i1 + m && j > j0 - m && j < j1 + m; }
+
+        /// <summary>No tree and no post stands round the patrol car in front of the police station or between it and the viewer, so one can see it.</summary>
+        static void ShowPatrolCar(CityLot l)
+        {
+            CityProp car = l.Props.Find(delegate(CityProp p) { return p.Kind == 11; });
+            if (car == null) return;
+            double i = car.I, j = car.J;
+            l.Trees.RemoveAll(delegate(CityTree t) { return InBox(t.I, t.J, i - 1.2, i + 1.8, j - 0.5, j + 1.6, 0); });
+            l.Props.RemoveAll(delegate(CityProp p) { return p.Kind != 11 && p.Kind != 12 && InBox(p.I, p.J, i - 1.2, i + 1.8, j - 0.5, j + 1.6, 0); });
+        }
 
         /// <summary>Takes away the trees and things that would stand in a footbridge (a tree needs more room than a post: its crown is wide).</summary>
         static void ClearFootbridges(CityLot l)

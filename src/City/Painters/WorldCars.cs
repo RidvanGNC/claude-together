@@ -15,6 +15,15 @@ namespace ClaudeTogether
     {
         static readonly Ramp[] CarRamps = { Ramp.Red, Ramp.Blue, Ramp.Yellow, Ramp.Green, Ramp.White, Ramp.Steel, Ramp.Orange, Ramp.Dark };
 
+        static bool carDark;                                                // while the sprite of a parked car is made: none of its lamps shines
+        static bool barDark;                                                // while the lamp bar of a police car or an ambulance that is not on duty is made
+
+        /// <summary>A lamp of a car: it shines, but on a parked car it is only a dull piece of coloured glass (shaded by the time of day like the paint).</summary>
+        static RMat CarLamp(int rgb) { return carDark ? RMat.Fix((rgb >> 1) & 0x7F7F7F) : RMat.Lamp(rgb); }
+
+        /// <summary>One lamp of the bar on the roof of a police car or an ambulance.</summary>
+        static RMat BarLamp(bool lit, int light, int dull) { return lit && !barDark && !carDark ? RMat.Lamp(light) : RMat.Fix(dull); }
+
         static string CarKey(int kind, int style, int axis, int dir, bool brake, bool flash)
         {
             return "v" + kind + "_" + style + "_" + axis + "_" + dir + (brake ? "b" : "") + (flash ? "f" : "");
@@ -156,8 +165,8 @@ namespace ClaudeTogether
 
         static void CarEnds(RayScene s, double hl, double hw, double zHead, double zTail, bool brake, double plateZ, double bz)
         {
-            RMat head = RMat.Lamp(0xFFF1B8), bump = RMat.Of(Ramp.Steel, -1), plate = RMat.Of(Ramp.White), grille = RMat.Of(Ramp.Dark, 1);
-            RMat tail = brake ? RMat.Lamp(0xFF4A38) : RMat.Fix(0x9A1F26);
+            RMat head = CarLamp(0xFFF1B8), bump = RMat.Of(Ramp.Steel, -1), plate = RMat.Of(Ramp.White), grille = RMat.Of(Ramp.Dark, 1);
+            RMat tail = brake ? CarLamp(0xFF4A38) : RMat.Fix(0x9A1F26);
             foreach (int sd in new[] { -1, 1 })
             {
                 s.Box(head, hl - 0.4, hl + 0.35, sd * (hw - 4.2), sd * (hw - 1.4), zHead - 1.1, zHead + 1.0);
@@ -246,11 +255,11 @@ namespace ClaudeTogether
                 foreach (int sd in new[] { -1, 1 }) s.Box(rail, t0 + 0.5, t1 - 0.5, sd * (hwT - 1.6) - 0.35, sd * (hwT - 1.6) + 0.35, roofZ + 0.7, roofZ + 1.5);
             }
             if (mini)                                                             // big round headlamps
-                foreach (int sd in new[] { -1, 1 }) s.Sphere(RMat.Lamp(0xFFF1B8), hl - 0.2, sd * (hwB - 3.0), sill + 3.4, 1.7);
+                foreach (int sd in new[] { -1, 1 }) s.Sphere(CarLamp(0xFFF1B8), hl - 0.2, sd * (hwB - 3.0), sill + 3.4, 1.7);
             if (kind == 3)                                                        // a taxi: the roof sign and a checker line
             {
                 s.Box(RMat.Of(Ramp.Yellow, 1), mid - 2.6, mid + 2.6, -3.0, 3.0, roofZ + 0.7, roofZ + 3.2);
-                s.Box(RMat.Lamp(0xFFEFA0), mid - 2.0, mid + 2.0, -3.1, 3.1, roofZ + 1.2, roofZ + 2.6);
+                s.Box(CarLamp(0xFFEFA0), mid - 2.0, mid + 2.0, -3.1, 3.1, roofZ + 1.2, roofZ + 2.6);
                 RMat chk = RMat.Of(Ramp.Dark, 1); chk.NoOutline = true;
                 CarSideSkip(s, chk, cb0 - 1, cb1 + 1.4, 6.0, 6.9, hw, 0.2, 0.08, rw, arches);
             }
@@ -259,8 +268,8 @@ namespace ClaudeTogether
                 RMat band = RMat.Of(Ramp.Blue); band.NoOutline = true;
                 CarSideSkip(s, band, cb0 - 1.5, cb1 + 2.0, 4.9, 7.9, hw, 0.2, 0.1, rw, arches);
                 s.Box(RMat.Of(Ramp.Dark), mid - 3.4, mid + 3.4, -3.8, 3.8, roofZ + 0.7, roofZ + 1.6);
-                s.Box(flash ? RMat.Lamp(0xFF4040) : RMat.Fix(0x8A2020), mid - 3.2, mid, -3.6, 3.6, roofZ + 1.6, roofZ + 3.6);
-                s.Box(flash ? RMat.Fix(0x203C8A) : RMat.Lamp(0x4C86FF), mid, mid + 3.2, -3.6, 3.6, roofZ + 1.6, roofZ + 3.6);
+                s.Box(BarLamp(flash, 0xFF4040, 0x8A2020), mid - 3.2, mid, -3.6, 3.6, roofZ + 1.6, roofZ + 3.6);
+                s.Box(BarLamp(!flash, 0x4C86FF, 0x203C8A), mid, mid + 3.2, -3.6, 3.6, roofZ + 1.6, roofZ + 3.6);
             }
         }
 
@@ -290,8 +299,8 @@ namespace ClaudeTogether
                 CarSide(s, red, -hl + 9.0, -hl + 15.0, 14.6, 16.4, hw, 0.2, 0.14);
                 CarSide(s, red, -hl + 11.1, -hl + 12.9, 12.8, 18.2, hw, 0.2, 0.14);
                 s.Box(RMat.Of(Ramp.Dark), hl - 14.5, hl - 8.5, -4.0, 4.0, 19.5, 20.4);
-                s.Box(flash ? RMat.Lamp(0xFF4040) : RMat.Fix(0x8A2020), hl - 14.5, hl - 11.5, -3.8, 3.8, 20.4, 22.4);
-                s.Box(flash ? RMat.Fix(0x203C8A) : RMat.Lamp(0x4C86FF), hl - 11.5, hl - 8.5, -3.8, 3.8, 20.4, 22.4);
+                s.Box(BarLamp(flash, 0xFF4040, 0x8A2020), hl - 14.5, hl - 11.5, -3.8, 3.8, 20.4, 22.4);
+                s.Box(BarLamp(!flash, 0x4C86FF, 0x203C8A), hl - 11.5, hl - 8.5, -3.8, 3.8, 20.4, 22.4);
             }
         }
 
@@ -363,9 +372,9 @@ namespace ClaudeTogether
             RMat band = RMat.Of(Ramp.White); band.NoOutline = true;
             CarSide(s, band, -hl + 1, hl - 1, 10.6, 12.8, hw, 0.2, 0.1);
             s.Box(glass, hl - 0.1, hl + 0.35, -(hwB - 1.3), hwB - 1.3, 14.8, 25.5);
-            s.Box(RMat.Lamp(0xFFB030), hl - 0.1, hl + 0.4, -(hwB - 3.0), hwB - 3.0, 26.2, 27.8);
+            s.Box(CarLamp(0xFFB030), hl - 0.1, hl + 0.4, -(hwB - 3.0), hwB - 3.0, 26.2, 27.8);
             s.Box(RMat.Of(Ramp.Steel), -hl + 15, -hl + 31, -4.5, 4.5, 29.0, 32.0);
-            RMat head = RMat.Lamp(0xFFF1B8), tail = brake ? RMat.Lamp(0xFF4A38) : RMat.Fix(0x9A1F26), bump = RMat.Of(Ramp.Steel, -1);
+            RMat head = CarLamp(0xFFF1B8), tail = brake ? CarLamp(0xFF4A38) : RMat.Fix(0x9A1F26), bump = RMat.Of(Ramp.Steel, -1);
             foreach (int sd in new[] { -1, 1 })
             {
                 s.Box(head, hl - 0.3, hl + 0.35, sd * (hwB - 3.6), sd * (hwB - 1.2), 6.4, 8.4);
@@ -421,8 +430,11 @@ namespace ClaudeTogether
             return sp;
         }
 
-        static Sprite MakeCar(int kind, int style, int axis, int dir, bool brake, bool flash)
+        static Sprite MakeCar(int kind, int style, int axis, int dir, bool brake, bool flash) { return MakeCar(kind, style, axis, dir, brake, flash, false, false); }
+
+        static Sprite MakeCar(int kind, int style, int axis, int dir, bool brake, bool flash, bool parked, bool offDuty)
         {
+            carDark = parked; barDark = offDuty;
             RayScene s = new RayScene();
             int d = dir;
             if (axis == 0) s.Xf = delegate(double u, double v, double z) { return new[] { d * u, v, z }; };
@@ -440,19 +452,23 @@ namespace ClaudeTogether
             return s.Render(true);
         }
 
-        static void Vehicle(Iso g, CityCar c, long ms)
+        static void Vehicle(Iso g, CityCar c, long ms) { Vehicle(g, c, ms, false); }
+
+        /// <summary>A car on the road, or a parked one: a parked car stands dark, with no headlights, no brake lights and no flashing lamps.</summary>
+        static void Vehicle(Iso g, CityCar c, long ms, bool parked)
         {
             Px p = g.P;
             int kind = c.Kind;
-            bool flash = (kind == 4 || kind == 11) && (ms / 220) % 2 == 0, brake = c.Braking;
+            bool emergency = kind == 4 || kind == 11, offDuty = emergency && (parked || c.OffDuty);
+            bool flash = emergency && !offDuty && (ms / 220) % 2 == 0, brake = !parked && c.Braking;
             int style = c.Style % StylesFor(kind);
-            string key = CarKey(kind, style, c.Axis, c.Dir, brake, flash);
+            string key = CarKey(kind, style, c.Axis, c.Dir, brake, flash) + (parked ? "p" : (offDuty ? "o" : ""));
             int a = c.Axis, dr = c.Dir;
-            Sprite sp = GetSprite(key, delegate { return MakeCar(kind, style, a, dr, brake, flash); }, true);
+            Sprite sp = GetSprite(key, delegate { return MakeCar(kind, style, a, dr, brake, flash, parked, offDuty); }, true);
             int cx = g.X(c.I, c.J), cy = g.Y(c.I, c.J, 0);
             p.G.DrawImageUnscaled(sp.Bmp, cx - sp.Ax, cy - sp.Ay);
             AssetDef ca = AssetRegistry.Current.Car(kind);
-            if (ca != null && ca.Lights.Count > 0) DrawLights(p, ca.Lights, cx, cy, CarTurns(a, dr), brake, ms, (int)(c.I * 7 + c.J * 13), flash ? Pal.NeonRed : Pal.NeonBlue);
+            if (!parked && ca != null && ca.Lights.Count > 0) DrawLights(p, ca.Lights, cx, cy, CarTurns(a, dr), brake, ms, (int)(c.I * 7 + c.J * 13), offDuty ? NoFlash : (flash ? Pal.NeonRed : Pal.NeonBlue));
         }
     }
 }

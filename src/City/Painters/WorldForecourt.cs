@@ -169,7 +169,10 @@ namespace ClaudeTogether
             foreach (double u in new[] { -44.0, -30.8 }) foreach (double v in new[] { -9.0, 6.2 }) s.Box(white, u, u + 0.8, v, v + 0.8, 18, 26);
             s.Box(white, -44, -30, -9, 7, 18, 25.4);
             s.Box(blue, -47, -27, -12, 10, 26, 29); s.Box(white, -47.2, -26.8, 9.6, 10.4, 26.4, 27.6);
-            s.Sphere(RMat.Lamp(0x4A8CFF), -37, -1, 31, 2.2);
+            // on the roof, well inside its edges: a lamp at two corners, blue and red, with the police shield standing between them
+            s.Box(dark, -43.5, -40.5, 3.5, 6.5, 29, 30); s.Sphere(RMat.Lamp(0x4A8CFF), -42, 5, 31, 1.8);
+            s.Box(dark, -33.5, -30.5, -7.5, -4.5, 29, 30); s.Sphere(RMat.Lamp(0xFF5A4A), -32, -6, 31, 1.8);
+            s.Box(dark, -37.6, -36.4, -1.6, -0.4, 29, 43);                                           // the post of the shield (it also makes the picture tall enough for it)
             // the barrier: a post with its motor, the arm across the road, a post that carries its end
             s.Box(dark, -27, -22, -3, 3, 0, 15); s.Box(RMat.Of(Ramp.Yellow), -27.2, -21.8, 2.6, 3.4, 5, 9);
             if (variant == 0)
@@ -189,8 +192,32 @@ namespace ClaudeTogether
                 s.Box(steel, 24.5, 27, -1.5, 1.5, 0, 11.6);
             }
             Sprite sp = s.Render(true);
-            FaceText(sp, Loc.T("POLICE"), -37.0 - PixelFont.Width(Loc.T("POLICE")) / 2.0, 7.5, 11.0, Pal.Shift(0x1C2A55), 1, false);
+            PoliceBadge(sp, -37, -1, 29);
             return sp;
+        }
+
+        /// <summary>
+        /// The sign of the police standing on a flat roof above the place (u, v) at the height z: a blue shield with a white rim and a gold star, facing the viewer, on a short post.
+        /// It is 13 pixels wide, well inside a roof of 20.
+        /// </summary>
+        static void PoliceBadge(Sprite sp, double u, double v, double z)
+        {
+            string[] badge =
+            {
+                "ooooooooooooo", "owwwwwwwwwwwo", "owbbbbbbbbbwo", "owbbbbgbbbbwo", "owbbbgggbbbwo", "owgggggggggwo", "owbgggggggbwo", "owbbgggggbbwo",
+                "owbbggbggbbwo", ".owgbbbbbgwo.", "..owbbbbbwo..", "...owbbbwo...", "....owwwo....", ".....ooo.....", ".....ooo....."
+            };
+            int cx = sp.Ax + (int)Math.Round(u - v), by = sp.Ay + (int)Math.Round((u + v) * 0.5 - z);
+            using (Graphics gr = Graphics.FromImage(sp.Bmp))
+            using (Px p = new Px(gr))
+                for (int y = 0; y < badge.Length; y++)
+                    for (int x = 0; x < badge[y].Length; x++)
+                    {
+                        char c = badge[y][x];
+                        if (c == '.') continue;
+                        int rgb = c == 'o' ? Pal.Shift(0x16204A) : (c == 'b' ? Pal.Shift(0x2A56C8) : (c == 'g' ? Pal.Shift(0xFFD24A) : Pal.Shift(0xF6F4EE)));
+                        p.R(cx - badge[y].Length / 2 + x, by - badge.Length + 1 + y, 1, 1, rgb);
+                    }
         }
 
         /// <summary>

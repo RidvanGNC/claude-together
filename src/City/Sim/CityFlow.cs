@@ -25,6 +25,7 @@ namespace ClaudeTogether
         public double Dwell;             // a bus: how long it has stood at the stop in front of the airport
         public bool Served, Alighted;    // a bus: it has been at the stop; its passengers (or those of a car at the kerb of the airport) have got out
         public int Spot;                 // the kerb of the drop-off lane it drives to
+        public bool OffDuty { get { return Free && (Mode >= 1 && Mode <= 5 || Mode >= 9); } }   // in the car park or on the drop-off lane (no emergency lamps there)
     }
 
     sealed class CityWalker

@@ -112,7 +112,7 @@ namespace ClaudeTogether
                             items.Add(MkAt(g, ItemKind.Car, pr.I, pr.J, delegate(Px p)
                             {
                                 CityCar car = new CityCar(); car.Kind = 4; car.Axis = 0; car.Dir = 1; car.Len = 1.4; car.Width = 0.62; car.I = pp2.I; car.J = pp2.J; car.Style = 4;
-                                Vehicle(g, car, f.Ms);
+                                Vehicle(g, car, f.Ms, true);
                             }));
                             continue;
                         }

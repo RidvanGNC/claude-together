@@ -60,8 +60,11 @@ namespace ClaudeTogether
 
         /// <summary>
         /// Draws the lights of a thing whose origin (where its i and j are 0) is at a place of the screen, turned by quarter turns (the way a car turns on the road). A light shines only
-        /// when its condition holds; <paramref name="flash"/> (when not negative) is the colour of the lights that are always on and change colour (the flash of a police car).
+        /// when its condition holds; <paramref name="flash"/> (when not negative) is the colour of the lights that are always on and change colour (the flash of a police car);
+        /// with <see cref="NoFlash"/> those lights are out (a police car or an ambulance that is not on duty).
         /// </summary>
+        const int NoFlash = -2;
+
         static void DrawLights(Px p, List<AssetLight> lights, int ox, int oy, int turns, bool braking, long ms, int seed, int flash)
         {
             if (lights == null) return;
@@ -69,6 +72,7 @@ namespace ClaudeTogether
             {
                 AssetLight l = lights[k];
                 if (!LightMath.On(l.When, Pal.Level, braking)) continue;
+                if (flash == NoFlash && l.When == LightWhen.Always) continue;
                 double ti, tj; LightMath.Turn(l.SourceI, l.SourceJ, turns, out ti, out tj);
                 double dx, dy; LightMath.GroundToScreen(ti, tj, out dx, out dy);
                 double mult = LightMath.Flicker(l.Flicker, ms, seed + k);

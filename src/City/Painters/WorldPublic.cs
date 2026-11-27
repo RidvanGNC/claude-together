@@ -247,13 +247,13 @@ namespace ClaudeTogether
                         s.Box(dark, -26, 24, -6, 6, 3, 7);
                         s.Box(body, 6, 24, -7, 7, 6, 19); s.Box(RMat.Glassy(0), 22.6, 24.4, -5.5, 5.5, 11, 17.5);
                         s.Box(body, -26, 6, -7, 7, 6, amb ? 22 : 17);
-                        if (amb) { s.Box(RMat.Of(Ramp.Red), -26, 6, -7.4, 7.4, 11, 13); s.Sphere(RMat.Lamp(0xFF4030), 14, -3, 20.5, 1.6); s.Sphere(RMat.Lamp(0x4080FF), 14, 3, 20.5, 1.6); }
+                        if (amb) { s.Box(RMat.Of(Ramp.Red), -26, 6, -7.4, 7.4, 11, 13); s.Sphere(RMat.Fix(0x8A2020), 14, -3, 20.5, 1.6); s.Sphere(RMat.Fix(0x203C8A), 14, 3, 20.5, 1.6); }
                         else
                         {
                             s.Box(white, -26, 6, -7.4, 7.4, 10, 11.5);                                   // a white stripe
                             s.Box(RMat.Of(Ramp.Steel, 1), -24, 4, -2, 2, 17, 19);                          // the ladder on the roof
                             for (double u = -23; u < 4; u += 3) s.Box(RMat.Of(Ramp.Steel, 2), u, u + 0.7, -3, 3, 19, 20);
-                            s.Sphere(RMat.Lamp(0xFF4030), 16, 0, 20.5, 1.8);
+                            s.Sphere(RMat.Fix(0x8A2020), 16, 0, 20.5, 1.8);                            // parked: its lamps are dark
                         }
                         foreach (double u in new[] { 16.0, -14.0 }) foreach (double v in new[] { -7.0, 7.0 }) Wheel(s, u, v, 5.8);
                         break;

@@ -18,7 +18,7 @@ namespace ClaudeTogether
                 int sx = g.X(c.I, c.J), sy = g.Y(c.I, c.J, 0);
                 if (!OnScreen(sx - 60, sy - 40, 120, 60)) continue;
                 CityCar cc = c;
-                items.Add(MkBox(g, ItemKind.BeachCar, CarBox(c), delegate(Px p) { Vehicle(g, cc, ms); }));
+                items.Add(MkBox(g, ItemKind.BeachCar, CarBox(c), delegate(Px p) { Vehicle(g, cc, ms, true); }));
             }
             foreach (Castle ca in b.Castles)
             {

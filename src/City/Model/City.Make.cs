@@ -258,7 +258,7 @@ namespace ClaudeTogether
                 case LotKind.Police:
                     AddPublic(l, 7, a + 0.4, b + 0.3, 4.0, 3.0, 2, 24, 0xDDE3EE, 0x3A56A0, h, 2.0);
                     AddTree(l, a + 0.2, b + 4.4, 3, h); AddTree(l, a + 4.7, b + 4.4, 3, h >> 3);
-                    AddProp(l, a + 3.4, b + 4.0, 11, 1); AddProp(l, a + 4.5, b + 3.5, 12, 1);
+                    AddProp(l, a + 4.2, b + 3.65, 11, 1); AddProp(l, a + 4.8, b + 2.8, 12, 1);          // beside the footbridge stair, clear of it
                     break;
                 case LotKind.Doner:
                     AddPublic(l, 8, a + 0.8, b + 0.7, 3.2, 2.4, 1, 26, 0xD8B890, 0xB8342E, h, 1.6);
