@@ -237,7 +237,7 @@ namespace ClaudeTogether
                 if (e.Button != MouseButtons.Left || fadePhase != 0) return;
                 string hot = WorldArt.HotAt(Logical(e.Location));
                 if (hot == "office") LeaveWorld();
-                else if (hot != null && hot.StartsWith("enter:")) EnterRoom((InteriorKind)Enum.Parse(typeof(InteriorKind), hot.Substring(6), true));
+                else if (hot != null && hot.StartsWith("enter:")) EnterRoom(hot.Substring(6));
                 else if (hot == "bin") { binLidUntil = (frozen ? clockMs : watch.ElapsedMilliseconds) + 1800; Compose(); Invalidate(); }
                 return;
             }

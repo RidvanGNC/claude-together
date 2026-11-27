@@ -70,5 +70,72 @@ static class InteriorTests
         BankLife one = new BankLife(3), two = new BankLife(3);
         for (int step = 0; step < 3000; step++) { one.Step(0.1, 12); two.Step(0.1, 12); }
         Check(one.People.Count == two.People.Count && one.People.Zip(two.People, (a, b) => Math.Abs(a.I - b.I) + Math.Abs(a.J - b.J)).All(d => d < 1e-9), "interior: the same seed gives the same day");
+        Market(Check);
+    }
+
+    static void Market(Action<bool, string> Check)
+    {
+        Interior shop = MarketInterior.Make(7);
+        string wrong = "";
+        foreach (RoomThing t in shop.Things) if (t.I0 < -0.01 || t.J0 < -0.01 || t.I1 > shop.W + 0.01 || t.J1 > shop.D + 0.01 || t.I1 <= t.I0 || t.J1 <= t.J0) wrong += " out " + t.Kind;
+        for (int a = 0; a < shop.Things.Count; a++)
+            for (int b = a + 1; b < shop.Things.Count; b++)
+            {
+                RoomThing x = shop.Things[a], y = shop.Things[b];
+                if (x.Solid && y.Solid && x.I0 < y.I1 - 0.01 && y.I0 < x.I1 - 0.01 && x.J0 < y.J1 - 0.01 && y.J0 < x.J1 - 0.01) wrong += " " + x.Kind + "/" + y.Kind;
+            }
+        foreach (WallThing w in shop.Walls) if (w.A < 0 || w.B > (w.North ? shop.W : shop.D) || w.B <= w.A || w.Z1 > 52) wrong += " wall " + w.Kind;
+        Check(shop.Variant == 7 && wrong == "", "market: everything stands inside it, nothing solid stands in another, the wall things are on their walls" + wrong);
+
+        string noWay = "";
+        string[] staff = { "cashier", "butcher", "baker" };
+        foreach (RoomSpot s in shop.Spots)
+        {
+            if (staff.Contains(s.Group)) continue;
+            if (!shop.Walkable(s.FromI, s.FromJ)) noWay += " " + s.Group + s.Index + " blocked";
+            else if (shop.Path(shop.DoorI, shop.D - 0.25, s.FromI, s.FromJ) == null) noWay += " " + s.Group + s.Index;
+        }
+        List<RoomSpot> behind = shop.SpotsOf("butcher");
+        for (int k = 0; k < behind.Count; k++) if (shop.Path(behind[k].I, behind[k].J, behind[(k + 1) % behind.Count].I, behind[(k + 1) % behind.Count].J) == null) noWay += " butcher" + k;
+        Check(noWay == "" && shop.SpotsOf("pay").Count == MarketInterior.Lanes && shop.SpotsOf("queue").Count == MarketInterior.Lanes * 2, "market: from the door there is a way to every place, and the butchers can move behind their counter" + noWay);
+
+        // an hour in the market, a day's busy time, on several shops
+        int served = 0, restocked = 0, most = 0, weighed = 0, bags = 0; double longest = 0; bool clean = true; string why = ""; HashSet<string> used = new HashSet<string>();
+        for (int seed = 1; seed <= 3; seed++)
+        {
+            MarketLife life = new MarketLife(seed * 1000, seed);
+            Dictionary<int, double> since = new Dictionary<int, double>();
+            for (int step = 0; step < 36000; step++)
+            {
+                life.Step(0.1, 12.0);
+                most = Math.Max(most, life.People.Count(p => p.Role == MarketLife.Customer));
+                foreach (RoomPerson p in life.People)
+                {
+                    if (p.Role == MarketLife.Customer)
+                    {
+                        if (!since.ContainsKey(p.Id)) since[p.Id] = life.Time;
+                        longest = Math.Max(longest, life.Time - since[p.Id]);
+                        if (p.State == "weigh") weighed++;
+                        if (p.Leaving && p.Carry == MarketLife.Bag) bags++;
+                        if (p.Arrived && p.Spot != null) used.Add(p.Spot.Group);
+                    }
+                    if (p.Walking && !p.Leaving && p.Way.Count > 0 && !life.Room.Walkable(p.I, p.J) && p.Spot != null && Math.Abs(p.I - p.Spot.I) + Math.Abs(p.J - p.Spot.J) > 0.8) { clean = false; why = " through a thing at " + p.I.ToString("0.00") + "," + p.J.ToString("0.00") + " " + p.State; }
+                    if (p.I < -0.01 || p.J < -0.01 || p.I > life.Room.W + 0.01 || p.J > life.Room.D + 0.01) { clean = false; why = " outside"; }
+                }
+                if (life.People.Where(p => p.Spot != null && !p.Leaving).GroupBy(p => p.Spot).Any(g => g.Count() > 1)) { clean = false; why = " two on one place"; }
+            }
+            served += life.Served; restocked += life.Restocked;
+            if (life.People.Count(p => p.Role != MarketLife.Customer) != 7) { clean = false; why += " staff gone"; }
+        }
+        Check(clean, "market: in an hour nobody walks through a thing, leaves the room or shares a place, and the staff stay" + why);
+        Check(served >= 600 && bags > 0 && most >= 8 && longest < 300, "market: people shop, pay at a till and leave with a bag (" + served + " paid in three hours, " + most + " shoppers at the most, the longest visit " + Math.Round(longest) + " s)");
+        string[] all = { "basket", "shelf", "fridge", "veg", "scale", "bakery", "deli", "freezer", "promo", "pay", "queue" };
+        Check(all.All(g => used.Contains(g)) && weighed > 0 && restocked >= 150, "market: every part of it is visited, fruit is weighed and the shelves are filled (" + restocked + " boxes)");
+        MarketLife late = new MarketLife(3, 4); int quiet = 0;
+        for (int step = 0; step < 18000; step++) { late.Step(0.1, 2.0); quiet = Math.Max(quiet, late.People.Count(p => p.Role == MarketLife.Customer)); }
+        Check(quiet <= 4, "market: late at night only a few people come (" + quiet + " at the most)");
+        MarketLife one = new MarketLife(9, 3), two = new MarketLife(9, 3);
+        for (int step = 0; step < 3000; step++) { one.Step(0.1, 12); two.Step(0.1, 12); }
+        Check(one.People.Count == two.People.Count && one.People.Zip(two.People, (a, b) => Math.Abs(a.I - b.I) + Math.Abs(a.J - b.J)).All(d => d < 1e-9), "market: the same seed gives the same day");
     }
 }

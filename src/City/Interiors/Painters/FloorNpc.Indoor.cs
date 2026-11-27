@@ -6,11 +6,29 @@ namespace ClaudeTogether
 {
     static partial class FloorNpc
     {
-        /// <summary>The clothes of people at work indoors: 4 staff in a blue shirt, 5 a manager in a dark suit.</summary>
+        /// <summary>The clothes of people at work indoors: 4 staff in a blue shirt, 5 a manager in a dark suit, 6 a shop assistant in green, 7 a baker, 8 a butcher in white.</summary>
         static void Uniform(Look c, int kind)
         {
             if (kind == 4) { c.Shirt = 0x2E6AAE; c.Pants = 0x2A2F44; }
             if (kind == 5) { c.Shirt = 0x2C303C; c.Pants = 0x22252E; c.Long = false; }
+            if (kind == 6) { c.Shirt = 0x2F8A58; c.Pants = 0x2A2F44; }
+            if (kind == 7) { c.Shirt = 0xF2EEE4; c.Pants = 0x6A6A74; }
+            if (kind == 8) { c.Shirt = 0xF2F2EE; c.Pants = 0x33384A; c.Long = false; }
+        }
+
+        /// <summary>What is worn over the clothes: the aprons and white hats of the bakery and the butcher. The top of the body at the row top.</summary>
+        static void WorkWear(Px p, int kind, int fx, int top, Facing face)
+        {
+            if (kind != 6 && kind != 7 && kind != 8) return;
+            bool front = face == Facing.Down;
+            int apron = Pal.Shift(kind == 6 ? 0x1E5A3A : (kind == 7 ? 0xC89A5A : 0xB83A38));
+            if (front) { p.R(fx - 2, top + 2, 4, 4, apron); p.P(fx - 2, top + 1, apron); p.P(fx + 1, top + 1, apron); }
+            else if (face == Facing.Up) { p.R(fx - 3, top + 3, 6, 1, apron); p.R(fx - 1, top + 4, 2, 1, apron); }
+            else p.R(face == Facing.Right ? fx : fx - 3, top + 2, 3, 4, apron);
+            if (kind == 6) return;
+            int white = Pal.Shift(0xFAFAF6), shade = Pal.Shift(0xD8D8D0);
+            if (kind == 7) { p.R(fx - 3, top - 7, 6, 2, white); p.R(fx - 4, top - 10, 8, 3, white); p.R(fx - 4, top - 8, 8, 1, shade); }
+            else { p.R(fx - 3, top - 7, 6, 2, white); p.R(fx - 3, top - 6, 6, 1, shade); }
         }
 
         /// <summary>Somebody who sits (on a chair or a bench), their seat at (fx, fy). Facing up one sees the back; the chair draws its own back before or after.</summary>
@@ -29,6 +47,7 @@ namespace ClaudeTogether
                 p.R(fx - 5, top + 1, 1, 4, c.ShirtDark); p.R(fx + 4, top + 1 - (tap ? 1 : 0), 1, 4, c.ShirtDark);
                 if (face == Facing.Down) { p.R(fx - 3, top + 6, 6, 2, c.Pants); HeadFront(p, c, fx, top - 6); p.P(fx - 5, top + 5, c.Skin); p.P(fx + 4, top + 5 - (tap ? 1 : 0), c.Skin); }
                 else HeadBack(p, c, fx, top - 6);
+                WorkWear(p, kind, fx, top, face);
                 if (kind == 5 && face == Facing.Down) { p.R(fx - 1, top, 2, 1, Pal.Shift(0xF4F4F0)); p.R(fx, top + 1, 1, 4, Pal.Shift(0xC0383E)); }
             }
             else
@@ -38,6 +57,7 @@ namespace ClaudeTogether
                 p.R(dir > 0 ? fx : fx - 5, top + 5, 5, 2, c.Pants);
                 p.R(fx - 1 + dir, top + 1, 2, 4, c.ShirtDark);
                 HeadSide(p, c, fx, top - 6, dir);
+                WorkWear(p, kind, fx, top, face);
             }
         }
     }

@@ -8,6 +8,20 @@ namespace ClaudeTogether
     // The bank inside: its floor, the things on its far walls, its furniture and what moves in it.
     static partial class WorldArt
     {
+        sealed class BankStyle : RoomStyle
+        {
+            public override void Floor(Iso g, Interior r)
+            {
+                for (int j = 0; j < r.D; j++) for (int i = 0; i < r.W; i++) BankFloor(g, i, j);
+                BankFloorAreas(g, r);
+            }
+            public override void Wall(Iso g, Interior r, WallThing w) { BankWallThing(g, w); }
+            public override void Live(Px p, Iso g, InteriorLife life, AnimFrame f) { BankLiveWalls(p, g, (BankLife)life, f); }
+            public override bool Moving(List<Item> items, Iso g, InteriorLife life, RoomThing t, Box3 box, AnimFrame f) { return BankThingItem(items, g, (BankLife)life, t, box, f); }
+            public override Sprite Make(Interior r, RoomThing t) { return MakeBankThing(t); }
+            public override int Look(RoomPerson q) { return q.Role == BankLife.Guard ? 3 : (q.Role == BankLife.Boss ? 5 : (q.Role == BankLife.Customer ? 0 : 4)); }
+        }
+
         // ---------- the floor ----------
 
         /// <summary>Pale marble in two tones with veins.</summary>
@@ -117,16 +131,19 @@ namespace ClaudeTogether
                     OnWall(g, w, number, (cols - PixelFont.Width(number)) / 2, 3, fresh ? 0xFFFFFF : Pal.NeonRed, 1);
                     OnWall(g, w, window, (cols - PixelFont.Width(window)) / 2, 10, Pal.NeonYellow, 1);
                 }
-                else if (w.Kind == BankThing.Clock)
-                {
-                    double m = (w.A + w.B) / 2, z = (w.Z0 + w.Z1) / 2;
-                    int cx = g.X(m, 0), cy = g.Y(m, 0, z);
-                    double ha = (hour % 12) / 12 * Math.PI * 2, ma = (hour * 60 % 60) / 60 * Math.PI * 2;
-                    g.Line(cx, cy, cx + (int)Math.Round(Math.Sin(ha) * 3), cy - (int)Math.Round(Math.Cos(ha) * 3) + (int)Math.Round(Math.Sin(ha) * 1.5), 0x20242E, 1);
-                    g.Line(cx, cy, cx + (int)Math.Round(Math.Sin(ma) * 5), cy - (int)Math.Round(Math.Cos(ma) * 5) + (int)Math.Round(Math.Sin(ma) * 2.5), 0x20242E, 1);
-                    for (int k = 0; k < 4; k++) { double a = k * Math.PI / 2; p.P(cx + (int)Math.Round(Math.Sin(a) * 6), cy - (int)Math.Round(Math.Cos(a) * 6) + (int)Math.Round(Math.Sin(a) * 3), 0x20242E); }
-                }
+                else if (w.Kind == BankThing.Clock) ClockHands(p, g, w, hour);
             }
+        }
+
+        /// <summary>The hands and the four marks of a clock on a far wall.</summary>
+        static void ClockHands(Px p, Iso g, WallThing w, double hour)
+        {
+            double m = (w.A + w.B) / 2, z = (w.Z0 + w.Z1) / 2;
+            int cx = g.X(m, 0), cy = g.Y(m, 0, z);
+            double ha = (hour % 12) / 12 * Math.PI * 2, ma = (hour * 60 % 60) / 60 * Math.PI * 2;
+            g.Line(cx, cy, cx + (int)Math.Round(Math.Sin(ha) * 3), cy - (int)Math.Round(Math.Cos(ha) * 3) + (int)Math.Round(Math.Sin(ha) * 1.5), 0x20242E, 1);
+            g.Line(cx, cy, cx + (int)Math.Round(Math.Sin(ma) * 5), cy - (int)Math.Round(Math.Cos(ma) * 5) + (int)Math.Round(Math.Sin(ma) * 2.5), 0x20242E, 1);
+            for (int k = 0; k < 4; k++) { double a = k * Math.PI / 2; p.P(cx + (int)Math.Round(Math.Sin(a) * 6), cy - (int)Math.Round(Math.Cos(a) * 6) + (int)Math.Round(Math.Sin(a) * 3), 0x20242E); }
         }
 
         /// <summary>What one sees through a window: the sky of the hour and the roofs of the city, their windows lit at night.</summary>

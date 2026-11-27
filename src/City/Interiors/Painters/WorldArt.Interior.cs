@@ -85,7 +85,7 @@ namespace ClaudeTogether
                 Iso g = new Iso(bp, ox, oy);
                 Sprite shell = RoomShell(r);
                 bg.DrawImageUnscaled(shell.Bmp, ox - shell.Ax, oy - shell.Ay);
-                LiveWalls(bp, g, life, f);
+                StyleOf(r).Live(bp, g, life, f);
                 List<Item> items = new List<Item>();
                 foreach (RoomThing t in r.Things) AddThing(items, g, life, t, f);
                 AddNearWalls(items, g, life);
@@ -106,26 +106,40 @@ namespace ClaudeTogether
         /// <summary>The floor and the two far walls with what is painted on them for good, made once for each light.</summary>
         static Sprite RoomShell(Interior r)
         {
-            string key = r.Kind + roomLight;
+            string key = r.Kind.ToString() + r.Variant + roomLight;
             Sprite s;
             if (roomShells.TryGetValue(key, out s)) return s;
             Iso g; Graphics gr; Px px;
             s = NewSprite(-r.D * Iso.HW - 8, -WallH - 12, r.W * Iso.HW + 8, (r.W + r.D) * Iso.HH + 8, out g, out gr, out px);
             g.Ox = s.Ax; g.Oy = s.Ay;
-            for (int j = 0; j < r.D; j++)
-                for (int i = 0; i < r.W; i++) RoomFloor(g, r, i, j);
-            if (r.Kind == InteriorKind.Bank) BankFloorAreas(g, r);
+            StyleOf(r).Floor(g, r);
             FarWalls(g, r);
-            foreach (WallThing w in r.Walls) PaintWallThing(g, r, w);
+            foreach (WallThing w in r.Walls) StyleOf(r).Wall(g, r, w);
             FinishSprite(s, gr, px);
             roomShells[key] = s;
             return s;
         }
 
-        static void RoomFloor(Iso g, Interior r, int i, int j)
+        // ---------- what differs from room to room ----------
+
+        /// <summary>How one kind of room looks: its walls, floor, things, what moves in it and the clothes of its people.</summary>
+        abstract class RoomStyle
         {
-            if (r.Kind == InteriorKind.Bank) BankFloor(g, i, j);
+            public virtual Ramp Upper(Interior r) { return Ramp.Cream; }
+            public virtual Ramp Panel(Interior r) { return Ramp.Stone; }
+            public virtual Ramp Rail(Interior r) { return Ramp.Wood; }
+            public abstract void Floor(Iso g, Interior r);
+            public abstract void Wall(Iso g, Interior r, WallThing w);
+            public abstract void Live(Px p, Iso g, InteriorLife life, AnimFrame f);
+            /// <summary>A thing drawn anew in every picture (glass, something that moves): true when it was handled.</summary>
+            public virtual bool Moving(List<Item> items, Iso g, InteriorLife life, RoomThing t, Box3 box, AnimFrame f) { return false; }
+            public abstract Sprite Make(Interior r, RoomThing t);
+            public abstract int Look(RoomPerson p);
         }
+
+        static readonly RoomStyle bankStyle = new BankStyle(), marketStyle = new MarketStyle();
+
+        static RoomStyle StyleOf(Interior r) { return r.Kind == InteriorKind.Market ? marketStyle : bankStyle; }
 
         /// <summary>The far walls: plaster above a panelled foot, a rail between them, a cap on top and a shadow at the floor; the left one in the shade.</summary>
         static void FarWalls(Iso g, Interior r)
@@ -136,29 +150,19 @@ namespace ClaudeTogether
                 int len = north ? r.W : r.D;
                 Func<double, double, Point> at = delegate(double s, double z) { return north ? g.Pt(s, 0, z) : g.Pt(0, s, z); };
                 Action<double, double, double, double, int> band = delegate(double a, double b, double z0, double z1, int rgb) { g.Poly(rgb, at(a, z1), at(b, z1), at(b, z0), at(a, z0)); };
-                band(0, len, 0, WallH, C(Ramp.Cream, north ? 3 : 2));
-                band(0, len, 0, 13, C(Ramp.Stone, north ? 2 : 1));
-                for (double s = 0.2; s < len - 0.4; s += 1.0) { band(s, s + 0.7, 3, 10, C(Ramp.Stone, north ? 3 : 2)); band(s, s + 0.7, 3, 4, C(Ramp.Stone, north ? 1 : 0)); }
-                band(0, len, 13, 15, C(Ramp.Wood, north ? 2 : 1));
+                Ramp upper = StyleOf(r).Upper(r), panel = StyleOf(r).Panel(r), rail = StyleOf(r).Rail(r);
+                band(0, len, 0, WallH, C(upper, north ? 3 : 2));
+                band(0, len, 0, 13, C(panel, north ? 2 : 1));
+                for (double s = 0.2; s < len - 0.4; s += 1.0) { band(s, s + 0.7, 3, 10, C(panel, north ? 3 : 2)); band(s, s + 0.7, 3, 4, C(panel, north ? 1 : 0)); }
+                band(0, len, 13, 15, C(rail, north ? 2 : 1));
                 band(0, len, WallH - 4, WallH, C(Ramp.Stone, north ? 3 : 2));
                 band(0, len, WallH - 5, WallH - 4, C(Ramp.Stone, 0));
-                band(0, len, 0, 2, C(Ramp.Wood, 0));
+                band(0, len, 0, 2, C(rail, 0));
             }
             // the tops of the walls, so they look thick, and the corner between them
             g.Poly(C(Ramp.Stone, 3), g.Pt(-0.2, -0.2, WallH), g.Pt(r.W, -0.2, WallH), g.Pt(r.W, 0, WallH), g.Pt(0, 0, WallH));
             g.Poly(C(Ramp.Stone, 2), g.Pt(-0.2, -0.2, WallH), g.Pt(0, 0, WallH), g.Pt(0, r.D, WallH), g.Pt(-0.2, r.D, WallH));
             g.Line(g.X(0, 0), g.Y(0, 0, 0), g.X(0, 0), g.Y(0, 0, WallH), C(Ramp.Stone, 0), 1);
-        }
-
-        static void PaintWallThing(Iso g, Interior r, WallThing w)
-        {
-            if (r.Kind == InteriorKind.Bank) BankWallThing(g, w);
-        }
-
-        static void LiveWalls(Px p, Iso g, InteriorLife life, AnimFrame f)
-        {
-            BankLife bank = life as BankLife;
-            if (bank != null) BankLiveWalls(p, g, bank, f);
         }
 
         /// <summary>A quadrangle of a colour with some of what is behind it showing through (glass).</summary>
@@ -169,11 +173,12 @@ namespace ClaudeTogether
 
         static void AddThing(List<Item> items, Iso g, InteriorLife life, RoomThing t, AnimFrame f)
         {
-            BankLife bank = life as BankLife;
+            Interior r = life.Room;
+            RoomStyle style = StyleOf(r);
             Box3 box = new Box3(t.I0, t.I1, t.J0, t.J1, t.Z0, t.Z1);
-            if (bank != null && BankThingItem(items, g, bank, t, box, f)) return;
+            if (style.Moving(items, g, life, t, box, f)) return;
             RoomThing tt = t;
-            Sprite s = RoomSprite("t" + (int)life.Room.Kind + "_" + t.Kind + "_" + t.Seed + "_" + (int)((t.I1 - t.I0) * 100) + "x" + (int)((t.J1 - t.J0) * 100), delegate { return MakeBankThing(tt); });
+            Sprite s = RoomSprite("t" + (int)r.Kind + "_" + r.Variant + "_" + t.Kind + "_" + t.Seed + "_" + (int)((t.I1 - t.I0) * 100) + "x" + (int)((t.J1 - t.J0) * 100) + "x" + (int)t.Z1, delegate { return style.Make(r, tt); });
             if (s == null) return;
             int sx = g.X(t.I0, t.J0) - s.Ax, sy = g.Y(t.I0, t.J0, 0) - s.Ay;
             items.Add(Mk(ItemKind.Prop, box, sx, sy, sx + s.Bmp.Width, sy + s.Bmp.Height, delegate(Px p) { p.G.DrawImageUnscaled(s.Bmp, sx, sy); }));
@@ -217,11 +222,30 @@ namespace ClaudeTogether
             }
         }
 
+        /// <summary>What somebody holds: a red basket, a paper bag with greens in it, a box of goods before the chest.</summary>
+        static void Carried(Px p, int what, int fx, int fy, Facing face, int style)
+        {
+            int dx = face == Facing.Left ? -6 : 4;
+            if (what == 1)
+            {
+                p.R(fx + dx - 1, fy - 5, 7, 4, C(Ramp.Red, 2)); p.R(fx + dx - 1, fy - 5, 7, 1, C(Ramp.Red, 3)); p.R(fx + dx + 1, fy - 7, 1, 2, C(Ramp.Dark, 2)); p.R(fx + dx + 3, fy - 7, 1, 2, C(Ramp.Dark, 2)); p.R(fx + dx + 1, fy - 8, 3, 1, C(Ramp.Dark, 2));
+                p.R(fx + dx, fy - 6, 2, 1, C(Ramp.Yellow, 3)); p.R(fx + dx + 3, fy - 6, 2, 1, C(Ramp.Leaf, 3));
+            }
+            else if (what == 2)
+            {
+                p.R(fx + dx, fy - 7, 5, 6, C(Ramp.Sand, 2)); p.R(fx + dx, fy - 7, 5, 1, C(Ramp.Sand, 3)); p.R(fx + dx + 1, fy - 9, 2, 2, C(Ramp.Leaf, 2)); p.R(fx + dx + 3, fy - 8, 1, 1, C(Ramp.Red, 3));
+            }
+            else
+            {
+                int bx = face == Facing.Left ? fx - 8 : (face == Facing.Right ? fx + 1 : fx - 4);
+                p.R(bx, fy - 8, 8, 5, C(Ramp.Sand, 1)); p.R(bx, fy - 8, 8, 1, C(Ramp.Sand, 3)); p.R(bx + 3, fy - 8, 2, 5, C(Ramp.Sand, 2));
+            }
+        }
+
         static void AddPerson(List<Item> items, Iso g, InteriorLife life, RoomPerson q, AnimFrame f)
         {
             bool sit = q.Sitting;
-            int look = 0;
-            if (life is BankLife) look = q.Role == BankLife.Guard ? 3 : (q.Role == BankLife.Boss ? 5 : (q.Role == BankLife.Customer ? 0 : 4));
+            int look = StyleOf(life.Room).Look(q);
             int x = g.X(q.I, q.J), y = g.Y(q.I, q.J, 0);
             Box3 box = sit ? new Box3(q.I - 0.13, q.I + 0.13, q.J - 0.12, q.J + 0.1, 6.1, 20) : Box3.Around(q.I, q.J, 0.12, 0.1, 0.5, 16);
             Facing face = q.Walking ? (q.Face == Heading.North || q.Face == Heading.West ? Facing.Up : (q.Face == Heading.East ? Facing.Right : Facing.Left))
@@ -233,6 +257,7 @@ namespace ClaudeTogether
                 if (sit) FloorNpc.DrawSeated(px, who.Style, look, fx, fy - 4, face, f.Ms);
                 else FloorNpc.DrawCitizen(px, who.Style, look, fx, fy, face, step);
                 if (who.Role == 0 && who.Ticket > 0 && !who.Leaving) { px.R(fx + 4, fy - 10, 3, 4, 0xFFFFFF); px.P(fx + 5, fy - 9, 0x303038); }        // the ticket in the hand
+                if (who.Carry != 0) Carried(px, who.Carry, fx, fy, face, who.Style);
             };
             items.Add(Mk(ItemKind.Walker, box, x - 10, y - 26, x + 10, y + 3, delegate(Px p)
             {

@@ -19,6 +19,8 @@ namespace ClaudeTogether
         public string State = "";
         public double Wait;                         // seconds left of what they do
         public int Ticket;                          // a number in a queue, 0 for none
+        public int Carry;                           // what is in the hand: 0 nothing, 1 a shopping basket, 2 a bag, 3 a box of goods
+        public int Items;                           // how many things have been collected
         public double Stood;                        // seconds in the same state (a guard against anybody standing for ever)
     }
 

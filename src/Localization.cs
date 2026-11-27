@@ -396,6 +396,7 @@ namespace ClaudeTogether
             { "LIBRARY", "KÜTÜPHANE" },
             { "Make a new map of the city", "Şehir için yeni bir harita yap" },
             { "BANK", "BANKA" }, { "QUEUE", "SIRA" }, { "COUNTER", "GİŞE" },
+            { "MARKET", "MARKET" }, { "Market", "Market" }, { "DAIRY", "SÜT" }, { "BAKERY", "FIRIN" }, { "GREENGROCER", "MANAV" }, { "STOCKROOM", "DEPO" }, { "BUTCHER", "KASAP" },
             { "POLICE", "POLİS" },
             { "DONER", "DÖNER" },
             { "COFFEE", "KAHVE" },

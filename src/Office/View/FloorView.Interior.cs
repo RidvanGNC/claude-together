@@ -11,28 +11,40 @@ namespace ClaudeTogether
     partial class FloorView : Control
     {
         InteriorKind roomKind;
+        int roomVariant;                                                          // which building of the kind
         InteriorLife room;                                                        // the room being shown (level 3)
-        readonly Dictionary<InteriorKind, InteriorLife> rooms = new Dictionary<InteriorKind, InteriorLife>();
+        readonly Dictionary<string, InteriorLife> rooms = new Dictionary<string, InteriorLife>();
 
         /// <summary>True while the inside of a building is shown.</summary>
         public bool Indoors { get { return level == 3; } }
 
         /// <summary>The life of a building's inside: made the first time it is looked at (with some minutes already lived), and kept.</summary>
-        InteriorLife RoomOf(InteriorKind kind)
+        InteriorLife RoomOf(InteriorKind kind, int variant)
         {
             InteriorLife life;
-            if (rooms.TryGetValue(kind, out life)) return life;
-            life = new BankLife(20260);
+            string key = kind.ToString() + ":" + variant;
+            if (rooms.TryGetValue(key, out life)) return life;
+            if (kind == InteriorKind.Market) life = new MarketLife(variant, 20261 + variant % 100000);
+            else life = new BankLife(20260);
             life.WarmUp(90, clockNow.TimeOfDay.TotalHours);
-            rooms[kind] = life;
+            rooms[key] = life;
             return life;
         }
 
+        // "market:1234": the kind of the building and which one it is
+        void ChooseRoom(string which)
+        {
+            string[] parts = which.Split(':');
+            roomKind = (InteriorKind)Enum.Parse(typeof(InteriorKind), parts[0], true);
+            roomVariant = 0;
+            if (parts.Length > 1) int.TryParse(parts[1], out roomVariant);
+        }
+
         /// <summary>Goes into a building from the street: the picture goes dark and comes back inside.</summary>
-        public void EnterRoom(InteriorKind kind)
+        public void EnterRoom(string which)
         {
             if (fadePhase != 0 || level != 2 || cedit != null) return;
-            roomKind = kind;
+            ChooseRoom(which);
             fadeTarget = 3;
             fadePhase = 1;
             fadeT = 0;
@@ -47,10 +59,10 @@ namespace ClaudeTogether
             fadeT = 0;
         }
 
-        /// <summary>Shows the inside of a building at once (for tests and screenshots).</summary>
-        public void ShowRoom(string kind)
+        /// <summary>Shows the inside of a building at once (for tests and screenshots): "bank", or "market:" and the number of the shop.</summary>
+        public void ShowRoom(string which)
         {
-            roomKind = (InteriorKind)Enum.Parse(typeof(InteriorKind), kind, true);
+            ChooseRoom(which);
             if (level != 2) SetFloor(2);
             SetFloor(3);
         }

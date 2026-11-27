@@ -27,6 +27,7 @@ namespace ClaudeTogether
                 int ap = Pal.Shift(0xEFE8D8);
                 if (face == Facing.Up || face == Facing.Down) p.R(fx - 3, top + 2, 6, 4, ap); else p.R(fx - 2, top + 2, 4, 4, ap);
             }
+            WorkWear(p, kind, fx, top, face);
             if (kind == 1) p.R(fx - 4, top + 3, 8, 1, Pal.Shift(0xF4F0D0));          // the reflective stripe of the vest
             if (kind == 3) { p.R(fx - 4, top - 6, 8, 2, Pal.Shift(0x1C2A55)); p.R(fx - 3, top - 7, 6, 1, Pal.Shift(0x1C2A55)); p.R(fx - 1, top + 2, 2, 1, Pal.Shift(0xFFD24A)); }        // the cap and the badge of a guard
         }

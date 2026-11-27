@@ -105,14 +105,19 @@ namespace ClaudeTogether
         public static Rectangle OfficeRect, BinRect;
 
         /// <summary>A building one can enter, where its picture was drawn (map pixels): set when the city is drawn.</summary>
-        sealed class Entrance { public InteriorKind Kind; public Bitmap Bmp; public int Sx, Sy; }
+        sealed class Entrance { public InteriorKind Kind; public int Variant; public string Id; public Bitmap Bmp; public int Sx, Sy; }
 
         static readonly List<Entrance> entrances = new List<Entrance>();
 
-        /// <summary>Which inside a building of the city has, if any.</summary>
-        static bool HasInterior(int buildingKind, out InteriorKind kind) { kind = InteriorKind.Bank; return buildingKind == 5; }
+        /// <summary>Which inside a building of the city has, if any: every bank looks the same inside, every market is its own.</summary>
+        static bool HasInterior(CityBuilding b, out InteriorKind kind, out int variant)
+        {
+            kind = b.Kind == 3 ? InteriorKind.Market : InteriorKind.Bank;
+            variant = b.Kind == 3 ? b.Seed & 0x7fffffff : 0;
+            return b.Kind == 3 || b.Kind == 5;
+        }
 
-        /// <summary>The thing under a point of the picture ("office", "bin", "enter:bank") or null.</summary>
+        /// <summary>The thing under a point of the picture ("office", "bin", "enter:bank:0", "enter:market:" and the shop) or null.</summary>
         public static string HotAt(Point at)
         {
             if (BinRect.Contains(at)) return "bin";
@@ -126,7 +131,7 @@ namespace ClaudeTogether
             {
                 Entrance d = entrances[k];
                 int x = mx - d.Sx, y = my - d.Sy;
-                if (x >= 0 && y >= 0 && x < d.Bmp.Width && y < d.Bmp.Height && d.Bmp.GetPixel(x, y).A > 40) return "enter:" + d.Kind.ToString().ToLowerInvariant();
+                if (x >= 0 && y >= 0 && x < d.Bmp.Width && y < d.Bmp.Height && d.Bmp.GetPixel(x, y).A > 40) return d.Id;
             }
             return null;
         }

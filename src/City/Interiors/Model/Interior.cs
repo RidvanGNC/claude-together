@@ -5,7 +5,7 @@ using System.Collections.Generic;
 namespace ClaudeTogether
 {
     /// <summary>The buildings of the city that can be entered.</summary>
-    enum InteriorKind { Bank }
+    enum InteriorKind { Bank, Market }
 
     /// <summary>Which way somebody looks: towards -j (the far wall on the right), +i, +j (towards the viewer) or -i.</summary>
     enum Heading { North, East, South, West }
@@ -50,6 +50,7 @@ namespace ClaudeTogether
         public const double Cell = 0.5, Room = 0.12;          // the size of a cell of the walking grid, and how close somebody may pass a thing
 
         public InteriorKind Kind;
+        public int Variant;                                   // which building of this kind: the colours and the goods differ
         public int W, D;
         public double DoorFrom, DoorTo;                       // the gap in the front wall (along i at j = D)
         public readonly List<RoomThing> Things = new List<RoomThing>();

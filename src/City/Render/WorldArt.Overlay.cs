@@ -34,8 +34,10 @@ namespace ClaudeTogether
             if (!OfficeRect.IsEmpty) BubbleOver(p, f, "office", Loc.T("Office"), OfficeRect.X + OfficeRect.Width / 2 - 8, OfficeRect.Y + 18);
             foreach (Entrance d in entrances)                                  // the buildings one can go into
             {
-                Rectangle r = ToPicture(d.Sx, d.Sy, d.Bmp.Width, d.Bmp.Height);
-                BubbleOver(p, f, "enter:" + d.Kind.ToString().ToLowerInvariant(), Loc.T("Bank"), r.X + r.Width / 2, r.Y + 6);
+                int roof = 0, mid = d.Bmp.Width / 2;                           // the highest point of the building over its middle
+                while (roof < d.Bmp.Height - 1 && d.Bmp.GetPixel(mid, roof).A <= 40) roof++;
+                Rectangle r = ToPicture(d.Sx, d.Sy + roof, d.Bmp.Width, 1);
+                BubbleOver(p, f, d.Id, Loc.T(d.Kind == InteriorKind.Market ? "Market" : "Bank"), r.X + r.Width / 2, r.Y + 4);
             }
 
         }

@@ -143,3 +143,10 @@ Her aşama ayrı commit olur, ekran görüntüsüyle doğrulanır ve onaya sunul
 - Planın bir farkı: asset yöneticisinde `interior/...` kategorileri henüz yok; iç mekân eşyaları şimdilik yalnız kodda.
 - Testler: `tests/InteriorTests.cs` (yerleşim, her noktaya yol, bir saatlik gün: kimse eşyanın içinden geçmiyor, numaralar sırayla, kasa açılıyor, gece yalnız ATM).
 
+## 6. Aşama 2'nin ilk yarısı: market (2026-11-27)
+
+- Yapıldı: şehirdeki her "MARKET" dükkânının üstünde balon; her birinin kendi rengi, malları ve içeride süren kendi günü var. Fırın ve ekmek bankosu, süt ve içecek dolapları, depo kapısı, iki dondurucu, dört raf sırası, manav kasaları ve tartı, kasap tezgâhı, üç kasa (hareketli bant, kasa lambası), sepetler, arabalar, indirim standı, su paleti.
+- İnsanlar: müşteriler sepet alır, 2-5 yeri dolaşır, manavdan aldığını tartar, en kısa sıraya girer, sıra sırayla ilerler, öder ve kese kâğıdıyla çıkar; üç kasiyer, fırıncı, iki kasap, depodan koli taşıyan bir reyon görevlisi. 08-22 dışında müşteri azalır.
+- Planın farkları: raflar insanlar görünsün diye iki katlı ve alçak; kasabın arkasında yüksek raf yerine alçak çalışma tezgâhı (yüksek olsaydı kasapları kapatırdı).
+- Testler: `tests/InteriorTests.cs` ("market:"): yerleşim, her noktaya yol, üç markette birer saatlik gün, gece sakinliği, aynı tohum aynı gün.
+- Sırada: kütüphane.
