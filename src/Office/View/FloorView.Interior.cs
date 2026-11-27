@@ -14,6 +14,7 @@ namespace ClaudeTogether
         int roomVariant;                                                          // which building of the kind
         InteriorLife room;                                                        // the room being shown (level 3)
         readonly Dictionary<string, InteriorLife> rooms = new Dictionary<string, InteriorLife>();
+        MallBuilding mall;                                                        // the four floors of the mall live together
 
         /// <summary>True while the inside of a building is shown.</summary>
         public bool Indoors { get { return level == 3; } }
@@ -24,6 +25,15 @@ namespace ClaudeTogether
             InteriorLife life;
             string key = kind.ToString() + ":" + variant;
             if (rooms.TryGetValue(key, out life)) return life;
+            if (kind == InteriorKind.Mall)
+            {
+                if (mall == null)
+                {
+                    mall = new MallBuilding(20268);
+                    mall.Floors[0].WarmUp(150, clockNow.TimeOfDay.TotalHours - 150.0 / 3600);
+                }
+                return mall.Floors[Math.Max(0, Math.Min(MallInterior.Floors - 1, variant))];
+            }
             if (kind == InteriorKind.Market) life = new MarketLife(variant, 20261 + variant % 100000);
             else if (kind == InteriorKind.Library) life = new LibraryLife(20262);
             else if (kind == InteriorKind.Mosque) life = new MosqueLife(20263);
@@ -106,6 +116,7 @@ namespace ClaudeTogether
                 AnimFrame f = Frame(swings, true);
                 f.Hour = clockNow.TimeOfDay.TotalHours;
                 WorldArt.DrawRoom(p, f, room);
+                DrawFloorButtons(p);
                 DrawFade(p);
                 List<HudButton> buttons = HudButtons();
                 FloorHud.Draw(p, hud, buttons, hudHover, clockMs, geo, compact);
@@ -122,8 +133,44 @@ namespace ClaudeTogether
         void RoomClick(Point at)
         {
             if (room == null || fadePhase != 0) return;
+            int floor = FloorButtonAt(at);
+            if (floor >= 0) { if (floor != roomVariant) EnterRoom("mall:" + floor); return; }
             RoomPortal portal = WorldArt.RoomPortalAt(room.Room, at);
-            if (portal != null) EnterRoom(portal.To.ToString().ToLowerInvariant());
+            if (portal != null) EnterRoom(portal.To.ToString().ToLowerInvariant() + ":" + portal.Variant);
+        }
+
+        // ---------- the floors of the mall ----------
+
+        static string FloorName(int floor) { return floor == 0 ? Loc.T("Ground floor") : Loc.T("Floor {0}", floor); }
+
+        // four little buttons in the corner of the picture of the mall, the top floor first
+        Rectangle FloorButton(int floor)
+        {
+            Rectangle area = WorldArt.Area.IsEmpty ? FloorArt.Building() : WorldArt.Area;
+            return new Rectangle(area.X + 6, area.Bottom - 6 - (floor + 1) * (PixelUi.ButtonH + 3), 18, PixelUi.ButtonH);
+        }
+
+        int FloorButtonAt(Point at)
+        {
+            if (!(room is MallFloor)) return -1;
+            for (int k = 0; k < MallInterior.Floors; k++) if (FloorButton(k).Contains(at)) return k;
+            return -1;
+        }
+
+        void DrawFloorButtons(Px p)
+        {
+            MallFloor shown = room as MallFloor;
+            if (shown == null) return;
+            for (int k = 0; k < MallInterior.Floors; k++)
+            {
+                Rectangle b = FloorButton(k);
+                bool on = k == shown.Level;
+                p.R(b.X, b.Y, b.Width, b.Height, 0x14161E);
+                p.R(b.X + 1, b.Y + 1, b.Width - 2, b.Height - 2, on ? 0xE0A040 : 0x3A3E52);
+                p.R(b.X + 1, b.Y + 1, b.Width - 2, 1, on ? 0xFFD080 : 0x5A6078);
+                string label = k == 0 ? Loc.T("GF") : k.ToString();
+                PixelUi.Text(p, label, b.X + (b.Width - PixelFont.Width(label)) / 2, b.Y + (b.Height - PixelUi.TextH) / 2, on ? 0x1B1B22 : 0xE8ECF4);
+            }
         }
 
         void RoomMove(MouseEventArgs e)
@@ -140,9 +187,10 @@ namespace ClaudeTogether
                 panLast = mouseLogical.Value;
                 return;
             }
-            RoomPortal portal = fadePhase == 0 && menu == null && room != null ? WorldArt.RoomPortalAt(room.Room, mouseLogical.Value) : null;
-            Cursor = portal != null ? Cursors.Hand : Cursors.Default;
-            string st = portal == null ? "" : Loc.T(portal.To == InteriorKind.Gates ? "To the departure gates" : "To the lobby");
+            int floor = fadePhase == 0 && menu == null ? FloorButtonAt(mouseLogical.Value) : -1;
+            RoomPortal portal = floor < 0 && fadePhase == 0 && menu == null && room != null ? WorldArt.RoomPortalAt(room.Room, mouseLogical.Value) : null;
+            Cursor = portal != null || floor >= 0 ? Cursors.Hand : Cursors.Default;
+            string st = floor >= 0 ? FloorName(floor) : (portal == null ? "" : (portal.To == InteriorKind.Mall ? FloorName(portal.Variant) : Loc.T(portal.To == InteriorKind.Gates ? "To the departure gates" : "To the lobby")));
             if (st != tipText) { tipText = st; tip.SetToolTip(this, st); }
         }
     }

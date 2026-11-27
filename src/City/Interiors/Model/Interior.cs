@@ -5,7 +5,7 @@ using System.Collections.Generic;
 namespace ClaudeTogether
 {
     /// <summary>The buildings of the city that can be entered.</summary>
-    enum InteriorKind { Bank, Market, Library, Mosque, Police, Gym, Lobby, Gates }
+    enum InteriorKind { Bank, Market, Library, Mosque, Police, Gym, Lobby, Gates, Mall }
 
     /// <summary>Which way somebody looks: towards -j (the far wall on the right), +i, +j (towards the viewer) or -i.</summary>
     enum Heading { North, East, South, West }
@@ -31,11 +31,13 @@ namespace ClaudeTogether
         public double A, B, Z0, Z1;
     }
 
-    /// <summary>A door on a far wall that leads into another room: a click on it goes there.</summary>
+    /// <summary>A way into another room (a door on a far wall, or a thing such as a stair or a lift): a click on it goes there.</summary>
     sealed class RoomPortal
     {
-        public WallThing Wall;
+        public WallThing Wall;                      // the door on a wall, or
+        public RoomThing Thing;                     // the thing in the room
         public InteriorKind To;
+        public int Variant;                         // which floor or which of the kind
     }
 
     /// <summary>A place where somebody can be: where to stand or sit, where to walk to first, and which way to look.</summary>
@@ -79,6 +81,7 @@ namespace ClaudeTogether
         public void Wall(int kind, bool north, double a, double b, double z0, double z1) { WallThing w = new WallThing(); w.Kind = kind; w.North = north; w.A = a; w.B = b; w.Z0 = z0; w.Z1 = z1; Walls.Add(w); }
 
         public void Portal(WallThing wall, InteriorKind to) { RoomPortal p = new RoomPortal(); p.Wall = wall; p.To = to; Portals.Add(p); }
+        public void Portal(RoomThing thing, InteriorKind to, int variant) { RoomPortal p = new RoomPortal(); p.Thing = thing; p.To = to; p.Variant = variant; Portals.Add(p); }
 
         public RoomSpot Spot(string group, double i, double j, double fromI, double fromJ, Heading face, bool sit)
         {

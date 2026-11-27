@@ -83,7 +83,10 @@ namespace ClaudeTogether
             {
                 WallThing w = portal.Wall;
                 Iso g = new Iso(null, ox, oy);
-                Point[] quad = WallQuad(g, w.North, w.A - 0.2, w.B + 0.2, 0, w.Z1 + 2);
+                RoomThing t = portal.Thing;
+                // the outline of the door, or of the box of the thing (its six corners seen from here)
+                Point[] quad = w != null ? WallQuad(g, w.North, w.A - 0.2, w.B + 0.2, 0, w.Z1 + 2)
+                    : new[] { g.Pt(t.I0, t.J0, t.Z1), g.Pt(t.I1, t.J0, t.Z1), g.Pt(t.I1, t.J0, 0), g.Pt(t.I1, t.J1, 0), g.Pt(t.I0, t.J1, 0), g.Pt(t.I0, t.J1, t.Z1) };
                 for (int k = 0; k < quad.Length; k++) quad[k] = new Point(clip.X + quad[k].X * z, clip.Y + quad[k].Y * z);
                 using (System.Drawing.Drawing2D.GraphicsPath path = new System.Drawing.Drawing2D.GraphicsPath())
                 {
@@ -169,7 +172,7 @@ namespace ClaudeTogether
             public virtual void Held(Px p, RoomPerson who, int fx, int fy, Facing face) { if (who.Carry != 0) Carried(p, who.Carry, fx, fy, face, who.Style); }
         }
 
-        static readonly RoomStyle bankStyle = new BankStyle(), marketStyle = new MarketStyle(), libraryStyle = new LibraryStyle(), mosqueStyle = new MosqueStyle(), policeStyle = new PoliceStyle(), gymStyle = new GymStyle(), lobbyStyle = new LobbyStyle(), gatesStyle = new GatesStyle();
+        static readonly RoomStyle bankStyle = new BankStyle(), marketStyle = new MarketStyle(), libraryStyle = new LibraryStyle(), mosqueStyle = new MosqueStyle(), policeStyle = new PoliceStyle(), gymStyle = new GymStyle(), lobbyStyle = new LobbyStyle(), gatesStyle = new GatesStyle(), mallStyle = new MallStyle();
 
         static RoomStyle StyleOf(Interior r)
         {
@@ -179,6 +182,7 @@ namespace ClaudeTogether
             if (r.Kind == InteriorKind.Gym) return gymStyle;
             if (r.Kind == InteriorKind.Lobby) return lobbyStyle;
             if (r.Kind == InteriorKind.Gates) return gatesStyle;
+            if (r.Kind == InteriorKind.Mall) return mallStyle;
             return r.Kind == InteriorKind.Mosque ? mosqueStyle : bankStyle;
         }
 
@@ -244,11 +248,12 @@ namespace ClaudeTogether
             for (double a = 0; a < r.D - 0.01; a += 2) stub(r.W, r.W + t, a, Math.Min(r.D, a + 2));
             bool near = life.People.Exists(delegate(RoomPerson q) { return q.J > r.D - 1.3 && Math.Abs(q.I - r.DoorI) < 1.8; });
             double slide = near ? 0.85 : 0.0, half = (r.DoorTo - r.DoorFrom) / 2;
-            foreach (double post in new[] { r.DoorFrom, r.DoorTo })
+            if (r.DoorTo > r.DoorFrom) foreach (double post in new[] { r.DoorFrom, r.DoorTo })
             {
                 double at = post;
                 items.Add(MkBox(g, ItemKind.Prop, new Box3(at - 0.07, at + 0.07, r.D, r.D + t, 0, 30), delegate(Px p) { g.Box(at - 0.07, r.D, 0, 0.14, t, 30, Ramp.Steel); }));
             }
+            if (r.DoorTo <= r.DoorFrom) return;                                     // an upper floor: no way in from outside
             for (int leaf = 0; leaf < 2; leaf++)
             {
                 double a = leaf == 0 ? r.DoorFrom - slide * half : r.DoorI + slide * half, b = a + half;
@@ -267,7 +272,15 @@ namespace ClaudeTogether
         static void Carried(Px p, int what, int fx, int fy, Facing face, int style)
         {
             int dx = face == Facing.Left ? -6 : 4;
-            if (what == 8)                                               // a case on wheels, drawn along beside its owner
+            if (what == 9)                                               // a tray of food held in front
+            {
+                p.R(fx - 5, fy - 7, 10, 2, C(Ramp.Slate, 2)); p.R(fx - 3, fy - 9, 3, 2, C(Ramp.Orange, 2)); p.R(fx + 1, fy - 9, 2, 2, C(Ramp.White, 3)); p.P(fx + 2, fy - 10, C(Ramp.Red, 2));
+            }
+            else if (what == 10)                                         // a bucket of popcorn
+            {
+                p.R(fx + dx, fy - 7, 4, 4, C(Ramp.White, 3)); p.R(fx + dx + 1, fy - 7, 1, 4, C(Ramp.Red, 2)); p.R(fx + dx + 3, fy - 7, 1, 4, C(Ramp.Red, 2)); p.R(fx + dx, fy - 9, 4, 2, C(Ramp.Yellow, 3)); p.P(fx + dx + 1, fy - 10, C(Ramp.Cream, 3));
+            }
+            else if (what == 8)                                               // a case on wheels, drawn along beside its owner
             {
                 Ramp shell = new[] { Ramp.Red, Ramp.Blue, Ramp.Slate, Ramp.Green, Ramp.Orange }[(style >> 6) % 5];
                 p.R(fx + dx + 1, fy - 9, 1, 3, C(Ramp.Steel, 0)); p.R(fx + dx + 3, fy - 9, 1, 3, C(Ramp.Steel, 0)); p.R(fx + dx + 1, fy - 9, 3, 1, C(Ramp.Steel, 1));

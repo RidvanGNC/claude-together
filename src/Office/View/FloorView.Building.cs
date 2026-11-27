@@ -141,7 +141,11 @@ namespace ClaudeTogether
                 int from = level;
                 level = to;
                 if (to == 2) { if (from != 3) WorldArt.ResetPan(); FitWorld(); }      // coming out of a building, the city stays where it was
-                if (to == 3) { room = RoomOf(roomKind, roomVariant); WorldArt.ResetRoomView(); FitWorld(); }
+                if (to == 3)
+                {
+                    bool sameBuilding = from == 3 && room is MallFloor && roomKind == InteriorKind.Mall;          // up or down: the view stays where it was
+                    room = RoomOf(roomKind, roomVariant); if (!sameBuilding) WorldArt.ResetRoomView(); FitWorld();
+                }
                 panning = false; panMoved = false;
             }
             else

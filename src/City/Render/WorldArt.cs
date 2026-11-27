@@ -123,6 +123,7 @@ namespace ClaudeTogether
                 case 21: kind = InteriorKind.Gym; return true;
                 case 29: kind = InteriorKind.Lobby; return true;
                 case 26: kind = InteriorKind.Gates; return true;
+                case 15: kind = InteriorKind.Mall; return true;
                 default: kind = InteriorKind.Bank; return false;
             }
         }

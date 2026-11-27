@@ -50,7 +50,10 @@ namespace ClaudeTogether
         /// <summary>Runs some of the life before the room is first looked at, so it is not empty.</summary>
         public void WarmUp(double seconds, double hour) { for (double t = 0; t < seconds; t += 0.1) Step(0.1, hour); }
 
-        public void Step(double dt, double hour)
+        public virtual void Step(double dt, double hour) { StepRoom(dt, hour); }
+
+        /// <summary>One moment of this room alone (a building of several rooms steps them together).</summary>
+        public void StepRoom(double dt, double hour)
         {
             Time += dt;
             Think(dt, hour);
@@ -103,6 +106,14 @@ namespace ClaudeTogether
 
         /// <summary>Gives up the place one has (or is going to), without walking anywhere.</summary>
         protected void Release(RoomPerson p) { Free(p); p.Spot = null; p.Arrived = false; }
+
+        /// <summary>Takes somebody in from another room of the building, at a place.</summary>
+        public void Adopt(RoomPerson p, double i, double j)
+        {
+            p.Gone = false; p.Leaving = false; p.Spot = null; p.Arrived = false; p.Sitting = false; p.Walking = false; p.Wait = 0; p.Stood = 0;
+            p.Way.Clear(); p.I = i; p.J = j;
+            People.Add(p);
+        }
 
         /// <summary>Takes somebody out of the room at once (when time has moved on while nobody was looking).</summary>
         protected void Remove(RoomPerson p) { Free(p); p.Gone = true; People.Remove(p); }

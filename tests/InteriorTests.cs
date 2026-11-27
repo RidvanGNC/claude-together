@@ -76,6 +76,79 @@ static class InteriorTests
         Station(Check);
         Hall(Check);
         Terminal(Check);
+        Centre(Check);
+    }
+
+    static void Centre(Action<bool, string> Check)
+    {
+        string wrong = "", noWay = "";
+        string[] staff = { "assistant", "clerk", "cook", "cashier" };
+        for (int level = 0; level < MallInterior.Floors; level++)
+        {
+            Interior r = MallInterior.Make(level);
+            wrong += PlanFaults(r);
+            // the places of a floor are reached from where one comes onto it: the door below, the head of an escalator above
+            double fi = level == 0 ? r.DoorI : MallInterior.EscExit, fj = level == 0 ? r.D - 0.25 : MallInterior.EscUpJ;
+            foreach (RoomSpot s in r.Spots)
+            {
+                if (staff.Contains(s.Group)) continue;
+                if (!r.Walkable(s.FromI, s.FromJ)) noWay += " " + level + ":" + s.Group + s.Index + " blocked";
+                else if (r.Path(fi, fj, s.FromI, s.FromJ) == null) noWay += " " + level + ":" + s.Group + s.Index;
+            }
+            if (level < MallInterior.Floors - 1 && r.Path(fi, fj, MallInterior.EscFoot, MallInterior.EscUpJ) == null) noWay += " up from " + level;
+            if (level > 0 && r.Path(fi, fj, MallInterior.EscExit, MallInterior.EscDownJ) == null) noWay += " down from " + level;
+            if (r.Portals.Count < 2 || r.Portals.Any(p => p.To != InteriorKind.Mall || p.Variant < 0 || p.Variant >= MallInterior.Floors || p.Variant == level || p.Thing == null)) wrong += " doors of floor " + level;
+        }
+        Check(wrong == "", "mall: on every floor everything stands inside, nothing solid in another, and its stairs and lift lead to other floors" + wrong);
+        Check(noWay == "", "mall: on every floor there is a way to every place and to the escalators" + noWay);
+
+        MallBuilding lifts = new MallBuilding(1); HashSet<int> stops = new HashSet<int>(); double was = 0; bool smooth = true;
+        for (double t = 0; t < 100; t += 0.1) { lifts.Time = t; bool open; double at = lifts.LiftAt(out open); if (open) stops.Add((int)at); if (t > 0 && Math.Abs(at - was) > 0.06) smooth = false; was = at; }
+        Check(smooth && stops.Count == MallInterior.Floors, "mall: the lift stops at every floor and moves without jumps");
+
+        // half an hour in the mall
+        string bad = ""; int escalated = 0, lifted = 0, bought = 0, meals = 0, films = 0, games = 0, home = 0, most = 0; double longest = 0; HashSet<string> used = new HashSet<string>(); HashSet<int> floors = new HashSet<int>(); bool children = false;
+        for (int seed = 1; seed <= 3; seed++)
+        {
+            MallBuilding mall = new MallBuilding(seed);
+            Dictionary<RoomPerson, double> since = new Dictionary<RoomPerson, double>();
+            int[] stairs = new int[4]; for (int k = 0; k < 4; k++) stairs[k] = mall.Floors[k].People.Count;
+            for (int step = 0; step < 18000; step++)
+            {
+                mall.Floors[step % 4].Step(0.1, 14.0);                             // looking at any floor lets the whole building live
+                most = Math.Max(most, mall.Visitors);
+                HashSet<RoomPerson> everybody = new HashSet<RoomPerson>();
+                foreach (MallFloor f in mall.Floors)
+                {
+                    foreach (RoomPerson p in f.People)
+                    {
+                        if (!everybody.Add(p)) bad = " somebody on two floors";
+                        if (p.Role == MallFloor.Visitor)
+                        {
+                            floors.Add(f.Level); children |= p.Kid;
+                            if (!since.ContainsKey(p)) since[p] = mall.Time;
+                            longest = Math.Max(longest, mall.Time - since[p]);
+                            if (p.Arrived && p.Spot != null) used.Add(p.Spot.Group);
+                            if (p.Lift > 0 && p.State != "escup" && p.State != "landing") bad = " floating " + p.State;
+                        }
+                        if (p.I < -0.01 || p.J < -0.01 || p.I > f.Room.W + 0.01 || p.J > f.Room.D + 0.01) bad = " outside";
+                        if (p.Walking && !p.Leaving && p.Spot != null && p.Way.Count > 0 && !f.Room.Walkable(p.I, p.J) && Math.Abs(p.I - p.Spot.I) + Math.Abs(p.J - p.Spot.J) > 1.5) bad = " through a thing on " + f.Level + " at " + p.I.ToString("0.00") + "," + p.J.ToString("0.00") + " " + p.State;
+                    }
+                    if (f.People.Where(p => p.Spot != null && !p.Leaving).GroupBy(p => p.Spot).Any(g => g.Count() > 1)) bad = " two on one place on " + f.Level;
+                }
+                foreach (Away a in mall.Elsewhere) if (!everybody.Add(a.Person)) bad = " away and there at once";
+            }
+            escalated += mall.Escalated; lifted += mall.Lifted; bought += mall.Bought; meals += mall.Meals; films += mall.Films; games += mall.Games; home += mall.Home;
+            for (int k = 0; k < 4; k++) if (mall.Floors[k].People.Count(p => p.Role != MallFloor.Visitor) != stairs[k]) bad += " staff gone on " + k;
+        }
+        Check(bad == "", "mall: half an hour on four floors, nobody walks through a thing, shares a place, floats or is in two places" + bad);
+        Check(escalated >= 200 && lifted >= 40 && bought >= 150 && meals >= 40 && films >= 20 && games >= 40 && home >= 80 && most >= 35 && floors.Count == 4 && children && longest < 750,
+            "mall: shoppers ride up and down, buy, eat, see films, play and go home (" + escalated + " escalator rides, " + lifted + " by lift, " + bought + " bought, " + meals + " meals, " + films + " films, " + games + " games, " + home + " home, " + most + " at the most, the longest " + Math.Round(longest) + " s)");
+        string[] all = { "window", "browse", "bench", "info", "stand", "cart", "rail", "food", "table", "play", "ticket", "popcorn", "arcade", "claw", "hockey", "hall0", "hall1", "hall2", "liftwait" };
+        Check(all.All(g => used.Contains(g)), "mall: every part of it is used" + string.Join(" ", all.Where(g => !used.Contains(g)).ToArray()));
+        MallBuilding one = new MallBuilding(9), two = new MallBuilding(9);
+        for (int step = 0; step < 3000; step++) { one.Step(0.1, 15); two.Step(0.1, 15); }
+        Check(one.Visitors == two.Visitors && Enumerable.Range(0, 4).All(k => one.Floors[k].People.Count == two.Floors[k].People.Count && one.Floors[k].People.Zip(two.Floors[k].People, (a, b) => Math.Abs(a.I - b.I) + Math.Abs(a.J - b.J)).All(d => d < 1e-9)), "mall: the same seed gives the same day");
     }
 
     static string PlanFaults(Interior r)

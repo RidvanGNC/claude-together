@@ -2,7 +2,7 @@
 
 Kullanıcı isteği (2026-11-27): Cami, alışveriş merkezi, okulun kapalı spor salonu, havalimanı lobisi ve bekleme bloğu, market, kütüphane, polis karakolu ve banka için iç tasarım. İç kısımlar ofisteki gibi düz (üstten) değil, dış haritadaki gibi **izometrik düzlemde** olacak. Önce geniş internet araştırması.
 
-**Durum: onaylandı (2026-11-27). Aşama 0 + 1 (altyapı ve banka) yapıldı**; ayrıntı en altta. Planlardaki görseller yalnız yerleşim taslağıdır, nihai piksel çizimi değildir.
+**Durum: onaylandı (2026-11-27). Bütün aşamalar yapıldı (2026-11-28)**; ayrıntılar en altta. Planlardaki görseller yalnız yerleşim taslağıdır, nihai piksel çizimi değildir.
 
 ## 1. Ortak yaklaşım
 
@@ -196,3 +196,15 @@ Her aşama ayrı commit olur, ekran görüntüsüyle doğrulanır ve onaya sunul
 - Planın farkları: lobide bekleme bloğuna geçiş sağ duvar yerine arka duvarın sağ ucunda; pencere uçakları yandan çizilir.
 - Testler: `tests/InteriorTests.cs` ("airport:").
 - Sırada: alışveriş merkezi (dört kat).
+
+## 12. Aşama 7: alışveriş merkezi (2026-11-28)
+
+- Yapıldı: AVM'nin üstünde "Alışveriş merkezi" balonu. Dört kat, her biri 22 x 18; sol alt köşede kat düğmeleri (ZK, 1, 2, 3), yürüyen merdivene ya da asansöre tıklayınca da kat değişir ve görünüm yerinde kalır.
+- Zemin: süs havuzlu atrium, yedi vitrinli mağaza (giyim, ayakkabı, takı, telefon, çanta, gözlük, hediye), danışma, stant, dondurma arabası, banklar.
+- 1. kat: yedi mağaza (kitap, oyuncak, kozmetik, spor, ev, müzik, şeker), atrium boşluğu ve korkuluk; boşluktan alttaki havuz ve insanlar görünür.
+- 2. kat: yemek katı (döner, burger, pizza, tatlı, kumpir tezgâhları, 12 masa), çocuk oyun köşesi (top havuzu, kaydırak).
+- 3. kat: sinema gişesi, mısır tezgâhı, üç salon (kapıları seans saatinde açılır), oyun makineleri, vinç oyunu, hava hokeyi.
+- İnsanlar: bir alışveriş listesiyle gelir; vitrine bakar, mağazaya girer, torbayla çıkar, bankta oturur, sıraya girip tepsiyle masaya oturur, filme girer, oyun oynar, yürüyen merdivene ve cam asansöre biner ve gider. Dört kat birlikte yaşar; bakmadığınız katta da gün sürer. Çocuklar oyun köşesine gider.
+- Planın farkları: yürüyen merdivenler izometrik açıda yukarı çıktıkları görülsün diye sağdan sola yükselir; atrium boşluğundan alt katın yalnız ortası görünür.
+- Testler: `tests/InteriorTests.cs` ("mall:").
+- Planın bütün aşamaları tamam. Sonraki iş olarak onayda ayrılanlar: ofis çalışanlarının mekânlara gitmesi, asset yöneticisinde iç mekân kategorileri.
