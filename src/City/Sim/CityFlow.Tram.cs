@@ -32,7 +32,7 @@ namespace ClaudeTogether
         public bool Waiting, Leaves;                                     // waiting on the platform for a tram; true when it goes away at the end of its way
         public double Speed = 0.5;
         public double Alpha = 1;                                          // 0 to 1: people fade in when they get out of a tram and fade out when they get in
-        public bool FadeOut;
+        public bool FadeOut, FadeAtEnd;
         public bool Bag;                                                  // a traveller with a suitcase (to or from the airport)
     }
 
@@ -41,7 +41,7 @@ namespace ClaudeTogether
     sealed partial class CityFlow
     {
         public const double TramLen = 2.6, TramMax = 1.3, TramDwell = 9.0;
-        public static readonly double[] StopI = { 5.5, 23.5 };                       // the places of the stops on the avenue (the west end of the platform island lies 1.5 tiles before)
+        public static readonly double[] StopI = { 4.5, 22.5 };                       // the places of the stops on the avenue: each footbridge with both its stairs fits between two cross streets
         public const int TramStreet = 5;                                            // the street the line turns into: as wide as the avenue, columns 44 to 47
         public const double TramStripA = 44, TramStripB = 48;                       // where its strip lies (the junction with the avenue and the other streets)
         public const double TramLegOut = 46.6, TramLegBack = 45.4;                  // the two tracks in it: track 0 (east) and track 1 (west)
@@ -59,7 +59,7 @@ namespace ClaudeTogether
 
         /// <summary>The footbridge of a stop crosses the avenue 0.5 tiles east of the middle of the tram (its anchor); its stairs go down along the pavements and onto the platform.</summary>
         public static double BridgeI(int n) { return StopI[n] + 1.0; }
-        public const double DeckZ = 26, PlatZ = 3.4, BridgeJN = 16.5, BridgeJS = 21.5;
+        public const double DeckZ = 39, PlatZ = 3.4, BridgeJN = 16.5, BridgeJS = 21.5;
 
         public readonly List<Tram> Trams = new List<Tram>();
         readonly double[] tramTimer = new double[2];
@@ -73,17 +73,22 @@ namespace ClaudeTogether
         void WayToDeckMiddle(Commuter c, int n, int side)
         {
             double ib = BridgeI(n);
-            if (side == 0) { c.Way.Add(Pt(ib - 3.3, BridgeJN, 0)); c.Way.Add(Pt(ib - 0.4, BridgeJN, DeckZ)); c.Way.Add(Pt(ib, BridgeJN + 0.2, DeckZ)); }
-            else { c.Way.Add(Pt(ib + 3.3, BridgeJS, 0)); c.Way.Add(Pt(ib + 0.4, BridgeJS, DeckZ)); c.Way.Add(Pt(ib, BridgeJS - 0.2, DeckZ)); }
+            if (side == 0) { c.Way.Add(Pt(ib - StairFoot, BridgeJN, 0)); c.Way.Add(Pt(ib - 0.4, BridgeJN, DeckZ)); c.Way.Add(Pt(ib, BridgeJN + 0.2, DeckZ)); }
+            else { c.Way.Add(Pt(ib + StairFoot, BridgeJS, 0)); c.Way.Add(Pt(ib + 0.4, BridgeJS, DeckZ)); c.Way.Add(Pt(ib, BridgeJS - 0.2, DeckZ)); }
             c.Way.Add(Pt(ib, 19.0, DeckZ));
         }
+
+        const double StairFoot = 3.3, FarFoot = 3.45;                       // where a side stair meets the pavement, and where people come and go beside it (inside the block)
+
+        /// <summary>The last steps of somebody who goes away: off the stair, then out of sight (the pavement ends at a cross street there).</summary>
+        static void Leave(Commuter c, double i, double j) { c.Way.Add(Pt(i, j, 0)); c.FadeAtEnd = true; }
 
         void SpawnCommuter(int n)
         {
             Commuter c = new Commuter(); c.Id = nextCommuter++; c.Style = rng.Next(1 << 20); c.Stop = n; c.WantDir = rng.Next(2) == 0 ? -1 : 1;
             int side = rng.Next(2);
             double ib = BridgeI(n), A = StopI[n] + 0.5;
-            c.X = side == 0 ? ib - 4.6 : ib + 4.6; c.Y = side == 0 ? BridgeJN : BridgeJS; c.Z = 0;
+            c.X = side == 0 ? ib - FarFoot : ib + FarFoot; c.Y = side == 0 ? BridgeJN : BridgeJS; c.Z = 0; c.Alpha = 0;
             WayToDeckMiddle(c, n, side);
             c.Way.Add(Pt(ib + 0.4, 19.0, DeckZ));                            // the middle stair down to the platform
             c.Way.Add(Pt(A + 3.1, 19.0, PlatZ));
@@ -97,10 +102,10 @@ namespace ClaudeTogether
             Commuter c = new Commuter(); c.Id = nextCommuter++; c.Style = rng.Next(1 << 20); c.Stop = n; c.Leaves = true;
             int side = rng.Next(2);
             double ib = BridgeI(n);
-            c.X = side == 0 ? ib - 4.6 : ib + 4.6; c.Y = side == 0 ? BridgeJN : BridgeJS; c.Z = 0;
+            c.X = side == 0 ? ib - FarFoot : ib + FarFoot; c.Y = side == 0 ? BridgeJN : BridgeJS; c.Z = 0; c.Alpha = 0;
             WayToDeckMiddle(c, n, side);
-            if (side == 0) { c.Way.Add(Pt(ib, BridgeJS - 0.2, DeckZ)); c.Way.Add(Pt(ib + 0.4, BridgeJS, DeckZ)); c.Way.Add(Pt(ib + 3.3, BridgeJS, 0)); c.Way.Add(Pt(ib + 7.0, BridgeJS, 0)); }
-            else { c.Way.Add(Pt(ib, BridgeJN + 0.2, DeckZ)); c.Way.Add(Pt(ib - 0.4, BridgeJN, DeckZ)); c.Way.Add(Pt(ib - 3.3, BridgeJN, 0)); c.Way.Add(Pt(ib - 7.0, BridgeJN, 0)); }
+            if (side == 0) { c.Way.Add(Pt(ib, BridgeJS - 0.2, DeckZ)); c.Way.Add(Pt(ib + 0.4, BridgeJS, DeckZ)); c.Way.Add(Pt(ib + StairFoot, BridgeJS, 0)); Leave(c, ib + FarFoot, BridgeJS); }
+            else { c.Way.Add(Pt(ib, BridgeJN + 0.2, DeckZ)); c.Way.Add(Pt(ib - 0.4, BridgeJN, DeckZ)); c.Way.Add(Pt(ib - StairFoot, BridgeJN, 0)); Leave(c, ib - FarFoot, BridgeJN); }
             Commuters.Add(c);
         }
 
@@ -111,8 +116,8 @@ namespace ClaudeTogether
             double ib = BridgeI(n), A = StopI[n] + 0.5;
             c.X = doorI; c.Y = AvenueTrack(t.Track); c.Z = PlatZ; c.Alpha = 0;
             c.Way.Add(Pt(doorI, 19.0, PlatZ)); c.Way.Add(Pt(A + 3.1, 19.0, PlatZ)); c.Way.Add(Pt(ib + 0.4, 19.0, DeckZ)); c.Way.Add(Pt(ib, 19.0, DeckZ));
-            if (rng.Next(2) == 0) { c.Way.Add(Pt(ib, BridgeJN + 0.2, DeckZ)); c.Way.Add(Pt(ib - 0.4, BridgeJN, DeckZ)); c.Way.Add(Pt(ib - 3.3, BridgeJN, 0)); c.Way.Add(Pt(ib - 7.0, BridgeJN, 0)); }
-            else { c.Way.Add(Pt(ib, BridgeJS - 0.2, DeckZ)); c.Way.Add(Pt(ib + 0.4, BridgeJS, DeckZ)); c.Way.Add(Pt(ib + 3.3, BridgeJS, 0)); c.Way.Add(Pt(ib + 7.0, BridgeJS, 0)); }
+            if (rng.Next(2) == 0) { c.Way.Add(Pt(ib, BridgeJN + 0.2, DeckZ)); c.Way.Add(Pt(ib - 0.4, BridgeJN, DeckZ)); c.Way.Add(Pt(ib - StairFoot, BridgeJN, 0)); Leave(c, ib - FarFoot, BridgeJN); }
+            else { c.Way.Add(Pt(ib, BridgeJS - 0.2, DeckZ)); c.Way.Add(Pt(ib + 0.4, BridgeJS, DeckZ)); c.Way.Add(Pt(ib + StairFoot, BridgeJS, 0)); Leave(c, ib + FarFoot, BridgeJS); }
             Commuters.Add(c);
         }
 
@@ -253,6 +258,7 @@ namespace ClaudeTogether
                     continue;
                 }
                 if (c.Alpha < 1 && !c.FadeOut) c.Alpha = Math.Min(1, c.Alpha + dt * 2.5);
+                if (c.FadeAtEnd && c.Way.Count <= 1) c.FadeOut = true;
                 if (c.Way.Count == 0)
                 {
                     if (c.FadeOut) { c.Alpha -= dt * 2.5; if (c.Alpha <= 0) Commuters.RemoveAt(k); }

@@ -144,6 +144,21 @@ static class MapTests
         }
         CityMap.Use(0);
         Check(clear && City.NearFootbridge(CityFlow.BridgeI(0), 19, 0) && City.NearFootbridge(CityFlow.BridgeI(1) - 2, 16.4, 0) && !City.NearFootbridge(CityFlow.BridgeI(0) + 6, 16.4, 0.5), "street: no tree, lamp or other thing stands in a footbridge " + inBridge);
+        bool between = true; string betweenWhy = "";
+        foreach (int seed in new int[] { 0, 5 })
+        {
+            CityMap.Use(seed);
+            for (int n = 0; n < CityFlow.StopI.Length; n++)
+                foreach (double i in new double[] { -3.4, -2.0, 2.0, 3.4 })
+                {
+                    int ti = (int)Math.Floor(CityFlow.BridgeI(n) + i), tj = i < 0 ? 16 : 21;
+                    if (City.GroundAt(ti, tj) == Ground.Road || ti % 9 < 2) { between = false; betweenWhy = "stair of bridge " + n + " on a street at " + ti + "," + tj; }
+                }
+        }
+        CityMap.Use(0);
+        double tallest = 28;
+        for (int k = 0; k < 13; k++) { AssetDef car = AssetRegistry.Current.Car(k); if (car != null) tallest = Math.Max(tallest, car.Footprint.Height); }
+        Check(between && CityFlow.DeckZ - 2 >= tallest + 6, "street: the footbridges stand clear of the cross streets with both stairs, and every bus, lorry and tram passes well under them " + betweenWhy);
         bool banks = true; string bankWhy = "";
         List<CityProp> bars = new List<CityProp>();
         foreach (CityLot l in City.AllLots()) foreach (CityProp pr in l.Props) if (pr.Kind == CityMap.BarrierKind) bars.Add(pr);

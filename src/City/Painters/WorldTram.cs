@@ -53,9 +53,9 @@ namespace ClaudeTogether
         static void StopProp(RayScene s)
         {
             RMat conc = RMat.Of(Ramp.Concrete), yellow = RMat.Of(Ramp.Yellow), post = RMat.Of(Ramp.Steel), glass = RMat.Glassy(0);
-            s.Shadow(16, 0, 62, 8);
-            s.Box(conc, -44, 76, -6.4, 6.4, 0, 3);
-            s.Box(yellow, -44, 76, -6.4, -5.2, 3, 3.4); s.Box(yellow, -44, 76, 5.2, 6.4, 3, 3.4);
+            s.Shadow(20, 0, 66, 8);
+            s.Box(conc, -44, 84, -6.4, 6.4, 0, 3);
+            s.Box(yellow, -44, 84, -6.4, -5.2, 3, 3.4); s.Box(yellow, -44, 84, 5.2, 6.4, 3, 3.4);
             foreach (double u in new[] { -40.0, -14.0 }) foreach (double v in new[] { -4.5, 4.5 }) s.Box(post, u - 0.6, u + 0.6, v - 0.6, v + 0.6, 3, 24);
             s.Box(RMat.Of(Ramp.Blue), -42, -12, -6, 6, 24, 26);                                  // the roof of the shelter
             s.Box(glass, -40, -14, -5.2, -4.4, 8, 22);                                           // the back wall
@@ -130,7 +130,7 @@ namespace ClaudeTogether
                     Rectangle part = left ? new Rectangle(sx0 - 400, sy0 - 300, 400, 600) : new Rectangle(sx0, sy0 - 300, 400, 600);
                     bool alongI = Math.Abs(hx) > Math.Abs(hy);
                     Box3 whole = Box3.Around(ci, cj, alongI ? 1.3 : 0.3, alongI ? 0.3 : 1.3, 0, 28);
-                    items.Add(MkBox(g, ItemKind.Tram, InMap(Box3.Around(ki, kj, alongI ? 0.65 : 0.3, alongI ? 0.3 : 0.65, 0, 21)), delegate(Px p)
+                    items.Add(MkBox(g, ItemKind.Tram, InMap(Box3.Around(ki, kj, alongI ? 0.65 : 0.3, alongI ? 0.3 : 0.65, 0, 28)), delegate(Px p)
                     {
                         System.Drawing.Drawing2D.GraphicsState was = p.G.Save();
                         p.G.IntersectClip(part);

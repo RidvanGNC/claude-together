@@ -78,7 +78,7 @@ namespace ClaudeTogether
             prop(44, "prop.fun.stall", "Stall", "Tezgah", "decor/fun", 0.7, 0.5, 36, 0, 2);
             prop(45, "prop.fun.gate", "Funfair gate", "Lunapark kapısı", "decor/fun", 1.2, 0.3, 70, 0, 1);
             prop(46, "prop.fun.big-top", "Big top", "Sirk çadırı", "decor/fun", 1.6, 1.6, 80, 0, 1);
-            prop(47, "prop.transit.tram-stop", "Tram stop platform", "Tramvay durağı", "structure/transit", 2.5, 0.27, 26, 0.67, 1);
+            prop(47, "prop.transit.tram-stop", "Tram stop platform", "Tramvay durağı", "structure/transit", 2.67, 0.27, 26, 0.84, 1);
             prop(49, "prop.play.hoop", "Basketball hoop", "Basketbol potası", "decor/playground", 0.2, 0.2, 38, 0, 1);
             prop(50, "prop.play.climbing-frame", "Climbing frame", "Tırmanma çerçevesi", "decor/playground", 0.4, 0.3, 27, 0, 1);
             prop(51, "prop.play.swings", "Swing set", "Salıncak", "decor/playground", 0.55, 0.25, 27, 0, 1);
