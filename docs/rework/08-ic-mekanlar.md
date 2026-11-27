@@ -150,3 +150,11 @@ Her aşama ayrı commit olur, ekran görüntüsüyle doğrulanır ve onaya sunul
 - Planın farkları: raflar insanlar görünsün diye iki katlı ve alçak; kasabın arkasında yüksek raf yerine alçak çalışma tezgâhı (yüksek olsaydı kasapları kapatırdı).
 - Testler: `tests/InteriorTests.cs` ("market:"): yerleşim, her noktaya yol, üç markette birer saatlik gün, gece sakinliği, aynı tohum aynı gün.
 - Sırada: kütüphane.
+
+## 7. Aşama 2'nin ikinci yarısı: kütüphane (2026-11-27)
+
+- Yapıldı: şehirdeki kütüphanenin üstünde "Kütüphane" balonu. İki duvar boyunca yüksek kitaplıklar, numaralı dört raf sırası, yeşil lambalı dört okuma masası (halı üstünde), dört çalışma bölmesi, ödünç ve iade bankosu, ayırtılan kitaplar rafı, iade kutusu, iki katalog bilgisayarı, dergi standı, iki koltuk, sehpa, ayaklı lamba, küre; çocuk köşesi (alçak raflar, küçük masa, tabureler, minderler, sallanan at, duvar resmi); kemerli yüksek pencereler, gündüz yere vuran ışık, gece masa lambaları.
+- İnsanlar: okurlar kitap iade eder, katalogdan bakar, raftan kitap alır, masada, bölmede ya da koltukta okur, geri koyar ya da ödünç alır; gazete okuyanlar; kendi köşesinde oturan çocuklar (yeni küçük karakter); iki kütüphane görevlisi (damga basar) ve kitapları raflara dizen bir görevli. 09-21 dışında neredeyse boştur.
+- Planın farkları: raf sıraları insanlar görünsün diye alçak (yine de iki sıra arasında yürüyen biri kısmen arkada kalır).
+- Testler: `tests/InteriorTests.cs` ("library:").
+- Sırada: cami.

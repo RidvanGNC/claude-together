@@ -112,9 +112,9 @@ namespace ClaudeTogether
         /// <summary>Which inside a building of the city has, if any: every bank looks the same inside, every market is its own.</summary>
         static bool HasInterior(CityBuilding b, out InteriorKind kind, out int variant)
         {
-            kind = b.Kind == 3 ? InteriorKind.Market : InteriorKind.Bank;
+            kind = b.Kind == 3 ? InteriorKind.Market : (b.Kind == 18 ? InteriorKind.Library : InteriorKind.Bank);
             variant = b.Kind == 3 ? b.Seed & 0x7fffffff : 0;
-            return b.Kind == 3 || b.Kind == 5;
+            return b.Kind == 3 || b.Kind == 5 || b.Kind == 18;
         }
 
         /// <summary>The thing under a point of the picture ("office", "bin", "enter:bank:0", "enter:market:" and the shop) or null.</summary>

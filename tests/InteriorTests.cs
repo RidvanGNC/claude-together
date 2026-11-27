@@ -71,6 +71,71 @@ static class InteriorTests
         for (int step = 0; step < 3000; step++) { one.Step(0.1, 12); two.Step(0.1, 12); }
         Check(one.People.Count == two.People.Count && one.People.Zip(two.People, (a, b) => Math.Abs(a.I - b.I) + Math.Abs(a.J - b.J)).All(d => d < 1e-9), "interior: the same seed gives the same day");
         Market(Check);
+        Library(Check);
+    }
+
+    static void Library(Action<bool, string> Check)
+    {
+        Interior hall = LibraryInterior.Make();
+        string wrong = "";
+        foreach (RoomThing t in hall.Things) if (t.I0 < -0.01 || t.J0 < -0.01 || t.I1 > hall.W + 0.01 || t.J1 > hall.D + 0.01 || t.I1 <= t.I0 || t.J1 <= t.J0) wrong += " out " + t.Kind;
+        for (int a = 0; a < hall.Things.Count; a++)
+            for (int b = a + 1; b < hall.Things.Count; b++)
+            {
+                RoomThing x = hall.Things[a], y = hall.Things[b];
+                if (x.Solid && y.Solid && x.I0 < y.I1 - 0.01 && y.I0 < x.I1 - 0.01 && x.J0 < y.J1 - 0.01 && y.J0 < x.J1 - 0.01) wrong += " " + x.Kind + "/" + y.Kind;
+            }
+        foreach (WallThing w in hall.Walls) if (w.A < 0 || w.B > (w.North ? hall.W : hall.D) || w.B <= w.A || w.Z1 > 52) wrong += " wall " + w.Kind;
+        Check(wrong == "", "library: everything stands inside it, nothing solid stands in another, the wall things are on their walls" + wrong);
+
+        string noWay = "";
+        foreach (RoomSpot s in hall.Spots)
+        {
+            if (s.Group == "desk") continue;
+            if (!hall.Walkable(s.FromI, s.FromJ)) noWay += " " + s.Group + s.Index + " blocked";
+            else if (hall.Path(hall.DoorI, hall.D - 0.25, s.FromI, s.FromJ) == null) noWay += " " + s.Group + s.Index;
+        }
+        Check(noWay == "" && hall.SpotsOf("table").Count == LibraryInterior.Tables * 4 && hall.SpotsOf("carrel").Count == LibraryInterior.Carrels, "library: from the door there is a way to every place" + noWay);
+
+        // three hours in the library
+        int borrowed = 0, returned = 0, put = 0, shelved = 0, read = 0, most = 0, children = 0; double longest = 0; bool clean = true; string why = ""; HashSet<string> used = new HashSet<string>(); HashSet<string> seats = new HashSet<string>();
+        for (int seed = 1; seed <= 3; seed++)
+        {
+            LibraryLife life = new LibraryLife(seed);
+            Dictionary<int, double> since = new Dictionary<int, double>();
+            for (int step = 0; step < 36000; step++)
+            {
+                life.Step(0.1, 14.0);
+                most = Math.Max(most, life.People.Count(p => p.Role == LibraryLife.Reader));
+                children = Math.Max(children, life.People.Count(p => p.Role == LibraryLife.Child));
+                foreach (RoomPerson p in life.People)
+                {
+                    if (p.Role == LibraryLife.Reader || p.Role == LibraryLife.Child)
+                    {
+                        if (!since.ContainsKey(p.Id)) since[p.Id] = life.Time;
+                        longest = Math.Max(longest, life.Time - since[p.Id]);
+                        if (p.Arrived && p.Spot != null) { used.Add(p.Spot.Group); if (p.Spot.Group == "table") seats.Add(p.Spot.Index.ToString()); }
+                        if ((p.Role == LibraryLife.Child) != p.Kid || (p.Kid && p.Spot != null && p.Spot.Group != "kids")) { clean = false; why = " a child out of its corner"; }
+                    }
+                    if (p.Walking && !p.Leaving && p.Way.Count > 0 && !life.Room.Walkable(p.I, p.J) && p.Spot != null && Math.Abs(p.I - p.Spot.I) + Math.Abs(p.J - p.Spot.J) > 0.9) { clean = false; why = " through a thing at " + p.I.ToString("0.00") + "," + p.J.ToString("0.00") + " " + p.State; }
+                    if (p.I < -0.01 || p.J < -0.01 || p.I > life.Room.W + 0.01 || p.J > life.Room.D + 0.01) { clean = false; why = " outside"; }
+                }
+                if (life.People.Where(p => p.Spot != null && !p.Leaving).GroupBy(p => p.Spot).Any(g => g.Count() > 1)) { clean = false; why = " two on one place"; }
+            }
+            borrowed += life.Borrowed; returned += life.Returned; put += life.PutBack; shelved += life.Shelved; read += life.Read;
+            if (life.People.Count(p => p.Role == LibraryLife.Librarian || p.Role == LibraryLife.Shelver) != 3) { clean = false; why += " staff gone"; }
+        }
+        Check(clean, "library: in an hour nobody walks through a thing, leaves the room or shares a place, children stay in their corner and the staff stay" + why);
+        Check(borrowed >= 150 && returned >= 60 && put >= 100 && read >= 300 && most >= 8 && children >= 2 && longest < 320,
+            "library: people read, borrow, return and put back books (" + read + " sittings, " + borrowed + " borrowed, " + returned + " returned, " + put + " put back, " + most + " readers at the most, the longest visit " + Math.Round(longest) + " s)");
+        string[] all = { "return", "catalog", "magazine", "stack", "case", "table", "carrel", "lounge", "loan", "kids" };
+        Check(all.All(g => used.Contains(g)) && seats.Count == LibraryInterior.Tables * 4 && shelved >= 150, "library: every part of it is used, every chair at the tables is sat on, and the staff put books away (" + shelved + ")");
+        LibraryLife late = new LibraryLife(4); int quiet = 0;
+        for (int step = 0; step < 18000; step++) { late.Step(0.1, 23.0); quiet = Math.Max(quiet, late.People.Count(p => p.Role == LibraryLife.Reader || p.Role == LibraryLife.Child)); }
+        Check(quiet <= 4, "library: late at night it is almost empty (" + quiet + " at the most)");
+        LibraryLife one = new LibraryLife(9), two = new LibraryLife(9);
+        for (int step = 0; step < 3000; step++) { one.Step(0.1, 12); two.Step(0.1, 12); }
+        Check(one.People.Count == two.People.Count && one.People.Zip(two.People, (a, b) => Math.Abs(a.I - b.I) + Math.Abs(a.J - b.J)).All(d => d < 1e-9), "library: the same seed gives the same day");
     }
 
     static void Market(Action<bool, string> Check)

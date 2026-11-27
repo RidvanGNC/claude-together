@@ -25,6 +25,7 @@ namespace ClaudeTogether
             string key = kind.ToString() + ":" + variant;
             if (rooms.TryGetValue(key, out life)) return life;
             if (kind == InteriorKind.Market) life = new MarketLife(variant, 20261 + variant % 100000);
+            else if (kind == InteriorKind.Library) life = new LibraryLife(20262);
             else life = new BankLife(20260);
             life.WarmUp(90, clockNow.TimeOfDay.TotalHours);
             rooms[key] = life;

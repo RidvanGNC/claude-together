@@ -42,7 +42,12 @@ namespace ClaudeTogether
                 }
                 return;
             }
-            // a child: shorter, a head as big as the body
+            Child(p, c, fx, fy, face, step);
+        }
+
+        /// <summary>A child standing or walking: shorter, a head as big as the body.</summary>
+        static void Child(Px p, Look c, int fx, int fy, Facing face, int step)
+        {
             int bob = (step == 1 || step == 3) ? 1 : 0, t = fy - 6 - bob;
             bool fb = face == Facing.Down || face == Facing.Up;
             if (fb)

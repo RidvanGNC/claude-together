@@ -37,7 +37,8 @@ namespace ClaudeTogether
                 int roof = 0, mid = d.Bmp.Width / 2;                           // the highest point of the building over its middle
                 while (roof < d.Bmp.Height - 1 && d.Bmp.GetPixel(mid, roof).A <= 40) roof++;
                 Rectangle r = ToPicture(d.Sx, d.Sy + roof, d.Bmp.Width, 1);
-                BubbleOver(p, f, d.Id, Loc.T(d.Kind == InteriorKind.Market ? "Market" : "Bank"), r.X + r.Width / 2, r.Y + 4);
+                string name = d.Kind == InteriorKind.Market ? "Market" : (d.Kind == InteriorKind.Library ? "Library" : "Bank");
+                BubbleOver(p, f, d.Id, Loc.T(name), r.X + r.Width / 2, r.Y + 4);
             }
 
         }

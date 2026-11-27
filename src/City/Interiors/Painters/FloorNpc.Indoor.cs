@@ -31,6 +31,29 @@ namespace ClaudeTogether
             else { p.R(fx - 3, top - 7, 6, 2, white); p.R(fx - 3, top - 6, 6, 1, shade); }
         }
 
+        /// <summary>A child indoors, in everyday clothes: standing, walking, or sitting low on a stool or a cushion.</summary>
+        public static void DrawIndoorChild(Px p, int style, int fx, int fy, Facing face, int step, bool sit)
+        {
+            Look c = Shifted(LookOf(style));
+            c.ShirtDark = Darker(c.Shirt, 0.78);
+            if (!sit) { p.RA(fx - 3, fy - 2, 7, 3, 0x000000, 50); Child(p, c, fx, fy, face, step); return; }
+            int t = fy - 5;
+            if (face == Facing.Up || face == Facing.Down)
+            {
+                p.R(fx - 3, t, 7, 4, c.Shirt); p.R(fx - 3, t + 3, 7, 1, c.ShirtDark);
+                if (face == Facing.Down) p.R(fx - 3, t + 4, 7, 2, c.Pants);
+                p.R(fx - 3, t - 5, 7, 5, face == Facing.Down ? c.Skin : c.Hair); p.R(fx - 3, t - 5, 7, 2, c.Hair);
+                if (face == Facing.Down) { p.P(fx - 1, t - 2, 0x20232C); p.P(fx + 2, t - 2, 0x20232C); }
+            }
+            else
+            {
+                int dir = face == Facing.Right ? 1 : -1;
+                p.R(fx - 2, t, 5, 4, c.Shirt); p.R(dir > 0 ? fx + 1 : fx - 4, t + 3, 4, 2, c.Pants);
+                p.R(fx - 3, t - 5, 6, 5, c.Skin); p.R(fx - 3, t - 5, 6, 2, c.Hair); p.R(dir > 0 ? fx - 3 : fx + 1, t - 3, 2, 3, c.Hair);
+                p.P(dir > 0 ? fx + 1 : fx - 2, t - 2, 0x20232C);
+            }
+        }
+
         /// <summary>Somebody who sits (on a chair or a bench), their seat at (fx, fy). Facing up one sees the back; the chair draws its own back before or after.</summary>
         public static void DrawSeated(Px p, int style, int kind, int fx, int fy, Facing face, long ms)
         {

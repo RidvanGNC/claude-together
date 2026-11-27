@@ -11,6 +11,7 @@ namespace ClaudeTogether
         public double I, J;
         public Heading Face = Heading.South;
         public bool Sitting, Walking, Leaving, Gone;
+        public bool Kid;                            // a child: smaller
         public double Walked;                       // tiles walked (the step of the picture)
         public double Alpha = 1;                    // people fade in at the door and out when they leave
         public readonly List<double[]> Way = new List<double[]>();
@@ -19,7 +20,7 @@ namespace ClaudeTogether
         public string State = "";
         public double Wait;                         // seconds left of what they do
         public int Ticket;                          // a number in a queue, 0 for none
-        public int Carry;                           // what is in the hand: 0 nothing, 1 a shopping basket, 2 a bag, 3 a box of goods
+        public int Carry;                           // what is in the hand: 0 nothing, 1 a shopping basket, 2 a bag, 3 a box of goods, 4 a book, 5 a newspaper
         public int Items;                           // how many things have been collected
         public double Stood;                        // seconds in the same state (a guard against anybody standing for ever)
     }
