@@ -6,7 +6,7 @@ namespace ClaudeTogether
 {
     static partial class FloorNpc
     {
-        /// <summary>The clothes of people at work indoors: 4 staff in a blue shirt, 5 a manager in a dark suit, 6 a shop assistant in green, 7 a baker, 8 a butcher in white.</summary>
+        /// <summary>The clothes of people at work indoors: 4 staff in a blue shirt, 5 a manager in a dark suit, 6 a shop assistant in green, 7 a baker, 8 a butcher in white, 9 a police officer, 10 the chief of the station.</summary>
         static void Uniform(Look c, int kind)
         {
             if (kind == 4) { c.Shirt = 0x2E6AAE; c.Pants = 0x2A2F44; }
@@ -14,11 +14,14 @@ namespace ClaudeTogether
             if (kind == 6) { c.Shirt = 0x2F8A58; c.Pants = 0x2A2F44; }
             if (kind == 7) { c.Shirt = 0xF2EEE4; c.Pants = 0x6A6A74; }
             if (kind == 8) { c.Shirt = 0xF2F2EE; c.Pants = 0x33384A; c.Long = false; }
+            if (kind == 9) { c.Shirt = 0x3A6AB0; c.Pants = 0x1E2438; c.Long = false; }
+            if (kind == 10) { c.Shirt = 0x243252; c.Pants = 0x1A2034; c.Long = false; }
         }
 
         /// <summary>What is worn over the clothes: the aprons and white hats of the bakery and the butcher. The top of the body at the row top.</summary>
         static void WorkWear(Px p, int kind, int fx, int top, Facing face)
         {
+            if (kind == 9 || kind == 10) { PoliceCap(p, kind, fx, top, face); return; }
             if (kind != 6 && kind != 7 && kind != 8) return;
             bool front = face == Facing.Down;
             int apron = Pal.Shift(kind == 6 ? 0x1E5A3A : (kind == 7 ? 0xC89A5A : 0xB83A38));
@@ -29,6 +32,18 @@ namespace ClaudeTogether
             int white = Pal.Shift(0xFAFAF6), shade = Pal.Shift(0xD8D8D0);
             if (kind == 7) { p.R(fx - 3, top - 7, 6, 2, white); p.R(fx - 4, top - 10, 8, 3, white); p.R(fx - 4, top - 8, 8, 1, shade); }
             else { p.R(fx - 3, top - 7, 6, 2, white); p.R(fx - 3, top - 6, 6, 1, shade); }
+        }
+
+        // the cap with its badge, the dark belt and, for the chief, golden marks on the shoulders
+        static void PoliceCap(Px p, int kind, int fx, int top, Facing face)
+        {
+            int cap = Pal.Shift(0x182448), edge = Pal.Shift(0x0E1630), badge = Pal.Shift(kind == 10 ? 0xFFD24A : 0xE8EEF4);
+            p.R(fx - 3, top - 8, 6, 2, cap); p.R(fx - 4, top - 6, 8, 1, edge);
+            if (face == Facing.Down) { p.R(fx - 1, top - 7, 2, 1, badge); p.P(fx - 2, top + 1, badge); }
+            else if (face == Facing.Right) p.R(fx + 3, top - 6, 2, 1, edge);
+            else if (face == Facing.Left) p.R(fx - 5, top - 6, 2, 1, edge);
+            if (face == Facing.Up || face == Facing.Down) p.R(fx - 4, top + 5, 8, 1, edge); else p.R(fx - 3, top + 5, 6, 1, edge);
+            if (kind == 10) { p.R(fx - 4, top, 2, 1, badge); p.R(fx + 2, top, 2, 1, badge); }
         }
 
         /// <summary>A child indoors, in everyday clothes: standing, walking, or sitting low on a stool or a cushion.</summary>

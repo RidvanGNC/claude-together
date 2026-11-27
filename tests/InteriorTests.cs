@@ -73,6 +73,87 @@ static class InteriorTests
         Market(Check);
         Library(Check);
         Mosque(Check);
+        Station(Check);
+    }
+
+    static void Station(Action<bool, string> Check)
+    {
+        // the rounds of the patrol car: one function of the time
+        double last = Patrol.Away(0), jump = 0; int departures = 0; bool order = true;
+        for (double t = 0.1; t < Patrol.Cycle * 3; t += 0.1)
+        {
+            double a = Patrol.Away(t);
+            jump = Math.Max(jump, Math.Abs(a - last));
+            if (last == 0 && a > 0) departures++;
+            if (a > 0 && !Patrol.Out(t)) order = false;
+            last = a;
+        }
+        Check(departures == 3 && jump < 0.05 && order && Patrol.Away(Patrol.Leaves - 1) == 0 && Patrol.Away(Patrol.Gone + 1) == 1 && Patrol.Out(Patrol.Leaves - Patrol.Gather + 1) && Patrol.Away(36000) == Patrol.Away(36000 + Patrol.Cycle),
+            "police: the car leaves once in every round, drives without jumps and is only away while its officers are out");
+
+        Interior house = PoliceInterior.Make();
+        string wrong = "";
+        foreach (RoomThing t in house.Things) if (t.I0 < -0.01 || t.J0 < -0.01 || t.I1 > house.W + 0.01 || t.J1 > house.D + 0.01 || t.I1 <= t.I0 || t.J1 <= t.J0) wrong += " out " + t.Kind;
+        for (int a = 0; a < house.Things.Count; a++)
+            for (int b = a + 1; b < house.Things.Count; b++)
+            {
+                RoomThing x = house.Things[a], y = house.Things[b];
+                if (x.Solid && y.Solid && x.I0 < y.I1 - 0.01 && y.I0 < x.I1 - 0.01 && x.J0 < y.J1 - 0.01 && y.J0 < x.J1 - 0.01) wrong += " " + x.Kind + "/" + y.Kind;
+            }
+        foreach (WallThing w in house.Walls) if (w.A < 0 || w.B > (w.North ? house.W : house.D) || w.B <= w.A || w.Z1 > 52) wrong += " wall " + w.Kind;
+        Check(wrong == "", "police: everything stands inside the station, nothing solid stands in another, the wall things are on their walls" + wrong);
+
+        string noWay = "";
+        foreach (RoomSpot s in house.Spots)
+        {
+            if (s.Group == "duty") continue;
+            if (!house.Walkable(s.FromI, s.FromJ)) noWay += " " + s.Group + s.Index + " blocked";
+            else if (house.Path(house.DoorI, house.D - 0.25, s.FromI, s.FromJ) == null) noWay += " " + s.Group + s.Index;
+        }
+        Func<double, double, bool> inCell = (i, j) => i > PoliceInterior.CellI0 && i < PoliceInterior.CellI1 && j > PoliceInterior.CellJ0 && j < PoliceInterior.CellJ1;
+        for (double i = PoliceInterior.CellI0 + 0.5; i < PoliceInterior.CellI1 - 0.4; i += 0.4) if (house.Walkable(i, 10.3) && house.Path(house.DoorI, house.D - 0.25, i, 10.3) != null) { noWay += " into a cell at " + i; break; }
+        Check(noWay == "", "police: from the door there is a way to every place, and none into the cells" + noWay);
+
+        // two hours at the station
+        string bad = ""; int helped = 0, statements = 0, errands = 0, left = 0, most = 0; double longest = 0; HashSet<string> used = new HashSet<string>(); bool together = false, patrolRight = true;
+        for (int seed = 1; seed <= 3; seed++)
+        {
+            PoliceLife life = new PoliceLife(seed);
+            Dictionary<int, double> since = new Dictionary<int, double>();
+            for (int step = 0; step < 72000; step++)
+            {
+                life.Step(0.1, 10.0);
+                most = Math.Max(most, life.People.Count(p => p.Role == PoliceLife.Citizen));
+                foreach (RoomPerson p in life.People)
+                {
+                    if (p.Role == PoliceLife.Citizen)
+                    {
+                        if (!since.ContainsKey(p.Id)) since[p.Id] = life.Time;
+                        longest = Math.Max(longest, life.Time - since[p.Id]);
+                    }
+                    if (p.Arrived && p.Spot != null) used.Add(p.Spot.Group);
+                    if (p.State == "telling") together |= life.People.Exists(q => q.State == "asking" && q.Arrived);
+                    if (inCell(p.I, p.J)) bad = " somebody in a cell";
+                    if (p.I < -0.01 || p.J < -0.01 || p.I > life.Room.W + 0.01 || p.J > life.Room.D + 0.01) bad = " outside";
+                    if (p.Walking && !p.Leaving && p.Way.Count > 0 && !life.Room.Walkable(p.I, p.J) && p.Spot != null && Math.Abs(p.I - p.Spot.I) + Math.Abs(p.J - p.Spot.J) > 1.6) bad = " through a thing at " + p.I.ToString("0.00") + "," + p.J.ToString("0.00") + " " + p.State;
+                }
+                // while the car is away its two are gone; a while after it is back they are at their places
+                int rounds = life.People.Count(p => p.Role == PoliceLife.Rounds);
+                if (Patrol.Away(life.Clock) >= 1 && rounds > 0 && Patrol.Phase(life.Clock) > Patrol.Gone + 10) patrolRight = false;
+                if (!Patrol.Out(life.Clock) && Patrol.Phase(life.Clock) < Patrol.Leaves - Patrol.Gather && rounds != 2) patrolRight = false;
+                if (life.People.Where(p => p.Spot != null && !p.Leaving).GroupBy(p => p.Spot).Any(g => g.Count() > 1)) bad = " two on one place";
+            }
+            helped += life.Helped; statements += life.Statements; errands += life.Errands; left += life.Departures;
+            if (life.People.Count(p => p.Role == PoliceLife.Officer) != PoliceInterior.Desks || life.People.Count(p => p.Role == PoliceLife.Duty || p.Role == PoliceLife.Chief || p.Role == PoliceLife.Operator) != 4) bad += " staff gone";
+        }
+        Check(bad == "" && patrolRight, "police: in two hours nobody walks through a thing, shares a place or is in a cell; the patrol goes and comes with its car" + bad + (patrolRight ? "" : " patrol wrong"));
+        Check(helped >= 600 && statements >= 60 && errands >= 400 && left >= 90 && together && most >= 4 && longest < 260,
+            "police: people are helped and give statements to an officer, the officers go about their work (" + helped + " helped, " + statements + " statements, " + errands + " errands, " + left / 2 + " rounds, the longest visit " + Math.Round(longest) + " s)");
+        string[] all = { "counter", "bench", "witness", "asker", "desk", "chief", "report", "evidence", "radio", "coffee", "printer", "cell", "ready", "duty" };
+        Check(all.All(g => used.Contains(g)), "police: every part of the station is used" + string.Join(" ", all.Where(g => !used.Contains(g)).ToArray()));
+        PoliceLife one = new PoliceLife(9), two = new PoliceLife(9);
+        for (int step = 0; step < 3000; step++) { one.Step(0.1, 12); two.Step(0.1, 12); }
+        Check(one.People.Count == two.People.Count && one.People.Zip(two.People, (a, b) => Math.Abs(a.I - b.I) + Math.Abs(a.J - b.J)).All(d => d < 1e-9), "police: the same seed gives the same day");
     }
 
     static void Mosque(Action<bool, string> Check)

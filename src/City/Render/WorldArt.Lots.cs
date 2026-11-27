@@ -121,16 +121,7 @@ namespace ClaudeTogether
                             items.Add(MkBox(g, ItemKind.Car, CarBox(parked), delegate(Px p) { Vehicle(g, parked, f.Ms, true); }));
                             continue;
                         }
-                        if (pr.Kind == 11)                                                   // the patrol car in front of the police station
-                        {
-                            CityProp pp2 = pr;
-                            items.Add(MkAt(g, ItemKind.Car, pr.I, pr.J, delegate(Px p)
-                            {
-                                CityCar car = new CityCar(); car.Kind = 4; car.Axis = 0; car.Dir = 1; car.Len = 1.4; car.Width = 0.62; car.I = pp2.I; car.J = pp2.J; car.Style = 4;
-                                Vehicle(g, car, f.Ms, true);
-                            }));
-                            continue;
-                        }
+                        if (pr.Kind == 11) { AddPatrolCar(items, g, pr, f); continue; }    // the patrol car in front of the police station
                         CityProp pp = pr;
                         int var = PropVar(pr, f.Ms);
                         Sprite s = GetSprite("p" + pr.Kind + "_" + var, delegate { return MakeProp(pp.Kind, var); });
@@ -158,6 +149,34 @@ namespace ClaudeTogether
                         }
                     }
                 }
+        }
+
+        /// <summary>
+        /// The patrol car: it stands before the station and, when the officers inside set out (<see cref="Patrol"/>, a function of the time of day), drives off to the
+        /// street with its lamps flashing, fades out of sight and comes back the same way.
+        /// </summary>
+        static void AddPatrolCar(List<Item> items, Iso g, CityProp pr, AnimFrame f)
+        {
+            double away = EditMode ? 0 : Patrol.Away(f.Hour * 3600);
+            if (away >= 0.999) return;
+            CityCar car = new CityCar(); car.Kind = 4; car.Axis = 0; car.Dir = 1; car.Len = 1.4; car.Width = 0.62; car.I = pr.I + 3.0 * away * away; car.J = pr.J; car.Style = 4;
+            double alpha = away < 0.65 ? 1 : (1 - away) / 0.35;
+            long ms = f.Ms;
+            items.Add(MkBox(g, ItemKind.Car, CarBox(car), delegate(Px p)
+            {
+                if (alpha >= 0.99) { Vehicle(g, car, ms, away <= 0); return; }
+                int x = g.X(car.I, car.J) - 70, y = g.Y(car.I, car.J, 0) - 70;
+                using (Bitmap picture = new Bitmap(140, 110, System.Drawing.Imaging.PixelFormat.Format32bppPArgb))
+                {
+                    using (Graphics tg = Graphics.FromImage(picture)) using (Px tp = new Px(tg)) Vehicle(new Iso(tp, g.Ox - x, g.Oy - y), car, ms, false);
+                    using (System.Drawing.Imaging.ImageAttributes ia = new System.Drawing.Imaging.ImageAttributes())
+                    {
+                        System.Drawing.Imaging.ColorMatrix cm = new System.Drawing.Imaging.ColorMatrix(); cm.Matrix33 = (float)Math.Max(0, alpha);
+                        ia.SetColorMatrix(cm);
+                        p.G.DrawImage(picture, new Rectangle(x, y, 140, 110), 0, 0, 140, 110, GraphicsUnit.Pixel, ia);
+                    }
+                }
+            }));
         }
 
         /// <summary>Which look of a prop is drawn now: the excavator has four poses that follow one another.</summary>

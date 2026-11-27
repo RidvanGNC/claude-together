@@ -27,9 +27,10 @@ namespace ClaudeTogether
             if (kind == InteriorKind.Market) life = new MarketLife(variant, 20261 + variant % 100000);
             else if (kind == InteriorKind.Library) life = new LibraryLife(20262);
             else if (kind == InteriorKind.Mosque) life = new MosqueLife(20263);
+            else if (kind == InteriorKind.Police) life = new PoliceLife(20264);
             else life = new BankLife(20260);
             TellPrayerTimes(life);
-            life.WarmUp(90, clockNow.TimeOfDay.TotalHours);
+            life.WarmUp(90, clockNow.TimeOfDay.TotalHours - 90.0 / 3600);          // the minute and a half before now, so it ends at the present
             rooms[key] = life;
             return life;
         }

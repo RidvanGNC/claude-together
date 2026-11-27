@@ -167,3 +167,13 @@ Her aşama ayrı commit olur, ekran görüntüsüyle doğrulanır ve onaya sunul
 - Planın farkları: Kur'an rafı sağ duvar yerine mihrap duvarının sağ köşesinde (sağ duvar bakış yönünde kesik); vaaz kürsüsü şimdilik kullanılmıyor.
 - Testler: `tests/InteriorTests.cs` ("mosque:").
 - Sırada: polis karakolu (Türk bayrağı ve Atatürk portresi sorusu sorulacak).
+
+## 9. Aşama 4: polis karakolu (2026-11-27)
+
+- Kullanıcı kararı: karakolda **Türk bayrağı ve Atatürk portresi olmayacak** (dışarıdaki temsilî bayraklar olduğu gibi).
+- Yapıldı: karakolun üstünde "Karakol" balonu. Camlı danışma bankosu ve bekleme bankları, ilan panosu, soyunma dolapları, aynalı ifade odası (ifade sürerken kırmızı lamba), camlı amirlik odası ve şehir haritası, delil rafları, operasyon ekranları (112, harita, devriye çıkınca hareket eden nokta) altında telsiz masası, dört memur masası, iki boş nezarethane, kahve köşesi, fotokopi, minderinde uyuyan polis köpeği.
+- İnsanlar: vatandaşlar bankoda başvurur, bekler, kimi ifade verir (bir memur karşısına oturur); memurlar yazar, rafa, kahveye, fotokopiye, amire ve nezarethaneye gider; telsizci konuşur; iki devriye memuru araç yola çıkarken kapıdan çıkar, dönünce girer.
+- Dışarıyla bağ: karakolun önündeki polis aracı yedi dakikada bir ışıklarıyla yola çıkıp gözden kaybolur, birkaç dakika sonra döner (saatin saf bir fonksiyonu; şehir ve içerisi aynı anı görür).
+- Planın farkı: amir odasında bayrak direği yok; delil dolabı arka duvarda.
+- Testler: `tests/InteriorTests.cs` ("police:").
+- Sırada: okulun kapalı spor salonu.

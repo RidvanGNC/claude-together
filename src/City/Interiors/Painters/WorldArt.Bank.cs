@@ -139,11 +139,11 @@ namespace ClaudeTogether
         static void ClockHands(Px p, Iso g, WallThing w, double hour)
         {
             double m = (w.A + w.B) / 2, z = (w.Z0 + w.Z1) / 2;
-            int cx = g.X(m, 0), cy = g.Y(m, 0, z);
+            int cx = w.North ? g.X(m, 0) : g.X(0, m), cy = w.North ? g.Y(m, 0, z) : g.Y(0, m, z), lean = w.North ? 1 : -1;      // the face lies in its wall
             double ha = (hour % 12) / 12 * Math.PI * 2, ma = (hour * 60 % 60) / 60 * Math.PI * 2;
-            g.Line(cx, cy, cx + (int)Math.Round(Math.Sin(ha) * 3), cy - (int)Math.Round(Math.Cos(ha) * 3) + (int)Math.Round(Math.Sin(ha) * 1.5), 0x20242E, 1);
-            g.Line(cx, cy, cx + (int)Math.Round(Math.Sin(ma) * 5), cy - (int)Math.Round(Math.Cos(ma) * 5) + (int)Math.Round(Math.Sin(ma) * 2.5), 0x20242E, 1);
-            for (int k = 0; k < 4; k++) { double a = k * Math.PI / 2; p.P(cx + (int)Math.Round(Math.Sin(a) * 6), cy - (int)Math.Round(Math.Cos(a) * 6) + (int)Math.Round(Math.Sin(a) * 3), 0x20242E); }
+            g.Line(cx, cy, cx + (int)Math.Round(Math.Sin(ha) * 3), cy - (int)Math.Round(Math.Cos(ha) * 3) + lean * (int)Math.Round(Math.Sin(ha) * 1.5), 0x20242E, 1);
+            g.Line(cx, cy, cx + (int)Math.Round(Math.Sin(ma) * 5), cy - (int)Math.Round(Math.Cos(ma) * 5) + lean * (int)Math.Round(Math.Sin(ma) * 2.5), 0x20242E, 1);
+            for (int k = 0; k < 4; k++) { double a = k * Math.PI / 2; p.P(cx + (int)Math.Round(Math.Sin(a) * 6), cy - (int)Math.Round(Math.Cos(a) * 6) + lean * (int)Math.Round(Math.Sin(a) * 3), 0x20242E); }
         }
 
         /// <summary>What one sees through a window: the sky of the hour and the roofs of the city, their windows lit at night.</summary>
