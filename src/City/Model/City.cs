@@ -154,9 +154,9 @@ namespace ClaudeTogether
             if (bi == 2 && bj == 0) return LotKind.Post;
             if (bi == 5 && bj == 1) return LotKind.Fire;
             if (bi == 5 && bj == 0) return LotKind.Hospital;
-            if (bi == 3 && bj == 1) return LotKind.Mall;
-            if (bi == 4 && bj == 1) return LotKind.Garage;
-            if (bi == 3 && bj == 0) return LotKind.Library;
+            if (Mall.LotIn(bi, bj)) return LotKind.Mall;                     // the mall, two by two blocks
+            if (bi == 3 && bj == 1) return LotKind.Garage;                   // its car park across the street
+            if (bi == 4 && bj == 1) return LotKind.Library;
             if (Funfair.LotIn(bi, bj)) return LotKind.Funfair;               // the fenced funfair, three by two blocks
             if (bj <= -3 || (bj == -2 && HS(bi, bj, 3) % 100 < 55)) return LotKind.Site;
             return k;

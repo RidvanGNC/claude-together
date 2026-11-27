@@ -87,26 +87,15 @@ namespace ClaudeTogether
                     MakeSite(l, a, b, h);
                     break;
                 case LotKind.Mall:
-                    {
-                        CityBuilding m = new CityBuilding();
-                        m.I0 = a + 0.1; m.J0 = b + 0.3; m.W = 4.8; m.D = 4.1; m.Floors = 3; m.FloorH = 15; m.Kind = 15;
-                        m.Wall = 0xC9C2B0; m.Roof = 0x6A7078; m.Trim = 0xF2EEE6; m.Seed = h; m.DoorI = m.I0 + 2.4;
-                        l.Buildings.Add(m);
-                        CityBuilding br = new CityBuilding();
-                        br.I0 = m.I0 + m.W; br.J0 = m.J0 + 1.2; br.W = P - m.W; br.D = 1.6; br.Floors = 1; br.Z0 = 30; br.FloorH = 40; br.Kind = 13; br.Wall = m.Wall; br.Roof = 0x6A7078; br.Trim = 0xE8ECEE; br.Seed = h; br.DoorI = br.I0;
-                        l.Buildings.Add(br);
-                        for (int x = 0; x < 5; x++) { l.Tiles[x, 4] = Ground.Plaza; }
-                        l.Tiles[2, 4] = l.Tiles[2, 3] = Ground.Path;
-                        AddProp(l, a + 0.4, b + 4.4, 12, 0); AddProp(l, a + 4.6, b + 4.4, 12, 1); AddProp(l, a + 1.3, b + 4.5, 6, h); AddProp(l, a + 3.7, b + 4.5, 6, h >> 2);
-                        break;
-                    }
+                    FillMall(l, h);
+                    break;
                 case LotKind.Garage:
                     {
                         CityBuilding gg = new CityBuilding();
-                        gg.I0 = a + 0.2; gg.J0 = b + 0.4; gg.W = 4.6; gg.D = 4.2; gg.Floors = 6; gg.FloorH = 9; gg.Kind = 16;
+                        gg.I0 = a + 0.2; gg.J0 = b + 0.3; gg.W = 4.6; gg.D = bj == 1 ? 3.5 : 4.2; gg.Floors = 6; gg.FloorH = 9; gg.Kind = 16;
                         gg.Wall = 0xA8A8A0; gg.Roof = 0x6A7078; gg.Trim = 0xE8ECEE; gg.Seed = h; gg.DoorI = gg.I0 + 2.3;
                         l.Buildings.Add(gg);
-                        for (int x = 0; x < 5; x++) l.Tiles[x, 4] = Ground.Parking;
+                        for (int x = 0; x < 5; x++) l.Tiles[x, bj == 1 ? 3 : 4] = Ground.Parking;
                         AddProp(l, a + 4.8, b + 4.5, 1, 0); AddTree(l, a + 0.3, b + 4.6, 3, h);
                         break;
                     }
@@ -274,7 +263,7 @@ namespace ClaudeTogether
             if (bj == 1) foreach (double st in CityFlow.StopI) if (Block((int)Math.Floor(st)) == bi) { AddProp(l, st + 0.5, 19.0, 47, 0); }        // the platforms in the middle of the avenue
             if (bj == 2) foreach (CityBuilding bd in l.Buildings) if (bd.J0 < b + 1.0 && bd.Kind != 13) bd.J0 = b + 1.0;      // the first row of the lots south of the avenue is its pavement
             if (l.Kind == LotKind.Site || l.Kind == LotKind.River) return l;                  // no gardens, lamps or street trees on a building site or in the river
-            if (l.Kind == LotKind.School || l.Kind == LotKind.Funfair) return l;          // the campus and the funfair are laid out as a whole: nothing of the streets round a lot is added
+            if (l.Kind == LotKind.School || l.Kind == LotKind.Funfair || l.Kind == LotKind.Mall) return l;     // the campus, the funfair and the mall are laid out as a whole
             // gardens: shrubs and flowers at the front corners and flower beds along the front, on every lot but ours
             if (l.Kind != LotKind.Ours)
             {

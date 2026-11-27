@@ -14,7 +14,7 @@ namespace ClaudeTogether
         static Sprite MakeBuilding(CityBuilding b)
         {
             double H = b.Floors * b.FloorH;
-            int extra = b.Kind == 6 ? 140 : (b.Kind == 4 ? 80 : (b.Kind == 5 ? 70 : (b.Kind == 0 ? 54 : (b.Kind == 11 ? 90 : (b.Kind == 13 ? 16 : (b.Kind == 14 ? 30 : (b.Kind == 15 ? 50 : (b.Kind == 25 || b.Kind == 20 ? 70 : (b.Kind == 23 ? 56 : (b.Kind == 29 ? 72 : 58))))))))));
+            int extra = b.Kind == 6 ? 140 : (b.Kind == 4 ? 80 : (b.Kind == 5 ? 70 : (b.Kind == 0 ? 54 : (b.Kind == 11 ? 90 : (b.Kind == 13 ? 16 : (b.Kind == 14 ? 30 : (b.Kind == 15 ? 44 : (b.Kind == 25 || b.Kind == 20 ? 70 : (b.Kind == 23 ? 56 : (b.Kind == 29 ? 72 : 58))))))))));
             int left = -(int)(b.D * Iso.HW) - 14, right = (int)(b.W * Iso.HW) + 14, top = -(int)(H + extra), bottom = (int)((b.W + b.D) * Iso.HH) + 10;
             if (b.Kind == 6) return MakeMosque(b);
             if (b.Kind == 5) return MakeBank(b);

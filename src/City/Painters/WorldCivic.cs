@@ -5,38 +5,130 @@ using System.Drawing;
 
 namespace ClaudeTogether
 {
-    // The big places of the city: the mall, its multi-storey car park, the library, and the funfair (a big wheel, a carousel, a roller coaster, a big top, stalls and a
+    // The big places of the city: the mall, the multi-storey car park, the library, and the funfair (a big wheel, a carousel, a roller coaster, a big top, stalls and a
     // gate), with the parts of the funfair that move.
     static partial class WorldArt
     {
         // ---------- the mall ----------
 
-        /// <summary>The mall: three floors of stone with a glass atrium in the middle, shop windows, a red canopy over the entrance, a big sign, banners, a roof with plant rooms.</summary>
+        /// <summary>
+        /// The mall: one big closed building of four floors over two by two blocks, shop windows below and bands of windows above, a glass atrium with an entrance in the middle of
+        /// each side one can see, and a low roof that slopes to both sides with a long skylight of glass along its ridge, from end to end but for the corners.
+        /// </summary>
         static void Mall(Iso g, CityBuilding b, double H)
         {
-            int hl = (int)H;
+            int hl = (int)H, fh = (int)b.FloorH;
             Walls(g, b, H, Ramp.Stone, TexFor(Ramp.Stone), 6, 4);
-            int colsL = (int)Math.Round(b.W * Iso.HW);
-            // the glass atrium in the middle of the front, two storeys of it above the entrance
-            g.FaceL(b.I0 + b.W * 0.26, b.J0 + b.D + 0.03, 0, b.W * 0.48, hl, C(Ramp.Glass, 2), Curtain(b, true, hl));
-            foreach (double fr in new[] { 0.26, 0.74 }) g.Box(b.I0 + b.W * fr - 0.05, b.J0 + b.D, 0, 0.1, 0.12, hl, Ramp.White);
-            for (int f = 0; f < 3; f++)
+            int colsL = (int)Math.Round(b.W * Iso.HW), colsR = (int)Math.Round(b.D * Iso.HW);
+            Ramp[] shops = { Ramp.Red, Ramp.Blue, Ramp.Yellow, Ramp.Green, Ramp.Orange };
+            for (int side = 0; side < 2; side++)
             {
-                foreach (int c0 in new[] { 5, 17, 88, 100 }) if (f > 0 || c0 < 20 || c0 > 80) Window(g, b, true, c0, 11, (int)(f * b.FloorH + 4), 10, b.Seed + c0 + f, false, false);
-                WindowsRow(g, b, false, f, 3, 12, 10, 5, false);
+                bool left = side == 0;
+                int cols = left ? colsL : colsR, mid0 = (int)(cols * 0.37), mid1 = (int)(cols * 0.63);
+                for (int c = 7; c + 26 < cols; c += 31)                                      // the shop windows of the ground floor, each with its own sign
+                {
+                    if (c + 24 > mid0 && c < mid1) continue;
+                    Window(g, b, left, c, 24, 2, fh - 7, b.Seed + c + side * 50, false, false);
+                    Strip(g, b, left, c - 2, 28, fh - 4, 3, C(shops[(c / 31 + side * 2) % shops.Length], left ? 2 : 1));
+                    Strip(g, b, left, c - 2, 28, fh - 5, 1, C(shops[(c / 31 + side * 2) % shops.Length], 0));
+                }
+                for (int f = 1; f < b.Floors; f++)
+                    for (int c = 8; c + 14 < cols; c += 19)
+                        if (c + 14 <= mid0 || c >= mid1) Window(g, b, left, c, 13, f * fh + 3, fh - 6, b.Seed + c + f * 7 + side * 100, false, false);
+                for (int f = 1; f < b.Floors; f++) { Strip(g, b, left, 0, mid0, f * fh, 1, C(Ramp.White, left ? 2 : 1)); Strip(g, b, left, mid1, cols - mid1, f * fh, 1, C(Ramp.White, left ? 2 : 1)); }
             }
-            DoorOnL(g, b, 22, 17, Ramp.Steel, true);
-            Awning(g, b, (int)Math.Round((b.DoorI - b.I0) * Iso.HW) - 18, 36, 21, 4, Ramp.Red, Ramp.White);
-            SignBoard(g, b, Loc.T("MALL"), 18, colsL - 36, hl - 15, 12, Ramp.Dark, Pal.NeonRed, true);
-            // banners hung from the front
-            foreach (double fr in new[] { 0.1, 0.9 })
+            // the atriums: glass from the ground to the roof in the middle of both sides, framed in white
+            g.FaceL(b.I0 + b.W * 0.37, b.J0 + b.D + 0.03, 0, b.W * 0.26, hl - 2, C(Ramp.Glass, 2), Curtain(b, true, hl - 2));
+            g.FaceR(b.I0 + b.W + 0.03, b.J0 + b.D * 0.63, 0, b.D * 0.26, hl - 2, C(Ramp.Glass, 1), Curtain(b, false, hl - 2));
+            foreach (double fr in new[] { 0.37, 0.63 })
+            {
+                g.Box(b.I0 + b.W * fr - 0.1, b.J0 + b.D - 0.02, 0, 0.2, 0.16, hl, Ramp.White);
+                g.Box(b.I0 + b.W - 0.02, b.J0 + b.D * fr - 0.1, 0, 0.16, 0.2, hl, Ramp.White);
+            }
+            DoorOnL(g, b, 34, 18, Ramp.Steel, true);
+            Awning(g, b, (int)Math.Round((b.DoorI - b.I0) * Iso.HW) - 30, 60, 23, 4, Ramp.Red, Ramp.White);
+            double dj = b.J0 + b.D * 0.5;                                                       // the entrance on the other side: dark doors under a red canopy
+            g.FaceR(b.I0 + b.W + 0.05, dj + 0.75, 0, 1.5, 17, C(Ramp.Dark, 2));
+            for (int k = 0; k < 4; k++) { double jj = dj - 0.75 + k * 0.5; g.Line(g.X(b.I0 + b.W + 0.06, jj), g.Y(b.I0 + b.W + 0.06, jj, 0), g.X(b.I0 + b.W + 0.06, jj), g.Y(b.I0 + b.W + 0.06, jj, 17), C(Ramp.Steel, 2), 1); }
+            g.Box(b.I0 + b.W, dj - 1.2, 20, 0.45, 2.4, 3, Ramp.Red);
+            foreach (double fr in new[] { 0.31, 0.69 })                                         // banners beside the atrium
             {
                 int bx = g.X(b.I0 + b.W * fr, b.J0 + b.D), by = g.Y(b.I0 + b.W * fr, b.J0 + b.D, 0);
-                g.P.R(bx, by - 36, 5, 22, C(fr < 0.5 ? Ramp.Blue : Ramp.Orange, 2)); g.P.R(bx, by - 36, 5, 2, C(Ramp.White, 2)); g.P.R(bx + 1, by - 30, 3, 3, C(Ramp.White, 3));
+                g.P.R(bx - 2, by - 44, 5, 24, C(fr < 0.5 ? Ramp.Blue : Ramp.Orange, 2)); g.P.R(bx - 2, by - 44, 5, 2, C(Ramp.White, 2)); g.P.R(bx - 1, by - 36, 3, 3, C(Ramp.White, 3));
             }
-            FlatRoof(g, b, H, Ramp.Stone, false);
-            g.Box(b.I0 + b.W * 0.3, b.J0 + b.D * 0.2, H, 1.2, 0.8, 9, Ramp.Steel);
-            Antenna(g, b.I0 + b.W * 0.8, b.J0 + b.D * 0.4, H, 28);
+            MallRoof(g, b, H);
+            BigSign(g, b, Loc.T("MALL"), colsL / 2, hl);                                          // standing on the front edge, before the roof
+        }
+
+        /// <summary>A board with big shining letters standing on the edge of the roof of the front, its middle at the column mid, its foot at the height z.</summary>
+        static void BigSign(Iso g, CityBuilding b, string text, int mid, int z)
+        {
+            int xs = 4, ys = 3, tw = PixelFont.Width(text) * xs, cols = tw + 16, c0 = mid - cols / 2, h = 5 * ys + 8;
+            Strip(g, b, true, c0 - 2, cols + 4, z - 1, h + 3, C(Ramp.Dark, 3));
+            Strip(g, b, true, c0, cols, z, h, C(Ramp.Dark, 1));
+            int rgb = Pal.Night ? Pal.NeonRed : Pal.Shift(Pal.NeonRed), under = C(Ramp.Red, 0);
+            int xW = g.X(b.I0, b.J0 + b.D), yW = g.Y(b.I0, b.J0 + b.D, 0);
+            PixelFont.Each(text, delegate(int tx, int ty)
+            {
+                for (int k = 0; k < xs; k++)
+                {
+                    int c = c0 + 8 + tx * xs + k, y = yW + c / 2 - z - h + 4 + ty * ys;
+                    g.P.R(xW + c, y, 1, ys, rgb);
+                    if (k == xs - 1) g.P.R(xW + c + 1, y + 1, 1, ys, under);
+                }
+            });
+        }
+
+        /// <summary>A strip of colour on a wall of a building: from the column c0 (cols wide), at the height z, h high.</summary>
+        static void Strip(Iso g, CityBuilding b, bool left, int c0, int cols, int z, int h, int rgb)
+        {
+            int x0 = left ? g.X(b.I0, b.J0 + b.D) : g.X(b.I0 + b.W, b.J0 + b.D), y0 = left ? g.Y(b.I0, b.J0 + b.D, 0) : g.Y(b.I0 + b.W, b.J0 + b.D, 0);
+            for (int c = c0; c < c0 + cols; c++) g.P.R(x0 + c, (left ? y0 + c / 2 : y0 - c / 2) - z - h, 1, h, rgb);
+        }
+
+        /// <summary>The roof of the mall: two flat slopes from the long sides up to a ridge along i, with seams, a skylight of glass along the ridge and plant rooms in the corners.</summary>
+        static void MallRoof(Iso g, CityBuilding b, double H)
+        {
+            double i0 = b.I0, i1 = b.I0 + b.W, j0 = b.J0, j1 = b.J0 + b.D, jm = (j0 + j1) / 2, rise = 18, half = b.D / 2;
+            Func<double, double> z = delegate(double j) { return H + rise * (1 - Math.Abs(j - jm) / half); };
+            g.Poly(C(Ramp.Concrete, 3), g.Pt(i0, j0, H), g.Pt(i1, j0, H), g.Pt(i1, jm, H + rise), g.Pt(i0, jm, H + rise));        // the far slope, in the light
+            g.Poly(C(Ramp.Concrete, 2), g.Pt(i0, jm, H + rise), g.Pt(i1, jm, H + rise), g.Pt(i1, j1, H), g.Pt(i0, j1, H));        // the near one
+            g.Poly(C(Ramp.Stone, 1), g.Pt(i1, j0, H), g.Pt(i1, jm, H + rise), g.Pt(i1, j1, H));                                   // the gable one can see
+            for (double i = i0 + 0.8; i < i1 - 0.2; i += 0.8)                                                                      // the seams of the sheets
+            {
+                g.Line(g.X(i, j0), g.Y(i, j0, H), g.X(i, jm), g.Y(i, jm, H + rise), C(Ramp.Concrete, 2), 1);
+                g.Line(g.X(i, jm), g.Y(i, jm, H + rise), g.X(i, j1), g.Y(i, j1, H), C(Ramp.Concrete, 1), 1);
+            }
+            // the skylight along the ridge, from end to end but for the corners
+            double a = i0 + 1.5, c = i1 - 1.5, wide = 2.3, far = jm - wide, near = jm + wide;
+            int glassFar = Pal.Night ? Pal.WarmLight : C(Ramp.Glass, 3), glassNear = Pal.Night ? Pal.WarmLightDeep : C(Ramp.Glass, 2), bar = C(Ramp.Steel, 1);
+            g.Poly(glassFar, g.Pt(a, far, z(far) + 1), g.Pt(c, far, z(far) + 1), g.Pt(c, jm, H + rise + 3), g.Pt(a, jm, H + rise + 3));
+            g.Poly(glassNear, g.Pt(a, jm, H + rise + 3), g.Pt(c, jm, H + rise + 3), g.Pt(c, near, z(near) + 1), g.Pt(a, near, z(near) + 1));
+            g.Poly(Pal.Night ? Pal.WarmLightDeep : C(Ramp.Glass, 1), g.Pt(c, far, z(far) + 1), g.Pt(c, jm, H + rise + 3), g.Pt(c, near, z(near) + 1));
+            for (double i = a; i <= c + 0.01; i += (c - a) / 14)
+            {
+                g.Line(g.X(i, far), g.Y(i, far, z(far) + 1), g.X(i, jm), g.Y(i, jm, H + rise + 3), bar, 1);
+                g.Line(g.X(i, jm), g.Y(i, jm, H + rise + 3), g.X(i, near), g.Y(i, near, z(near) + 1), bar, 1);
+            }
+            if (!Pal.Night)
+                for (double i = a + 0.5; i < c - 1.2; i += 2.4) g.Line(g.X(i, near - 0.2), g.Y(i, near - 0.2, z(near - 0.2) + 1.5), g.X(i + 0.9, jm + 0.2), g.Y(i + 0.9, jm + 0.2, z(jm + 0.2) + 2.5), C(Ramp.White, 3), 1);        // glints
+            foreach (double jj in new[] { far, jm - wide / 2, jm, jm + wide / 2, near })
+            {
+                double zz = jj == jm ? H + rise + 3 : (jj == far || jj == near ? z(jj) + 1 : (z(far) + H + rise + 4) / 2);
+                g.Line(g.X(a, jj), g.Y(a, jj, zz), g.X(c, jj), g.Y(c, jj, zz), jj == jm ? C(Ramp.White, 3) : bar, jj == jm ? 2 : 1);
+            }
+            // the eaves and the edges of the gable
+            g.Line(g.X(i0, j1), g.Y(i0, j1, H), g.X(i1, j1), g.Y(i1, j1, H), C(Ramp.White, 3), 2);
+            g.Line(g.X(i0, j0), g.Y(i0, j0, H), g.X(i1, j0), g.Y(i1, j0, H), C(Ramp.White, 2), 2);
+            g.Line(g.X(i0, j0), g.Y(i0, j0, H), g.X(i0, jm), g.Y(i0, jm, H + rise), C(Ramp.White, 2), 1); g.Line(g.X(i0, jm), g.Y(i0, jm, H + rise), g.X(i0, j1), g.Y(i0, j1, H), C(Ramp.White, 3), 1);
+            g.Line(g.X(i1, j0), g.Y(i1, j0, H), g.X(i1, jm), g.Y(i1, jm, H + rise), C(Ramp.White, 2), 2); g.Line(g.X(i1, jm), g.Y(i1, jm, H + rise), g.X(i1, j1), g.Y(i1, j1, H), C(Ramp.White, 2), 2);
+            // plant rooms and vents in the four corners
+            foreach (double ci in new[] { i0 + 0.35, i1 - 1.15 })
+                foreach (double cj in new[] { j0 + 0.8, j1 - 1.8 })
+                {
+                    g.Box(ci, cj, z(cj + 0.4) - 1, 0.8, 0.8, 8, Ramp.Steel);
+                    g.Box(ci + 0.15, cj + 1.05, z(cj + 1.2) - 1, 0.35, 0.35, 5, Ramp.Concrete);
+                }
         }
 
         // ---------- the car park ----------

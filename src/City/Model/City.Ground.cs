@@ -25,6 +25,7 @@ namespace ClaudeTogether
             if (Forecourt.Inside(i, j)) return Forecourt.GroundAt(i, j);                                      // and its forecourt lies between it and the city
             if (Campus.Inside(i, j)) return Campus.GroundAt(i, j);                                            // the school campus, walks and all
             if (Funfair.Inside(i, j)) return Funfair.GroundAt(i, j);                                          // and the funfair
+            if (Mall.Inside(i, j)) return Ground.Plaza;                                                       // the paving round the mall
             if (i < CityMap.IMin || i >= CityMap.IMax || j < CityMap.JMin) return Ground.Rock;
             int li = Loc(i), lj = Loc(j), bi = Block(i), bj = Block(j);
             if (CityMap.AvenueRow(j))                                                                         // the main avenue: lanes, the tracks of the tram between them
@@ -49,8 +50,8 @@ namespace ClaudeTogether
             return tg;
         }
 
-        /// <summary>Is a place behind a fence (the campus, the funfair): no walker of the streets goes there.</summary>
-        public static bool Fenced(double i, double j) { return Campus.Inside(i, j) || Funfair.Inside(i, j); }
+        /// <summary>Is a place closed to the streets (the fenced campus and funfair, the ground of the mall): no walker of the streets goes there.</summary>
+        public static bool Fenced(double i, double j) { return Campus.Inside(i, j) || Funfair.Inside(i, j) || Mall.Inside(i, j); }
 
         public static bool IsIntersection(int i, int j) { return Loc(i) < 2 && Loc(j) < 2; }
     }
