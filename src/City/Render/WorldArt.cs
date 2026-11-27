@@ -120,6 +120,7 @@ namespace ClaudeTogether
                 case 6: kind = InteriorKind.Mosque; return true;
                 case 7: kind = InteriorKind.Police; return true;
                 case 18: kind = InteriorKind.Library; return true;
+                case 21: kind = InteriorKind.Gym; return true;
                 default: kind = InteriorKind.Bank; return false;
             }
         }

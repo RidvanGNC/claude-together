@@ -74,6 +74,86 @@ static class InteriorTests
         Library(Check);
         Mosque(Check);
         Station(Check);
+        Hall(Check);
+    }
+
+    static void Hall(Action<bool, string> Check)
+    {
+        Interior hall = GymInterior.Make();
+        string wrong = "";
+        foreach (RoomThing t in hall.Things) if (t.I0 < -0.01 || t.J0 < -0.01 || t.I1 > hall.W + 0.01 || t.J1 > hall.D + 0.01 || t.I1 <= t.I0 || t.J1 <= t.J0) wrong += " out " + t.Kind;
+        for (int a = 0; a < hall.Things.Count; a++)
+            for (int b = a + 1; b < hall.Things.Count; b++)
+            {
+                RoomThing x = hall.Things[a], y = hall.Things[b];
+                if (x.Solid && y.Solid && x.I0 < y.I1 - 0.01 && y.I0 < x.I1 - 0.01 && x.J0 < y.J1 - 0.01 && y.J0 < x.J1 - 0.01) wrong += " " + x.Kind + "/" + y.Kind;
+            }
+        foreach (WallThing w in hall.Walls) if (w.A < 0 || w.B > (w.North ? hall.W : hall.D) || w.B <= w.A || w.Z1 > 52) wrong += " wall " + w.Kind;
+        Check(wrong == "", "gym: everything stands inside the hall, nothing solid stands in another, the wall things are on their walls" + wrong);
+
+        string noWay = "";
+        foreach (RoomSpot s in hall.Spots)
+        {
+            if (!hall.Walkable(s.FromI, s.FromJ)) noWay += " " + s.Group + s.Index + " blocked";
+            else if (hall.Path(hall.DoorI, hall.D - 0.25, s.FromI, s.FromJ) == null) noWay += " " + s.Group + s.Index;
+        }
+        Check(noWay == "" && hall.SpotsOf("seat").Count >= GymLife.MaxSpectators && hall.SpotsOf("benchA").Count == GymLife.TeamSize && hall.SpotsOf("benchB").Count == GymLife.TeamSize,
+            "gym: from the door there is a way to the foot of every seat and bench, with seats for those who watch" + noWay);
+
+        // an hour of games
+        string bad = ""; int games = 0, points = 0, baskets = 0, whistles = 0, crowd = 0, rotations = 0, threes = 0; bool basket = false, volley = false, netRight = true; int mostTouches = 0;
+        for (int seed = 1; seed <= 3; seed++)
+        {
+            GymLife life = new GymLife(seed);
+            int[] was = { 0, 0 }; RoomPerson[] served = new RoomPerson[2]; double still = 0; int lastSum = -1;
+            for (int step = 0; step < 36000; step++)
+            {
+                life.Step(0.1, 14.0);
+                basket |= life.Now == Game.Basketball; volley |= life.Now == Game.Volleyball;
+                if (life.Now == Game.Basketball && life.NetUp || life.Now == Game.Volleyball && !life.NetUp) netRight = false;
+                if (life.Now == Game.Volleyball) mostTouches = Math.Max(mostTouches, life.Touches);
+                for (int side = 0; side < 2; side++)
+                {
+                    int d = life.Score[side] - was[side];
+                    if (d == 3) threes++;
+                    if (d < 0 && life.Score[side] != 0) bad = " score went back";
+                    if (d > 3) bad = " more than three at once";
+                    was[side] = life.Score[side];
+                    if (life.Now == Game.Volleyball) { RoomPerson server = life.InPlace(side, 0); if (served[side] != null && served[side] != server) rotations++; served[side] = server; } else served[side] = null;
+                }
+                // a game must go on: the score cannot stand still for two minutes (a drought of a minute does happen)
+                if (life.Now == Game.Basketball || life.Now == Game.Volleyball) { int sum = life.Score[0] + life.Score[1]; if (sum == lastSum) still += 0.1; else { still = 0; lastSum = sum; } if (still > 120) bad = " nothing happens in the game " + life.Now + " at " + life.Time.ToString("0"); } else { still = 0; lastSum = -1; }
+                GymBall ball = life.ball;
+                if (ball.I < -0.01 || ball.I > 20.01 || ball.J < -0.01 || ball.J > 14.01 || ball.Z < 0 || ball.Z > 110) bad = " the ball got away " + ball.I.ToString("0.0") + "," + ball.J.ToString("0.0") + "," + ball.Z.ToString("0");
+                int players = 0;
+                foreach (RoomPerson p in life.People)
+                {
+                    if (p.I < -0.01 || p.J < -0.01 || p.I > life.Room.W + 0.01 || p.J > life.Room.D + 0.01) bad = " outside";
+                    if (p.Role == GymLife.TeamA || p.Role == GymLife.TeamB) { players++; if (p.J < 2.7) bad = " a player in the seats"; }
+                    if (p.Role == GymLife.Spectator && p.Arrived && p.State == "watch" && Math.Abs(p.Lift - GymInterior.RowHigh((int)Math.Round((p.J - GymInterior.RowJ(0)) / 0.8))) > 0.5) bad = " a watcher floats";
+                    if (p.Role == GymLife.Spectator && !p.Leaving && p.Lift == 0 && p.Walking && p.Way.Count > 0 && p.Way[0].Length == 2 && p.J > 3.0 && !life.Room.Walkable(p.I, p.J)) bad = " a watcher crosses the court at " + p.I.ToString("0.0") + "," + p.J.ToString("0.0");
+                }
+                if (players != GymLife.TeamSize * 2) bad = " players " + players;
+                crowd = Math.Max(crowd, life.People.Count(p => p.Role == GymLife.Spectator));
+                if (life.People.Where(p => p.Spot != null && !p.Leaving).GroupBy(p => p.Spot).Any(g => g.Count() > 1)) bad = " two on one place";
+            }
+            games += life.Games; points += life.Points; baskets += life.Baskets; whistles += life.Whistles;
+        }
+        Check(bad == "" && netRight, "gym: through three hours the ball stays in the hall, players stay off the seats, the games go on and the net hangs only for volleyball" + bad);
+        Check(basket && volley && games >= 30 && points >= 900 && baskets >= 150 && threes >= 20 && whistles > games && crowd >= 20,
+            "gym: both games are played with points and baskets, threes among them, the teacher whistles and pupils watch (" + games + " games, " + points + " points, " + baskets + " baskets, " + threes + " threes, " + crowd + " watching at the most)");
+        Check(mostTouches == 3 && rotations >= 100, "gym: in volleyball a side plays the ball up to three times and moves round when it wins the serve (" + rotations + " moves)");
+
+        GymLife late = new GymLife(5);
+        for (int step = 0; step < 6000; step++) late.Step(0.1, 22.5);
+        bool quiet = late.Now == Game.Practice && late.People.Count == 2 && late.Baskets >= 8 && late.Score[0] + late.Score[1] == 0 && !late.NetUp;
+        for (int step = 0; step < 3000; step++) late.Step(0.1, 9.0);
+        bool morning = late.Now != Game.Practice && late.People.Count(p => p.Role == GymLife.TeamA) == GymLife.TeamSize;
+        for (int step = 0; step < 600; step++) late.Step(0.1, 21.5);
+        Check(quiet && morning && late.Now == Game.Practice && late.People.Count == 2, "gym: late at night two practise at a hoop; the games begin in the morning and end in the evening");
+        GymLife one = new GymLife(9), two = new GymLife(9);
+        for (int step = 0; step < 6000; step++) { one.Step(0.1, 12); two.Step(0.1, 12); }
+        Check(one.Score[0] == two.Score[0] && one.People.Count == two.People.Count && one.People.Zip(two.People, (a, b) => Math.Abs(a.I - b.I) + Math.Abs(a.J - b.J)).All(d => d < 1e-9), "gym: the same seed gives the same day");
     }
 
     static void Station(Action<bool, string> Check)

@@ -70,12 +70,15 @@ namespace ClaudeTogether
         /// <summary>What the room itself does in a moment (new visitors, doors).</summary>
         protected abstract void Think(double dt, double hour);
 
+        /// <summary>How fast somebody walks (tiles a second): players run.</summary>
+        protected virtual double SpeedOf(RoomPerson p) { return Speed; }
+
         /// <summary>What one person does next; called every step.</summary>
         protected abstract void Act(RoomPerson p, double dt, double hour);
 
         void Walk(RoomPerson p, double dt)
         {
-            double left = Speed * dt;
+            double left = SpeedOf(p) * dt;
             while (left > 0 && p.Way.Count > 0)
             {
                 double[] to = p.Way[0];                      // a place to walk to, with a height on the way up or down a stair

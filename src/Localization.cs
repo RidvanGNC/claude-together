@@ -398,7 +398,7 @@ namespace ClaudeTogether
             { "Make a new map of the city", "Şehir için yeni bir harita yap" },
             { "BANK", "BANKA" }, { "QUEUE", "SIRA" }, { "COUNTER", "GİŞE" },
             { "MARKET", "MARKET" }, { "Market", "Market" }, { "DAIRY", "SÜT" }, { "BAKERY", "FIRIN" }, { "GREENGROCER", "MANAV" }, { "STOCKROOM", "DEPO" }, { "BUTCHER", "KASAP" },
-            { "POLICE", "POLİS" }, { "Police station", "Karakol" }, { "CHIEF", "AMİRLİK" }, { "EVIDENCE", "DELİL" }, { "INQUIRIES", "DANIŞMA" },
+            { "POLICE", "POLİS" }, { "Police station", "Karakol" }, { "Gym", "Spor salonu" }, { "CHANGING", "SOYUNMA" }, { "PRACTICE", "ANTRENMAN" }, { "BASKETBALL", "BASKETBOL" }, { "VOLLEYBALL", "VOLEYBOL" }, { "CHIEF", "AMİRLİK" }, { "EVIDENCE", "DELİL" }, { "INQUIRIES", "DANIŞMA" },
             { "DONER", "DÖNER" },
             { "COFFEE", "KAHVE" },
             { "Dumpster", "Çöp konteyneri" },

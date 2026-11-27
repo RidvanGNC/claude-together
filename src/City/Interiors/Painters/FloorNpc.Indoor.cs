@@ -6,7 +6,7 @@ namespace ClaudeTogether
 {
     static partial class FloorNpc
     {
-        /// <summary>The clothes of people at work indoors: 4 staff in a blue shirt, 5 a manager in a dark suit, 6 a shop assistant in green, 7 a baker, 8 a butcher in white, 9 a police officer, 10 the chief of the station.</summary>
+        /// <summary>The clothes of people at work indoors: 4 staff in a blue shirt, 5 a manager in a dark suit, 6 a shop assistant in green, 7 a baker, 8 a butcher in white, 9 a police officer, 10 the chief of the station, 11 and 12 the two sides of a game, 13 the referee.</summary>
         static void Uniform(Look c, int kind)
         {
             if (kind == 4) { c.Shirt = 0x2E6AAE; c.Pants = 0x2A2F44; }
@@ -16,12 +16,26 @@ namespace ClaudeTogether
             if (kind == 8) { c.Shirt = 0xF2F2EE; c.Pants = 0x33384A; c.Long = false; }
             if (kind == 9) { c.Shirt = 0x3A6AB0; c.Pants = 0x1E2438; c.Long = false; }
             if (kind == 10) { c.Shirt = 0x243252; c.Pants = 0x1A2034; c.Long = false; }
+            if (kind == 11) { c.Shirt = 0xD8382E; c.Pants = 0x8A1E1A; c.Shoes = 0xF2F2EE; }
+            if (kind == 12) { c.Shirt = 0x2E6AD0; c.Pants = 0x1A3A7A; c.Shoes = 0xF2F2EE; }
+            if (kind == 13) { c.Shirt = 0xE8E8E4; c.Pants = 0x22242C; c.Long = false; }
         }
 
         /// <summary>What is worn over the clothes: the aprons and white hats of the bakery and the butcher. The top of the body at the row top.</summary>
         static void WorkWear(Px p, int kind, int fx, int top, Facing face)
         {
             if (kind == 9 || kind == 10) { PoliceCap(p, kind, fx, top, face); return; }
+            if (kind == 11 || kind == 12)                                                        // the number on the shirt
+            {
+                if (face == Facing.Up || face == Facing.Down) { int number = Pal.Shift(0xFAFAF4); p.R(fx - 1, top + 2, 2, 3, number); p.P(fx - 2, top + 2, number); }
+                return;
+            }
+            if (kind == 13)                                                                      // the referee's stripes
+            {
+                int stripe = Pal.Shift(0x22242C);
+                for (int k = -3; k <= 3; k += 2) p.R(fx + k, top, 1, 5, stripe);
+                return;
+            }
             if (kind != 6 && kind != 7 && kind != 8) return;
             bool front = face == Facing.Down;
             int apron = Pal.Shift(kind == 6 ? 0x1E5A3A : (kind == 7 ? 0xC89A5A : 0xB83A38));

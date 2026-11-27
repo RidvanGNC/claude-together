@@ -28,6 +28,7 @@ namespace ClaudeTogether
             else if (kind == InteriorKind.Library) life = new LibraryLife(20262);
             else if (kind == InteriorKind.Mosque) life = new MosqueLife(20263);
             else if (kind == InteriorKind.Police) life = new PoliceLife(20264);
+            else if (kind == InteriorKind.Gym) life = new GymLife(20265);
             else life = new BankLife(20260);
             TellPrayerTimes(life);
             life.WarmUp(90, clockNow.TimeOfDay.TotalHours - 90.0 / 3600);          // the minute and a half before now, so it ends at the present

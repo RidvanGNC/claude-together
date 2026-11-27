@@ -50,6 +50,7 @@ namespace ClaudeTogether
                 case InteriorKind.Library: return "Library";
                 case InteriorKind.Mosque: return "Mosque";
                 case InteriorKind.Police: return "Police station";
+                case InteriorKind.Gym: return "Gym";
                 default: return "Bank";
             }
         }

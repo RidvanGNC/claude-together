@@ -141,13 +141,14 @@ namespace ClaudeTogether
             public virtual void Held(Px p, RoomPerson who, int fx, int fy, Facing face) { if (who.Carry != 0) Carried(p, who.Carry, fx, fy, face, who.Style); }
         }
 
-        static readonly RoomStyle bankStyle = new BankStyle(), marketStyle = new MarketStyle(), libraryStyle = new LibraryStyle(), mosqueStyle = new MosqueStyle(), policeStyle = new PoliceStyle();
+        static readonly RoomStyle bankStyle = new BankStyle(), marketStyle = new MarketStyle(), libraryStyle = new LibraryStyle(), mosqueStyle = new MosqueStyle(), policeStyle = new PoliceStyle(), gymStyle = new GymStyle();
 
         static RoomStyle StyleOf(Interior r)
         {
             if (r.Kind == InteriorKind.Market) return marketStyle;
             if (r.Kind == InteriorKind.Library) return libraryStyle;
             if (r.Kind == InteriorKind.Police) return policeStyle;
+            if (r.Kind == InteriorKind.Gym) return gymStyle;
             return r.Kind == InteriorKind.Mosque ? mosqueStyle : bankStyle;
         }
 
@@ -267,7 +268,7 @@ namespace ClaudeTogether
             RoomStyle style = StyleOf(life.Room);
             int look = style.Look(q);
             int x = g.X(q.I, q.J), y = g.Y(q.I, q.J, q.Lift);
-            Box3 box = sit ? new Box3(q.I - 0.13, q.I + 0.13, q.J - 0.12, q.J + 0.1, q.Kid ? 5.1 : 6.1, q.Kid ? 15 : 20) : new Box3(q.I - 0.12, q.I + 0.12, q.J - 0.1, q.J + 0.1, q.Lift + 0.5, q.Lift + (q.Kid ? 11 : 16));
+            Box3 box = sit ? new Box3(q.I - 0.13, q.I + 0.13, q.J - 0.12, q.J + 0.1, q.Lift + (q.Kid ? 5.1 : 6.1), q.Lift + (q.Kid ? 15 : 20)) : new Box3(q.I - 0.12, q.I + 0.12, q.J - 0.1, q.J + 0.1, q.Lift + 0.5, q.Lift + (q.Kid ? 11 : 16));
             Facing face = q.Walking ? (q.Face == Heading.North || q.Face == Heading.West ? Facing.Up : (q.Face == Heading.East ? Facing.Right : Facing.Left))
                 : (q.Face == Heading.South ? Facing.Down : (q.Face == Heading.East ? Facing.Right : Facing.Up));
             int step = q.Walking ? (int)(q.Walked * 3.2) % 4 : 0;

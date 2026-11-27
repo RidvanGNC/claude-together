@@ -177,3 +177,12 @@ Her aşama ayrı commit olur, ekran görüntüsüyle doğrulanır ve onaya sunul
 - Planın farkı: amir odasında bayrak direği yok; delil dolabı arka duvarda.
 - Testler: `tests/InteriorTests.cs` ("police:").
 - Sırada: okulun kapalı spor salonu.
+
+## 10. Aşama 5: okulun kapalı spor salonu (2026-11-27)
+
+- Yapıldı: kampüsteki spor salonunun üstünde "Spor salonu" balonu. Parke zeminde basketbol (boyalı alanlar, üçlük çizgisi) ve sarı voleybol çizgileri, iki pota (pano, çember, file), voleybol direkleri ve yalnız voleybolda gerilen file, üç sıralı tribün, soyunma odası kapıları, jimnastik merdivenleri, skorbord, yüksek pencereler, flamalar, yedek bankları, skor masası, parmaklıklı malzeme köşesi (top arabası, minderler, kasa).
+- Maç: 08-21 arasında altışar kişilik iki takım sırayla basketbol ve voleybol oynar (her biri 4 dakika, arada 45 saniye mola). Basketbolda top sürme, pas, top kapma, çemberden geçen atışlar (uzaktan üçlük), ribaunt; voleybolda servis, karşılama, pas, smaç, her rallide sayı ve servis kazanınca dönüş. Skorbord oyunu, sayıyı ve süreyi gösterir; öğretmen düdük çalar; öğrenciler tribüne çıkıp sayılarda ellerini kaldırır. Gece iki kişi antrenman yapar.
+- Karar: bayrak ve portre sorusu karakol için "hayır" diye yanıtlandı; spor salonuna da eklenmedi.
+- Planın farkları: soyunma kapıları sağ duvar yerine arka duvarın sağ ucunda (sağ duvar bakış yönünde kesik); basketbol dörder kişiyle oynanır (kalan ikisi yedek bankında).
+- Testler: `tests/InteriorTests.cs` ("gym:").
+- Sırada: havalimanı lobisi ve bekleme bloğu.
