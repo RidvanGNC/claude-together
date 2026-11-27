@@ -41,6 +41,8 @@ namespace ClaudeTogether
             for (double i = 11.9; i < 15.6; i += 0.5) for (double j = 9.1; j < 11.6; j += 0.5) g.P.P(g.X(i, j), g.Y(i, j, 0), C(Ramp.Yellow, 1));
             g.Top(r.DoorFrom, r.D - 0.85, 0, r.DoorTo - r.DoorFrom, 0.85, C(Ramp.Green, 0));
             g.Top(r.DoorFrom + 0.15, r.D - 0.72, 0, r.DoorTo - r.DoorFrom - 0.3, 0.6, C(Ramp.Green, 1));
+            foreach (double[] sheet in new[] { new[] { 1.2, 2.15 }, new[] { 3.6, 1.9 }, new[] { 3.95, 1.45 }, new[] { 5.55, 1.7 }, new[] { 7.95, 2.1 }, new[] { 5.2, 1.35 } })       // sheets that fell on the floor
+                g.Top(sheet[0], sheet[1], 0, 0.2, 0.28, C(Ramp.White, 3));
             for (double i = 1.7; i < 9.7; i += 0.5) g.Line(g.X(i, 5.55), g.Y(i, 5.55, 0), g.X(i + 0.28, 5.55), g.Y(i + 0.28, 5.55, 0), C(Ramp.Yellow, 2), 2);
         }
 
@@ -428,6 +430,9 @@ namespace ClaudeTogether
                     s.Box(blue, 3.5, 5, v - 0.5, v, 8.4, 9.4); s.Box(red, w - 5, w - 3.5, v - 0.5, v, 8.4, 9.4);
                     s.Frustum(RMat.Glassy(1), 'z', w / 2, v / 2, 12, 8, 4, 3.6, 10); s.Frustum(blue, 'z', w / 2, v / 2, 20, 1, 2, 1.5, 8);
                     break;
+                case BankThing.SteelFiles: case BankThing.Sideboard: case BankThing.BinderShelf: case BankThing.GlassCabinet:
+                case BankThing.Copier: case BankThing.ArchiveBoxes: case BankThing.PaperDesk: case BankThing.PaperPile:
+                    return MakeBackOffice(t);
                 default:
                     s.Box(stone, 0, w, 0, v, 0, Math.Max(2, h));
                     break;

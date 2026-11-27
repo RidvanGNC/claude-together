@@ -7,7 +7,8 @@ namespace ClaudeTogether
     static class BankThing
     {
         public const int Counter = 1, Atm = 2, Seat = 3, SeatBack = 4, Kiosk = 5, Desk = 6, Chair = 7, GlassI = 8, GlassJ = 9, VaultWallI = 10, VaultWallJ = 11, VaultDoor = 12,
-                         Boxes = 13, VaultTable = 14, Booth = 15, BossDesk = 16, Cabinet = 17, Plant = 18, Water = 19, Gate = 20;
+                         Boxes = 13, VaultTable = 14, Booth = 15, BossDesk = 16, Cabinet = 17, Plant = 18, Water = 19, Gate = 20,
+                         SteelFiles = 21, Sideboard = 22, BinderShelf = 23, GlassCabinet = 24, Copier = 25, ArchiveBoxes = 26, PaperDesk = 27, PaperPile = 28;
         public const int Window = 101, Sign = 102, Display = 103, Clock = 104, Poster = 105, AtmSign = 106, Camera = 107;
     }
 
@@ -37,6 +38,23 @@ namespace ClaudeTogether
                 r.Spot("teller", i, 2.98, i, 2.4, Heading.South, true);
                 r.Spot("window", i, 4.95, i, 5.3, Heading.North, false);
             }
+            // the back office behind the tellers: different cabinets along the two far walls, two desks heaped with papers, bundles on the floor
+            r.Add(BankThing.SteelFiles, 0.1, 0.05, 1.0, 0.6, 28);
+            r.Add(BankThing.Sideboard, 1.1, 0.05, 2.75, 0.55, 15);
+            r.Add(BankThing.BinderShelf, 2.85, 0.05, 3.8, 0.55, 31);
+            r.Add(BankThing.SteelFiles, 3.9, 0.05, 4.65, 0.6, 22).Seed = 1;
+            r.Add(BankThing.GlassCabinet, 4.75, 0.05, 6.0, 0.55, 30);
+            r.Add(BankThing.Copier, 6.15, 0.05, 7.05, 0.65, 17);
+            r.Add(BankThing.SteelFiles, 7.2, 0.05, 8.3, 0.6, 21).Seed = 2;      // low: the number display hangs above it
+            r.Add(BankThing.ArchiveBoxes, 8.4, 0.05, 9.35, 0.65, 24);
+            r.Add(BankThing.BinderShelf, 0.05, 0.75, 0.55, 1.95, 27).Seed = 1;
+            r.Add(BankThing.SteelFiles, 0.05, 2.05, 0.6, 2.75, 20).Seed = 3;
+            r.Add(BankThing.ArchiveBoxes, 0.05, 2.85, 0.6, 3.55, 16).Seed = 1;
+            r.Add(BankThing.PaperDesk, 1.45, 1.1, 3.25, 1.85, 12);
+            r.Add(BankThing.PaperDesk, 6.0, 1.15, 7.75, 1.9, 12).Seed = 1;
+            r.Add(BankThing.PaperPile, 3.45, 1.2, 3.85, 1.6, 12);
+            r.Add(BankThing.PaperPile, 8.1, 1.45, 8.5, 1.85, 9).Seed = 1;
+            r.Add(BankThing.PaperPile, 4.9, 0.75, 5.3, 1.1, 7).Seed = 2;
             // the cash machines along the left wall
             for (int k = 0; k < 3; k++)
             {
