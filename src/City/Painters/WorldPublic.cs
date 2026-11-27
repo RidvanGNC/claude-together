@@ -100,8 +100,9 @@ namespace ClaudeTogether
         }
 
         /// <summary>
-        /// The roof of the hospital: a stair house with a door to go inside, a flight of stairs from beside it up to the helicopter deck, and the deck itself standing high on steel
-        /// legs clear of everything on the roof, with its circle and H, a rim and lamps round it.
+        /// The roof of the hospital: a stair house with a door to go inside, two air units, and beside them a small helicopter deck on steel legs, reached by an open metal stair
+        /// (steps with gaps between them, two sloping stringers and a hand rail on posts). Everything stands inside the parapet, also on the screen: nothing sticks out over the
+        /// far edges of the roof.
         /// </summary>
         static void HospitalRoof(Iso g, CityBuilding b, double H)
         {
@@ -114,65 +115,81 @@ namespace ClaudeTogether
             }
             g.FaceL(b.I0, b.J0 + b.D, H, b.W, 3, C(Ramp.White, 2));
             g.FaceR(b.I0 + b.W, b.J0 + b.D, H, b.D, 3, C(Ramp.White, 1));
-            // the stair house with its door (the way inside), and two air units in front of it
-            double ci = b.I0 + 0.35, cj = b.J0 + 0.35;
-            g.Box(ci, cj, H, 1.1, 1.0, 18, Ramp.Concrete);
-            g.Box(ci - 0.06, cj - 0.06, H + 18, 1.22, 1.12, 2, Ramp.Stone);
-            int dx = g.X(ci + 0.62, cj + 1.0), dy = g.Y(ci + 0.62, cj + 1.0, H);
-            for (int c = 0; c < 9; c++) { int x = dx + c - 2, y = dy + (c - 2) / 2; g.P.R(x, y - 14, 1, 14, c == 0 || c == 8 ? C(Ramp.White, 3) : C(Ramp.Blue, 2)); g.P.R(x, y - 15, 1, 1, C(Ramp.White, 3)); if (c == 6) g.P.R(x, y - 7, 1, 2, C(Ramp.Yellow, 3)); }
-            g.P.R(dx + 1, dy - 18, 3, 2, Pal.Night ? Pal.WarmLight : C(Ramp.Cream, 3));                // the lamp over the door
-            g.Box(b.I0 + 0.4, b.J0 + 2.5, H, 0.7, 0.55, 6, Ramp.Steel);
-            g.Box(b.I0 + 1.35, b.J0 + 2.7, H, 0.45, 0.45, 5, Ramp.Steel);
-            // the deck: where it stands
-            double pi = b.I0 + 2.45, pj = b.J0 + 0.35, side = 2.15, pz = H + 20;
-            g.Top(pi + 0.1, pj + 0.1, H + 0.5, side - 0.2, side - 0.2, C(Ramp.Asphalt, 1));              // its shadow on the roof
-            // the stairs: from before the door along +i up to the deck, a solid flight with a pale edge on every step
-            double sj = b.J0 + 1.75, s0 = b.I0 + 0.75, wide = 0.55;
-            const int steps = 8;
-            double run = (pi - s0) / steps;
+
+            // everything below is one scene in pixels of the roof: u along i and v along j from its far corner, z above it
+            RayScene s = new RayScene();
+            RMat wall = RMat.Of(Ramp.Concrete), cap = RMat.Of(Ramp.Stone), steel = RMat.Of(Ramp.Steel, 1), light = RMat.Of(Ramp.White), dark = RMat.Of(Ramp.Dark, 1), rail = RMat.Of(Ramp.Yellow);
+            double deckU = b.W * 24 - 24, front = deckV + deckR * 0.92;                  // the deck stands near the right end of the roof; front: its edge towards the viewer
+            s.Shadow(deckU, deckV, 18, 18);
+            // the stair house with its door (the way inside)
+            s.Box(wall, 20, 38, 24, 46, 0, 17); s.Box(cap, 19.4, 38.6, 23.4, 46.6, 17, 19);
+            s.Box(light, 23.4, 34.6, 45.8, 46.4, 0, 14); s.Box(RMat.Of(Ramp.Blue), 24.4, 33.6, 45.9, 46.7, 0, 13); s.Box(rail, 31, 32.2, 46.4, 47, 6, 7.6);
+            s.Sphere(Pal.Night ? RMat.Lamp(Pal.WarmLight) : RMat.Of(Ramp.Cream, 1), 29, 46.8, 15.4, 1.1);
+            s.Box(RMat.Glassy(0), 37.8, 38.4, 29, 39, 8, 13);
+            // two air units with their fans
+            foreach (double u in new[] { 10.0, 28.0 })
+            {
+                s.Box(RMat.Of(Ramp.Steel), u, u + 13, 63, 76, 0, 6);
+                s.Frustum(dark, 'z', u + 6.5, 69.5, 6, 0.8, 4.6, 4.6, 10);
+                s.Box(steel, u + 2.2, u + 10.8, 69, 70, 6.8, 7.4);
+            }
+            // the deck: legs with braces, a net round it, an eight-sided plate
+            foreach (double du in new[] { -11.0, 11.0 })
+                foreach (double dv in new[] { -11.0, 11.0 }) s.Box(steel, deckU + du - 0.9, deckU + du + 0.9, deckV + dv - 0.9, deckV + dv + 0.9, 0, deckZ - 2.5);
+            SlantBar(s, dark, deckU - 10, deckU + 10, deckV + 10.6, deckV + 11.4, 1, deckZ - 4.5, 1.1);
+            SlantBar(s, dark, deckU + 10, deckU - 10, deckV + 10.6, deckV + 11.4, 1, deckZ - 4.5, 1.1);
+            s.Frustum(RMat.Of(Ramp.Steel, -1), 'z', deckU, deckV, deckZ - 3.2, 0.9, deckR + 1.8, deckR + 1.8, 8);
+            s.Frustum(RMat.Of(Ramp.Steel), 'z', deckU, deckV, deckZ - 2.5, 1.7, deckR, deckR, 8);
+            s.Frustum(RMat.Of(Ramp.Asphalt), 'z', deckU, deckV, deckZ - 0.8, 0.8, deckR - 0.6, deckR - 0.6, 8);
+            // the metal stair from the front of the roof up to the deck: open steps between two sloping stringers, a hand rail on posts at each side
+            const int steps = 7;
+            double v0 = front + 22, run = (v0 - front) / steps;
+            foreach (double u in new[] { deckU - 6.0, deckU + 5.0 })
+            {
+                SlantBarV(s, dark, u, u + 1.0, v0, front, 0, deckZ - 2.2, 1.8);
+                SlantBarV(s, rail, u, u + 1.0, v0, front - 1.0, 10, deckZ + 10 + deckZ / (v0 - front), 1.1);
+                for (int k = 0; k <= 2; k++)
+                {
+                    double v = v0 - (v0 - front) * k / 2.0, z = deckZ * k / 2.0;
+                    s.Box(rail, u, u + 1.0, v - 0.5, v + 0.5, Math.Max(0, z - 1), z + 10.5);
+                }
+            }
             for (int k = 0; k < steps; k++)
             {
-                double a = s0 + run * k;
-                int z = (int)Math.Round((pz - H) * (k + 1) / (double)steps);
-                g.Box(a, sj, H, run + 0.01, wide, z, C(Ramp.Steel, 1), C(Ramp.Steel, 0), C(k % 2 == 0 ? Ramp.White : Ramp.Concrete, 2));
-                g.Line(g.X(a, sj + wide), g.Y(a, sj + wide, H + z), g.X(a + run, sj + wide), g.Y(a + run, sj + wide, H + z), C(Ramp.Yellow, 3), 1);
+                double v = v0 - run * (k + 1), z = deckZ * (k + 1) / (double)steps;
+                s.Box(light, deckU - 5.0, deckU + 5.0, v + 0.2, v + run * 0.7, z - 0.9, z);
             }
-            foreach (double rj in new[] { sj, sj + wide })                                             // a hand rail on each side, on posts at its ends and in the middle
-            {
-                g.Line(g.X(s0, rj), g.Y(s0, rj, H + 11), g.X(pi, rj), g.Y(pi, rj, pz + 9), C(Ramp.Yellow, 2), 1);
-                for (int k = 0; k <= 2; k++) { double a = s0 + (pi - s0) * k / 2.0; double z = H + (pz - H) * k / 2.0 + (k == 0 ? 2 : 0); g.Line(g.X(a, rj), g.Y(a, rj, z), g.X(a, rj), g.Y(a, rj, z + 9), C(Ramp.Yellow, 1), 1); }
-            }
-            // the legs of the deck and the braces between them, the far ones first
-            double[][] legs = { new[] { pi + 0.25, pj + 0.25 }, new[] { pi + side - 0.25, pj + 0.25 }, new[] { pi + 0.25, pj + side - 0.25 }, new[] { pi + side - 0.25, pj + side - 0.25 } };
-            foreach (int[] br in new[] { new[] { 0, 1 }, new[] { 0, 2 }, new[] { 2, 3 }, new[] { 1, 3 } })
-            {
-                double[] m = legs[br[0]], n = legs[br[1]];
-                g.Line(g.X(m[0], m[1]), g.Y(m[0], m[1], H), g.X(n[0], n[1]), g.Y(n[0], n[1], pz - 3), C(Ramp.Steel, 0), 1);
-                g.Line(g.X(n[0], n[1]), g.Y(n[0], n[1], H), g.X(m[0], m[1]), g.Y(m[0], m[1], pz - 3), C(Ramp.Steel, 0), 1);
-            }
-            foreach (double[] leg in legs) g.Box(leg[0] - 0.06, leg[1] - 0.06, H, 0.12, 0.12, (int)(pz - H) - 3, Ramp.Steel);
-            // the deck: an eight-sided plate with a thick edge
-            double c1 = 0.45;
-            Func<double, Point[]> ring = delegate(double z)
-            {
-                return new[] { g.Pt(pi + c1, pj, z), g.Pt(pi + side - c1, pj, z), g.Pt(pi + side, pj + c1, z), g.Pt(pi + side, pj + side - c1, z),
-                               g.Pt(pi + side - c1, pj + side, z), g.Pt(pi + c1, pj + side, z), g.Pt(pi, pj + side - c1, z), g.Pt(pi, pj + c1, z) };
-            };
-            Point[] low = ring(pz - 4), top = ring(pz);
-            g.Poly(C(Ramp.Steel, 0), low);
-            for (int k = 2; k <= 6; k++) g.Poly(C(Ramp.Steel, k < 4 ? 1 : 2), low[k], low[(k + 1) % 8], top[(k + 1) % 8], top[k]);
-            g.Poly(C(Ramp.Dark, 2), top);
-            for (int k = 0; k < 8; k++) g.Line(top[k].X, top[k].Y, top[(k + 1) % 8].X, top[(k + 1) % 8].Y, C(Ramp.Yellow, 3), 1);
-            int hx = g.X(pi + side / 2, pj + side / 2), hy = g.Y(pi + side / 2, pj + side / 2, pz);
-            using (Pen ring2 = new Pen(Px.Rgb(C(Ramp.White, 3)), 1f)) { g.P.G.DrawEllipse(ring2, hx - 22, hy - 11, 44, 22); g.P.G.DrawEllipse(ring2, hx - 21, hy - 10, 42, 20); }
-            double mi = pi + side / 2, mj = pj + side / 2;                                              // the H, lying on the deck: two strokes along j and the bar between them along i
-            foreach (double o in new[] { -0.24, 0.24 }) g.Line(g.X(mi + o, mj - 0.36), g.Y(mi + o, mj - 0.36, pz), g.X(mi + o, mj + 0.36), g.Y(mi + o, mj + 0.36, pz), C(Ramp.Yellow, 3), 2);
-            g.Line(g.X(mi - 0.24, mj), g.Y(mi - 0.24, mj, pz), g.X(mi + 0.24, mj), g.Y(mi + 0.24, mj, pz), C(Ramp.Yellow, 3), 2);
+            Sprite sp = s.Render(true);
+            g.P.G.DrawImageUnscaled(sp.Bmp, g.X(b.I0, b.J0) - sp.Ax, g.Y(b.I0, b.J0, H) - sp.Ay);
+
+            // the circle and the H painted on the deck
+            double pz = H + deckZ, mi = b.I0 + deckU / 24.0, mj = b.J0 + deckV / 24.0;
+            int hx = g.X(mi, mj), hy = g.Y(mi, mj, pz);
+            using (Pen ring = new Pen(Px.Rgb(C(Ramp.White, 3)), 1f)) g.P.G.DrawEllipse(ring, hx - 19, hy - 10, 38, 19);
+            foreach (double o in new[] { -0.2, 0.2 }) g.Line(g.X(mi + o, mj - 0.28), g.Y(mi + o, mj - 0.28, pz), g.X(mi + o, mj + 0.28), g.Y(mi + o, mj + 0.28, pz), C(Ramp.Yellow, 3), 2);
+            g.Line(g.X(mi - 0.2, mj), g.Y(mi - 0.2, mj, pz), g.X(mi + 0.2, mj), g.Y(mi + 0.2, mj, pz), C(Ramp.Yellow, 3), 2);
             for (int k = 0; k < 8; k++)                                                                 // the lamps round the rim
             {
-                g.P.R(top[k].X - 1, top[k].Y - 2, 2, 2, Pal.Night ? Pal.NeonGreen : C(Ramp.Green, 3));
-                if (Pal.Night && curGlows != null) curGlows.Add(new[] { top[k].X - 2, top[k].Y - 3, 3, 3, Pal.NeonGreen });
+                double an = k * Math.PI / 4 + Math.PI / 8, u = deckU + (deckR - 1.4) * Math.Cos(an), v = deckV + (deckR - 1.4) * Math.Sin(an);
+                int x = g.X(b.I0 + u / 24.0, b.J0 + v / 24.0), y = g.Y(b.I0 + u / 24.0, b.J0 + v / 24.0, pz);
+                g.P.R(x - 1, y - 1, 2, 2, Pal.Night ? Pal.NeonGreen : C(Ramp.Green, 3));
+                if (Pal.Night && curGlows != null) curGlows.Add(new[] { x - 2, y - 2, 3, 3, Pal.NeonGreen });
             }
+        }
+
+        // the helicopter deck on the roof of the hospital: how far its middle is from the back of the roof, its radius and its height, in pixels of the roof
+        const double deckV = 36, deckR = 20, deckZ = 14;
+
+        /// <summary>A sloping bar along u, from the height z0 at u0 to the height z1 at u1, from v0 to v1 across and <paramref name="thick"/> high.</summary>
+        static void SlantBar(RayScene s, RMat m, double u0, double u1, double v0, double v1, double z0, double z1, double thick)
+        {
+            s.Hull(m, u0, v0, z0, u0, v1, z0, u1, v0, z1, u1, v1, z1, u0, v0, z0 + thick, u0, v1, z0 + thick, u1, v0, z1 + thick, u1, v1, z1 + thick);
+        }
+
+        /// <summary>The same along v: from the height z0 at v0 to the height z1 at v1, from u0 to u1 across.</summary>
+        static void SlantBarV(RayScene s, RMat m, double u0, double u1, double v0, double v1, double z0, double z1, double thick)
+        {
+            s.Hull(m, u0, v0, z0, u1, v0, z0, u0, v1, z1, u1, v1, z1, u0, v0, z0 + thick, u1, v0, z0 + thick, u0, v1, z1 + thick, u1, v1, z1 + thick);
         }
 
         /// <summary>The post office: a small cream building with a yellow band and the name, a red canopy, a flag, a mailbox in front.</summary>
