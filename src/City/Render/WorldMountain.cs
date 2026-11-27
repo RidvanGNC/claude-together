@@ -269,7 +269,7 @@ namespace ClaudeTogether
                 int faceCell = plane - 1;
                 int cellLo = north ? jw0 : iw0;
                 if (faceCell < cellLo || faceCell >= cellLo + ChunkPx) continue;       // the face is not in this chunk
-                int ah = m.Kind == 2 ? 24 : 16, half = m.Kind == 2 ? (int)((m.A1 - m.A0) * 12) : 11, c = (int)((m.A0 + m.A1) * 12);
+                int ah = (int)(m.Kind == 2 ? PortalCars + 5 : PortalWalk + 4), half = m.Kind == 2 ? (int)((m.A1 - m.A0) * 12) : 11, c = (int)((m.A0 + m.A1) * 12);
                 int v0 = c - half, v1 = c + half;
                 int lo = north ? iw0 : jw0, hi = lo + ChunkPx;
                 for (int a = v0 - 5; a < v1 + 5; a++)
