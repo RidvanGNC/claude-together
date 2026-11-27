@@ -105,7 +105,7 @@ namespace ClaudeTogether
         public static Rectangle OfficeRect, BinRect;
 
         /// <summary>A building one can enter, where its picture was drawn (map pixels): set when the city is drawn.</summary>
-        sealed class Entrance { public InteriorKind Kind; public int Variant; public string Id; public Bitmap Bmp; public int Sx, Sy; }
+        sealed class Entrance { public InteriorKind Kind; public int Variant; public string Id; public Bitmap Bmp; public int Sx, Sy; public bool OnRoof; public int RoofX, RoofY; }
 
         static readonly List<Entrance> entrances = new List<Entrance>();
 
@@ -121,6 +121,8 @@ namespace ClaudeTogether
                 case 7: kind = InteriorKind.Police; return true;
                 case 18: kind = InteriorKind.Library; return true;
                 case 21: kind = InteriorKind.Gym; return true;
+                case 29: kind = InteriorKind.Lobby; return true;
+                case 26: kind = InteriorKind.Gates; return true;
                 default: kind = InteriorKind.Bank; return false;
             }
         }

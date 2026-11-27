@@ -64,6 +64,36 @@ namespace ClaudeTogether
             return s;
         }
 
+        // where a room lies in the picture: the zoom, the place of its far corner in the buffer, and the part of the picture it fills
+        static void RoomPlace(Interior r, out Rectangle clip, out int z, out int bw, out int bh, out int ox, out int oy)
+        {
+            clip = Area.IsEmpty ? FloorArt.Building() : Area;
+            z = RoomZoomNow(r); bw = (int)Math.Ceiling(clip.Width / (double)z); bh = (int)Math.Ceiling(clip.Height / (double)z);
+            double cx = (r.W - r.D) * Iso.HW / 2.0, cy = ((r.W + r.D) * Iso.HH - WallH) / 2.0;
+            ox = (int)Math.Round(bw / 2.0 - cx - roomPanX); oy = (int)Math.Round(bh / 2.0 - cy - roomPanY);
+        }
+
+        /// <summary>The door into another room under a point of the picture, or null.</summary>
+        public static RoomPortal RoomPortalAt(Interior r, Point at)
+        {
+            Rectangle clip; int z, bw, bh, ox, oy;
+            RoomPlace(r, out clip, out z, out bw, out bh, out ox, out oy);
+            if (!clip.Contains(at)) return null;
+            foreach (RoomPortal portal in r.Portals)
+            {
+                WallThing w = portal.Wall;
+                Iso g = new Iso(null, ox, oy);
+                Point[] quad = WallQuad(g, w.North, w.A - 0.2, w.B + 0.2, 0, w.Z1 + 2);
+                for (int k = 0; k < quad.Length; k++) quad[k] = new Point(clip.X + quad[k].X * z, clip.Y + quad[k].Y * z);
+                using (System.Drawing.Drawing2D.GraphicsPath path = new System.Drawing.Drawing2D.GraphicsPath())
+                {
+                    path.AddPolygon(quad);
+                    if (path.IsVisible(at)) return portal;
+                }
+            }
+            return null;
+        }
+
         /// <summary>The picture of a room in a moment: the hour sets the light and what one sees through the windows.</summary>
         public static void DrawRoom(Px p, AnimFrame f, InteriorLife life)
         {
@@ -73,11 +103,9 @@ namespace ClaudeTogether
             double keepLevel = Pal.Level, keepWarm = Pal.Warmth;
             Pal.Level = evening ? 0.88 : 1.0; Pal.Warmth = evening ? 0.35 : f.Warmth * 0.4;
             roomLight = evening ? "n" : "d";
-            Rectangle clip = Area.IsEmpty ? FloorArt.Building() : Area;
-            int z = RoomZoomNow(r), bw = (int)Math.Ceiling(clip.Width / (double)z), bh = (int)Math.Ceiling(clip.Height / (double)z);
+            Rectangle clip; int z, bw, bh, ox, oy;
+            RoomPlace(r, out clip, out z, out bw, out bh, out ox, out oy);
             if (roomBuf == null || roomBuf.Width != bw || roomBuf.Height != bh) { if (roomBuf != null) roomBuf.Dispose(); roomBuf = new Bitmap(bw, bh, PixelFormat.Format32bppPArgb); }
-            double cx = (r.W - r.D) * Iso.HW / 2.0, cy = ((r.W + r.D) * Iso.HH - WallH) / 2.0;
-            int ox = (int)Math.Round(bw / 2.0 - cx - roomPanX), oy = (int)Math.Round(bh / 2.0 - cy - roomPanY);
             using (Graphics bg = Graphics.FromImage(roomBuf))
             using (Px bp = new Px(bg))
             {
@@ -141,7 +169,7 @@ namespace ClaudeTogether
             public virtual void Held(Px p, RoomPerson who, int fx, int fy, Facing face) { if (who.Carry != 0) Carried(p, who.Carry, fx, fy, face, who.Style); }
         }
 
-        static readonly RoomStyle bankStyle = new BankStyle(), marketStyle = new MarketStyle(), libraryStyle = new LibraryStyle(), mosqueStyle = new MosqueStyle(), policeStyle = new PoliceStyle(), gymStyle = new GymStyle();
+        static readonly RoomStyle bankStyle = new BankStyle(), marketStyle = new MarketStyle(), libraryStyle = new LibraryStyle(), mosqueStyle = new MosqueStyle(), policeStyle = new PoliceStyle(), gymStyle = new GymStyle(), lobbyStyle = new LobbyStyle(), gatesStyle = new GatesStyle();
 
         static RoomStyle StyleOf(Interior r)
         {
@@ -149,6 +177,8 @@ namespace ClaudeTogether
             if (r.Kind == InteriorKind.Library) return libraryStyle;
             if (r.Kind == InteriorKind.Police) return policeStyle;
             if (r.Kind == InteriorKind.Gym) return gymStyle;
+            if (r.Kind == InteriorKind.Lobby) return lobbyStyle;
+            if (r.Kind == InteriorKind.Gates) return gatesStyle;
             return r.Kind == InteriorKind.Mosque ? mosqueStyle : bankStyle;
         }
 
@@ -237,7 +267,14 @@ namespace ClaudeTogether
         static void Carried(Px p, int what, int fx, int fy, Facing face, int style)
         {
             int dx = face == Facing.Left ? -6 : 4;
-            if (what == 1)
+            if (what == 8)                                               // a case on wheels, drawn along beside its owner
+            {
+                Ramp shell = new[] { Ramp.Red, Ramp.Blue, Ramp.Slate, Ramp.Green, Ramp.Orange }[(style >> 6) % 5];
+                p.R(fx + dx + 1, fy - 9, 1, 3, C(Ramp.Steel, 0)); p.R(fx + dx + 3, fy - 9, 1, 3, C(Ramp.Steel, 0)); p.R(fx + dx + 1, fy - 9, 3, 1, C(Ramp.Steel, 1));
+                p.R(fx + dx, fy - 6, 5, 6, C(shell, 2)); p.R(fx + dx, fy - 6, 5, 1, C(shell, 3)); p.R(fx + dx + 2, fy - 5, 1, 5, C(shell, 1));
+                p.P(fx + dx, fy, 0x14161C); p.P(fx + dx + 4, fy, 0x14161C);
+            }
+            else if (what == 1)
             {
                 p.R(fx + dx - 1, fy - 5, 7, 4, C(Ramp.Red, 2)); p.R(fx + dx - 1, fy - 5, 7, 1, C(Ramp.Red, 3)); p.R(fx + dx + 1, fy - 7, 1, 2, C(Ramp.Dark, 2)); p.R(fx + dx + 3, fy - 7, 1, 2, C(Ramp.Dark, 2)); p.R(fx + dx + 1, fy - 8, 3, 1, C(Ramp.Dark, 2));
                 p.R(fx + dx, fy - 6, 2, 1, C(Ramp.Yellow, 3)); p.R(fx + dx + 3, fy - 6, 2, 1, C(Ramp.Leaf, 3));

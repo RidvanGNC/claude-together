@@ -75,6 +75,121 @@ static class InteriorTests
         Mosque(Check);
         Station(Check);
         Hall(Check);
+        Terminal(Check);
+    }
+
+    static string PlanFaults(Interior r)
+    {
+        string wrong = "";
+        foreach (RoomThing t in r.Things) if (t.I0 < -0.01 || t.J0 < -0.01 || t.I1 > r.W + 0.01 || t.J1 > r.D + 0.01 || t.I1 <= t.I0 || t.J1 <= t.J0) wrong += " out " + t.Kind;
+        for (int a = 0; a < r.Things.Count; a++)
+            for (int b = a + 1; b < r.Things.Count; b++)
+            {
+                RoomThing x = r.Things[a], y = r.Things[b];
+                if (x.Solid && y.Solid && x.I0 < y.I1 - 0.01 && y.I0 < x.I1 - 0.01 && x.J0 < y.J1 - 0.01 && y.J0 < x.J1 - 0.01) wrong += " " + x.Kind + "/" + y.Kind;
+            }
+        foreach (WallThing w in r.Walls) if (w.A < 0 || w.B > (w.North ? r.W : r.D) || w.B <= w.A || w.Z1 > 52) wrong += " wall " + w.Kind;
+        return wrong;
+    }
+
+    static void Terminal(Action<bool, string> Check)
+    {
+        // the boards read the schedule of the aircraft
+        bool order = true; Dictionary<int, HashSet<FlightStatus>> seen = new Dictionary<int, HashSet<FlightStatus>>();
+        for (double t = 0; t < AirTraffic.Period; t += 1)
+        {
+            List<FlightLine> lines = FlightBoard.At(50000 + t);
+            for (int k = 1; k < lines.Count; k++) if (lines[k].ToDeparture < lines[k - 1].ToDeparture - 0.001) order = false;
+            foreach (FlightLine line in lines)
+            {
+                if (!seen.ContainsKey(line.Flight)) seen[line.Flight] = new HashSet<FlightStatus>();
+                seen[line.Flight].Add(line.Status);
+                if (line.Status == FlightStatus.Boarding && !AirTraffic.At(50000 + t).Any(a => a.Flight == line.Flight && a.Stand == line.Gate && a.Phase == AirPhase.Park)) order = false;
+            }
+        }
+        Check(order && seen.Count == AirTraffic.Flights.Count && seen.Values.All(s => s.Contains(FlightStatus.Boarding) && s.Contains(FlightStatus.Arrived) && s.Contains(FlightStatus.Departed) && s.Contains(FlightStatus.CheckIn)),
+            "airport: the boards list the flights by departure, every flight checks in, arrives, boards and leaves, and boards only while its aircraft stands at that gate");
+
+        Interior lobby = LobbyInterior.Make(), gates = GatesInterior.Make();
+        Check(PlanFaults(lobby) == "" && PlanFaults(gates) == "", "airport: everything stands inside the lobby and the gates hall, nothing solid in another" + PlanFaults(lobby) + PlanFaults(gates));
+        Check(lobby.Portals.Count == 1 && lobby.Portals[0].To == InteriorKind.Gates && gates.Portals.Count == 1 && gates.Portals[0].To == InteriorKind.Lobby, "airport: a door leads from the lobby to the gates and one back");
+
+        string noWay = "";
+        string[] staff = { "agent", "screener", "guard", "officer", "barista", "info", "seller" };
+        string[] airside = { "secpick", "passport", "passwait", "gates" };
+        RoomSpot out_ = lobby.SpotsOf("gates")[0];
+        foreach (RoomSpot s in lobby.Spots)
+        {
+            if (staff.Contains(s.Group)) continue;
+            bool air = airside.Contains(s.Group);
+            if (!lobby.Walkable(s.FromI, s.FromJ)) noWay += " " + s.Group + s.Index + " blocked";
+            else if (lobby.Path(air ? out_.FromI : lobby.DoorI, air ? out_.FromJ : lobby.D - 0.25, s.FromI, s.FromJ) == null) noWay += " " + s.Group + s.Index;
+        }
+        if (lobby.Path(out_.FromI, out_.FromJ, lobby.DoorI, lobby.D - 0.25) == null) noWay += " no way out";
+        foreach (RoomSpot s in gates.Spots)
+        {
+            if (staff.Contains(s.Group)) continue;
+            if (!gates.Walkable(s.FromI, s.FromJ)) noWay += " " + s.Group + s.Index + " blocked";
+            else if (gates.Path(gates.DoorI, gates.D - 0.25, s.FromI, s.FromJ) == null) noWay += " " + s.Group + s.Index;
+        }
+        Check(noWay == "" && gates.SpotsOf("seat").Count == GatesInterior.Gates * GatesInterior.SeatsPerGate, "airport: a way to every place on each side of the barrier, and out for those who land" + noWay);
+
+        // an hour in the lobby
+        string bad = ""; int checkedIn = 0, screened = 0, boarding = 0, arrivals = 0, visitors = 0, most = 0; double longest = 0; HashSet<string> used = new HashSet<string>();
+        for (int seed = 1; seed <= 3; seed++)
+        {
+            LobbyLife life = new LobbyLife(seed);
+            Dictionary<int, double> since = new Dictionary<int, double>();
+            for (int step = 0; step < 36000; step++)
+            {
+                life.Step(0.1, 10.0);
+                most = Math.Max(most, life.People.Count(p => p.Role == LobbyLife.Traveller));
+                foreach (RoomPerson p in life.People)
+                {
+                    if (p.Role == LobbyLife.Traveller) { if (!since.ContainsKey(p.Id)) since[p.Id] = life.Time; longest = Math.Max(longest, life.Time - since[p.Id]); }
+                    if (p.Arrived && p.Spot != null) used.Add(p.Spot.Group);
+                    if (p.I < -0.01 || p.J < -0.01 || p.I > life.Room.W + 0.01 || p.J > life.Room.D + 0.01) bad = " outside";
+                    if (p.Walking && !p.Leaving && p.State != "through" && p.Spot != null && p.Way.Count > 0 && !life.Room.Walkable(p.I, p.J) && Math.Abs(p.I - p.Spot.I) + Math.Abs(p.J - p.Spot.J) > 1.5) bad = " through a thing at " + p.I.ToString("0.00") + "," + p.J.ToString("0.00") + " " + p.State;
+                }
+                if (life.People.Where(p => p.Spot != null && !p.Leaving).GroupBy(p => p.Spot).Any(g => g.Count() > 1)) bad = " two on one place";
+            }
+            checkedIn += life.CheckedIn; screened += life.Screened; boarding += life.Boarding; arrivals += life.Arrivals; visitors += life.Visitors;
+            if (life.People.Count(p => p.Role != LobbyLife.Traveller) != 12 + 2 + 2 + 3 + 2) bad += " staff " + life.People.Count(p => p.Role != LobbyLife.Traveller);
+        }
+        string[] all = { "check", "queue", "kiosk", "seat", "ask", "news", "cafebar", "cafeseat", "secbelt", "secwait", "secpick", "passport", "passwait" };
+        Check(bad == "", "airport: three hours in the lobby, nobody walks through a thing, leaves it or shares a place" + bad);
+        Check(checkedIn >= 1200 && screened >= 900 && boarding >= 800 && arrivals >= 200 && visitors >= 100 && most >= 15 && longest < 330 && all.All(g => used.Contains(g)),
+            "airport: travellers check in, pass security and passports and go to the gates, others arrive or visit (" + checkedIn + " checked in, " + screened + " screened, " + boarding + " to the gates, " + most + " at the most, the longest " + Math.Round(longest) + " s)" + string.Join(" ", all.Where(g => !used.Contains(g)).ToArray()));
+
+        // an hour at the gates
+        bad = ""; int boarded = 0, off = 0, missed = 0; HashSet<int> gatesUsed = new HashSet<int>();
+        for (int seed = 1; seed <= 3; seed++)
+        {
+            GatesLife life = new GatesLife(seed);
+            for (int step = 0; step < 36000; step++)
+            {
+                life.Step(0.1, 10.0 + step * 0.1 / 3600);
+                foreach (RoomPerson p in life.People)
+                {
+                    if (p.I < -0.01 || p.J < -0.01 || p.I > life.Room.W + 0.01 || p.J > life.Room.D + 0.01) bad = " outside";
+                    if (p.State == "ticket" && p.Arrived && p.Spot != null)
+                    {
+                        gatesUsed.Add(p.Spot.Index);
+                        int flight = life.FlightOf(p);
+                        if (flight >= 0 && FlightBoard.At(life.Clock).First(l => l.Flight == flight).Gate != p.Spot.Index) bad = " at the wrong gate";
+                    }
+                    if (p.Walking && !p.Leaving && p.Spot != null && p.Way.Count > 0 && !life.Room.Walkable(p.I, p.J) && Math.Abs(p.I - p.Spot.I) + Math.Abs(p.J - p.Spot.J) > 1.5) bad = " through a thing at " + p.I.ToString("0.00") + "," + p.J.ToString("0.00") + " " + p.State;
+                }
+                if (life.People.Where(p => p.Spot != null && !p.Leaving).GroupBy(p => p.Spot).Any(g => g.Count() > 1)) bad = " two on one place";
+            }
+            boarded += life.Boarded; off += life.Deplaned; missed += life.Missed;
+            if (life.People.Count(p => p.Role != GatesLife.Passenger) != 6) bad += " staff gone";
+        }
+        Check(bad == "" && gatesUsed.Count == GatesInterior.Gates, "airport: three hours at the gates, each passenger lines up at the gate of their flight and nobody walks through a thing" + bad);
+        Check(boarded >= 300 && off >= 300 && missed * 5 < boarded, "airport: passengers board and come off the aircraft, few miss their flight (" + boarded + " boarded, " + off + " came off, " + missed + " missed)");
+        LobbyLife one = new LobbyLife(9), two = new LobbyLife(9);
+        for (int step = 0; step < 3000; step++) { one.Step(0.1, 12); two.Step(0.1, 12); }
+        Check(one.People.Count == two.People.Count && one.People.Zip(two.People, (a, b) => Math.Abs(a.I - b.I) + Math.Abs(a.J - b.J)).All(d => d < 1e-9), "airport: the same seed gives the same day");
     }
 
     static void Hall(Action<bool, string> Check)

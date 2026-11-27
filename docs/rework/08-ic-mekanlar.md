@@ -186,3 +186,13 @@ Her aşama ayrı commit olur, ekran görüntüsüyle doğrulanır ve onaya sunul
 - Planın farkları: soyunma kapıları sağ duvar yerine arka duvarın sağ ucunda (sağ duvar bakış yönünde kesik); basketbol dörder kişiyle oynanır (kalan ikisi yedek bankında).
 - Testler: `tests/InteriorTests.cs` ("gym:").
 - Sırada: havalimanı lobisi ve bekleme bloğu.
+
+## 11. Aşama 6: havalimanı lobisi ve bekleme bloğu (2026-11-27)
+
+- Yapıldı: şehirde ana lobinin üstünde "Havalimanı", yolcu salonunun üstünde "Bekleme salonu" balonu; uzun binalarda balon çatının ortasında durur. İki mekân arasında cam kapılara tıklayarak geçilir.
+- Lobi (32 x 14): kara tarafı pencereleri, bekleme koltukları, gazete büfesi, bagaj arabaları, iki check-in adası (12 banko) ve bagaj bantları, sıra şeritleri, kiosklar, danışma, kafe; iki güvenlik hattı (tepsi bantta röntgenden, yolcu kapı dedektöründen geçer), pasaport kabinleri, cam paravan ve kapılara geçiş.
+- Bekleme bloğu (32 x 11): apron pencereleri, dört kapı (banko ve köprü kapısı), kapı önü koltukları, ayaklı uçuş ekranı, büfe, duty free, tuvaletler.
+- Canlı bağ: tabelalar (`FlightBoard`) şehirdeki uçak tarifesini okur; uçak kapıya yanaşınca pencerede görünür, köprü uzanır, inenler kapıdan çıkar, biniş başlayınca o uçuşun yolcuları sıraya girip biletini gösterir; yetişemeyen lobiye döner. Sefer kodları ve havayolu adları kurgusaldır.
+- Planın farkları: lobide bekleme bloğuna geçiş sağ duvar yerine arka duvarın sağ ucunda; pencere uçakları yandan çizilir.
+- Testler: `tests/InteriorTests.cs` ("airport:").
+- Sırada: alışveriş merkezi (dört kat).

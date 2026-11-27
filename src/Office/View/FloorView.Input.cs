@@ -229,7 +229,7 @@ namespace ClaudeTogether
                 if (HudAction != null) HudAction(hudHover);
                 return;
             }
-            if (level == 3) return;
+            if (level == 3) { if (e.Button == MouseButtons.Left) RoomClick(Logical(e.Location)); return; }
             if (e.Button == MouseButtons.Left && ElevatorAt(e.Location)) { UseElevator(); return; }
             if (cedit != null && level == 2) { CityEditUp(e); return; }
             if (level == 2)

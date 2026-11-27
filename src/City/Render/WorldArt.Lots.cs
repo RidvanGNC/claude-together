@@ -67,6 +67,10 @@ namespace ClaudeTogether
                         {
                             Entrance door = new Entrance(); door.Kind = inside; door.Variant = variant; door.Bmp = s.Bmp; door.Sx = sx; door.Sy = sy;
                             door.Id = "enter:" + inside.ToString().ToLowerInvariant() + ":" + variant;
+                            if (b.W >= 10)                                          // a long hall: the bubble stands over the middle of its roof
+                            {
+                                door.OnRoof = true; door.RoofX = g.X(b.I0 + b.W / 2, b.J0 + b.D / 2); door.RoofY = g.Y(b.I0 + b.W / 2, b.J0 + b.D / 2, H);
+                            }
                             entrances.Add(door);
                         }
                         if (b.Kind == 29) AddLobbyCanopy(items, g, b);

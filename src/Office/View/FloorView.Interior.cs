@@ -29,6 +29,8 @@ namespace ClaudeTogether
             else if (kind == InteriorKind.Mosque) life = new MosqueLife(20263);
             else if (kind == InteriorKind.Police) life = new PoliceLife(20264);
             else if (kind == InteriorKind.Gym) life = new GymLife(20265);
+            else if (kind == InteriorKind.Lobby) life = new LobbyLife(20266);
+            else if (kind == InteriorKind.Gates) life = new GatesLife(20267);
             else life = new BankLife(20260);
             TellPrayerTimes(life);
             life.WarmUp(90, clockNow.TimeOfDay.TotalHours - 90.0 / 3600);          // the minute and a half before now, so it ends at the present
@@ -63,7 +65,7 @@ namespace ClaudeTogether
         /// <summary>Goes into a building from the street: the picture goes dark and comes back inside.</summary>
         public void EnterRoom(string which)
         {
-            if (fadePhase != 0 || level != 2 || cedit != null) return;
+            if (fadePhase != 0 || (level != 2 && level != 3) || cedit != null) return;      // from the street, or through a door from another room
             ChooseRoom(which);
             fadeTarget = 3;
             fadePhase = 1;
@@ -116,6 +118,14 @@ namespace ClaudeTogether
 
         // ---------- the mouse inside ----------
 
+        // a click (not a drag) on a door goes through it
+        void RoomClick(Point at)
+        {
+            if (room == null || fadePhase != 0) return;
+            RoomPortal portal = WorldArt.RoomPortalAt(room.Room, at);
+            if (portal != null) EnterRoom(portal.To.ToString().ToLowerInvariant());
+        }
+
         void RoomMove(MouseEventArgs e)
         {
             if (panning && e.Button == MouseButtons.Left)
@@ -130,8 +140,10 @@ namespace ClaudeTogether
                 panLast = mouseLogical.Value;
                 return;
             }
-            Cursor = Cursors.Default;
-            if (tipText != "") { tipText = ""; tip.SetToolTip(this, ""); }
+            RoomPortal portal = fadePhase == 0 && menu == null && room != null ? WorldArt.RoomPortalAt(room.Room, mouseLogical.Value) : null;
+            Cursor = portal != null ? Cursors.Hand : Cursors.Default;
+            string st = portal == null ? "" : Loc.T(portal.To == InteriorKind.Gates ? "To the departure gates" : "To the lobby");
+            if (st != tipText) { tipText = st; tip.SetToolTip(this, st); }
         }
     }
 }

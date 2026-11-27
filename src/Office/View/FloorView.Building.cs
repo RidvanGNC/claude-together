@@ -134,7 +134,7 @@ namespace ClaudeTogether
 
         void SwitchFloor(int to)
         {
-            if (to == level) return;
+            if (to == level && to != 3) return;                     // from one room into another is a change too
             if (to >= 1 && to <= 3)
             {
                 if (level == 0) { rotBeforeStairs = rot; if (rot != 0) SetRotation(0); }
