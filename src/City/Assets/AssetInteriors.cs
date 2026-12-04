@@ -203,10 +203,10 @@ namespace ClaudeTogether
 
             room = InteriorKind.Mosque;
             add(MosqueThing.Pillar, "pillar", "Pier of the dome", "Kubbe ayağı", null);
-            add(MosqueThing.MinberStep, "minbar", "Minbar", "Minber", new[] { MosqueThing.MinberStep, MosqueThing.MinberCap });
+            add(MosqueThing.MinberStep, "minbar", "Minbar", "Minber", new[] { MosqueThing.MinberStep, MosqueThing.MinberCap, MosqueThing.MinberRail });
             add(MosqueThing.Pulpit, "pulpit", "Preaching pulpit", "Vaaz kürsüsü", null);
             add(MosqueThing.Gallery, "gallery", "Women's gallery", "Kadınlar mahfili", new[] { MosqueThing.GalleryPost, MosqueThing.GalleryRail });
-            add(MosqueThing.Stair, "gallery-stair", "Gallery stair", "Mahfil merdiveni", new[] { MosqueThing.Stair });
+            add(MosqueThing.Stair, "gallery-stair", "Gallery stair", "Mahfil merdiveni", new[] { MosqueThing.Stair, MosqueThing.StairRail });
             add(MosqueThing.Muezzin, "muezzin-platform", "Muezzin's platform", "Müezzin mahfili", null);
             add(MosqueThing.Partition, "partition", "Low partition", "Alçak bölme", null);
             add(MosqueThing.ShoeRack, "shoe-rack", "Shoe rack", "Ayakkabılık", null);

@@ -43,8 +43,6 @@ namespace ClaudeTogether
                             s.Box(dark, w, w + 0.3, 3, v - 3, 0, 11); s.Box(gold, w, w + 0.5, 2.2, v - 2.2, 11, 12.2); s.Box(tile, w, w + 0.4, 2, v - 2, 13.6, 17);
                             foreach (double u in new[] { 0.2, w - 1.2 }) { s.Box(marble, u, u + 1, 0.2, 1.2, h, 44.5); s.Box(marble, u, u + 1, 12, 13, h, 44.5); }
                         }
-                        // the balustrade along the side one sees
-                        s.Box(marbleDim, w - 0.8, w + 0.4, 0, 1.2, h, h + 5);
                         break;
                     }
                 case MosqueThing.MinberCap:
@@ -80,8 +78,8 @@ namespace ClaudeTogether
                 case MosqueThing.GalleryPost:
                     s.Shadow(w / 2 + 2, v / 2 + 2, 4, 3.4);
                     s.Box(stone, -0.6, w + 0.6, -0.6, v + 0.6, 0, 2.4);
-                    s.Frustum(woodLight, 'z', w / 2, v / 2, 2.4, h - 4.4, 1.7, 1.5, 8);
-                    s.Box(wood, -1.2, w + 1.2, -1.2, v + 1.2, h - 2, h);
+                    s.Frustum(woodLight, 'z', w / 2, v / 2, 2.4, h - 3.8, 1.7, 1.5, 8);
+                    s.Box(wood, -0.4, w + 0.4, -0.4, v + 0.4, h - 1.4, h);                       // a small collar that stays under the floor
                     break;
                 case MosqueThing.GalleryRail:
                     {
@@ -99,9 +97,50 @@ namespace ClaudeTogether
                         break;
                     }
                 case MosqueThing.Stair:
-                    s.Box(wood, 0, w, 0, v, 0, h - 1); s.Box(red, 4, w - 4, 0, v, h - 1, h);
-                    s.Box(woodDark, w - 1.4, w, v - 1.4, v, h, h + 9); s.Box(woodLight, w - 1.4, w, 0, v, h + 8, h + 9);
+                    s.Box(wood, 0, w, 0, v, 0, h - 1); s.Box(red, 3, w - 3, 0, v, h - 1, h);
+                    s.Box(woodLight, 0, w, v - 0.8, v, h - 1.4, h - 0.6);                          // the nosing of the step
                     break;
+                case MosqueThing.StairRail:
+                    {
+                        // from the foot (v = the length) up to the gallery (v = 0): a stringer along the steps, close upright bars and one sloping handrail
+                        double step = v / MosqueInterior.Steps, low = 9, high = MosqueInterior.GalleryHigh + 9;
+                        Func<double, double> tread = delegate(double a) { return 4 * Math.Min(MosqueInterior.Steps, Math.Floor((v - a) / step) + 1); };
+                        Func<double, double> top = delegate(double a) { return high - (high - low) * a / v; };
+                        for (double a = 0; a < v - 0.01; a += 1)
+                        {
+                            double b = Math.Min(v, a + 1.05), mid = (a + b) / 2;
+                            s.Box(woodDark, 0, w, a, b, tread(mid) - 1.6, tread(mid) + 0.4);
+                            s.Box(woodLight, -0.2, w + 0.2, a, b, top(mid) - 1.3, top(mid));
+                        }
+                        for (double a = 2.2; a < v - 2; a += 3.3) s.Box(Smooth(Ramp.Wood, 1), 0.3, w - 0.3, a, a + 0.9, tread(a + 0.45), top(a + 0.45) - 1);
+                        // the newels at the foot and at the head, each with a brass knob
+                        s.Box(wood, -0.4, w + 0.4, v - 1.8, v + 0.2, 0, low + 2); s.Sphere(gold, w / 2, v - 0.8, low + 3.2, 1.4);
+                        s.Box(wood, -0.4, w + 0.4, -0.2, 1.6, MosqueInterior.GalleryHigh - 3, high + 1); s.Sphere(gold, w / 2, 0.7, high + 2.2, 1.4);
+                        break;
+                    }
+                case MosqueThing.MinberRail:
+                    {
+                        // a pierced marble balustrade: a plinth on the step, slender uprights with a pointed opening between them and a sloping coping with a gold line
+                        int k = t.Seed % 10;
+                        bool flat = k == MosqueInterior.Steps;
+                        double rise = flat ? 0 : 4.0 * v / (MosqueInterior.MinberStepD * 24), low = t.Z0, near = flat ? 7 : 6;           // v = 0 is towards the wall, the higher end
+                        Func<double, double> cap = delegate(double a) { return low + near + rise * (1 - a / v); };
+                        s.Box(marbleDim, 0, w, 0, v, low, low + 1.2);
+                        for (double a = 0; a < v - 0.01; a += 1)
+                        {
+                            double b = Math.Min(v, a + 1.05), mid = (a + b) / 2;
+                            s.Box(marble, -0.2, w + 0.2, a, b, cap(mid) - 1.6, cap(mid));
+                            s.Box(gold, -0.35, w + 0.35, a, b, cap(mid) - 2.2, cap(mid) - 1.6);
+                        }
+                        for (double a = 0.2; a < v - 0.6; a += 3.1)
+                        {
+                            s.Box(marble, 0.1, w - 0.1, a, a + 1, low + 1.2, cap(a + 0.5) - 2);
+                            double head = cap(Math.Min(v, a + 2)) - 3.4;
+                            if (a + 3.1 < v) { s.Box(marbleDim, 0.2, w - 0.2, a + 1, a + 1.5, head, head + 1.4); s.Box(marbleDim, 0.2, w - 0.2, a + 2.6, a + 3.1, head, head + 1.4); }
+                        }
+                        if (k == 0) { s.Box(marble, -0.5, w + 0.5, v - 2, v + 0.2, 0, cap(v) + 1.5); s.Sphere(gold, w / 2, v - 0.9, cap(v) + 2.8, 1.5); }          // the newel at the foot
+                        break;
+                    }
                 case MosqueThing.Muezzin:
                     {
                         s.Shadow(w / 2 + 3, v / 2 + 3, w / 2 + 1, v / 2 + 1);

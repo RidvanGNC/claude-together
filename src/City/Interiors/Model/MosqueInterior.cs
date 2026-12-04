@@ -8,15 +8,15 @@ namespace ClaudeTogether
     static class MosqueThing
     {
         public const int Pillar = 1, MinberStep = 2, MinberCap = 3, Pulpit = 4, Gallery = 5, GalleryPost = 6, GalleryRail = 7, Stair = 8, Muezzin = 9, Partition = 10,
-                         ShoeRack = 11, QuranShelf = 12, BookStand = 13, Beads = 14, Chandelier = 15;
+                         ShoeRack = 11, QuranShelf = 12, BookStand = 13, Beads = 14, Chandelier = 15, StairRail = 16, MinberRail = 17;
         public const int Mihrab = 101, Window = 102, HighWindow = 103, Medallion = 104, Band = 105;
     }
 
     /// <summary>
     /// The mosque (docs/rework/08-ic-mekanlar.md), 16 by 14 tiles. The wall at j = 0 is the one towards which one prays: the tiled niche in its middle, the preacher's
     /// steps (minbar) to its right and the low pulpit to its left. The carpet has a line for every row; four piers carry the dome above a great ring of lamps. The
-    /// women's gallery stands on posts along the left wall with its own stair, the caller's platform on the near right; behind low partitions by the way in are the
-    /// shoe racks.
+    /// women's gallery stands on posts along the left wall, from the wall of prayer to its own stair, the caller's platform on the near right; behind low partitions
+    /// by the way in are the shoe racks.
     /// </summary>
     static class MosqueInterior
     {
@@ -24,6 +24,7 @@ namespace ClaudeTogether
         public const double MihrabI = 8.0;
         public static readonly double[] RowJ = { 3.0, 4.1, 5.2, 6.3, 7.4, 8.5 };
         public const int GalleryHigh = 20, PlatformHigh = 12;
+        public const double GalleryFar = 0.05, GalleryEnd = 9.4;                        // the gallery runs from the wall of prayer to the head of its stair
         public const double MinberI = 10.25, MinberFoot = 3.0, MinberStepD = 0.4;
         public const double StairI = 0.55, StairFoot = 11.6, StairStepD = 0.44;
         public const int Steps = 5;
@@ -50,15 +51,32 @@ namespace ClaudeTogether
             RoomThing cap = r.Add(MosqueThing.MinberCap, MinberI - 0.45, 0.45, MinberI + 0.45, 1.0, 66); cap.Z0 = 44; cap.Solid = false;
             r.Add(MosqueThing.Pulpit, 4.9, 0.7, 5.9, 1.6, 13);
 
-            // the women's gallery on its posts, its rail, and the stair up to it
-            RoomThing floor = r.Add(MosqueThing.Gallery, 0.0, 2.2, 2.3, 9.4, GalleryHigh); floor.Z0 = GalleryHigh - 3; floor.Solid = false;
-            foreach (double j in new[] { 2.25, 4.55, 6.85, 9.2 }) r.Add(MosqueThing.GalleryPost, 2.12, j, 2.3, j + 0.18, GalleryHigh - 3);
-            for (int k = 0; k < 6; k++)
+            // the balustrades of the minbar, one along each side of every step and of the platform (Seed: 0 the far side, 1 the near side)
+            for (int k = 0; k <= Steps; k++)
             {
-                RoomThing rail = r.Add(MosqueThing.GalleryRail, 2.22, 2.2 + k * 1.2, 2.32, 3.4 + k * 1.2, GalleryHigh + 8); rail.Z0 = GalleryHigh; rail.Solid = false; rail.Seed = 0;
+                double j0 = k < Steps ? MinberFoot - (k + 1) * MinberStepD : 0.45, j1 = k < Steps ? MinberFoot - k * MinberStepD : MinberFoot - Steps * MinberStepD;
+                int top = 4 * Math.Min(Steps, k + 1);
+                for (int side = 0; side < 2; side++)
+                {
+                    double i0 = side == 0 ? MinberI - 0.45 : MinberI + 0.37;
+                    RoomThing rail = r.Add(MosqueThing.MinberRail, i0, j0, i0 + 0.08, j1, top + (k < Steps ? 12 : 8));
+                    rail.Z0 = top; rail.Solid = false; rail.Seed = side * 10 + k;
+                }
             }
-            RoomThing end = r.Add(MosqueThing.GalleryRail, 1.05, 9.32, 2.22, 9.42, GalleryHigh + 8); end.Z0 = GalleryHigh; end.Solid = false; end.Seed = 1;
-            for (int k = 0; k < Steps; k++) r.Add(MosqueThing.Stair, 0.1, StairFoot - (k + 1) * StairStepD, 1.0, StairFoot - k * StairStepD, 4 * (k + 1)).Seed = k;
+
+            // the women's gallery on its posts, its rail, and the stair up to it
+            RoomThing floor = r.Add(MosqueThing.Gallery, 0.0, GalleryFar, 2.32, GalleryEnd, GalleryHigh); floor.Z0 = GalleryHigh - 3; floor.Solid = false;
+            foreach (double j in new[] { 0.12, 2.38, 4.64, 6.9, 9.14 }) r.Add(MosqueThing.GalleryPost, 2.0, j, 2.18, j + 0.18, GalleryHigh - 3);          // wholly under the floor
+            const int lengths = 8;
+            double piece = (GalleryEnd - GalleryFar) / lengths;
+            for (int k = 0; k < lengths; k++)
+            {
+                RoomThing rail = r.Add(MosqueThing.GalleryRail, 2.22, GalleryFar + k * piece, 2.32, GalleryFar + (k + 1) * piece, GalleryHigh + 8); rail.Z0 = GalleryHigh; rail.Solid = false; rail.Seed = 0;
+            }
+            RoomThing end = r.Add(MosqueThing.GalleryRail, 0.94, GalleryEnd - 0.1, 2.22, GalleryEnd, GalleryHigh + 8); end.Z0 = GalleryHigh; end.Solid = false; end.Seed = 1;
+            for (int k = 0; k < Steps; k++) r.Add(MosqueThing.Stair, 0.1, StairFoot - (k + 1) * StairStepD, 0.94, StairFoot - k * StairStepD, 4 * (k + 1)).Seed = k;
+            // the balustrade of the stair on its open side: one piece from the newel at the foot to the rail of the gallery
+            r.Add(MosqueThing.StairRail, 0.94, GalleryEnd, 1.02, StairFoot, GalleryHigh + 12).Solid = false;
 
             // the caller's platform and the partitions of the last row's porch
             r.Add(MosqueThing.Muezzin, 12.9, 8.95, 15.2, 9.85, PlatformHigh);
@@ -109,17 +127,18 @@ namespace ClaudeTogether
                 r.Spot("quiet", at[0], at[1], at[0], at[1], Heading.North, false);
 
             // the gallery
-            foreach (double j in new[] { 2.8, 3.9, 5.0, 6.1, 7.2, 8.3 })
+            foreach (double j in new[] { 0.65, 1.75, 2.85, 3.95, 5.05, 6.15, 7.25, 8.35 })
                 foreach (double i in new[] { 0.65, 1.6 }) r.Spot("gallery", i, j, i, j, Heading.North, false);
 
             // on the wall of prayer: the niche, coloured windows below and small ones above, two round panels, a painted band; on the left wall windows over the gallery
             r.Wall(MosqueThing.Mihrab, true, 7.0, 9.0, 0, 42);
-            foreach (double i in new[] { 1.2, 2.9, 11.5, 13.2 }) r.Wall(MosqueThing.Window, true, i, i + 1.1, 13, 34);
-            foreach (double i in new[] { 1.45, 3.15, 11.75, 13.45 }) r.Wall(MosqueThing.HighWindow, true, i, i + 0.6, 38, 46);
+            r.Wall(MosqueThing.Window, true, 0.65, 1.75, 31, 46);                                                       // above the gallery
+            foreach (double i in new[] { 2.9, 11.5, 13.2 }) r.Wall(MosqueThing.Window, true, i, i + 1.1, 13, 34);
+            foreach (double i in new[] { 3.15, 11.75, 13.45 }) r.Wall(MosqueThing.HighWindow, true, i, i + 0.6, 38, 46);
             r.Wall(MosqueThing.Medallion, true, 5.45, 6.45, 24, 46);
             r.Wall(MosqueThing.Medallion, true, 14.7, 15.7, 24, 46);
             r.Wall(MosqueThing.Band, true, 0.1, 15.9, 47, 50);
-            foreach (double j in new[] { 3.0, 5.4, 7.8 }) r.Wall(MosqueThing.Window, false, j, j + 1.1, 31, 46);
+            foreach (double j in new[] { 0.65, 3.0, 5.4, 7.8 }) r.Wall(MosqueThing.Window, false, j, j + 1.1, 31, 46);
             r.Wall(MosqueThing.Window, false, 11.8, 12.9, 13, 34);
             r.Wall(MosqueThing.Band, false, 0.1, 13.9, 47, 50);
             return r;

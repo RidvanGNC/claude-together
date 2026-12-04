@@ -4,18 +4,20 @@ Kullanıcının isteği (ekran görüntüsü ve liste ile): iç mekânlardaki ha
 
 Her fazın kapanışı: derleme, bütün testler, o fazın ekran görüntüsüyle göz kontrolü, belge, commit.
 
-## Faz 1 – Ortak: iç mekân kapısı
+## Faz 1 – Ortak: iç mekân kapısı (yapıldı)
 
 - Fare ön duvardaki cam kapının üzerine gelince kapı açılır, el imleci ve "Şehre dön" yazısı çıkar; tıklayınca şehre dönülür.
 - Cami, banka, market, kütüphane, karakol, spor salonu, havalimanı lobisi ve AVM'nin zemin katı.
 
-## Faz 2 – Cami
+## Faz 2 – Cami (yapıldı)
 
 - Kadınlar mahfili kıble duvarına kadar uzar (direk, korkuluk, oturma yerleri ile).
 - Mahfil merdiveninin korkuluğu sıklaşır, kesintisiz tırabzan olur; üst bağlantıdaki boşluk kapanır.
 - Mahfil direklerinin başları döşemenin altında kalır.
 - Mihrap içeri doğru derinlik kazanır (süsler korunur; yazı, ayet, harf yok).
 - Minberin iki yanına korkuluk.
+
+Yapılanlar: mahfil j = 0,05'ten merdiven başına (9,4) uzanır, 5 direk döşemenin içinde kalır (mahfil artık kendi yüksekliğinde sıralanır, direkler ondan önce çizilir); mahfil oturma yeri 12'den 16'ya çıktı, kıble duvarındaki sol alt pencere mahfilin üstüne alındı. Merdiven korkuluğu tek parça (`StairRail`: sık çubuklar, eğimli tırabzan, iki baba) ve mahfil korkuluğuna bitişik. Minberde her basamakta ve sahanlıkta iki yanda delikli mermer korkuluk (`MinberRail`). Mihrap, açıklığın her pikseli bakış doğrultusunda girintinin eğri duvarına, tonozuna ya da tabanına kadar izlenerek boyanır (`Niche`): mukarnas sıraları, altın kaburgalar, geometrik çini, iki küçük sütunçe, içeride asılı kandil; yazı yok.
 
 ## Faz 3 – Banka
 

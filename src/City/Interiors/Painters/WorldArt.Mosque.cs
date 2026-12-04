@@ -71,14 +71,78 @@ namespace ClaudeTogether
             return pts;
         }
 
+        // The recess of the niche on the wall of prayer, looked into: every pixel of the opening is followed back along the line of sight until it meets the curved wall,
+        // the vault or the floor of the recess. In plan the recess is half an ellipse behind the wall; above the springing it closes as the arch does.
+        static void Niche(Iso g, WallThing w, double mid, double half, double depth, double spring, double top)
+        {
+            Func<double, double, bool> open = delegate(double i, double z)
+            {
+                double u = (i - mid) / half, v = z > spring ? (z - spring) / (top - spring) : 0;
+                return z >= 0 && u * u + v * v <= 1;
+            };
+            int x0 = g.X(mid - half, 0) - 1, x1 = g.X(mid + half, 0) + 1, y0 = g.Y(mid - half, 0, top) - 2, y1 = g.Y(mid + half, 0, 0) + 1;
+            for (int y = y0; y <= y1; y++)
+                for (int x = x0; x <= x1; x++)
+                {
+                    double i = (x + 0.5 - g.Ox) / Iso.HW, z = g.Oy + i * Iso.HH - (y + 0.5);
+                    if (!open(i, z)) continue;
+                    // away from the viewer: a tile back along j is a tile back along i and two half tiles down
+                    double t = 0, pi = i, pz = z, shrink = 1;
+                    bool floor = false;
+                    for (t = 0.004; t < 2; t += 0.004)
+                    {
+                        pi = i - t; pz = z - 2 * Iso.HH * t;
+                        if (pz < 0) { floor = true; break; }
+                        shrink = pz > spring ? Math.Sqrt(Math.Max(0.001, 1 - Math.Pow((pz - spring) / (top - spring), 2))) : 1;
+                        double u = (pi - mid) / (half * shrink), q = t / (depth * shrink);
+                        if (u * u + q * q > 1) break;
+                    }
+                    int rgb;
+                    if (floor)
+                    {
+                        double u = (pi - mid) / half, q = t / depth, ring = u * u + q * q;
+                        rgb = ring > 0.4 && ring < 0.55 ? C(Ramp.Yellow, 1) : C(Ramp.Pine, q > 0.55 ? 0 : 1);
+                    }
+                    else
+                    {
+                        double round = Math.Atan2(t / (depth * shrink), (pi - mid) / (half * shrink)) / Math.PI;          // 0 at the right side, 1 at the left
+                        int light = round < 0.5 ? 0 : (round < 0.76 ? 1 : 2);                             // the left side catches the light, the right is in shade
+                        double deep = t / (depth * shrink);                                               // 0 at the mouth, 1 at the back
+                        if (pz > spring)
+                        {
+                            // rows of little hanging arches, each row set between those of the one below
+                            double up = (pz - spring) / 3.2;
+                            int row = (int)up;
+                            double cell = round * 9 + (row % 2) * 0.5, across = cell - Math.Floor(cell) - 0.5, rise = up - row;
+                            if (rise < 0.2 + across * across * 2.2) rgb = C(Ramp.Blue, light == 2 ? 1 : 0);
+                            else rgb = C(Ramp.Cream, rise > 0.82 ? light + 1 : light);
+                            if (light == 0) rgb = Pal.Light(rgb, -0.2);
+                        }
+                        else
+                        {
+                            double rib = round * 8, across = rib - Math.Floor(rib), band = (pz - 3) / 5.4, level = band - Math.Floor(band);
+                            if (pz < 2 || Math.Abs(pz - 13.6) < 0.8 || pz > spring - 1.4) rgb = C(Ramp.Yellow, light == 0 ? 0 : 1);
+                            else if (across < 0.1) rgb = C(Ramp.Yellow, light == 2 ? 2 : 0);
+                            else if (Math.Abs(across - 0.55) * 1.3 + Math.Abs(level - 0.5) < 0.3) rgb = ((int)rib + (int)band) % 2 == 0 ? C(Ramp.White, light) : C(Ramp.Glass, Math.Max(0, light - 1));
+                            else rgb = light == 2 ? C(Ramp.Sea, 0) : C(Ramp.Blue, 0);
+                            if (light == 0) rgb = Pal.Light(rgb, -0.3);
+                        }
+                        if (deep > 0.82 && light < 2) rgb = Pal.Light(rgb, -0.18);
+                    }
+                    if (!open((x + 0.5 - g.Ox) / Iso.HW, z + 2.2)) rgb = Pal.Light(rgb, -0.35);                      // the shadow under the edge of the arch
+                    g.P.P(x, y, rgb);
+                }
+        }
+
         static void MosqueWallThing(Iso g, WallThing w)
         {
             Action<double, double, double, double, int> quad = delegate(double a, double b, double z0, double z1, int rgb) { g.Poly(rgb, WallQuad(g, w.North, a, b, z0, z1)); };
             double mid = (w.A + w.B) / 2;
             switch (w.Kind)
             {
-                case MosqueThing.Mihrab:                                       // the niche: a frame of tiles, a deep arch with stepped corbels, a lamp hanging in it
+                case MosqueThing.Mihrab:                                       // the niche: a frame of tiles round a deep recess with a vault of stalactites and a lamp hanging in it
                     {
+                        const double half = 0.62, spring = 23, top = 35;
                         quad(w.A - 0.1, w.B + 0.1, 0, w.Z1 + 1, C(Ramp.Yellow, 1));
                         quad(w.A, w.B, 0, w.Z1, C(Ramp.Sea, 1));
                         int n = 0;
@@ -87,14 +151,23 @@ namespace ClaudeTogether
                             Point at = OnFar(g, w, s, z + (n % 2));
                             g.P.R(at.X, at.Y - 1, 2, 2, C(n % 3 == 0 ? Ramp.White : (n % 3 == 1 ? Ramp.Blue : Ramp.Sea), n % 3 == 2 ? 3 : 2));
                         }
-                        g.Poly(C(Ramp.Yellow, 2), Arch(g, w, w.A + 0.36, w.B - 0.36, 0, 24, 35.5));
-                        g.Poly(C(Ramp.Sea, 0), Arch(g, w, w.A + 0.44, w.B - 0.44, 0, 23.5, 34));
-                        g.Poly(C(Ramp.Blue, 0), Arch(g, w, w.A + 0.6, w.B - 0.6, 0, 20, 28));
-                        for (int k = 0; k < 4; k++) for (int side = -1; side <= 1; side += 2) quad(mid + side * (0.5 - k * 0.12) - 0.05, mid + side * (0.5 - k * 0.12) + 0.05, 23 + k * 2.4, 25.4 + k * 2.4, C(Ramp.Cream, 2));
-                        Point hang = OnFar(g, w, mid, 33), lamp = OnFar(g, w, mid, 17);
+                        g.Poly(C(Ramp.Yellow, 2), Arch(g, w, mid - half - 0.1, mid + half + 0.1, 0, spring + 0.5, top + 2.4));
+                        g.Poly(C(Ramp.Yellow, 0), Arch(g, w, mid - half - 0.03, mid + half + 0.03, 0, spring, top + 0.8));
+                        Niche(g, w, mid, half, 0.82, spring, top);
+                        // stalactite corbels hanging at the springing of the arch, and a slim marble colonnette at each side of the opening
+                        for (int side = -1; side <= 1; side += 2)
+                        {
+                            for (int k = 0; k < 3; k++) quad(mid + side * (half - 0.04 - k * 0.09) - 0.045, mid + side * (half - 0.04 - k * 0.09) + 0.045, spring + k * 3.2, spring + 2.2 + k * 3.2, C(Ramp.Cream, k == 1 ? 2 : 3));
+                            double c = mid + side * (half + 0.055);
+                            quad(c - 0.06, c + 0.06, 0, spring, C(Ramp.White, 2)); quad(c - 0.06, c - 0.015, 0, spring, C(Ramp.White, side < 0 ? 3 : 1));
+                            quad(c - 0.1, c + 0.1, 0, 2.6, C(Ramp.Cream, 1)); quad(c - 0.1, c + 0.1, spring - 2.4, spring + 0.6, C(Ramp.Yellow, 2)); quad(c - 0.07, c + 0.07, spring - 4, spring - 2.4, C(Ramp.Yellow, 0));
+                        }
+                        // the lamp hangs inside the niche, a little behind the wall
+                        Point hang = g.Pt(mid, -0.3, top - 4), lamp = g.Pt(mid, -0.3, 15);
                         g.Line(hang.X, hang.Y, lamp.X, lamp.Y, C(Ramp.Yellow, 1), 1);
-                        g.P.R(lamp.X - 2, lamp.Y, 5, 3, C(Ramp.Yellow, 3)); g.P.R(lamp.X - 1, lamp.Y + 3, 3, 1, C(Ramp.Yellow, 1));
-                        quad(mid - 0.32, mid + 0.32, 0, 2, C(Ramp.Yellow, 1));
+                        g.P.R(lamp.X - 1, lamp.Y - 1, 3, 1, C(Ramp.Yellow, 1)); g.P.R(lamp.X - 2, lamp.Y, 5, 3, C(Ramp.Yellow, 3)); g.P.R(lamp.X - 1, lamp.Y + 3, 3, 1, C(Ramp.Yellow, 1)); g.P.P(lamp.X, lamp.Y + 1, 0xFFFFF0);
+                        // the marble step before it
+                        g.Top(mid - half - 0.2, 0, 0, 2 * half + 0.4, 0.2, C(Ramp.Cream, 2)); g.Top(mid - half - 0.2, 0.15, 0, 2 * half + 0.4, 0.05, C(Ramp.Cream, 0));
                         break;
                     }
                 case MosqueThing.Window:                                       // a coloured window: the stone frame; the glass is drawn every picture
@@ -168,7 +241,7 @@ namespace ClaudeTogether
                 {
                     Ramp colour = Panes[(index + c * 2) % Panes.Length];
                     double a = w.A + c * (w.B - w.A) / 3, b = a + (w.B - w.A) / 3;
-                    if (w.North) Glaze(p.G, C(colour, 3), 40, g.Pt(a + 0.2, 0.6, 0), g.Pt(b + 0.2, 0.6, 0), g.Pt(b + 0.75, 2.0, 0), g.Pt(a + 0.75, 2.0, 0));
+                    if (w.North) { if (w.Z0 < 20) Glaze(p.G, C(colour, 3), 40, g.Pt(a + 0.2, 0.6, 0), g.Pt(b + 0.2, 0.6, 0), g.Pt(b + 0.75, 2.0, 0), g.Pt(a + 0.75, 2.0, 0)); }
                     else if (w.Z0 < 20) Glaze(p.G, C(colour, 3), 40, g.Pt(0.6, a + 0.2, 0), g.Pt(0.6, b + 0.2, 0), g.Pt(2.0, b + 0.5, 0), g.Pt(2.0, a + 0.5, 0));
                 }
             }
@@ -179,17 +252,11 @@ namespace ClaudeTogether
         /// <summary>The shoes on the racks (a pair for everybody who has taken them off) and the light of the ring of lamps.</summary>
         static bool MosqueThingItem(List<Item> items, Iso g, MosqueLife mosque, RoomThing t, Box3 box, AnimFrame f)
         {
-            if (t.Kind != MosqueThing.ShoeRack && t.Kind != MosqueThing.Chandelier && t.Kind != MosqueThing.Gallery) return false;
+            if (t.Kind != MosqueThing.ShoeRack && t.Kind != MosqueThing.Chandelier) return false;
             RoomThing tt = t;
             Sprite s = RoomSprite("mosq" + t.Kind + "_" + t.Seed, delegate { return MakeMosqueThing(tt); });
             int sx = g.X(t.I0, t.J0) - s.Ax, sy = g.Y(t.I0, t.J0, 0) - s.Ay;
             bool lit = f.Level < 0.75;
-            if (t.Kind == MosqueThing.Gallery)
-            {
-                // sorted as a block down to the floor and short of its posts, so those in the rows beside it never come between it and those on it
-                items.Add(Mk(ItemKind.Prop, new Box3(t.I0, 2.1, t.J0, t.J1, 0, t.Z1), sx, sy, sx + s.Bmp.Width, sy + s.Bmp.Height, delegate(Px p) { p.G.DrawImageUnscaled(s.Bmp, sx, sy); }));
-                return true;
-            }
             // the ring of lamps hangs above everybody: it is drawn after them
             items.Add(Mk(t.Kind == MosqueThing.Chandelier ? ItemKind.Glow : ItemKind.Prop, box, sx - 30, sy - 16, sx + s.Bmp.Width + 30, sy + s.Bmp.Height + 30, delegate(Px p)
             {

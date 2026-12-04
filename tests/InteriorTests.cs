@@ -453,6 +453,13 @@ static class InteriorTests
         for (int k = 1; k < rows.Count; k++) if (rows[k].J < rows[k - 1].J - 0.01 || (Math.Abs(rows[k].J - rows[k - 1].J) < 0.01 && Math.Abs(rows[k].I - 8) < Math.Abs(rows[k - 1].I - 8) - 0.01)) ordered = false;
         Check(noWay == "" && rows.Count >= MosqueLife.FridayCrowd && ordered && house.SpotsOf("gallery").Count >= 10,
             "mosque: a way from the door to every place, rows enough for a Friday (" + rows.Count + " places) listed from the front and from the middle" + noWay);
+        RoomThing gallery = house.Things.Find(t => t.Kind == MosqueThing.Gallery), rail = house.Things.Find(t => t.Kind == MosqueThing.StairRail),
+                  endRail = house.Things.Find(t => t.Kind == MosqueThing.GalleryRail && t.Seed == 1);
+        Check(gallery.J0 < 0.1 && house.Things.FindAll(t => t.Kind == MosqueThing.GalleryPost).TrueForAll(t => t.I1 < gallery.I1 - 0.1 && t.J0 > gallery.J0 && t.J1 < gallery.J1 - 0.05 && t.Z1 <= gallery.Z0),
+            "mosque: the gallery reaches the wall of prayer and its posts end under its floor");
+        Check(Math.Abs(rail.J0 - gallery.J1) < 0.001 && Math.Abs(endRail.J1 - rail.J0) < 0.001 && endRail.I0 <= rail.I0 + 0.03 &&
+              house.Things.FindAll(t => t.Kind == MosqueThing.MinberRail && t.Seed >= 10).Count == MosqueInterior.Steps + 1 && house.Things.FindAll(t => t.Kind == MosqueThing.MinberRail && t.Seed < 10).Count == MosqueInterior.Steps + 1,
+            "mosque: the rail of the stair meets that of the gallery without a gap, and the minbar has a balustrade on both sides");
 
         // the movements of the prayer
         int bows = 0, prostrations = 0; Posture last = Posture.None;
