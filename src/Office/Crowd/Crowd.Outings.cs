@@ -163,6 +163,9 @@ namespace ClaudeTogether
                 if (n.Out != null) { if (n.Outside) ComeHome(n); else n.Out = null; }
         }
 
+        /// <summary>The workers who are in the street, going somewhere or coming back.</summary>
+        public List<Npc> Travellers() { return Npcs.FindAll(delegate(Npc n) { return n.Out != null && n.Outside && (n.Out.Phase == Outing.Going || n.Out.Phase == Outing.Returning); }); }
+
         /// <summary>The workers who are inside a building of the city.</summary>
         public List<RoomGuest> GuestsAt(InteriorKind kind, int variant)
         {

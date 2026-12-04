@@ -208,3 +208,15 @@ Her aşama ayrı commit olur, ekran görüntüsüyle doğrulanır ve onaya sunul
 - Planın farkları: yürüyen merdivenler izometrik açıda yukarı çıktıkları görülsün diye sağdan sola yükselir; atrium boşluğundan alt katın yalnız ortası görünür.
 - Testler: `tests/InteriorTests.cs` ("mall:").
 - Planın bütün aşamaları tamam. Sonraki iş olarak onayda ayrılanlar: ofis çalışanlarının mekânlara gitmesi, asset yöneticisinde iç mekân kategorileri.
+
+## 13. Sonraki iş: ofis çalışanları mekânlara gidiyor (2026-12-04)
+
+Kullanıcı, her parçadan sonra commit atıp sormadan sonraki aşamaya geçmemi istedi; onayda ayrılan iş yapıldı.
+
+- Boştaki çalışan (meşgul olan asla) ara sıra ön kapıdan çıkar, markete, kütüphaneye, AVM'ye, spor salonuna ya da bankaya yürür; namaz vaktinde (isteğe bağlı özellik açıksa) boştakilerin bir kısmı şehirdeki camiye gider. Aynı anda en çok iki kişi; gece kimse çıkmaz.
+- Yol: kaldırım ve yaya yollarından, sokağı yalnız yaya geçidinden ve ışık izin verince; okula yaya kapısından.
+- Hesap meşgul olunca koşarak döner; hesap kapanırsa dışarıdaki çalışan geri gelmez.
+- Görünüm: sokakta ve mekân içinde adı başının üstünde; camide yalnız küçük bir işaret (ad fare ile üzerine gelince).
+- Testler: `tests/OutingTests.cs` ("outing:"). Resim: `tools/dev/outing.ps1`.
+- Yapılmayanlar: polis karakolu ve havalimanına gidilmez; AVM'de yalnız zemin katta dolaşırlar; ofiste "nerede" yazısı yoktur.
+

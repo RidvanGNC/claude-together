@@ -104,11 +104,21 @@ namespace ClaudeTogether
             if (level != 3 || room == null) return;
             double hour = clockNow.TimeOfDay.TotalHours;
             TellPrayerTimes(room);
+            SyncVisitors();
             for (double left = seconds; left > 0.001; left -= 0.1) room.Step(Math.Min(0.1, left), hour);
+        }
+
+        // the workers of the office who are in the building shown (the mall lets them in on the ground floor)
+        void SyncVisitors()
+        {
+            if (room == null || crowd == null) return;
+            if (room is MallFloor) mall.Floors[0].SyncGuests(crowd.GuestsAt(InteriorKind.Mall, 0));
+            else room.SyncGuests(crowd.GuestsAt(roomKind, roomVariant));
         }
 
         void ComposeRoom()
         {
+            SyncVisitors();
             Bitmap bmp = new Bitmap(geo.W, geo.H, PixelFormat.Format32bppPArgb);
             using (Graphics g = Graphics.FromImage(bmp))
             using (Px p = new Px(g))
@@ -190,7 +200,8 @@ namespace ClaudeTogether
             int floor = fadePhase == 0 && menu == null ? FloorButtonAt(mouseLogical.Value) : -1;
             RoomPortal portal = floor < 0 && fadePhase == 0 && menu == null && room != null ? WorldArt.RoomPortalAt(room.Room, mouseLogical.Value) : null;
             Cursor = portal != null || floor >= 0 ? Cursors.Hand : Cursors.Default;
-            string st = floor >= 0 ? FloorName(floor) : (portal == null ? "" : (portal.To == InteriorKind.Mall ? FloorName(portal.Variant) : Loc.T(portal.To == InteriorKind.Gates ? "To the departure gates" : "To the lobby")));
+            string guest = floor < 0 && portal == null && fadePhase == 0 && menu == null && room != null ? WorldArt.RoomGuestAt(room, mouseLogical.Value) : null;
+            string st = guest != null ? guest : floor >= 0 ? FloorName(floor) : (portal == null ? "" : (portal.To == InteriorKind.Mall ? FloorName(portal.Variant) : Loc.T(portal.To == InteriorKind.Gates ? "To the departure gates" : "To the lobby")));
             if (st != tipText) { tipText = st; tip.SetToolTip(this, st); }
         }
     }

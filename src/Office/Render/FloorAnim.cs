@@ -29,6 +29,7 @@ namespace ClaudeTogether
         public int StreetBags;                  // bags in the dumpster outside
         public TruckPose Truck;                 // the garbage truck, when it is there
         public TripPose Trip;                   // the cleaner on her way to the dumpster
+        public List<Npc> Travellers;            // the workers of the office who are out in the street
         public CityFlow Flow;                   // the cars and people of the city
         public string Hover;                    // in the street: the thing the mouse is over ("office", "bin")
         public double BinLid;                   // the lid of the dumpster was clicked: 0 shut to 1 open   // the cat's bowls (1 full) and litter box (1 very dirty)

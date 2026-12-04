@@ -152,6 +152,7 @@ namespace ClaudeTogether
                 f.Truck = GarbageTruck.Slot(f.Hour, out age) >= 0 ? GarbageTruck.At(age) : null;
                 f.Trip = crowd != null && crowd.TripAge >= 0 ? DumpsterTrip.At(crowd.TripAge) : null;
                 f.Hover = worldHover;
+                f.Travellers = crowd != null ? crowd.Travellers() : null;
                 f.Flow = flow;
                 f.BinLid = clockMs < binLidUntil ? Math.Min(1.0, Math.Min((binLidUntil - clockMs) / 300.0, 1.0)) : 0.0;
                 WorldArt.Draw(p, f);

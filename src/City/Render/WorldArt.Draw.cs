@@ -54,7 +54,7 @@ namespace ClaudeTogether
                 if (!EditMode) AddFlow(items, g, f);
                 AddLights(items, g, f);
                 AddDumpster(items, g, f);
-                if (!EditMode) { AddTruck(items, g, f); AddCleaner(items, g, f); }
+                if (!EditMode) { AddTruck(items, g, f); AddCleaner(items, g, f); AddOutings(items, g, f); }
                 sortIn.Clear();
                 foreach (Item it in items) sortIn.Add(it);
                 DepthSorter.Order(sortIn, sortOut);

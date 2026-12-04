@@ -345,6 +345,11 @@ namespace ClaudeTogether
                     ia.Dispose();
                 }
             }));
+            if (who.Guest != null && !who.Leaving)                  // whose worker this is: its name, in the mosque only a small pointer (the name shows under the mouse)
+            {
+                bool quiet = life.Room.Kind == InteriorKind.Mosque;
+                items.Add(Mk(ItemKind.Glow, box, x - 26, y - 31, x + 26, y - 12, delegate(Px p) { if (quiet) Pointer(p, x, y - 19); else NameTag(p, x, y - (sit ? 18 : 16), who.Guest); }));
+            }
         }
     }
 }

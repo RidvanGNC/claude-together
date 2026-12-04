@@ -381,6 +381,8 @@ namespace ClaudeTogether
             { "{0} chats", "{0} sohbet" },
             { "Terminal", "Terminal" },
             { "Go upstairs", "Üst kata çık" },
+            { "{0}: coming back", "{0}: dönüyor" },
+            { "{0}: on the way ({1})", "{0}: yolda ({1})" },
             { "Go outside", "Dışarı çık" },
             { "Go inside", "İçeri gir" }, { "Back to the city", "Şehre dön" }, { "Bank", "Banka" },
             { "Office", "Ofis" },

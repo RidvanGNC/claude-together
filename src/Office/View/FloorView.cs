@@ -189,6 +189,7 @@ namespace ClaudeTogether
         {
             CityMap.Use(seed);
             WorldArt.NewMap();
+            if (crowd != null) crowd.EndOutings();                 // the streets they were on are no more
             flow = null;
             Invalidate();
         }
@@ -203,6 +204,7 @@ namespace ClaudeTogether
             CityMap.Reload();
             MapGenerator.Reset();
             WorldArt.NewMap();
+            if (crowd != null) crowd.EndOutings();                 // the streets they were on are no more
             flow = null;
             Invalidate();
         }
@@ -332,7 +334,11 @@ namespace ClaudeTogether
         void StepCrowd(double seconds)
         {
             if (editing || !presenceKnown) return;
-            if (crowd == null) crowd = new Crowd(layout, upper, 20260);
+            if (crowd == null)
+            {
+                crowd = new Crowd(layout, upper, 20260);
+                crowd.MayCross = delegate(int carAxis, double need) { return flow == null || CityFlow.CrossAllowed(flow.Time, carAxis, need); };       // the workers who go out wait for the lights of the city
+            }
             crowd.Now = clockNow;
             Dictionary<string, int> deskOf = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
             for (int i = 0; i < office.Desks.Count; i++) if (office.Desks[i].Account != null) deskOf[office.Desks[i].Account] = i;

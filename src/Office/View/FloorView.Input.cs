@@ -133,7 +133,8 @@ namespace ClaudeTogether
                 string hot = fadePhase == 0 && menu == null ? WorldArt.HotAt(mouseLogical.Value) : null;
                 if (hot != worldHover) { worldHover = hot; Compose(); Invalidate(); }
                 Cursor = hot != null ? Cursors.Hand : Cursors.Default;
-                string st = hot == "office" || hot != null && hot.StartsWith("enter:") ? Loc.T("Go inside") : (hot == "bin" ? Loc.T("Dumpster: {0} of {1} bags", crowd != null ? crowd.Street.Bags : 0, WorldLife.Capacity) : "");
+                string mine = hot == null && fadePhase == 0 && menu == null ? WorldArt.TravellerAt(mouseLogical.Value) : null;       // a worker of the office in the street
+                string st = mine != null ? mine : hot == "office" || hot != null && hot.StartsWith("enter:") ? Loc.T("Go inside") : (hot == "bin" ? Loc.T("Dumpster: {0} of {1} bags", crowd != null ? crowd.Street.Bags : 0, WorldLife.Capacity) : "");
                 if (st != tipText) { tipText = st; tip.SetToolTip(this, st); }
                 return;
             }
