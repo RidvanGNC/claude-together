@@ -538,7 +538,11 @@ namespace ClaudeTogether
                 dv.DeveloperMode = !dv.DeveloperMode;
                 Updates.SaveSettings(dv);
             }));
-            if (Updates.DeveloperOn()) list.Add(MenuEntry.Item(Loc.T("Asset manager..."), delegate { AssetManagerForm.Open(main); }));
+            if (Updates.DeveloperOn())
+            {
+                list.Add(MenuEntry.Item(Loc.T("Asset manager..."), delegate { AssetManagerForm.Open(main); }));
+                list.Add(MenuEntry.Item(Loc.T("Character manager..."), delegate { CharacterManagerForm.Open(main); }));
+            }
             list.Add(MenuEntry.Item(Loc.T("Make a new map of the city"), delegate
             {
                 AppSettings ms = Updates.LoadSettings();

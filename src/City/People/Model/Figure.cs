@@ -133,11 +133,11 @@ namespace ClaudeTogether
                 P3 gaze = new P3(0.84, s * 0.43, -0.12);
                 f.Eyes.Add(new[] { h + gaze * r, gaze });
             }
-            if (!d.HidesHair) HairOf(f, b, h, look);
+            if (!d.HidesHair) HairOf(f, b, h, look, d.CoversCrown);
         }
 
         // the hair: a cap that sits back on the head, so that the face stays free, and what hangs or is tied behind it
-        static void HairOf(Figure f, BodyShape b, P3 h, CharacterLook look)
+        static void HairOf(Figure f, BodyShape b, P3 h, CharacterLook look, bool covered)
         {
             if (look.Hair == HairStyle.None) return;
             int c = look.HairRgb;
@@ -146,7 +146,9 @@ namespace ClaudeTogether
             cap.Under = h.Z + r * 0.38;
             FigureSolid back = f.Ball("hair", c, h + new P3(-r * 0.28, 0, r * 0.03), r * 0.94);
             back.Under = h.Z - r * (look.Hair == HairStyle.Short || look.Hair == HairStyle.Parted ? 0.25 : 0.55);
-            switch (look.Hair)
+            HairStyle style = look.Hair;
+            if (covered && (style == HairStyle.Parted || style == HairStyle.Curly || style == HairStyle.Bun)) return;       // under a hat nothing stands up
+            switch (style)
             {
                 case HairStyle.Parted:
                     f.Ball("hair", c, h + new P3(r * 0.3, -r * 0.34, r * 0.72), r * 0.42);

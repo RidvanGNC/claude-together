@@ -95,11 +95,19 @@ Yapılanlar: şehir görünümünde üstte "Yeni yerler" düğmesi 44 x 44 karel
 - Testler `tests/PeopleTests.cs` ("people:"), resim sayfaları `tools/dev/figures.ps1`.
 - Oyundaki insanlar henüz eski çizimle yürür; geçiş Faz 11'de.
 
-## Faz 10 – Giysi kategorileri, oluşturma motoru ve karakter yöneticisi
+## Faz 10 – Giysi kategorileri, oluşturma motoru ve karakter yöneticisi (yapıldı)
 
 - Üç üst kategori (erkek, kadın, çocuk) × dört alt kategori (**başlık, üst giyim, alt giyim, ayakkabı**) = 12 kategori. Başlıkta "boş" da bir seçenek (şapka, kulaklık, başörtüsü, ...).
 - Oluşturma motoru: bir tohumdan tutarlı kıyafet ve renk seçer; yerlere göre kurallar (camide uygun giyim, spor salonunda forma, karakolda üniforma).
 - Karakter yöneticisi penceresi (geliştirici modunda, asset yöneticisinin yanında): gövde ve giysi seçimi, renkler, sekiz yön ve animasyon önizlemesi, kaydetme (kullanıcının klasörüne; silme yerine yana alma).
+
+**Yapılanlar:**
+
+- Gardırop (`Wardrobe.cs`): erkek / kadın / çocuk × başlık / üst / alt / ayakkabı = **12 kategori**, her birinin ilk seçeneği "boş". Başlık: kep, bere, şapka, kulaklık, başörtüsü, takke, baret, miğfer, kasket. Üst: tişört, gömlek, kazak, kapüşonlu, ceket, palto, forma, üniforma, reflektörlü yelek, önlük, elbise, ferace, mayo. Alt: pantolon, kot, şort, etek, uzun etek, eşofman, deniz şortu. Ayakkabı: spor, klasik, bot, sandalet, çorap, yalın ayak. 20 giysi rengi. Gövdeye göre sunulmayan giysi giyilmez.
+- Giysiler eklemlere asılır (`Dressing.cs`): sekiz yönde ve her pozda gövdeyle birlikte döner; etekler bacakları izler, başörtüsü ve miğfer saçı gizler, şapka altında saç dikilmez.
+- Oluşturma motoru (`Outfitter.cs`): bir sayıdan kişi (gövde, ten, saç) ve yere göre kıyafet; aynı sayı her bilgisayarda aynı kişiyi verir. Yer kuralları: sokak, ofis, cami (uzun kollu, uzun paça ya da uzun etek, kadınlarda başörtüsü, çorap), spor, polis (lacivert üniforma), işçi (baret), askerî, sahil.
+- Karakter yöneticisi (`CharacterManagerForm`, geliştirici modu → ayarlar menüsü): gövde, ten, saç, 12 kategoriden giysi ve renk, ortama göre giydirme, rastgele yeni kişi, soyma; büyük animasyonlu önizleme ve sekiz yön; adla kaydetme. Kayıtlar `assets/characters.json` içinde; silinen ve üzerine yazılan karakterler dosyada "removed" listesine taşınır, eski dosya `.old` olarak kalır, bozuk dosya yana alınır. **Hesap adı verilen karakter, o hesabın çalışanının şehirdeki görünüşü olacak** (Faz 11).
+- Testler "people:" (giyim, motor, kayıt, Türkçe adlar); pencere `tools/dev/charui.ps1`, kıyafet sayfaları `tools/dev/figures.ps1`.
 
 ## Faz 11 – NPC'lerin yeni karaktere geçişi ve son kontrol
 

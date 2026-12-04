@@ -13,6 +13,126 @@ static class PeopleTests
         Walking(Check);
         Ways(Check);
         Figures(Check);
+        Clothes(Check);
+        Engine(Check);
+        Keeping(Check);
+        Words(Check);
+    }
+
+    static readonly WearSlot[] Slots = { WearSlot.Head, WearSlot.Top, WearSlot.Bottom, WearSlot.Shoes };
+
+    static void Clothes(Action<bool, string> Check)
+    {
+        string few = "", bad = ""; int built = 0;
+        foreach (BodyKind kind in Kinds)
+            foreach (WearSlot slot in Slots)
+            {
+                List<Garment> list = Wardrobe.Choices(kind, slot);
+                if (list.Count < 5 || list[0].Kind != 0) few += " " + kind + " " + slot;
+                foreach (Garment g in list)
+                {
+                    CharacterLook l = Outfitter.Person(5, kind);
+                    l.Wear(slot, g.Kind); l.Fit();
+                    if (l.Worn(slot) != g.Kind) bad = " " + g.Name + " is taken off again";
+                    foreach (PoseKind pose in All)
+                    {
+                        Figure fig = FigureBuilder.Build(l, pose, 2); built++;
+                        foreach (FigureSolid s in fig.Solids)
+                        {
+                            for (int k = 0; k < s.Points.Length; k++) if (double.IsNaN(s.Points[k]) || Math.Abs(s.Points[k]) > 40) bad = " a wild number in " + g.Name;
+                            if (s.Kind == SolidKind.Hull && s.Points.Length < 12) bad = " a flat " + s.Part + " of " + g.Name;
+                            if ((s.Part == "gown" || s.Part == "skirt") && pose == PoseKind.Stand) for (int k = 2; k < s.Points.Length; k += 3) if (s.Points[k] < -0.01) bad = " " + g.Name + " goes into the ground";
+                        }
+                    }
+                }
+            }
+        Check(few == "", "people: three bodies and four places make twelve categories, each with nothing first and several garments:" + few);
+        Check(bad == "", "people: every garment can be worn in every pose (" + built + " figures):" + bad);
+
+        CharacterLook man = CharacterLook.Bare(BodyKind.Man);
+        man.Top = TopKind.Abaya; man.Head = HeadGear.Headscarf; man.Fit();
+        Check(man.Top == TopKind.None && man.Head == HeadGear.None && !Wardrobe.Offers(BodyKind.Child, WearSlot.Head, (int)HeadGear.Helmet), "people: a body does not wear what is not made for it");
+        CharacterLook scarf = CharacterLook.Bare(BodyKind.Woman); scarf.Hair = HairStyle.Long; scarf.Head = HeadGear.Headscarf;
+        bool hidden = true; foreach (FigureSolid s in FigureBuilder.Build(scarf, PoseKind.Stand, 0).Solids) if (s.Part == "hair") hidden = false;
+        Check(hidden, "people: a headscarf hides all the hair");
+        string same = scarf.Key; scarf.Colour(WearSlot.Head, Wardrobe.Red);
+        Check(scarf.Key != same, "people: another colour is another picture");
+    }
+
+    static void Words(Action<bool, string> Check)
+    {
+        List<string> names = new List<string>(Wardrobe.Names);
+        names.AddRange(Wardrobe.Bodies); names.AddRange(Wardrobe.Places); names.AddRange(Wardrobe.Hairs); names.AddRange(Outfitter.Settings);
+        string before = Loc.Lang, missing = "";
+        try { Loc.Lang = "tr"; foreach (string n in names) if (Loc.T(n) == n) missing += " " + n; }
+        finally { Loc.Lang = before; }
+        Check(missing == "", "people: every name of the wardrobe has a Turkish word:" + missing);
+        Check(Wardrobe.Hairs.Length == Enum.GetValues(typeof(HairStyle)).Length && Outfitter.Settings.Length == Enum.GetValues(typeof(Setting)).Length, "people: every hair style and every place has a name");
+    }
+
+    static void Engine(Action<bool, string> Check)
+    {
+        string wrong = "", rules = ""; bool steady = true, kept = true;
+        HashSet<string> tops = new HashSet<string>(), heads = new HashSet<string>(), keys = new HashSet<string>();
+        int women = 0, men = 0, children = 0, scarves = 0;
+        for (int seed = 1; seed <= 700; seed++)
+        {
+            CharacterLook street = Outfitter.Make(seed, Setting.Street);
+            foreach (Setting where in (Setting[])Enum.GetValues(typeof(Setting)))
+            {
+                CharacterLook l = Outfitter.Make(seed, street.Body, where);
+                if (l.Key != Outfitter.Make(seed, street.Body, where).Key) steady = false;
+                if (l.Body != street.Body || l.Skin != street.Skin || l.Hair != street.Hair || l.HairColour != street.HairColour) kept = false;
+                foreach (WearSlot s in Slots) if (!Wardrobe.Offers(l.Body, s, l.Worn(s))) wrong = " " + l.Body + " in " + where + " wears " + s + " " + l.Worn(s);
+                bool child = l.Body == BodyKind.Child;
+                if (where != Setting.Beach && (l.Top == TopKind.None || l.Bottom == BottomKind.None || l.Bottom == BottomKind.Swim || l.Top == TopKind.Swimsuit)) rules = " undressed in " + where;
+                if (where == Setting.Mosque)
+                {
+                    bool legs = l.Bottom == BottomKind.Trousers || l.Bottom == BottomKind.Jeans || l.Bottom == BottomKind.LongSkirt;
+                    bool arms = l.Top == TopKind.Shirt || l.Top == TopKind.Sweater || l.Top == TopKind.Jacket || l.Top == TopKind.Coat || l.Top == TopKind.Hoodie || l.Top == TopKind.Abaya;
+                    if (!legs || !arms || l.Shoes != ShoeKind.Socks) rules = " not modest in the mosque";
+                    if (l.Body == BodyKind.Woman && (l.Head != HeadGear.Headscarf || (l.Bottom != BottomKind.LongSkirt))) rules = " a woman in the mosque without scarf or long skirt";
+                }
+                if (where == Setting.Sport && (l.Shoes != ShoeKind.Sneakers || (l.Bottom != BottomKind.Shorts && l.Bottom != BottomKind.Track))) rules = " not dressed for sport";
+                if (!child && where == Setting.Police && (l.Top != TopKind.Uniform || l.TopColour != Wardrobe.Navy)) rules = " police without uniform";
+                if (!child && where == Setting.Works && l.Head != HeadGear.HardHat) rules = " a worker without a hard hat";
+                if (!child && where == Setting.Military && (l.Top != TopKind.Uniform || l.Shoes != ShoeKind.Boots)) rules = " a soldier without uniform";
+                if (where == Setting.Beach && (l.Shoes == ShoeKind.Boots || l.Bottom == BottomKind.Trousers)) rules = " boots or trousers at the beach";
+            }
+            tops.Add(street.Top.ToString()); heads.Add(street.Head.ToString()); keys.Add(street.Key);
+            if (street.Body == BodyKind.Man) men++; else if (street.Body == BodyKind.Woman) { women++; if (street.Head == HeadGear.Headscarf) scarves++; } else children++;
+        }
+        Check(wrong == "", "people: the creation engine only gives what a body is offered:" + wrong);
+        Check(rules == "", "people: the places are dressed for:" + rules);
+        Check(steady && kept, "people: a number is always the same person, whatever the place asks them to wear");
+        Check(tops.Count >= 7 && heads.Count >= 6 && keys.Count > 650, "people: the street is varied (" + tops.Count + " tops, " + heads.Count + " headgear, " + keys.Count + " different people of 700)");
+        Check(men > 250 && women > 250 && children > 30 && children < 130 && scarves > women / 8 && scarves < women / 2, "people: men, women, a few children, and some women with a scarf (" + men + ", " + women + " of them " + scarves + ", " + children + ")");
+        Check(Outfitter.SeedOf("work") == Outfitter.SeedOf("work") && Outfitter.SeedOf("work") != Outfitter.SeedOf("personal") && Outfitter.SeedOf("a") == unchecked((int)0xE40C292C), "people: a name gives the same number everywhere");
+    }
+
+    static void Keeping(Action<bool, string> Check)
+    {
+        string dir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "ct-people-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            CharacterStore store = new CharacterStore(dir);
+            string why;
+            CharacterLook a = Outfitter.Make(11, BodyKind.Woman, Setting.Street), b = Outfitter.Make(12, BodyKind.Man, Setting.Police);
+            Check(store.All.Count == 0 && store.Save("  work ", a, out why) && store.Save("guard", b, out why), "people: characters are saved under a name");
+            Check(!store.Save("   ", a, out why) && why.Length > 0, "people: a character without a name is not saved");
+            CharacterStore again = new CharacterStore(dir);
+            Check(again.All.Count == 2 && again.Find("WORK") != null && again.Find("work").Look.Key == a.Key && again.Find("guard").Look.Key == b.Key, "people: saved characters are read back as they were");
+            Check(again.Save("work", b, out why) && again.All.Count == 2 && again.RemovedCount == 1, "people: saving over a name keeps the old one among the removed");
+            Check(again.Delete("guard", out why) && new CharacterStore(dir).All.Count == 1 && new CharacterStore(dir).RemovedCount == 2 && System.IO.File.Exists(again.FilePath + ".old"), "people: a deleted character is moved aside, not thrown away");
+            System.IO.File.WriteAllText(again.FilePath, "{ not json");
+            CharacterStore broken = new CharacterStore(dir);
+            Check(broken.All.Count == 0 && broken.LoadIssue.Length > 0, "people: a damaged file is read without failing");
+            Check(broken.Save("new", a, out why) && System.IO.Directory.GetFiles(dir, "characters.json.old-*").Length == 1, "people: and is moved aside before anything is written");
+            System.IO.File.WriteAllText(broken.FilePath, "{\"characters\":[{\"name\":\"odd\",\"body\":\"Man\",\"top\":\"Abaya\",\"head\":\"Crown\",\"skin\":\"x\",\"topColour\":\"zz\"},5,{\"name\":\"\"}]}");
+            CharacterStore odd = new CharacterStore(dir);
+            Check(odd.All.Count == 1 && odd.All[0].Look.Top == TopKind.None && odd.All[0].Look.Head == HeadGear.None && odd.All[0].Look.Skin == 1, "people: strange values in the file become ordinary ones");
+        }
+        finally { try { System.IO.Directory.Delete(dir, true); } catch (Exception) { } }
     }
 
     static readonly BodyKind[] Kinds = { BodyKind.Man, BodyKind.Woman, BodyKind.Child };

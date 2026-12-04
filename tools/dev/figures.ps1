@@ -47,6 +47,22 @@ foreach ($dir in 1, 0, 6) {
     for ($r = 0; $r -lt 6; $r++) { for ($f = 0; $f -lt $poses[$r][1]; $f++) { Fig $p $people[3 + ($r % 3)] $poses[$r][0] $f $dir ($f * 24 + 12) ($r * 32 + 27) } }
   }
 }
+# people in clothes: every place, three bodies each, from the front, the side and the back
+$outfit = $asm.GetType('ClaudeTogether.Outfitter'); $settingT = $asm.GetType('ClaudeTogether.Setting')
+$make = $outfit.GetMethod('Make', $bf, $null, [Type[]]@([int], $bodyT, $settingT), $null)
+function Dressed($seed, $body, $place) { return $make.Invoke($null, [object[]]@([int]$seed, [Enum]::ToObject($bodyT, $body), [Enum]::ToObject($settingT, $place))) }
+Sheet 'places' 18 8 20 30 { param($p)
+  for ($place = 0; $place -lt 8; $place++) {
+    for ($n = 0; $n -lt 6; $n++) {
+      $who = Dressed (4099 * ($n + 1) + 17 * $place) ($n % 3) $place
+      $x = $n * 60
+      Fig $p $who 'Stand' 0 1 ($x + 10) ($place * 30 + 25); Fig $p $who 'Walk' 2 0 ($x + 30) ($place * 30 + 25); Fig $p $who 'Walk' 5 4 ($x + 50) ($place * 30 + 25)
+    }
+  }
+}
+Sheet 'street' 16 6 20 30 { param($p)
+  for ($n = 0; $n -lt 96; $n++) { $who = Dressed (7 + $n * 6151) ($(if ($n % 9 -eq 8) { 2 } else { $n % 2 })) 0; Fig $p $who 'Stand' 0 (@(1, 0, 2, 1)[$n % 4]) (($n % 16) * 20 + 10) ([math]::Floor($n / 16) * 30 + 25) }
+}
 # how long a new picture takes: every frame of walking, from eight sides, for the six people
 [void]$wa.GetMethod('ForgetFigures', $bf).Invoke($null, $null)
 $make = $wa.GetMethod('FigureSprite', $bf)

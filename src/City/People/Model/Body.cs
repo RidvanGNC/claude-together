@@ -161,7 +161,7 @@ namespace ClaudeTogether
                     hop = up[frame % 6];
                     double crouch = frame % 6 == 0 ? 1 : (frame % 6 == 1 || frame % 6 == 5 ? 0.4 : 0);
                     thigh[0] = thigh[1] = 26 * crouch; bend[0] = bend[1] = 52 * crouch;
-                    raise[0] = raise[1] = 150 + (frame % 2) * 14; fold[0] = fold[1] = 14; out_[0] = out_[1] = 30;
+                    raise[0] = raise[1] = 146 + (frame % 2) * 14; fold[0] = fold[1] = 12; out_[0] = out_[1] = 40;
                     break;
                 }
             }
