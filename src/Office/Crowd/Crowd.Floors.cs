@@ -220,12 +220,17 @@ namespace ClaudeTogether
             {
                 foreach (Npc n in Npcs)
                 {
-                    if (n.Repairman || n.Helper || n.Cleaner || n.Courier || n.Leaving || n.Meeting != null || n.PrayedFor == prayerCall) continue;
+                    if (n.Repairman || n.Helper || n.Cleaner || n.Courier || n.Leaving || n.Meeting != null || n.Out != null || n.PrayedFor == prayerCall) continue;
                     if (n.Plan.Count > 0 || n.Walking || n.Riding || n.Praying || n.HasCue) continue;
                     if (n.Goal != null && n.Goal.Inside) continue;
                     if (!deskOf.ContainsKey(n.Account)) continue;
                     n.PrayedFor = prayerCall;
                     if (n.Presence == Presence.Busy && rng.NextDouble() < 0.4) continue;        // working: some go on with it
+                    if (n.Presence == Presence.Idle && OutingsOn && OutingChance > 0 && OutCount < MaxOutings && MayStartOuting(n) && OutRng.NextDouble() < 0.4)
+                    {
+                        List<CityPlace> mosques = CityPlaces.Of(InteriorKind.Mosque);          // some of the free ones walk to the mosque of the city
+                        if (mosques.Count > 0 && StartOuting(n, mosques[0], true)) continue;
+                    }
                     n.Praying = true;
                     n.Dozing = false;
                     n.Plan.Clear();
@@ -260,7 +265,7 @@ namespace ClaudeTogether
             Dictionary<string, List<Npc>> groups = new Dictionary<string, List<Npc>>(StringComparer.OrdinalIgnoreCase);
             foreach (Npc n in Npcs)
             {
-                if (n.Repairman || n.Helper || n.Cleaner || n.Courier || n.Leaving || n.Meeting != null || n.Praying || n.Delivery || n.Lunching || n.HasCue || n.Riding) continue;
+                if (n.Repairman || n.Helper || n.Cleaner || n.Courier || n.Leaving || n.Meeting != null || n.Out != null || n.Praying || n.Delivery || n.Lunching || n.HasCue || n.Riding) continue;
                 if (n.Goal != null && n.Goal.Inside) continue;
                 string project;
                 if (!Projects.TryGetValue(n.Account, out project) || string.IsNullOrEmpty(project)) continue;
@@ -290,7 +295,7 @@ namespace ClaudeTogether
                 foreach (Npc n in Npcs)
                 {
                     if (!n.WantsTalk || n.Presence != Presence.Idle) continue;
-                    if (n.Repairman || n.Helper || n.Cleaner || n.Courier || n.Leaving || n.Meeting != null || n.Praying || n.Delivery || n.Lunching || n.HasCue || n.Riding) continue;
+                    if (n.Repairman || n.Helper || n.Cleaner || n.Courier || n.Leaving || n.Meeting != null || n.Out != null || n.Praying || n.Delivery || n.Lunching || n.HasCue || n.Riding) continue;
                     if (n.Goal != null && n.Goal.Inside) continue;
                     listeners.Add(n);
                 }

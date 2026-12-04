@@ -316,7 +316,7 @@ namespace ClaudeTogether
         {
             bool sit = q.Sitting;
             RoomStyle style = StyleOf(life.Room);
-            int look = style.Look(q);
+            int look = q.Guest != null ? 0 : style.Look(q);                  // a worker of the office keeps its own clothes
             int x = g.X(q.I, q.J), y = g.Y(q.I, q.J, q.Lift);
             Box3 box = sit ? new Box3(q.I - 0.13, q.I + 0.13, q.J - 0.12, q.J + 0.1, q.Lift + (q.Kid ? 5.1 : 6.1), q.Lift + (q.Kid ? 15 : 20)) : new Box3(q.I - 0.12, q.I + 0.12, q.J - 0.1, q.J + 0.1, q.Lift + 0.5, q.Lift + (q.Kid ? 11 : 16));
             Facing face = q.Walking ? (q.Face == Heading.North || q.Face == Heading.West ? Facing.Up : (q.Face == Heading.East ? Facing.Right : Facing.Left))

@@ -110,23 +110,7 @@ namespace ClaudeTogether
         static readonly List<Entrance> entrances = new List<Entrance>();
 
         /// <summary>Which inside a building of the city has, if any: every bank looks the same inside, every market is its own.</summary>
-        static bool HasInterior(CityBuilding b, out InteriorKind kind, out int variant)
-        {
-            variant = b.Kind == 3 ? b.Seed & 0x7fffffff : 0;
-            switch (b.Kind)
-            {
-                case 3: kind = InteriorKind.Market; return true;
-                case 5: kind = InteriorKind.Bank; return true;
-                case 6: kind = InteriorKind.Mosque; return true;
-                case 7: kind = InteriorKind.Police; return true;
-                case 18: kind = InteriorKind.Library; return true;
-                case 21: kind = InteriorKind.Gym; return true;
-                case 29: kind = InteriorKind.Lobby; return true;
-                case 26: kind = InteriorKind.Gates; return true;
-                case 15: kind = InteriorKind.Mall; return true;
-                default: kind = InteriorKind.Bank; return false;
-            }
-        }
+        static bool HasInterior(CityBuilding b, out InteriorKind kind, out int variant) { return CityPlaces.InsideOf(b, out kind, out variant); }
 
         /// <summary>The thing under a point of the picture ("office", "bin", "enter:bank:0", "enter:market:" and the shop) or null.</summary>
         public static string HotAt(Point at)

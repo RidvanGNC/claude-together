@@ -89,6 +89,28 @@ namespace ClaudeTogether
 
         int Count(int role) { return People.FindAll(delegate(RoomPerson p) { return p.Role == role && !p.Leaving; }).Count; }
 
+        // a worker of the office: prays in a row (with everybody when a prayer is held), or reads and sits quietly
+        protected override string[] GuestPlaces { get { return new[] { "row", "quiet", "reading" }; } }
+
+        protected override void GuestSettled(RoomPerson p) { p.Socks = true; }
+
+        protected override void ActGuest(RoomPerson p, double dt)
+        {
+            if (p.Leaving) { p.Posture = (int)Posture.None; p.Socks = false; return; }
+            bool row = p.Arrived && p.Spot != null && p.Spot.Group == "row";
+            if (Prayer >= 0 && Since < End && p.Arrived && p.Spot != null)
+            {
+                // the rows fill: from anywhere else to a free place in them, and there one stays until the prayer is over
+                if (!row) { RoomSpot s = FreeInOrder("row"); if (s != null && GoTo(p, s)) { p.State = "walk"; p.Posture = (int)Posture.None; return; } }
+                if (row) { p.State = "visit"; p.Socks = true; p.Wait = Math.Max(p.Wait, 10); }
+            }
+            base.ActGuest(p, dt);
+            if (p.Way.Count > 0 || !p.Arrived || p.Spot == null) { p.Posture = (int)Posture.None; return; }
+            if (p.Spot.Group != "row") p.Posture = (int)Posture.Sitting;
+            else if (Together) p.Posture = (int)(Since >= Begins ? At(Cycles, Since - Begins) : Posture.Sitting);
+            else p.Posture = (int)(p.Stood < Length(2) ? At(2, p.Stood) : Posture.Sitting);
+        }
+
         protected override void Think(double dt, double hour)
         {
             // the clock jumped: nobody was looking for a while, and what was going on then is over

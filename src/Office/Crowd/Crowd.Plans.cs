@@ -12,8 +12,10 @@ namespace ClaudeTogether
         void Step(Npc n, double seconds, Dictionary<string, int> deskOf, Action<string> use)
         {
             if (StepLift(n, seconds)) return;
+            if (n.Out != null && n.Out.Phase == Outing.ToDoor && n.Presence == Presence.Busy) { n.Out = null; n.Way = null; n.Walking = false; n.Goal = null; n.Wait = 0; }       // the work calls before it is out
             if (n.Way != null) { Walk(n, seconds, use); return; }
             if (n.Leaving) { Remove(n); return; }
+            if (n.Out != null && StepOuting(n, seconds)) return;
             if (n.Meeting != null) { StepMeeting(n, seconds); return; }
             if (!n.Queueing && n.Blush > 0) n.Blush = Math.Max(0.0, n.Blush - 0.15 * seconds);
             if (n.Queueing && !n.Walking && StepQueue(n, seconds)) return;
@@ -55,6 +57,11 @@ namespace ClaudeTogether
             string id = n.Plan[0];
             n.Plan.RemoveAt(0);
             n.StepId = id;
+            if (id == "out")
+            {
+                if (OutCount >= MaxOutings || !MayStartOuting(n) || !StartOuting(n, PickPlace(), false)) n.Wait = 1;
+                return;
+            }
             if (id == "rest")                                                                // an idle worker stays where it is for a good while before it goes on
             {
                 if (Orders.Exists(q => q.Account == n.Account)) { n.Plan.Insert(0, "rest"); n.Wait = 2; return; }       // a meal is on its way: it waits for it here
@@ -114,6 +121,7 @@ namespace ClaudeTogether
             bool idle = n.Presence == Presence.Idle;
             n.WantsTalk = false;
             bool up = upperErrands != null;
+            if (idle && OutingsOn && OutingChance > 0 && Time >= n.OutAgain && Time > 45 && OutCount < MaxOutings && MayStartOuting(n) && OutRng.NextDouble() < OutingChance) { p.Add("out"); return p; }      // out into the city
             // stay, meal, snack, water, toilet, vending, game, sofa, tea upstairs, ring up for a meal, read papers, carry papers on a break, listen to a talk
             double[] w = idle
                 ? new[] { 0.0, 3.2, 0.8, 0.5, 0.9, 0.4, 3.6, 0.7, up ? 0.9 : 0.0, up ? 0.4 : 0.0, up ? 0.4 : 0.0, 0.0, up ? 3.0 : 0.0 }

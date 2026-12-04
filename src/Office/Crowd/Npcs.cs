@@ -174,7 +174,9 @@ namespace ClaudeTogether
         public bool FaceScreen;         // for the presenter: turned to the screen (not to the others)
         public bool Cleaner;            // the cleaner: belongs to no account and no desk
         public bool Loader;            // a man of the garbage truck (only drawn in the street)
-        public bool Outside;            // the cleaner is out in the street with the rubbish (not in the office, not on the floor above)
+        public bool Outside;            // out in the street: the cleaner with the rubbish, a worker who has gone out (not in the office, not on the floor above)
+        public Outing Out;              // a worker who is going out into the city (see Crowd.Outings)
+        public double OutAgain;         // ... and does not go again before this time
         public bool Mopping;            // the cleaner is mopping as she walks
         public bool Picking;            // the cleaner is bending down (picking something up, lifting a jug)
         public int Carry;               // the cleaner carries a jug: 1 a full one, 2 an empty one

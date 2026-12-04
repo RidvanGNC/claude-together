@@ -166,6 +166,8 @@ namespace ClaudeTogether
 
         public RoomPerson Visit(int style) { return Come(Visitor, style); }
 
+        protected override string[] GuestPlaces { get { return new[] { "window", "browse", "bench", "rail" }; } }
+
         protected override void Think(double dt, double hour) { }
 
         bool To(RoomPerson p, string group, string state)

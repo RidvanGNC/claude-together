@@ -45,6 +45,7 @@ namespace ClaudeTogether
 
         void Leave(Npc n)
         {
+            if (n.Out != null) { n.Out = null; if (n.Outside) { Remove(n); return; } }          // out in the city: it goes home from there
             n.Leaving = true;
             n.Presence = Presence.Away;
             n.Plan.Clear();

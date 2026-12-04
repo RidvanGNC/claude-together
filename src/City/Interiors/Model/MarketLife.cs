@@ -46,6 +46,8 @@ namespace ClaudeTogether
             return p.State == "pay" && p.Arrived ? p : null;
         }
 
+        protected override string[] GuestPlaces { get { return new[] { "shelf", "veg", "fridge", "freezer", "promo" }; } }
+
         protected override void Think(double dt, double hour)
         {
             arrival -= dt;

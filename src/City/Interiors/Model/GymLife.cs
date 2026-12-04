@@ -42,6 +42,8 @@ namespace ClaudeTogether
 
         protected override double SpeedOf(RoomPerson p) { return p.Role == TeamA || p.Role == TeamB ? (p.State == "play" ? 2.4 : 1.3) : (p.Role == Referee ? 1.4 : Speed); }
 
+        protected override string[] GuestPlaces { get { return new[] { "seat" }; } }
+
         protected override void Think(double dt, double hour)
         {
             bool open = Open(hour);

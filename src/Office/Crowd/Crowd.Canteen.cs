@@ -44,7 +44,7 @@ namespace ClaudeTogether
             double elapsed = (h - LunchFrom) * 3600.0;
             foreach (Npc n in Npcs.ToArray())
             {
-                if (n.Repairman || n.Helper || n.Cleaner || n.Courier || n.Leaving || lunchDone.Contains(n)) continue;
+                if (n.Repairman || n.Helper || n.Cleaner || n.Courier || n.Leaving || n.Out != null || lunchDone.Contains(n)) continue;
                 if (!deskOf.ContainsKey(n.Account)) continue;
                 double wait;
                 if (!lunchDelay.TryGetValue(n, out wait)) { wait = Between(0, 420); lunchDelay[n] = wait; }       // not all at the stroke of twelve

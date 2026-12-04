@@ -77,6 +77,7 @@ static class InteriorTests
         Hall(Check);
         Terminal(Check);
         Centre(Check);
+        OutingTests.Run(Check);
     }
 
     static void Centre(Action<bool, string> Check)

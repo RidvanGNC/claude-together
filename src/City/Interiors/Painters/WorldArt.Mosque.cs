@@ -22,7 +22,7 @@ namespace ClaudeTogether
             public override int Look(RoomPerson q) { return 0; }
             public override bool Figure(Px p, RoomPerson who, int fx, int fy, Facing face, int step, long ms)
             {
-                FloorNpc.DrawWorshipper(p, who.Style, who.Role, fx, fy, face, step, who.Walking ? Posture.None : (Posture)who.Posture, who.Socks, ms);
+                FloorNpc.DrawWorshipper(p, who.Style, who.Role == InteriorLife.GuestRole ? MosqueLife.Man : who.Role, fx, fy, face, step, who.Walking ? Posture.None : (Posture)who.Posture, who.Socks, ms);
                 return true;
             }
             public override void Held(Px p, RoomPerson who, int fx, int fy, Facing face) { }

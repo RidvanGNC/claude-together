@@ -41,6 +41,8 @@ namespace ClaudeTogether
         /// <summary>True while the bank is open (more people come then).</summary>
         public static bool Open(double hour) { return hour >= 8.0 && hour < 18.0; }
 
+        protected override string[] GuestPlaces { get { return new[] { "wait", "atm" }; } }
+
         protected override void Think(double dt, double hour)
         {
             arrival -= dt;

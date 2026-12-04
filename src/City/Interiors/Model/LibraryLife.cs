@@ -30,6 +30,8 @@ namespace ClaudeTogether
 
         int Count(int role) { return People.FindAll(delegate(RoomPerson p) { return p.Role == role; }).Count; }
 
+        protected override string[] GuestPlaces { get { return new[] { "table", "lounge", "carrel", "magazine", "case" }; } }
+
         protected override void Think(double dt, double hour)
         {
             arrival -= dt;
