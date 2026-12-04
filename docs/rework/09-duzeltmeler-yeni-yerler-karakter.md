@@ -46,12 +46,14 @@ Yapılanlar: depo tabelası yazının genişliğine göre yapılır. Müşterini
 
 Yapılanlar: her seyirci bir takımı tutar (kırmızılar solda, maviler sağda oturur; boyunlarında takım atkısı). Tuttukları takım sayı alınca ayağa fırlayıp zıplar; kollar gövdenin kendi kolları olarak omuzdan kalkar (hakemin düdük kolu ve kazanan oyuncular da aynı çizimi kullanır). Maç sırasında 16–32 saniyede bir tezahürat: birlikte alkış, atkıları başın üstünde tutma ya da tribünü gezen dalga. Süre tam saniyeleri yukarı yuvarlar; 0:00'da son düdük çalar ve 6 saniye "MAÇ BİTTİ" yazar, oyuncular oldukları yerde kalır (kazananlar sevinir), ancak ondan sonra 70 saniyelik mola başlar ve takımlar soyunma odalarına gider; mola sayacı yeşil ve başlığı "MOLA"/sıradaki oyun. İki oda (`InteriorKind.Changing`, `ChangingInterior`, `ChangingLife`): kırmızıların odasında karşı duvarda dolaplar, askıda formalar, iki bank ve perdeli duş köşesi; mavilerin odasında soldaki duvarda dolaplar, uzun aynalı lavabolar, üç duş bölmesi, iki bank ve masaj masası. Salondaki iki kapıdan girilir, odadaki "SALON" kapısından dönülür. Odalar salonla birlikte yaşar; oyuncular maçtan önce banklarına dönmüş olur.
 
-## Faz 6 – Havalimanı giriş lobisi
+## Faz 6 – Havalimanı giriş lobisi (yapıldı)
 
 - "Gates" geçidine açılıp kapanan kapı animasyonu.
 - Yolcunun elindeki valizin rengi ile bant üstündeki valizin rengi aynı.
 - Bandın sonunda yere inen kapalı bir ağız; valizler birden yok olmaz.
 - Güvenlikten sonra alınan çantalar yolcunun elinde görünür.
+
+Yapılanlar: "Kapılar" geçidinin iki cam kanadı yolcu yaklaşınca ve fare üzerine gelince çerçeveye doğru kayarak açılır, arkada ışıklı geçit görünür; geçenler kapının içinde silinir, uçaktan inenler kapı açıldıktan sonra teker teker çıkar (bekleme salonundan lobiye dönen kapı da fare ile açılır). Valizin rengi tek kuraldan gelir (`LobbyLife.BagColour`): elde, bantta ve tepside aynı. Her check-in bandı, yere uyarı şeritli bir levhaya oturan eğimli kapalı bir ağızda biter; valiz içine girip aşağı iner. Check-in'den sonra yolcuda el çantası kalır; güvenlikte tepsiye koyar, tepsi cihazdan geçip masanın ucunda sahibini bekler, yolcu alınca çanta yeniden elindedir ve pasaporttan kapıya kadar taşınır.
 
 ## Faz 7 – Havalimanı bekleme salonu
 

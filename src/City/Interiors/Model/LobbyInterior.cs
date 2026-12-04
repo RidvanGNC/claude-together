@@ -7,7 +7,7 @@ namespace ClaudeTogether
     static class LobbyThing
     {
         public const int Belt = 1, Desk = 2, Chair = 3, Rope = 4, News = 5, Seat = 6, SeatBack = 7, Trolleys = 8, Info = 9, Kiosk = 10, Table = 11, XRay = 12, Arch = 13,
-                         Rail = 14, Booth = 15, Screen = 16, Vending = 17, CafeBar = 18, CafeTable = 19, Stool = 20, Plant = 21;
+                         Rail = 14, Booth = 15, Screen = 16, Vending = 17, CafeBar = 18, CafeTable = 19, Stool = 20, Plant = 21, Hatch = 22;
         public const int Board = 101, SmallBoard = 102, Window = 103, Sign = 104, Gates = 105;
         public const int CheckInSign = 0, SecuritySign = 1, PassportSign = 2, ExitSign = 3;
     }
@@ -21,6 +21,9 @@ namespace ClaudeTogether
     {
         public const double DoorFrom = 8.0, DoorTo = 11.0;
         public const int Desks = 6, Booths = 3;
+        /// <summary>How long the closed hood is that a check-in belt runs into, and where its mouth is.</summary>
+        public const double HatchLong = 0.9;
+        public static double BeltEnd(int island) { return DeskI(island, Desks - 1) + 1.5; }
         public static readonly double[] LaneJ = { 4.2, 8.2 };
         public const double BarrierI = 23.55, GatesFrom = 29.7, GatesTo = 31.4;
 
@@ -37,7 +40,9 @@ namespace ClaudeTogether
             for (int island = 0; island < 2; island++)
             {
                 double belt = island == 0 ? 1.4 : 5.55, desk = island == 0 ? 2.7 : 6.85;
-                r.Add(LobbyThing.Belt, DeskI(island, 0) - 0.2, belt, DeskI(island, Desks - 1) + 1.6, belt + 0.55, 7).Seed = island;
+                r.Add(LobbyThing.Belt, DeskI(island, 0) - 0.2, belt, BeltEnd(island), belt + 0.55, 7).Seed = island;
+                // the belt ends in a closed hood that goes down into the floor: the cases ride in and are carried away below
+                r.Add(LobbyThing.Hatch, BeltEnd(island), belt - 0.08, BeltEnd(island) + HatchLong, belt + 0.63, 18).Seed = island;
                 for (int k = 0; k < Desks; k++)
                 {
                     double i = DeskI(island, k), mid = i + 0.65;

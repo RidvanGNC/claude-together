@@ -297,10 +297,16 @@ namespace ClaudeTogether
             }
             else if (what == 8)                                               // a case on wheels, drawn along beside its owner
             {
-                Ramp shell = new[] { Ramp.Red, Ramp.Blue, Ramp.Slate, Ramp.Green, Ramp.Orange }[(style >> 6) % 5];
+                Ramp shell = Luggage[LobbyLife.BagColour(style)];
                 p.R(fx + dx + 1, fy - 9, 1, 3, C(Ramp.Steel, 0)); p.R(fx + dx + 3, fy - 9, 1, 3, C(Ramp.Steel, 0)); p.R(fx + dx + 1, fy - 9, 3, 1, C(Ramp.Steel, 1));
                 p.R(fx + dx, fy - 6, 5, 6, C(shell, 2)); p.R(fx + dx, fy - 6, 5, 1, C(shell, 3)); p.R(fx + dx + 2, fy - 5, 1, 5, C(shell, 1));
                 p.P(fx + dx, fy, 0x14161C); p.P(fx + dx + 4, fy, 0x14161C);
+            }
+            else if (what == 11)                                              // the bag one keeps when the case is checked in: on a strap at the side
+            {
+                Ramp shell = Luggage[LobbyLife.BagColour(style)];
+                p.R(fx + dx + 1, fy - 9, 3, 1, C(Ramp.Dark, 1)); p.P(fx + dx + 1, fy - 8, C(Ramp.Dark, 1)); p.P(fx + dx + 3, fy - 8, C(Ramp.Dark, 1));
+                p.R(fx + dx, fy - 7, 5, 4, C(shell, 2)); p.R(fx + dx, fy - 7, 5, 1, C(shell, 3)); p.R(fx + dx, fy - 4, 5, 1, C(shell, 1)); p.P(fx + dx + 2, fy - 5, C(Ramp.Yellow, 3));
             }
             else if (what == 1)
             {

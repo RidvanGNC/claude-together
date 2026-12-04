@@ -217,6 +217,7 @@ static class InteriorTests
 
         // an hour in the lobby
         string bad = ""; int checkedIn = 0, screened = 0, boarding = 0, arrivals = 0, visitors = 0, most = 0; double longest = 0; HashSet<string> used = new HashSet<string>();
+        string wrongBag = ""; HashSet<Ride> trays = new HashSet<Ride>(); int doorway = 0, shutDoor = 0; bool doorsShut = false;
         for (int seed = 1; seed <= 3; seed++)
         {
             LobbyLife life = new LobbyLife(seed);
@@ -233,6 +234,20 @@ static class InteriorTests
                     if (p.Walking && !p.Leaving && p.State != "through" && p.Spot != null && p.Way.Count > 0 && !life.Room.Walkable(p.I, p.J) && Math.Abs(p.I - p.Spot.I) + Math.Abs(p.J - p.Spot.J) > 1.5) bad = " through a thing at " + p.I.ToString("0.00") + "," + p.J.ToString("0.00") + " " + p.State;
                 }
                 if (life.People.Where(p => p.Spot != null && !p.Leaving).GroupBy(p => p.Spot).Any(g => g.Count() > 1)) bad = " two on one place";
+                foreach (Ride r in life.Rides)
+                {
+                    if (r.Belt < 2 && r.I > LobbyInterior.BeltEnd(r.Belt) + LobbyLife.HatchDeep + 0.01) wrongBag = " a case past the hood";
+                    if (r.Belt >= 2 && (r.Owner == null || r.I > LobbyLife.TrayEnd + 0.01 || r.Colour != LobbyLife.BagColour(r.Owner.Style))) wrongBag = " a wrong tray";
+                    if (r.Belt >= 2) { trays.Add(r); if (life.Rides.Any(o => o != r && o.Belt == r.Belt && Math.Abs(o.I - r.I) < 0.3)) wrongBag = " trays on top of each other"; }
+                }
+                foreach (RoomPerson p in life.People)
+                {
+                    if (p.Role != LobbyLife.Traveller || p.Leaving) continue;
+                    if ((p.State == "passport" || p.State == "gates") && p.Carry != LobbyLife.HandBag) wrongBag = " past security without the bag (" + p.State + ")";
+                    if (p.State == "through" && (p.Carry != 0 || !life.Rides.Any(r => r.Owner == p))) wrongBag = " through the arch with the bag, or with no tray";
+                    if ((p.State == "gates" || p.State == "landed") && p.J < 0.4 && p.Alpha > 0.5) { doorway++; if (life.GatesOpen < 0.5) shutDoor++; }
+                }
+                if (life.GatesOpen < 0.01) doorsShut = true;
             }
             checkedIn += life.CheckedIn; screened += life.Screened; boarding += life.Boarding; arrivals += life.Arrivals; visitors += life.Visitors;
             if (life.People.Count(p => p.Role != LobbyLife.Traveller) != 12 + 2 + 2 + 3 + 2) bad += " staff " + life.People.Count(p => p.Role != LobbyLife.Traveller);
@@ -241,6 +256,9 @@ static class InteriorTests
         Check(bad == "", "airport: three hours in the lobby, nobody walks through a thing, leaves it or shares a place" + bad);
         Check(checkedIn >= 1200 && screened >= 900 && boarding >= 800 && arrivals >= 200 && visitors >= 100 && most >= 15 && longest < 330 && all.All(g => used.Contains(g)),
             "airport: travellers check in, pass security and passports and go to the gates, others arrive or visit (" + checkedIn + " checked in, " + screened + " screened, " + boarding + " to the gates, " + most + " at the most, the longest " + Math.Round(longest) + " s)" + string.Join(" ", all.Where(g => !used.Contains(g)).ToArray()));
+
+        Check(wrongBag == "" && trays.Count >= screened, "airport: a bag keeps its colour, goes into the hood at the end of the belt or waits on its tray at security, and is in the hand again after it (" + trays.Count + " trays)" + wrongBag);
+        Check(doorway > 200 && shutDoor == 0 && doorsShut, "airport: the doors to the gates open for those who go through and those who come out, and shut again (" + doorway + " moments in the doorway, " + shutDoor + " with the door shut)");
 
         // an hour at the gates
         bad = ""; int boarded = 0, off = 0, missed = 0; HashSet<int> gatesUsed = new HashSet<int>();

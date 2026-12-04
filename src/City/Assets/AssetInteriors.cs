@@ -264,6 +264,7 @@ namespace ClaudeTogether
 
             room = InteriorKind.Lobby;
             add(LobbyThing.Belt, "baggage-belt", "Baggage belt", "Bagaj bandı", null);
+            add(LobbyThing.Hatch, "baggage-hatch", "Baggage hatch", "Bagaj bandı ağzı", null);
             add(LobbyThing.Desk, "check-in-desk", "Check-in desk", "Check-in bankosu", null);
             add(LobbyThing.Chair, "agent-chair", "Agent's chair", "Görevli sandalyesi", null);
             add(LobbyThing.Rope, "queue-rope", "Queue rope", "Sıra şeridi", null);

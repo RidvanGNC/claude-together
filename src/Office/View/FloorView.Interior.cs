@@ -17,6 +17,8 @@ namespace ClaudeTogether
         MallBuilding mall;                                                        // the four floors of the mall live together
         bool doorWanted;                                                          // the mouse is on the way out of the room
         double doorOpened;                                                        // how far that door has slid open for it, 0 to 1
+        WallThing portalWanted, portalHeld;                                       // the door into another room the mouse is on, and the one that is open for it
+        double portalOpened;
 
         /// <summary>True while the inside of a building is shown.</summary>
         public bool Indoors { get { return level == 3; } }
@@ -74,6 +76,7 @@ namespace ClaudeTogether
             roomKind = (InteriorKind)Enum.Parse(typeof(InteriorKind), parts[0], true);
             roomVariant = 0;
             doorWanted = false; doorOpened = 0;
+            portalWanted = portalHeld = null; portalOpened = 0;
             if (parts.Length > 1) int.TryParse(parts[1], out roomVariant);
         }
 
@@ -109,6 +112,8 @@ namespace ClaudeTogether
             if (level != 3 || room == null) return;
             double step = seconds / 0.3;
             doorOpened = doorWanted ? Math.Min(1, doorOpened + step) : Math.Max(0, doorOpened - step);
+            if (portalWanted != null && portalWanted != portalHeld) { portalHeld = portalWanted; portalOpened = 0; }
+            portalOpened = portalWanted != null ? Math.Min(1, portalOpened + step) : Math.Max(0, portalOpened - step);
             double hour = clockNow.TimeOfDay.TotalHours;
             TellPrayerTimes(room);
             SyncVisitors();
@@ -133,6 +138,7 @@ namespace ClaudeTogether
                 AnimFrame f = Frame(swings, true);
                 f.Hour = clockNow.TimeOfDay.TotalHours;
                 f.RoomDoor = doorOpened;
+                f.PortalHover = portalHeld; f.PortalOpen = portalOpened;
                 WorldArt.DrawRoom(p, f, room);
                 DrawFloorButtons(p);
                 DrawFade(p);
@@ -217,6 +223,7 @@ namespace ClaudeTogether
             }
             int floor = fadePhase == 0 && menu == null ? FloorButtonAt(mouseLogical.Value) : -1;
             RoomPortal portal = floor < 0 && fadePhase == 0 && menu == null && room != null ? WorldArt.RoomPortalAt(room.Room, mouseLogical.Value) : null;
+            portalWanted = portal != null ? portal.Wall : null;
             doorWanted = floor < 0 && portal == null && fadePhase == 0 && menu == null && room != null && WorldArt.RoomDoorAt(room.Room, mouseLogical.Value);
             Cursor = portal != null || floor >= 0 || doorWanted ? Cursors.Hand : Cursors.Default;
             string guest = floor < 0 && portal == null && !doorWanted && fadePhase == 0 && menu == null && room != null ? WorldArt.RoomGuestAt(room, mouseLogical.Value) : null;

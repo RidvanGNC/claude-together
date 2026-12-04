@@ -38,6 +38,19 @@ namespace ClaudeTogether
                         for (double u = 3; u < w - 2; u += 6) s.Box(RMat.Of(Ramp.Dark, 2), u, u + 0.8, 2.4, v - 2.4, 7, 7.2);
                         break;
                     }
+                case LobbyThing.Hatch:
+                    {
+                        // a closed hood over the end of the belt, sloping down into a floor plate edged with warning stripes
+                        s.Shadow(w / 2 + 1, v / 2 + 2, w / 2 + 1, v / 2 + 1);
+                        s.Box(dark, 0, w + 2, -0.5, v + 1, 0, 0.6);
+                        for (double u = 0; u < w + 1; u += 4) { s.Box(gold, u, u + 2, v + 1, v + 2.4, 0, 0.7); s.Box(dark, u + 2, u + 4, v + 1, v + 2.4, 0, 0.7); }
+                        s.Hull(slate, 0, 0, 0, 0, v, 0, w, 0, 0, w, v, 0, 0, 0, 16, 0, v, 16, 8, 0, 16, 8, v, 16, w, 0, 4.5, w, v, 4.5);
+                        s.Box(steel, -0.8, 1.6, -0.5, v + 0.5, 14.6, 17.4); s.Box(steel, -0.8, 1.6, v - 0.2, v + 0.6, 0, 14.6);
+                        s.Box(gold, 1.6, 3.4, -0.5, v + 0.5, 16, 16.8);
+                        s.Box(gold, 5.2, 6.8, v, v + 0.4, 7.5, 11.5); s.Box(gold, 3.8, 8.2, v, v + 0.4, 6.2, 7.5); s.Box(gold, 5, 7, v, v + 0.4, 5, 6.2);      // an arrow down
+                        for (double u = 10; u < w - 3; u += 2.6) s.Box(dark, u, u + 1.2, v, v + 0.3, 1.6, 5);
+                        break;
+                    }
                 case LobbyThing.Desk:
                     {
                         RMat colour = t.Seed < LobbyInterior.Desks ? blue : RMat.Of(Ramp.Sea), colourDark = t.Seed < LobbyInterior.Desks ? blueDark : RMat.Of(Ramp.Sea, -1);

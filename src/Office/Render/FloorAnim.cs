@@ -31,6 +31,8 @@ namespace ClaudeTogether
         public TripPose Trip;                   // the cleaner on her way to the dumpster
         public List<Npc> Travellers;            // the workers of the office who are out in the street
         public double RoomDoor;                 // inside a building: how far the mouse has opened the way out, 0 shut to 1 open
+        public WallThing PortalHover;           // inside a building: the door into another room the mouse holds open,
+        public double PortalOpen;               // and how far
         public CityFlow Flow;                   // the cars and people of the city
         public string Hover;                    // in the street: the thing the mouse is over ("office", "bin")
         public double BinLid;                   // the lid of the dumpster was clicked: 0 shut to 1 open   // the cat's bowls (1 full) and litter box (1 very dirty)

@@ -130,6 +130,7 @@ namespace ClaudeTogether
             List<AircraftState> sky = AirTraffic.At(gates.Clock);
             foreach (WallThing w in gates.Room.Walls)
             {
+                if (w.Kind == GateThing.Lobby) PortalLeaves(g, w, HeldOpen(f, w));
                 if (w.Kind != GateThing.Window) continue;
                 if (!w.North) Outlook(g, w, f.Hour);
                 else ApronView(p, g, w, w.Seed - 1, sky, f.Hour, f.Ms);

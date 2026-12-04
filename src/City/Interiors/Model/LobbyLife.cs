@@ -10,18 +10,26 @@ namespace ClaudeTogether
         public int Belt;
         public double I;
         public int Colour;
+        public RoomPerson Owner;                    // whose tray it is (at security): it waits at the end of the table for them
     }
 
     /// <summary>
     /// A day in the main lobby. Travellers come in with their cases, some use a kiosk, queue at a check-in desk where the case goes off on the belt, perhaps sit or have a
-    /// coffee, then queue at security: bag on the table, through the arch, bag back; then the passport booth and away to the gates. Others only ask something, buy a paper
-    /// or have a coffee; people who have just landed come out of the way from the gates and leave.
+    /// coffee, then queue at security with the bag they keep: onto a tray, through the arch, the tray waits at the end of the table, bag back in the hand; then the
+    /// passport booth and away through the sliding doors to the gates. Others only ask something, buy a paper or have a coffee; people who have just landed come out of
+    /// those doors and leave.
     /// </summary>
     sealed class LobbyLife : InteriorLife
     {
         public const int Traveller = 0, Agent = 1, Screener = 2, Guard = 3, Passport = 4, Barista = 5, Informer = 6;
         public const int MaxTravellers = 40;
-        public const int Case = 8;                                      // what is carried: a case on wheels
+        public const int Case = 8, HandBag = 11;                        // what is carried: a case on wheels; the bag one keeps after checking in
+        public const double TrayEnd = 25.05, HatchDeep = 0.4;           // where a tray stops after the machine; how far a case rides into the hood before it is gone
+        /// <summary>The colour of somebody's luggage (an index the painter knows): the same in the hand, on the belt and on the tray.</summary>
+        public static int BagColour(int style) { return (style >> 6) % 5; }
+        /// <summary>How far the sliding doors to the gates are open, 0 shut to 1 open.</summary>
+        public double GatesOpen;
+        int landing; double stepOut;                                    // people off the plane still behind the doors, and when the next one steps out
 
         /// <summary>Seconds of the day (for the boards).</summary>
         public double Clock;
@@ -68,12 +76,39 @@ namespace ClaudeTogether
             foreach (WaitingLine line in Counters) MoveUp(line, "check");
             foreach (WaitingLine line in Lanes) MoveUp(line, "secbelt");
             foreach (WaitingLine line in Booths) MoveUp(line, "passport");
-            for (int k = Rides.Count - 1; k >= 0; k--)
+            MoveRides(dt);
+            Doors(dt);
+        }
+
+        // cases run into the hood at the end of their belt; trays stop at the end of the table, one behind the other, until their owner takes them
+        void MoveRides(double dt)
+        {
+            Rides.RemoveAll(delegate(Ride q) { return q.Owner != null && (q.Owner.Gone || q.Owner.Leaving); });
+            double[] stop = { TrayEnd, TrayEnd };
+            for (int k = 0; k < Rides.Count; k++)
             {
                 Ride ride = Rides[k];
-                ride.I += dt * (ride.Belt < 2 ? 0.8 : 0.9);
-                if (ride.I > (ride.Belt < 2 ? LobbyInterior.DeskI(ride.Belt, LobbyInterior.Desks - 1) + 1.5 : 25.4)) Rides.RemoveAt(k);
+                if (ride.Belt < 2) { ride.I += dt * 0.8; if (ride.I > LobbyInterior.BeltEnd(ride.Belt) + HatchDeep) { Rides.RemoveAt(k); k--; } continue; }
+                int lane = ride.Belt - 2;
+                ride.I = Math.Min(stop[lane], ride.I + dt * 0.9);       // the list is in the order the trays were put down
+                stop[lane] = ride.I - 0.48;
             }
+        }
+
+        // the sliding doors open for whoever is near them; people off a plane step out one after the other once they are open
+        void Doors(double dt)
+        {
+            RoomSpot gates = Room.SpotsOf("gates")[0];
+            bool wanted = landing > 0 || People.Exists(delegate(RoomPerson p) { return (p.State == "gates" || p.State == "landed") && p.J < 1.9 && Math.Abs(p.I - gates.I) < 1.7; });
+            GatesOpen = wanted ? Math.Min(1, GatesOpen + dt / 0.45) : Math.Max(0, GatesOpen - dt / 0.6);
+            stepOut -= dt;
+            if (landing <= 0 || GatesOpen < 0.95 || stepOut > 0) return;
+            landing--; stepOut = 0.9; Arrivals++;
+            RoomPerson one = Come(Traveller, 100 + Rng.Next(1 << 20));
+            double i = gates.I + Between(-0.45, 0.45);
+            one.I = i; one.J = 0.1; one.Face = Heading.South; one.Carry = Case; one.State = "landed";
+            List<double[]> way = new List<double[]>(); way.Add(new[] { i, 0.95 });
+            Claim(one, null, way);
         }
 
         void Arrive()
@@ -93,19 +128,8 @@ namespace ClaudeTogether
             ToCheckIn(p);
         }
 
-        // off the plane: they come out of the way from the gates and go out of the front door
-        void Landed()
-        {
-            int n = 2 + Rng.Next(3);
-            for (int k = 0; k < n; k++)
-            {
-                RoomPerson p = Come(Traveller, 100 + Rng.Next(1 << 20));
-                RoomSpot gates = Room.SpotsOf("gates")[0];
-                p.I = gates.I + Between(-0.5, 0.5); p.J = gates.J + k * 0.18; p.Carry = Case; p.State = "landed";
-                p.Wait = k * 0.9;
-                Arrivals++;
-            }
-        }
+        // off the plane: the doors open, they come out and go out of the front door
+        void Landed() { landing += 2 + Rng.Next(3); }
 
         bool To(RoomPerson p, string group, string state)
         {
@@ -161,7 +185,7 @@ namespace ClaudeTogether
             if (p.Stood > 120) { Quit(p); Leave(p); return; }
             if (p.State == "landed")
             {
-                if (p.Wait > 0 || p.Walking) return;
+                if (p.Walking) return;
                 Leave(p);
                 return;
             }
@@ -174,6 +198,7 @@ namespace ClaudeTogether
             }
             if (p.State == "gates")
             {
+                p.Alpha = Math.Max(0, Math.Min(1, (p.J - 0.1) / 0.55));                 // gone through the doors
                 if (p.Way.Count > 0) return;
                 Boarding++;
                 Remove(p);
@@ -210,9 +235,9 @@ namespace ClaudeTogether
                     if (p.Wait > 0) return;
                     // the case goes off on the belt
                     int counter = p.Spot.Index, island = counter / LobbyInterior.Desks;
-                    Ride bag = new Ride(); bag.Belt = island; bag.I = LobbyInterior.DeskI(island, counter % LobbyInterior.Desks) + 0.65; bag.Colour = p.Style % 5;
+                    Ride bag = new Ride(); bag.Belt = island; bag.I = LobbyInterior.DeskI(island, counter % LobbyInterior.Desks) + 0.65; bag.Colour = BagColour(p.Style);
                     Rides.Add(bag);
-                    p.Carry = 0; p.Items = 1; CheckedIn++;
+                    p.Carry = HandBag; p.Items = 1; CheckedIn++;
                     Quit(p);
                     double roll = Rng.NextDouble();
                     if (roll < 0.14 && To(p, "cafeseat", "coffee")) return;
@@ -231,9 +256,9 @@ namespace ClaudeTogether
                     if (p.Wait > 0) return;
                     // the tray goes into the machine, its owner through the arch
                     int lane = p.Spot.Index;
-                    Ride tray = new Ride(); tray.Belt = 2 + lane; tray.I = 22.2; tray.Colour = p.Style % 5; Rides.Add(tray);
+                    Ride tray = new Ride(); tray.Belt = 2 + lane; tray.I = 22.2; tray.Colour = BagColour(p.Style); tray.Owner = p; Rides.Add(tray);
                     Quit(p);
-                    p.Items = lane; p.State = "through"; p.Stood = 0;
+                    p.Carry = 0; p.Items = lane; p.State = "through"; p.Stood = 0;
                     List<double[]> way = new List<double[]>();
                     way.Add(new[] { 22.9, LobbyInterior.LaneJ[lane] + 0.6 }); way.Add(new[] { 24.45, LobbyInterior.LaneJ[lane] + 0.6 });
                     Claim(p, null, way);
@@ -241,6 +266,12 @@ namespace ClaudeTogether
                 case "secpick":
                     if (fresh) { p.Wait = Between(2, 4); Screened++; return; }
                     if (p.Wait > 0) return;
+                    Ride mine = Rides.Find(delegate(Ride q) { return q.Owner == p; });
+                    if (mine != null)
+                    {
+                        if (mine.I < 24.6) { p.Wait = 0.5; return; }                 // still on its way out of the machine
+                        Rides.Remove(mine); p.Carry = HandBag; p.Wait = 0.8; return;
+                    }
                     if (Join(p, Booths, "passport")) return;
                     p.Wait = 3;
                     return;
@@ -252,6 +283,7 @@ namespace ClaudeTogether
                     List<double[]> through = Room.Path(p.Spot.FromI, p.Spot.FromJ, gates.FromI + Between(-0.5, 0.5), gates.FromJ);
                     Quit(p);
                     if (through == null) { Leave(p); return; }
+                    through.Add(new[] { through[through.Count - 1][0], 0.08 });           // on, into the doorway
                     Release(p); Claim(p, null, through);
                     p.State = "gates"; p.Stood = 0;
                     return;

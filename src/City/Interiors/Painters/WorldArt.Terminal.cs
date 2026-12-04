@@ -113,21 +113,50 @@ namespace ClaudeTogether
             g.Top(23.8, 12.55, 0, 2.6, 0.85, C(Ramp.Green, 2));                                                 // the way out of those who arrive
         }
 
-        // the frame of a door into another room: glass leaves, an arrow and its name above
+        // the frame of a door into another room and its name above; the sliding leaves are drawn every picture (PortalLeaves)
         static void PortalDoor(Iso g, WallThing w, string name)
         {
             Action<double, double, double, double, int> quad = delegate(double a, double b, double z0, double z1, int rgb) { g.Poly(rgb, WallQuad(g, w.North, a, b, z0, z1)); };
-            int cols = (int)Math.Round((w.B - w.A) * Iso.HW);
-            double mid = (w.A + w.B) / 2;
             quad(w.A - 0.12, w.B + 0.12, 0, w.Z1 - 9, C(Ramp.Steel, 1));
-            quad(w.A, w.B, 0, w.Z1 - 11, C(Ramp.Glass, 2));
-            quad(w.A + 0.1, mid - 0.06, 3, w.Z1 - 14, C(Ramp.Glass, 3)); quad(mid + 0.06, w.B - 0.1, 3, w.Z1 - 14, C(Ramp.Glass, 3));
-            quad(mid - 0.04, mid + 0.04, 0, w.Z1 - 11, C(Ramp.Steel, 0));
+            quad(w.A, w.B, 0, w.Z1 - 11, C(Ramp.Slate, 0));
             quad(w.A - 0.25, w.B + 0.25, w.Z1 - 8, w.Z1 + 2, C(Ramp.Green, 1));
             WallThing sign = new WallThing(); sign.North = w.North; sign.A = w.A - 0.25; sign.B = w.B + 0.25; sign.Z0 = w.Z1 - 8; sign.Z1 = w.Z1 + 2;
             int wide = (int)Math.Round((sign.B - sign.A) * Iso.HW);
             OnWall(g, sign, name, (wide - PixelFont.Width(name)) / 2, 3, C(Ramp.White, 3), 1);
         }
+
+        // the way behind a sliding door and its two glass leaves, which slide apart into the frame: 0 shut, 1 open
+        static void PortalLeaves(Iso g, WallThing w, double open)
+        {
+            Action<double, double, double, double, int> quad = delegate(double a, double b, double z0, double z1, int rgb) { g.Poly(rgb, WallQuad(g, w.North, a, b, z0, z1)); };
+            double mid = (w.A + w.B) / 2, top = w.Z1 - 11;
+            // the passage: its walls in the shade, a lit way running on, lamps above and arrows on the floor
+            quad(w.A, w.B, 0, top, C(Ramp.Slate, 0));
+            quad(w.A + 0.22, w.B - 0.22, 0, top - 4, C(Ramp.Slate, 1));
+            quad(w.A + 0.46, w.B - 0.46, 6, top - 8, C(Ramp.Slate, 2));
+            quad(w.A + 0.62, w.B - 0.62, 8, top - 11, C(Ramp.Glass, 2));
+            quad(w.A + 0.1, w.B - 0.1, 0, 3, C(Ramp.Stone, 1));
+            quad(w.A + 0.3, w.B - 0.3, 3, 6, C(Ramp.Stone, 0));
+            quad(mid - 0.07, mid + 0.07, 0.5, 2.5, C(Ramp.Yellow, 2)); quad(mid - 0.04, mid + 0.04, 3.5, 5, C(Ramp.Yellow, 2));
+            quad(mid - 0.2, mid + 0.2, top - 3, top - 2, 0xFFF4D0); quad(mid - 0.1, mid + 0.1, top - 7, top - 6, 0xE8DCB4);
+            double half = mid - w.A, slide = Math.Max(0, Math.Min(1, open)) * (half - 0.13);
+            for (int leaf = 0; leaf < 2; leaf++)
+            {
+                double a = leaf == 0 ? w.A : mid + slide, b = leaf == 0 ? mid - slide : w.B;
+                quad(a, b, 0, top, C(Ramp.Steel, 2));
+                if (b - a > 0.2)
+                {
+                    quad(a + 0.07, b - 0.07, 3, top - 3, C(Ramp.Glass, 2));
+                    quad(a + 0.11, Math.Min(b - 0.1, a + 0.34), 12, top - 6, C(Ramp.Glass, 3));
+                    quad(a + 0.07, b - 0.07, 11, 12, C(Ramp.Steel, 1));
+                }
+                double edge = leaf == 0 ? b - 0.03 : a;
+                quad(edge, edge + 0.03, 0, top, C(Ramp.Steel, 0));
+            }
+        }
+
+        // how far a door of a room stands open for the mouse
+        static double HeldOpen(AnimFrame f, WallThing w) { return f.PortalHover == w ? f.PortalOpen : 0; }
 
         static void LobbyWallThing(Iso g, WallThing w)
         {
@@ -165,6 +194,7 @@ namespace ClaudeTogether
                 if (w.Kind == LobbyThing.Window) Outlook(g, w, f.Hour);
                 else if (w.Kind == LobbyThing.Board) DepartureBoard(g, w, lobby.Clock, f.Ms, 3, true);
                 else if (w.Kind == LobbyThing.SmallBoard) DepartureBoard(g, w, lobby.Clock, f.Ms, 2, false);
+                else if (w.Kind == LobbyThing.Gates) PortalLeaves(g, w, Math.Max(lobby.GatesOpen, HeldOpen(f, w)));
             }
         }
 
@@ -197,7 +227,11 @@ namespace ClaudeTogether
                 if (th.Kind == LobbyThing.Belt)
                 {
                     foreach (Ride ride in lobby.Rides)
-                        if (ride.Belt == th.Seed) g.Box(ride.I - 0.22, th.CJ - 0.14, 7, 0.44, 0.28, 5, Luggage[ride.Colour % Luggage.Length]);
+                    {
+                        if (ride.Belt != th.Seed) continue;
+                        int down = (int)Math.Round(Math.Max(0, ride.I - LobbyInterior.BeltEnd(th.Seed)) * 14);      // into the hood and down
+                        g.Box(ride.I - 0.22, th.CJ - 0.14, 7 - down, 0.44, 0.28, 5, Luggage[ride.Colour % Luggage.Length]);
+                    }
                 }
                 else if (th.Kind == LobbyThing.Table || th.Kind == LobbyThing.XRay)
                 {
@@ -208,7 +242,8 @@ namespace ClaudeTogether
                         if (ride.Belt == 2 + lane && ride.I >= th.I0 && ride.I < th.I1)
                         {
                             g.Box(ride.I - 0.2, th.CJ - 0.2, 9, 0.4, 0.4, 2, Ramp.Slate);
-                            g.Box(ride.I - 0.1, th.CJ - 0.1, 11, 0.2, 0.2, 3, Luggage[ride.Colour % Luggage.Length]);
+                            g.Box(ride.I - 0.13, th.CJ - 0.1, 11, 0.26, 0.2, 5, Luggage[ride.Colour % Luggage.Length]);
+                            g.Line(g.X(ride.I - 0.07, th.CJ), g.Y(ride.I - 0.07, th.CJ, 18), g.X(ride.I + 0.07, th.CJ), g.Y(ride.I + 0.07, th.CJ, 18), C(Ramp.Dark, 1), 1);
                         }
                 }
                 else if (th.Kind == LobbyThing.Arch)
