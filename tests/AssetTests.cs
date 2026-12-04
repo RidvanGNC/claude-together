@@ -52,12 +52,44 @@ static class AssetTests
 
     static bool Has(List<AssetIssue> l, string code) { return l.Any(delegate(AssetIssue i) { return i.Code == code && i.Error; }); }
 
+    // the catalogue of what stands in the rooms: in step with the room plans, and closed to changes
+    static void Rooms(Action<bool, string> Check, AssetRegistry r, string dir)
+    {
+        string unlisted = "", empty = "";
+        foreach (InteriorKind kind in (InteriorKind[])Enum.GetValues(typeof(InteriorKind)))
+            for (int floor = 0; floor < AssetInteriors.Floors(kind); floor++)
+                foreach (RoomThing t in AssetInteriors.Plan(kind, floor).Things)
+                {
+                    InteriorKind room = kind; int n = t.Kind;
+                    if (AssetInteriors.IsStructure(room, n)) continue;
+                    if (!AssetInteriors.Pieces.Any(delegate(InteriorPiece p) { return p.Room == room && (p.Kind == n || p.With.Contains(n)); }) && !unlisted.Contains(" " + room + n + " ")) unlisted += " " + room + n + " ";
+                }
+        foreach (InteriorPiece p in AssetInteriors.Pieces) if (r.ByLegacy(AssetInteriors.Table(p.Room), p.Kind) == null) empty += " " + p.Room + "." + p.Slug;
+        List<AssetDef> rooms = r.InCategory("interior", true);
+        Check(unlisted == "" && empty == "" && rooms.Count == AssetInteriors.Pieces.Count && rooms.Count > 100 && rooms.All(delegate(AssetDef d) { return d.InCode && d.Builtin && AssetInteriors.Of(d) != null && r.Category(d.Category) != null; }),
+            "assets: every piece of furnishing of every room is in the catalogue (" + rooms.Count + " entries), and every entry stands in a room (unlisted:" + unlisted + "; not found:" + empty + ")");
+        AssetDef seat = r.Get("interior.bank.waiting-seat"), minbar = r.Get("interior.mosque.minbar"), hoop = r.Get("interior.gym.hoop"), till = r.Get("interior.market.till");
+        Check(seat != null && minbar != null && hoop != null && till != null && Math.Abs(seat.Footprint.HalfJ - 0.25) < 0.001 && seat.Footprint.Height == 13 && minbar.Footprint.Height == 66 && hoop.Footprint.HalfJ >= 0.69 && r.Get("interior.gates.seat").Footprint.HalfI < 0.4 && r.Get("interior.library.chair").Footprint.HalfI < 0.3 && Math.Abs(till.Footprint.HalfI - 0.4) < 0.001 && r.InCategory("interior/airport", true).Count > 25,
+            "assets: the sizes in the catalogue are those of the room plans (a seat with its back, the whole minbar, the hoop with its board)");
+        AssetDef changed = seat.Clone();
+        changed.Footprint.Height = 20;
+        changed.Views.Add(new AssetView { Dir = ViewDir.PlusI, Ref = "front" }); changed.Views.Add(new AssetView { Dir = ViewDir.PlusJ, Ref = "side" });
+        List<AssetIssue> iss; string why;
+        AssetEditSession s = new AssetEditSession(r); s.Begin(seat.Id); s.Set("height", "20");
+        bool closed = !r.Update(changed, out iss) && Has(iss, "asset.incode") && !r.Delete(seat.Id, out why) && why.Length > 0 && !s.CanSave && Has(s.Issues, "asset.incode");
+        Check(closed && r.Get(seat.Id).Footprint.Height == 13 && !r.Get(seat.Id).Disabled && !File.Exists(Path.Combine(dir, "city.json")),
+            "assets: an entry of the catalogue can neither be saved nor switched off (the rooms do not read the registry)");
+        s.BeginCopy(seat.Id, "user.room.seat");
+        Check(!s.Draft.InCode && s.Draft.LegacyTable == "" && !Has(s.Issues, "asset.incode"), "assets: a copy of a catalogue entry is an ordinary asset of the user");
+    }
+
     public static void Run(Action<bool, string> Check)
     {
         string dir = Temp();
         try
         {
             AssetRegistry r = new AssetRegistry(dir);
+            Rooms(Check, r, dir);
             List<AssetDef> all = r.All(true);
             // the built-in assets: every numbered kind of the painters has one, ids and recipes are unique, categories exist, kinds parse
             HashSet<string> ids = new HashSet<string>(), recipes = new HashSet<string>(), legacy = new HashSet<string>();
@@ -72,7 +104,8 @@ static class AssetTests
                 if (AssetValidator.HasError(r.Validate(d))) builtinOk = false;                              // a legacy asset has only warnings
             }
             Check(builtinOk, "assets: the " + all.Count + " built-in assets have unique ids, recipes and kinds, existing categories, and break no error rule (they are legacy: only the views are missing)");
-            Check(r.Incomplete().Count == all.Count && r.LoadIssues.Count == 0, "assets: all built-in assets are listed as incomplete (no views yet) and nothing failed to load");
+            int open = all.Count(delegate(AssetDef d) { return !d.InCode; });                                    // the catalogue of the rooms is not a thing to do
+            Check(r.Incomplete().Count == open && open > 100 && r.LoadIssues.Count == 0, "assets: all built-in assets of the city are listed as incomplete (no views yet) and nothing failed to load");
 
             // everything the city generator puts on the map has an asset
             bool coverage = true; string missing = "";
@@ -124,7 +157,7 @@ static class AssetTests
             lamp.Views.Add(new AssetView { Dir = ViewDir.PlusI, Ref = "front" }); lamp.Views.Add(new AssetView { Dir = ViewDir.PlusJ, Ref = "side" });
             bool saved = r.Update(lamp, out iss);
             AssetRegistry r2 = new AssetRegistry(dir);
-            Check(refused && saved && !r.Get("prop.street.lamp").Legacy && r.IsModified("prop.street.lamp") && r.Prop(1).Footprint.Height == 50 && r2.Get("prop.street.lamp").Footprint.Height == 50 && !r2.Get("prop.street.lamp").Legacy && r2.Incomplete().Count == all.Count - 1,
+            Check(refused && saved && !r.Get("prop.street.lamp").Legacy && r.IsModified("prop.street.lamp") && r.Prop(1).Footprint.Height == 50 && r2.Get("prop.street.lamp").Footprint.Height == 50 && !r2.Get("prop.street.lamp").Legacy && r2.Incomplete().Count == open - 1,
                 "assets: a legacy asset is refused until it has its two views, then saved, and it is the same after a restart");
             Check(r.Restore("prop.street.lamp") && r.Get("prop.street.lamp").Legacy && r.Prop(1).Footprint.Height == 48 && !r.IsModified("prop.street.lamp"), "assets: restoring a built-in asset brings back the original");
 

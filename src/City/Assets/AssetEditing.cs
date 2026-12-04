@@ -223,7 +223,7 @@ namespace ClaudeTogether
             AssetDef src = registry.Get(fromId);
             original = null;
             Draft = src.Clone();
-            Draft.Id = newId; Draft.Builtin = false; Draft.Legacy = false; Draft.Disabled = false; Draft.LegacyTable = ""; Draft.LegacyKind = -1;
+            Draft.Id = newId; Draft.Builtin = false; Draft.Legacy = false; Draft.Disabled = false; Draft.InCode = false; Draft.LegacyTable = ""; Draft.LegacyKind = -1;
             Draft.Tags.Remove("legacy");
             Dirty = true;
             Recheck();
@@ -262,6 +262,7 @@ namespace ClaudeTogether
             probe.Legacy = false;                                          // what is saved has to meet every rule, also an asset that was legacy
             probe.Quantize();
             Issues = original == null ? AssetValidator.Check(probe, ContextFor(null)) : AssetValidator.Check(probe, ContextFor(probe.Id));
+            if (original != null && original.InCode) { Issues.Clear(); Issues.Add(new AssetIssue(true, "asset.incode", "id", AssetRegistry.InCodeWhy(original.Id))); }
         }
 
         AssetContext ContextFor(string existing)

@@ -65,6 +65,8 @@ namespace ClaudeTogether
         public List<AssetLight> Lights = new List<AssetLight>();
         // not saved: set when the registry loads the asset
         public bool Builtin, Legacy;
+        /// <summary>Not saved: a built-in asset that is painted in code and read by nothing from the registry (the furnishings of the rooms). It can be looked at, not changed.</summary>
+        public bool InCode;
 
         public string DisplayName(string lang) { return lang == "tr" && NameTr.Length > 0 ? NameTr : Name; }
 

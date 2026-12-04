@@ -117,6 +117,8 @@ namespace ClaudeTogether
         static Bitmap RecipePicture(AssetDef d)
         {
             int k = d.LegacyKind;
+            InteriorPiece piece = AssetInteriors.Of(d);
+            if (piece != null) return RoomPiecePicture(piece);
             switch (d.LegacyTable)
             {
                 case "prop":

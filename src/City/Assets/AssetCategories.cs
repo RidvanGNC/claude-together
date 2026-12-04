@@ -47,6 +47,9 @@ namespace ClaudeTogether
             a("light/lamp", "Lamps", "Lamba"); a("light/vehicle", "Vehicle lights", "Araç farı");
             a("effect", "Effects", "Efekt");
             a("effect/weather", "Weather", "Hava");
+            a("interior", "Interiors", "İç mekân");
+            a("interior/bank", "Bank", "Banka"); a("interior/market", "Market", "Market"); a("interior/library", "Library", "Kütüphane"); a("interior/mosque", "Mosque", "Cami");
+            a("interior/police", "Police station", "Polis karakolu"); a("interior/gym", "Sports hall", "Spor salonu"); a("interior/airport", "Airport", "Havalimanı"); a("interior/mall", "Mall", "Alışveriş merkezi");
             return l;
         }
     }

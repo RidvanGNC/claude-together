@@ -140,7 +140,7 @@ Her aşama ayrı commit olur, ekran görüntüsüyle doğrulanır ve onaya sunul
 
 - Onaylanan kararlar: giriş, görünüm ve duvar düzeni bölüm 1'deki gibi; sıra bölüm 3'teki gibi; "MARKET" dükkânlarının hepsi girilebilir olacak; ofis çalışanlarının mekânlara gitmesi sonraki iş; camide soyut hat deseni. Karakol ve okul için Türk bayrağı ve Atatürk portresi sorusu karakol aşamasında sorulacak.
 - Yapıldı: şehirde bankanın üstünde "Banka" balonu; tıklayınca içeri, **Şehre dön** ya da Esc ile geri (şehir aynı yerde kalır); sürükleme ve tekerlekle yakınlaştırma; alçak kesik ön duvarlar, açılıp kapanan cam kapı; gece sıcak iç ışık ve pencerelerde gece gökyüzü; sıramatik, bekleme koltukları, sıra tabelası, dört gişe, ATM'ler, müşteri temsilcileri, müdür odası, güvenlik turu, açılan kasa kapısı.
-- Planın bir farkı: asset yöneticisinde `interior/...` kategorileri henüz yok; iç mekân eşyaları şimdilik yalnız kodda.
+- Planın bir farkı: asset yöneticisinde `interior/...` kategorileri bu aşamada yoktu (sonradan eklendi, bölüm 14).
 - Testler: `tests/InteriorTests.cs` (yerleşim, her noktaya yol, bir saatlik gün: kimse eşyanın içinden geçmiyor, numaralar sırayla, kasa açılıyor, gece yalnız ATM).
 
 ## 6. Aşama 2'nin ilk yarısı: market (2026-11-27)
@@ -220,3 +220,9 @@ Kullanıcı, her parçadan sonra commit atıp sormadan sonraki aşamaya geçmemi
 - Testler: `tests/OutingTests.cs` ("outing:"). Resim: `tools/dev/outing.ps1`.
 - Yapılmayanlar: polis karakolu ve havalimanına gidilmez; AVM'de yalnız zemin katta dolaşırlar; ofiste "nerede" yazısı yoktur.
 
+## 14. Sonraki iş: asset yöneticisinde iç mekân grubu (2026-12-04)
+
+- Yeni üst grup **İç mekân** (`interior/...`): banka, market, kütüphane, cami, polis karakolu, spor salonu, havalimanı, AVM. 157 eşya; her birinin adı (İngilizce ve Türkçe), oda planından okunan ölçüsü ve odanın kendi boyacısıyla çizilen resmi var.
+- Bu bir **katalog**: odalar planlarından kurulur, asset kayıt defterini okumaz. Bu yüzden bu girişler kaydedilemez, kapatılamaz, silinemez (durum: "kodda"); eksik sayılmaz. Odadaki bir eşyayı yöneticiden değiştirmek sonraki bir iş olur.
+- Duvarlar, cam bölmelerin bazıları, zemin alanları ve duvara asılı olanlar odanın parçasıdır, listede yoktur.
+- Testler: `tests/AssetTests.cs` (her oda planındaki her eşya katalogda, ölçüler plandan, değiştirilemez).

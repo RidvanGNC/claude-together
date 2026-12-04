@@ -24,7 +24,7 @@ function Shot($name) {
 }
 Shot "start"
 Check ($form.ListCount -gt 100) "the list shows all the assets ($($form.ListCount))"
-$form.FilterIncomplete($true); Check ($form.ListCount -gt 100) "only incomplete: still all (nothing has views yet)"; $form.FilterIncomplete($false)
+$form.FilterIncomplete($true); Check ($form.ListCount -gt 100) "only incomplete: everything of the city (nothing of it has views yet)"; $form.FilterIncomplete($false)
 $form.SearchFor("lamp"); Check ($form.ListCount -ge 1 -and $form.ListCount -lt 10) "search finds the lamp ($($form.ListCount))"; $form.SearchFor("")
 [void]$form.SelectAsset("prop.street.lamp"); [Windows.Forms.Application]::DoEvents()
 Check (-not $form.SaveEnabled) "an incomplete asset cannot be saved"
@@ -46,6 +46,9 @@ Shot "saved"
 [void]$form.SelectAsset("vehicle.tram"); Shot "tram"
 [void]$form.SelectAsset("building.hospital"); Shot "hospital"
 [void]$form.SelectAsset("plant.tree.pine"); Shot "pine"
+[void]$form.SelectAsset("interior.mosque.minbar"); [Windows.Forms.Application]::DoEvents()
+Check (-not $form.SaveEnabled) "a piece of a room can be looked at but not saved"
+Shot "room-piece"
 [void]$form.SelectAsset("vehicle.saloon"); Shot "saloon-lights"
 $form.TypeInto("lights", "shape=bogus"); Shot "bad-light"
 $form.TypeInto("lights", "shape=cone src=16,0,6 core=3 outer=50 cone=40 steps=4 when=night"); Shot "cone-light"

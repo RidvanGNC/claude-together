@@ -284,7 +284,7 @@ namespace ClaudeTogether
         Color StateColor(string text)
         {
             if (text == Loc.T("incomplete")) return Theme.Warn;
-            if (text == Loc.T("off")) return Theme.Muted;
+            if (text == Loc.T("off") || text == Loc.T("in code")) return Theme.Muted;
             if (text == Loc.T("changed") || text == Loc.T("mine")) return Theme.Accent;
             return Theme.Ok;
         }
@@ -334,6 +334,7 @@ namespace ClaudeTogether
         string StateOf(AssetDef d)
         {
             if (d.Disabled) return Loc.T("off");
+            if (d.InCode) return Loc.T("in code");
             if (d.Legacy || reg.Validate(d).Any(delegate(AssetIssue i) { return i.Error; })) return Loc.T("incomplete");
             if (!d.Builtin) return Loc.T("mine");
             return reg.IsModified(d.Id) ? Loc.T("changed") : Loc.T("ok");
@@ -471,8 +472,8 @@ namespace ClaudeTogether
             btnSave.Enabled = !bad && session.CanSave;
             btnRevert.Enabled = d != null && session.Dirty && !session.IsNew;
             AssetDef inReg = d == null ? null : reg.Get(d.Id);
-            btnCopy.Enabled = d != null && !session.IsNew && inReg != null;
-            btnDelete.Enabled = inReg != null && !session.IsNew && !inReg.Disabled;
+            btnCopy.Enabled = d != null && !session.IsNew && inReg != null && !inReg.InCode;
+            btnDelete.Enabled = inReg != null && !session.IsNew && !inReg.Disabled && !inReg.InCode;
             btnDelete.Text = inReg != null && inReg.Builtin ? Loc.T("Switch off") : Loc.T("Delete");
             btnRestore.Enabled = inReg != null && inReg.Builtin && (inReg.Disabled || reg.IsModified(inReg.Id));
             btnSave.BackColor = btnSave.Enabled ? Theme.Accent : Theme.Surface2;

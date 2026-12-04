@@ -11,12 +11,12 @@ namespace ClaudeTogether
     {
         static string Opt(Args a, string name) { string v; return a.Options.TryGetValue(name, out v) ? v : null; }
 
-        static string Flag(AssetDef d) { return d.Disabled ? " [off]" : (d.Legacy ? " [incomplete]" : ""); }
+        static string Flag(AssetDef d) { return d.Disabled ? " [off]" : (d.InCode ? " [in code]" : (d.Legacy ? " [incomplete]" : "")); }
 
         static Dictionary<string, object> AssetRow(AssetRegistry r, AssetDef d)
         {
             Dictionary<string, object> x = d.ToDict();
-            x["builtin"] = d.Builtin; x["legacy"] = d.Legacy; x["disabled"] = d.Disabled; x["modified"] = r.IsModified(d.Id);
+            x["builtin"] = d.Builtin; x["legacy"] = d.Legacy; x["inCode"] = d.InCode; x["disabled"] = d.Disabled; x["modified"] = r.IsModified(d.Id);
             List<object> issues = new List<object>();
             foreach (AssetIssue i in r.Validate(d)) { Dictionary<string, object> id = new Dictionary<string, object>(); id["error"] = i.Error; id["code"] = i.Code; id["field"] = i.Field; id["message"] = i.Message; issues.Add(id); }
             x["issues"] = issues;
@@ -57,7 +57,7 @@ namespace ClaudeTogether
                     {
                         string cat = Opt(a, "--category");
                         List<AssetDef> list = cat != null ? r.InCategory(cat, true) : r.All(true);
-                        if (a.Has("--incomplete")) list = list.Where(delegate(AssetDef d) { return d.Legacy || r.Validate(d).Any(delegate(AssetIssue i) { return i.Error; }); }).ToList();
+                        if (a.Has("--incomplete")) list = list.Where(delegate(AssetDef d) { return !d.InCode && (d.Legacy || r.Validate(d).Any(delegate(AssetIssue i) { return i.Error; })); }).ToList();
                         if (json)
                         {
                             List<object> rows = new List<object>();

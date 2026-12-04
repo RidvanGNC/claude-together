@@ -48,7 +48,7 @@ namespace ClaudeTogether
             cats.AddRange(AssetCategories.Default());
             AssetBuiltins.Register(this);
             LoadOverlay();
-            foreach (string id in disabled) { AssetDef d; if (current.TryGetValue(id, out d)) d.Disabled = true; }
+            foreach (string id in disabled) { AssetDef d; if (current.TryGetValue(id, out d) && !d.InCode) d.Disabled = true; }
             Rebuild();
         }
 
@@ -107,6 +107,7 @@ namespace ClaudeTogether
                     if (ad == null) continue;
                     AssetDef d = AssetDef.FromDict(ad);
                     bool isBuiltin = builtin.ContainsKey(d.Id);
+                    if (isBuiltin && builtin[d.Id].InCode) { loadIssues.Add(d.Id + ": " + InCodeWhy(d.Id)); continue; }
                     d.Builtin = isBuiltin; d.Legacy = false;
                     List<AssetIssue> issues = AssetValidator.Check(d, Context(isBuiltin ? d.Id : null));
                     if (AssetValidator.HasError(issues)) { loadIssues.Add(d.Id + ": " + issues.First(delegate(AssetIssue i) { return i.Error; }).Message); continue; }
@@ -145,8 +146,13 @@ namespace ClaudeTogether
             }).ToList();
         }
 
-        /// <summary>Assets that still lack their two required views.</summary>
-        public List<AssetDef> Incomplete() { return All(true).Where(delegate(AssetDef d) { return d.Legacy || !Complete(d); }).ToList(); }
+        /// <summary>Assets that still lack their two required views (the catalogue of the rooms cannot be given any, so it is not a thing to do).</summary>
+        public List<AssetDef> Incomplete() { return All(true).Where(delegate(AssetDef d) { return !d.InCode && (d.Legacy || !Complete(d)); }).ToList(); }
+
+        /// <summary>Why an asset of the catalogue of the rooms cannot be changed.</summary>
+        public static string InCodeWhy(string id) { return Loc.T("{0} belongs to a room and is painted in code: it can be looked at, not changed.", id); }
+
+        bool IsInCode(string id) { AssetDef d; return current.TryGetValue(id, out d) && d.InCode; }
 
         public bool IsModified(string id)
         {
@@ -189,7 +195,7 @@ namespace ClaudeTogether
         /// <summary>Adds a new asset of the user. False (with the issues) when it breaks a rule or the id is taken.</summary>
         public bool Add(AssetDef def, out List<AssetIssue> issues)
         {
-            AssetDef d = def.Clone(); d.Legacy = false; d.Builtin = false; d.Quantize();
+            AssetDef d = def.Clone(); d.Legacy = false; d.Builtin = false; d.InCode = false; d.Quantize();
             issues = AssetValidator.Check(d, Context(null));
             if (AssetValidator.HasError(issues)) return false;
             current[d.Id] = d;
@@ -201,7 +207,8 @@ namespace ClaudeTogether
         public bool Update(AssetDef def, out List<AssetIssue> issues)
         {
             if (!current.ContainsKey(def.Id)) { issues = new List<AssetIssue>(); issues.Add(new AssetIssue(true, "id.unknown", "id", Loc.T("There is no asset with the id {0}.", def.Id))); return false; }
-            AssetDef d = def.Clone(); d.Legacy = false; d.Builtin = builtin.ContainsKey(d.Id); d.Disabled = current[d.Id].Disabled; d.Quantize();
+            if (IsInCode(def.Id)) { issues = new List<AssetIssue>(); issues.Add(new AssetIssue(true, "asset.incode", "id", InCodeWhy(def.Id))); return false; }
+            AssetDef d = def.Clone(); d.Legacy = false; d.Builtin = builtin.ContainsKey(d.Id); d.InCode = false; d.Disabled = current[d.Id].Disabled; d.Quantize();
             issues = AssetValidator.Check(d, Context(d.Id));
             if (AssetValidator.HasError(issues)) return false;
             AssetDef old = current[d.Id];
@@ -216,6 +223,7 @@ namespace ClaudeTogether
             why = "";
             AssetDef d;
             if (!current.TryGetValue(id, out d)) { why = Loc.T("There is no asset with the id {0}.", id); return false; }
+            if (d.InCode) { why = InCodeWhy(id); return false; }
             if (InUse != null && InUse(id)) { why = Loc.T("{0} is still used on the map.", id); return false; }
             List<AssetIssue> dummy = new List<AssetIssue>();
             if (d.Builtin) { d.Disabled = true; disabled.Add(id); }
