@@ -823,5 +823,6 @@ static class FloorTests
         AirportTests.Run(Check);
         InteriorTests.Run(Check);
         AnnexTests.Run(Check);
+        PeopleTests.Run(Check);
     }
 }

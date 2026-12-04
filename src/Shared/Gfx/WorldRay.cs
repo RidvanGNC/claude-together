@@ -11,7 +11,7 @@ namespace ClaudeTogether
     sealed class RMat
     {
         public Ramp Ramp;
-        public bool UseRamp, Emit, Glass, Shadow, Rough, Dither, NoOutline;
+        public bool UseRamp, Emit, Glass, Shadow, Rough, Dither, NoOutline, Soft;      // soft: a fixed colour whose tones lie close together (people)
         public int Rgb, Bias, Edge = -1;
 
         public static RMat Of(Ramp r) { RMat m = new RMat(); m.Ramp = r; m.UseRamp = true; return m; }
@@ -56,6 +56,15 @@ namespace ClaudeTogether
     {
         readonly List<RShape> shapes = new List<RShape>();
         public Func<double, double, double, double[]> Xf;       // the model's own numbers (u, v, z) to the world (i, j, z)
+        public int Ring;                                        // a soft line round the outside of the picture (ARGB, premultiplied); 0 for none
+        readonly List<double[]> dots = new List<double[]>();    // single pixels of detail: i, j, z, colour
+
+        /// <summary>One pixel of detail at a place (an eye): painted where nothing stands clearly in front of it.</summary>
+        public void Dot(int rgb, double u, double v, double z)
+        {
+            double[] c = W(u, v, z);
+            dots.Add(new[] { c[0], c[1], c[2], (double)rgb });
+        }
 
         static double[] Same(double u, double v, double z) { return new[] { u, v, z }; }
 
@@ -180,7 +189,7 @@ namespace ClaudeTogether
             return (r << 16) | (g << 8) | b;
         }
 
-        static readonly double[] Fac = { 0.55, 0.78, 1.0, 1.2 };
+        static readonly double[] Fac = { 0.55, 0.78, 1.0, 1.2 }, SoftFac = { 0.68, 0.84, 1.0, 1.09 };
 
         static int ToneOf(double light, RMat m, int x, int y)
         {
@@ -202,7 +211,7 @@ namespace ClaudeTogether
                 return Pal.C(Ramp.Glass, t);
             }
             if (m.UseRamp) return Pal.C(m.Ramp, tone);
-            return Pal.Shift(Scale(m.Rgb, Fac[tone]));
+            return Pal.Shift(Scale(m.Rgb, (m.Soft ? SoftFac : Fac)[tone]));
         }
 
         static int EdgeOf(RMat m)
@@ -292,6 +301,7 @@ namespace ClaudeTogether
             for (int k = 0; k < own.Length; k++) own[k] = -1;
             for (int k = 0; k < who.Length; k++) who[k] = -1;
             double sumDir = 3.0;
+            double[] depth = dots.Count > 0 ? new double[w * h] : null;
             for (int py = 0; py < h; py++)
                 for (int px = 0; px < w; px++)
                 {
@@ -337,6 +347,7 @@ namespace ClaudeTogether
                     RMat m = shapes[bs].M;
                     int at = py * w + px;
                     own[at] = bs;
+                    if (depth != null) depth[at] = best;
                     if (m.Shadow) { pix[at] = 0x38000000; who[at] = -2; continue; }
                     if (m.Rough)
                     {
@@ -364,6 +375,29 @@ namespace ClaudeTogether
                         if (edge) edged[at] = unchecked((int)0xFF000000) | EdgeOf(m);
                     }
                 pix = edged;
+            }
+            foreach (double[] d in dots)
+            {
+                int sx = (int)Math.Floor(d[0] - d[1]), sy = (int)Math.Floor((d[0] + d[1]) * 0.5 - d[2]);
+                int px = sx - x0, py = sy - y0;
+                if (px < 0 || py < 0 || px >= w || py >= h) continue;
+                int at = py * w + px;
+                if (who[at] < 0) continue;
+                double dy = sy + 0.5 + Z0, dx = sx + 0.5;
+                double far = ((dx + 2 * dy) * 0.5 - d[0] + (2 * dy - dx) * 0.5 - d[1] + Z0 - d[2]) / 3;          // how far along the ray of that pixel the place lies
+                if (depth[at] >= far - 1.7) pix[at] = unchecked((int)0xFF000000) | (int)d[3];
+            }
+            if (Ring != 0)
+            {
+                int[] ringed = (int[])pix.Clone();
+                for (int py = 0; py < h; py++)
+                    for (int px = 0; px < w; px++)
+                    {
+                        int at = py * w + px;
+                        if (who[at] >= 0) continue;
+                        if ((px > 0 && who[at - 1] >= 0) || (px < w - 1 && who[at + 1] >= 0) || (py > 0 && who[at - w] >= 0) || (py < h - 1 && who[at + w] >= 0)) ringed[at] = Ring;
+                    }
+                pix = ringed;
             }
             pixOut = pix; ownOut = own; x0o = x0; y0o = y0;
         }

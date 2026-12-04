@@ -78,12 +78,22 @@ Araştırma: fırlatma alanının yerleşimi (rampa, alev hendeği, paletli taş
 
 Yapılanlar: şehir görünümünde üstte "Yeni yerler" düğmesi 44 x 44 karelik ayrı bir haritaya götürür (geri düğmesi ya da Esc şehre döner). İki yol ortada kesişir, dört köşede dört yer; harita sürüklenir, tekerlekle yakınlaşır, tabelaya tıklamak o yeri yaklaştırır; gece pencereler, lambalar, projektörler yanar. Saat kulesi gerçek saati gösterir, saat başı çanları saat kadar vurur, çan başlayınca güvercinler havalanır; meydanda dükkânlar, iki fıskiye, banklar, kafe masaları, dolaşan insanlar. Mekik istasyonunda beş dakikada bir fırlatma: geri sayım panosu, mürettebat kolunun ve kapağın çekilmesi, buhar, motor ve roket alevleri, hendekten yayılan duman, gökte iz; sonra montaj binasının kapısı açılır ve yeni mekik platformla rampaya getirilir. Dört ayrı fabrika: iki bacalı tuğla fabrikası, testere dişi çatılı motor parçaları atölyesi (forklift yük taşır), kuleleri, tankları, boru hattı ve alevli bacasıyla rafineri, silolu ve bantlı bisküvi fabrikası (kutular kamyona gider). Askerî bölge: tel örgü ve dört nöbet kulesi (gece dönen projektör), bariyerli kapıya gidip gelen kamyon, talim yapan manga, iki kışla, karargâh, hangar, dönen radar ve beyaz kubbe, araç parkı, kalkıp tur atan helikopter. Askerler, mühendisler ve işçiler için üç yeni kıyafet.
 
-## Faz 9 – Karakter motoru: üç gövde, sekiz yön
+## Faz 9 – Karakter motoru: üç gövde, sekiz yön (yapıldı)
 
 - Üç temel gövde: **erkek, kadın, çocuk**; boş (giysisiz manken) olarak başlar.
 - Her biri sekiz yöne döner. Yöntem: gövde küçük katı cisimlerden kurulur ve şehirdeki ışın izleyici ile istenen açıdan çizilir; böylece sekiz yön ve her poz aynı modelden tutarlı çıkar, giysiler de gövdeyle birlikte döner.
 - Pozlar ve animasyonlar: durma, yürüme, koşma, oturma, taşıma, sevinme; yerlere özel pozlar (namaz, spor, yatma) Faz 11'de.
 - Önce araştırma (izometrik 8 yönlü karakter ölçüleri), sonra boy ve oran denemeleri ekran görüntüsüyle.
+
+**Araştırma:** izometrik karakter setlerinde sekiz yön, 6–8 karelik yürüme döngüsü ve adımda 1–2 piksellik iniş kalkış yaygın ([isometric](https://banado.itch.io/isometric), [64 px şablon](https://pixel-salvaje.itch.io/isometric-character-template-64-pixel-art/devlog/1011688/i-did-a-isometric-character-animation-template), [Pixelblog 55](https://www.slynyrd.com/blog/2025/3/24/pixelblog-55-top-down-character-animation), [taban sprite](https://bladesides.itch.io/isometric-character-sprite-base), [8 yön seti](https://opengameart.org/content/8d-runwalk-idle-sprite-sheet), [8 yön taban](https://mediart.itch.io/8-direction-pixel-character-base)). Görseller alınmadı; her şey kodla çizilir.
+
+**Yapılanlar:**
+
+- `src/City/People/Model`: üç gövdenin ölçüleri (erkek ≈ 14, kadın ≈ 13,5, çocuk ≈ 11 dünya pikseli; kapı 18), eklemler kare kare (durma 4, yürüme / koşma / taşıma 8, sevinme 6, oturma 1), sekiz yön; kemik boyları sabit, ayak yere basar. Ten (5), saç biçimi (9) ve saç rengi (9). Giysisiz hâli gri iç çamaşırlı manken.
+- `src/City/People/Painters/WorldArt.Figures.cs`: figür katı cisimlerden kurulur, şehrin ışın izleyicisiyle istenen yönden çizilir, dış çizgisi ve gözleri olur, resimler saklanır (yeni resim ≈ 0,4 ms).
+- `WorldRay.cs`: dış çevre çizgisi (`Ring`), derinlik denetimli tek piksel ayrıntı (`Dot`), yumuşak tonlu boya (`RMat.Soft`).
+- Testler `tests/PeopleTests.cs` ("people:"), resim sayfaları `tools/dev/figures.ps1`.
+- Oyundaki insanlar henüz eski çizimle yürür; geçiş Faz 11'de.
 
 ## Faz 10 – Giysi kategorileri, oluşturma motoru ve karakter yöneticisi
 
