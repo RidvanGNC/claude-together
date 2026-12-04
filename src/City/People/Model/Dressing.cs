@@ -38,14 +38,14 @@ namespace ClaudeTogether
             c = look.TopColour;
             switch (look.Top)
             {
-                case TopKind.Tee: d.Body = d.UpperArm = c; break;
+                case TopKind.Tee: case TopKind.Striped: d.Body = d.UpperArm = c; break;
                 case TopKind.Shirt: case TopKind.Sweater: case TopKind.Hoodie: case TopKind.Jacket: case TopKind.Coat: case TopKind.Uniform:
                     d.Body = d.UpperArm = d.ForeArm = c; break;
                 case TopKind.Jersey: d.Body = c; break;
                 case TopKind.HiVis: d.Body = c; d.UpperArm = d.ForeArm = WorkShirt; break;
                 case TopKind.Apron: d.Body = d.UpperArm = Inner; break;
                 case TopKind.Dress: d.Body = d.UpperArm = d.Seat = c; d.Thigh = d.Shin = -1; d.LegRoom = 1.0; break;
-                case TopKind.Abaya: d.Body = d.UpperArm = d.ForeArm = d.Seat = d.Thigh = c; d.LegRoom = 1.0; break;
+                case TopKind.Abaya: case TopKind.Robe: d.Body = d.UpperArm = d.ForeArm = d.Seat = d.Thigh = c; d.LegRoom = 1.0; break;
                 case TopKind.Swimsuit: d.Body = d.Seat = c; d.Thigh = d.Shin = -1; d.LegRoom = 1.0; break;
             }
             switch (look.Shoes)
@@ -53,16 +53,8 @@ namespace ClaudeTogether
                 case ShoeKind.Sneakers: case ShoeKind.Formal: case ShoeKind.Boots: case ShoeKind.Socks: d.Shoe = look.ShoeColour; break;
             }
             d.HidesHair = look.Head == HeadGear.Headscarf || look.Head == HeadGear.Helmet;
-            d.CoversCrown = look.Head == HeadGear.Cap || look.Head == HeadGear.Beanie || look.Head == HeadGear.Hat || look.Head == HeadGear.HardHat || look.Head == HeadGear.PeakCap;
+            d.CoversCrown = look.Head == HeadGear.ChefHat || look.Head == HeadGear.Turban || look.Head == HeadGear.Cap || look.Head == HeadGear.Beanie || look.Head == HeadGear.Hat || look.Head == HeadGear.HardHat || look.Head == HeadGear.PeakCap;
             return d;
-        }
-
-        static void Wear(Figure f, BodyShape b, Skeleton k, CharacterLook look, Dressing d)
-        {
-            WearTop(f, b, k, look);
-            WearBottom(f, b, k, look);
-            WearShoes(f, b, k, look);
-            WearHead(f, b, k, look);
         }
 
         // a flat thing on the front (side 1) or the back (-1) of the trunk, between two parts of the way from the waist to the shoulders
@@ -85,6 +77,9 @@ namespace ClaudeTogether
         // a skirt or the tail of a coat: from the waist down along each leg to a part of the way from hip to ankle (1 is the knee, 2 the ankle)
         static void Skirt(Figure f, BodyShape b, Skeleton k, string part, int rgb, double reach, double flare)
         {
+            if (k.InWater) return;
+            bool was = f.OnLegs;
+            f.OnLegs = true;                                    // a skirt stays with the legs when the upper body is tipped
             P3 waist = k.Pelvis + (k.Chest - k.Pelvis) * 0.36;
             List<double> p = new List<double>();
             double[][] ring = { new[] { 1, 0.55 }, new[] { 0.55, 1 }, new[] { -0.55, 1 }, new[] { -1, 0.55 }, new[] { -1, -0.55 }, new[] { -0.55, -1 }, new[] { 0.55, -1 }, new[] { 1, -0.55 } };
@@ -102,6 +97,7 @@ namespace ClaudeTogether
                 Corners(p, k.Hip[s], b.Depth * 0.95, side, b.Hip * 0.35);
             }
             f.Hull(part, rgb, p.ToArray());
+            f.OnLegs = was;
         }
 
         static void Corners(List<double> p, P3 at, double r, double side, double outward)
@@ -145,7 +141,7 @@ namespace ClaudeTogether
                 case TopKind.Uniform:
                     Band(f, b, k, "belt", 0x26262E, 0.0, 0.45, 1.1);
                     f.Ball("badge", Gold, k.Pelvis + (k.Chest - k.Pelvis) * 0.74 + new P3(b.Depth * 1.0, -b.Shoulder * 0.45, 0), 0.42);
-                    for (int s = -1; s <= 1; s += 2) f.Ball("epaulette", Tint(c, 0.65), k.Chest + new P3(0, s * b.Shoulder * 0.78, 0.1), 0.45);
+                    for (int s = -1; s <= 1; s += 2) f.Ball("epaulette", look.Trim >= 0 ? look.Trim : Tint(c, 0.65), k.Chest + new P3(0, s * b.Shoulder * 0.78, 0.1), 0.45);
                     break;
                 case TopKind.HiVis:
                     Band(f, b, k, "stripe", Reflect, 0.3, 0.5, 1.07);
@@ -155,12 +151,22 @@ namespace ClaudeTogether
                     P3 chest = k.Pelvis + (k.Chest - k.Pelvis) * 0.7, knees = (k.Knee[0] + k.Knee[1]) * 0.5;
                     double u = b.Depth * 1.08;
                     f.Slab("apron", c, k.Pelvis + new P3(u, 0, -0.2), 0.22, b.Hip * 0.88, chest + new P3(u, 0, 0), 0.22, b.Waist * 0.72);
+                    f.OnLegs = true;
                     f.Slab("apron", c, knees + new P3(b.Leg * 1.15, 0, 0.25), 0.2, b.Hip * 0.9, k.Pelvis + new P3(u, 0, 0), 0.22, b.Hip * 0.88);
+                    f.OnLegs = false;
                     break;
                 }
                 case TopKind.Dress:
                     Skirt(f, b, k, "skirt", c, 0.98, 1.3);
                     Band(f, b, k, "sash", Tint(c, 0.7), 0.04, 0.35, 1.08);
+                    break;
+                case TopKind.Striped:
+                    for (int s = -1; s <= 1; s++)
+                        foreach (int side in new[] { -1, 1 }) OnTrunk(f, b, k, "bar", 0x22242C, side, 0.05, 0.92, s * b.Waist * 0.62, 0.22, 0.12);
+                    break;
+                case TopKind.Robe:
+                    Skirt(f, b, k, "gown", c, 1.86, 1.1);
+                    OnTrunk(f, b, k, "seam", Tint(c, 1.5), 1, 0.0, 0.92, 0, 0.16, 0.12);
                     break;
                 case TopKind.Abaya:
                     Skirt(f, b, k, "gown", c, 1.9, 1.12);
@@ -171,7 +177,7 @@ namespace ClaudeTogether
 
         static void WearBottom(Figure f, BodyShape b, Skeleton k, CharacterLook look)
         {
-            if (look.Top == TopKind.Dress || look.Top == TopKind.Abaya || look.Top == TopKind.Swimsuit) return;
+            if (look.Top == TopKind.Dress || look.Top == TopKind.Abaya || look.Top == TopKind.Robe || look.Top == TopKind.Swimsuit) return;
             int c = look.BottomColour;
             switch (look.Bottom)
             {
@@ -247,6 +253,15 @@ namespace ClaudeTogether
                     f.Ball("scarf", c, h + new P3(-r * 0.3, 0, r * 0.08), r * 1.14);
                     f.Ball("scarf", c, h + new P3(r * 0.04, 0, r * 0.36), r * 0.95).Under = h.Z + r * 0.62;
                     f.Slab("drape", Tint(c, 0.9), k.Chest + new P3(-0.2, 0, -b.Torso * 0.22), b.Depth * 1.1, b.Shoulder * 0.9, h + new P3(-r * 0.45, 0, -r * 0.72), r * 0.64, r * 0.92);
+                    break;
+                case HeadGear.ChefHat:
+                    f.Slab("chefhat", c, h + new P3(-r * 0.08, 0, r * 0.7), r * 0.78, r * 0.8, h + new P3(-r * 0.08, 0, r * 1.3), r * 0.74, r * 0.76);
+                    f.Ball("chefhat", c, h + new P3(-r * 0.1, 0, r * 1.45), r * 0.86);
+                    break;
+                case HeadGear.Turban:
+                    f.Ball("turban", c, h + new P3(-r * 0.14, 0, r * 0.42), r * 1.1).Under = h.Z + r * 0.58;
+                    f.Slab("turban", Tint(c, 0.86), h + new P3(-r * 0.12, 0, r * 0.62), r * 1.1, r * 1.14, h + new P3(-r * 0.12, 0, r * 0.88), r * 1.06, r * 1.1);
+                    f.Ball("crown", 0xB89A4A, h + new P3(-r * 0.2, 0, r * 1.35), r * 0.5);
                     break;
                 case HeadGear.Taqiyah:
                     f.Ball("taqiyah", c, h + new P3(-r * 0.08, 0, r * 0.2), r * 1.03).Under = h.Z + r * 0.68;

@@ -190,5 +190,24 @@ static class OutingTests
             if (p != null && m.Together && p.Arrived && p.Spot.Group == "row") { inRow = true; if (p.Posture == (int)Posture.Prostrate) bowed = true; }
         }
         Check(inRow && bowed, "outing: at a prayer time the visitor takes a place in the rows and prays with everybody");
+
+        // ---- a woman from the office prays in the gallery ----
+        MosqueLife house = new MosqueLife(4);
+        house.Times = new[] { 5.5, 13.0, 15.5, 18.0, 19.5 };
+        RoomGuest woman = new RoomGuest(); woman.Name = "b"; woman.Style = 9; woman.Woman = true;
+        List<RoomGuest> hers = new List<RoomGuest>(); hers.Add(woman);
+        hour = 13.0 - 300.0 / 3600;
+        bool above = false, prayed = false, downstairs = false;
+        for (int i = 0; i < 6000; i++)
+        {
+            woman.Since = i / 10.0;
+            house.SyncGuests(hers); house.Step(0.1, hour); hour += 0.1 / 3600;
+            RoomPerson p = house.GuestNamed("b");
+            if (p == null) continue;
+            if (p.Spot != null && p.Spot.Group == "row") downstairs = true;
+            if (p.Arrived && p.Lift > 0) { above = true; if (p.Posture == (int)Posture.Prostrate) prayed = true; }
+        }
+        for (int i = 0; i < 1800; i++) { house.SyncGuests(new List<RoomGuest>()); house.Step(0.1, hour); hour += 0.1 / 3600; }
+        Check(above && prayed && !downstairs && house.GuestNamed("b") == null, "outing: a woman from the office climbs to the gallery, prays there with the imam, comes down and leaves (up " + above + ", prayed " + prayed + ", " + (house.GuestNamed("b") == null ? "gone" : "still there") + ")");
     }
 }

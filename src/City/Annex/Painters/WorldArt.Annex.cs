@@ -209,10 +209,7 @@ namespace ClaudeTogether
 
         static void AnnexPerson(List<Item> items, Iso g, AnnexMover m, int style, int kind)
         {
-            Facing face = Math.Abs(m.Di) >= Math.Abs(m.Dj) ? (m.Di < 0 ? Facing.Up : Facing.Right) : (m.Dj < 0 ? Facing.Up : Facing.Left);
-            if (!m.Moving && m.Dj > 0.5) face = Facing.Down;
-            int step = m.Moving ? (int)(m.Walked * 5.2) % 4 : 0;
-            items.Add(MkAt(g, ItemKind.Walker, m.I, m.J, delegate(Px q) { FloorNpc.DrawCitizen(q, style, kind, g.X(m.I, m.J), g.Y(m.I, m.J, 0), face, step); }));
+            items.Add(MkAt(g, ItemKind.Walker, m.I, m.J, delegate(Px q) { Citizen(q, style, kind, g.X(m.I, m.J), g.Y(m.I, m.J, 0), m.Di, m.Dj, m.Walked, m.Moving); }));
         }
 
         static void AnnexWalkers(List<Item> items, Iso g, double seconds, AnimFrame f)

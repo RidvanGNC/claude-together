@@ -17,6 +17,8 @@ static class PeopleTests
         Engine(Check);
         Keeping(Check);
         Words(Check);
+        MorePoses(Check);
+        Cast(Check);
     }
 
     static readonly WearSlot[] Slots = { WearSlot.Head, WearSlot.Top, WearSlot.Bottom, WearSlot.Shoes };
@@ -136,7 +138,9 @@ static class PeopleTests
     }
 
     static readonly BodyKind[] Kinds = { BodyKind.Man, BodyKind.Woman, BodyKind.Child };
-    static readonly PoseKind[] All = { PoseKind.Stand, PoseKind.Walk, PoseKind.Run, PoseKind.Sit, PoseKind.Carry, PoseKind.Cheer };
+    static readonly PoseKind[] All = (PoseKind[])Enum.GetValues(typeof(PoseKind));
+    // the poses that stand or sit on the feet: kneeling, lying and swimming rest on something else
+    static readonly PoseKind[] OnTheFeet = { PoseKind.Stand, PoseKind.Walk, PoseKind.Run, PoseKind.Sit, PoseKind.Carry, PoseKind.Cheer, PoseKind.Fold, PoseKind.ArmsUp, PoseKind.Whistle, PoseKind.Clap, PoseKind.Scarf };
 
     static double Far(P3 a, P3 b) { return (a - b).Length; }
 
@@ -161,6 +165,7 @@ static class PeopleTests
                         if (Math.Abs(Far(k.Hip[s], k.Knee[s]) - b.Thigh) > 1e-6 || Math.Abs(Far(k.Knee[s], k.Ankle[s]) - b.Shin) > 1e-6
                             || Math.Abs(Far(k.Shoulder[s], k.Elbow[s]) - b.Upper) > 1e-6 || Math.Abs(Far(k.Elbow[s], k.Hand[s]) - b.Fore) > 1e-6)
                             bones = " " + kind + " " + pose + " " + f;
+                    if (Array.IndexOf(OnTheFeet, pose) < 0) continue;
                     double low = Math.Min(k.Ankle[0].Z, k.Ankle[1].Z) - b.Foot;
                     if (Math.Abs(low - k.Hop) > 1e-6) ground += " " + kind + " " + pose + " " + f + " (" + low.ToString("0.00") + ")";
                     if (pose != PoseKind.Run && pose != PoseKind.Cheer && k.Hop != 0) ground += " " + kind + " " + pose + " hops";
@@ -259,5 +264,79 @@ static class PeopleTests
         }
         Check(bad == "", "people: every body, hair and pose builds a whole figure:" + bad);
         Check(keys.Count == looks, "people: looks that differ have keys that differ (" + keys.Count + " of " + looks + ")");
+    }
+
+    // where the head of a whole figure ends up (after the upper body has been tipped)
+    static double HeadHeight(BodyKind kind, PoseKind pose)
+    {
+        Figure f = FigureBuilder.Build(CharacterLook.Bare(kind), pose, 0);
+        foreach (FigureSolid s in f.Solids) if (s.Part == "head") return s.Points[2];
+        return double.NaN;
+    }
+
+    static void MorePoses(Action<bool, string> Check)
+    {
+        string bad = "";
+        foreach (BodyKind kind in Kinds)
+        {
+            double stand = HeadHeight(kind, PoseKind.Stand), bow = HeadHeight(kind, PoseKind.Bow), down = HeadHeight(kind, PoseKind.Prostrate);
+            double kneel = HeadHeight(kind, PoseKind.Kneel), lie = HeadHeight(kind, PoseKind.Lie), up = HeadHeight(kind, PoseKind.SitUp), swim = HeadHeight(kind, PoseKind.Swim);
+            if (!(bow < stand - 2 && kneel < stand - 2 && down < kneel - 2 && down < stand * 0.45)) bad = " prayer of a " + kind + " " + stand + " " + bow + " " + kneel + " " + down;
+            if (!(lie < stand * 0.35 && up > lie + 1.5)) bad = " lying of a " + kind + " " + lie + " " + up;
+            if (!(swim > 0 && swim < stand * 0.45)) bad = " swimming of a " + kind + " " + swim;
+            BodyShape b = BodyShape.Of(kind);
+            Skeleton arms = Posing.Of(b, PoseKind.ArmsUp, 0);
+            if (!(arms.Hand[0].Z > arms.Shoulder[0].Z && arms.Hand[1].Z > arms.Shoulder[1].Z)) bad = " arms up of a " + kind;
+        }
+        Check(bad == "", "people: bowing, kneeling and prostrating bring the head down step by step, lying and swimming bring it near the ground:" + bad);
+    }
+
+    static bool Covered(CharacterLook l)
+    {
+        bool legs = l.Top == TopKind.Abaya || l.Top == TopKind.Robe || l.Bottom == BottomKind.Trousers || l.Bottom == BottomKind.Jeans || l.Bottom == BottomKind.Track || l.Bottom == BottomKind.LongSkirt;
+        bool arms = l.Top != TopKind.None && l.Top != TopKind.Tee && l.Top != TopKind.Jersey && l.Top != TopKind.Swimsuit;
+        return legs && arms && (l.Body != BodyKind.Woman || l.Head == HeadGear.Headscarf);
+    }
+
+    static void Cast(Action<bool, string> Check)
+    {
+        string bad = "";
+        for (int n = -40; n < 300; n++)
+        {
+            CharacterLook p = Casting.Of(n, Casting.Police), red = Casting.Of(n, Casting.RedTeam), cook = Casting.Of(n, Casting.Baker), soldier = Casting.Of(n, Casting.Soldier);
+            if (p.Top != TopKind.Uniform || p.Body == BodyKind.Child) bad = " a police officer without uniform";
+            if (red.Top != TopKind.Jersey || red.Bottom != BottomKind.Shorts || cook.Head != HeadGear.ChefHat || soldier.Head != HeadGear.Helmet) bad = " a wrong uniform";
+            if (Casting.Child(n).Body != BodyKind.Child || Casting.Beach(n, true).Body != BodyKind.Child || Casting.Beach(n, false).Body == BodyKind.Child) bad = " a wrong age";
+            if (Casting.Pupil(n, 0xE8362C).Scarf != 0xE8362C || Casting.Pupil(n, -1).Scarf != -1) bad = " a pupil without its scarf";
+            for (int role = 0; role < 4; role++)
+            {
+                CharacterLook m = Casting.Worshipper(n, role, true);
+                if (!Covered(m) || m.Shoes != ShoeKind.Socks || (role == 1) != (m.Body == BodyKind.Woman)) bad = " immodest at prayer, role " + role;
+            }
+            CharacterLook street = Casting.Of(n, Casting.Anybody), before = street.Copy(), calm = Casting.Modest(street, true);
+            if (!Covered(calm) || calm.Skin != street.Skin || calm.Body != street.Body || street.Key != before.Key) bad = " modest dress changes who somebody is";
+        }
+        Check(bad == "", "people: every sort of the cast is dressed for its place, and at prayer everybody is covered:" + bad);
+        Check(Casting.Of(7, Casting.Anybody).Key == Casting.Of(7 + Casting.Pool, Casting.Anybody).Key && Casting.Of(7, Casting.Police) == Casting.Of(7, Casting.Police), "people: the same number is the same person, and its look is made once");
+
+        bool office = true;
+        for (int n = 0; n < 200; n++)
+        {
+            int style = n * 7919 + 13, skin, hair, shirt, trousers; bool longHair;
+            WorkerColours.Of(style, out skin, out hair, out shirt, out trousers, out longHair);
+            CharacterLook l = Casting.FromOffice(style);
+            if (l.TopColour != shirt || l.BottomColour != trousers || (l.Body == BodyKind.Woman) != longHair) office = false;
+        }
+        Check(office, "people: a worker who goes out wears the colours of its figure in the office");
+
+        string why;
+        CharacterStore.ResetShared(); Casting.ForgetWorkers();
+        CharacterLook usual = Casting.Worker("cast-test", 12345);
+        CharacterLook own = Outfitter.Person(99, BodyKind.Child);
+        bool saved = CharacterStore.Current.Save("cast-test", own, out why);
+        bool taken = Casting.Worker("Cast-Test", 12345).Key == own.Key;
+        CharacterStore.Current.Delete("cast-test", out why);
+        bool back = Casting.Worker("cast-test", 12345).Key == usual.Key;
+        Check(saved && usual.Key == Casting.FromOffice(12345).Key && taken && back, "people: a character saved under the name of an account is how its worker looks, until it is deleted");
     }
 }

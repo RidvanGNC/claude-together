@@ -82,7 +82,7 @@ namespace ClaudeTogether
             s.Shadow(-2, 13, 4, 3);
             Sprite sp = s.Render(true);
             using (Graphics gr = Graphics.FromImage(sp.Bmp))
-            using (Px p = new Px(gr)) FloorNpc.DrawCitizen(p, 5150, 3, sp.Ax - 2 - 13, sp.Ay + (-2 + 13) / 2, Facing.Down, 0);
+            using (Px p = new Px(gr)) DrawFigure(p, Casting.Of(5150, Casting.Guard), PoseKind.Stand, 0, 1, sp.Ax - 2 - 13, sp.Ay + (-2 + 13) / 2, true);
             return sp;
         }
     }

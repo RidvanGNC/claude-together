@@ -20,11 +20,29 @@ namespace ClaudeTogether
             public override bool Moving(List<Item> items, Iso g, InteriorLife life, RoomThing t, Box3 box, AnimFrame f) { return MosqueThingItem(items, g, (MosqueLife)life, t, box, f); }
             public override Sprite Make(Interior r, RoomThing t) { return MakeMosqueThing(t); }
             public override int Look(RoomPerson q) { return 0; }
-            public override bool Figure(Px p, RoomPerson who, int fx, int fy, Facing face, int step, long ms)
+            // people in the mosque: modest clothes, a headscarf for the women, the shoes off once they are in; a worker of the office is itself, covered
+            public override CharacterLook Cast(RoomPerson q) { return q.Guest != null ? Casting.Modest(Casting.Worker(q.Guest, q.Style), q.Socks) : Casting.Worshipper(q.Style, q.Role, q.Socks); }
+            public override PoseKind Doing(RoomPerson q, long ms, out int frame)
             {
-                FloorNpc.DrawWorshipper(p, who.Style, who.Role == InteriorLife.GuestRole ? MosqueLife.Man : who.Role, fx, fy, face, step, who.Walking ? Posture.None : (Posture)who.Posture, who.Socks, ms);
-                return true;
+                PoseKind pose = PoseOf(q.Walking ? Posture.None : (Posture)q.Posture);
+                if (q.Walking) pose = PoseKind.Walk; else if (pose == PoseKind.Stand && q.Sitting) pose = PoseKind.Kneel;
+                frame = pose == PoseKind.Walk ? Posing.FrameAt(pose, q.Walked, 0) : 0;
+                return pose;
             }
+            static PoseKind PoseOf(Posture posture)
+            {
+                switch (posture)
+                {
+                    case Posture.Standing: return PoseKind.Fold;
+                    case Posture.Bowing: return PoseKind.Bow;
+                    case Posture.Prostrate: return PoseKind.Prostrate;
+                    case Posture.Kneeling: case Posture.Sitting: return PoseKind.Kneel;
+                    case Posture.GreetRight: return PoseKind.KneelRight;
+                    case Posture.GreetLeft: return PoseKind.KneelLeft;
+                    default: return PoseKind.Stand;
+                }
+            }
+            public override int SeatLift(RoomPerson q, PoseKind pose, CharacterLook look) { return 0; }
             public override void Held(Px p, RoomPerson who, int fx, int fy, Facing face) { }
         }
 

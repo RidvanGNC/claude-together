@@ -20,25 +20,28 @@ namespace ClaudeTogether
             public override bool Moving(List<Item> items, Iso g, InteriorLife life, RoomThing t, Box3 box, AnimFrame f) { return GymThingItem(items, g, (GymLife)life, t, box, f); }
             public override Sprite Make(Interior r, RoomThing t) { return MakeGymThing(t); }
             public override int Look(RoomPerson q) { return q.Role == GymLife.TeamA ? 11 : (q.Role == GymLife.TeamB ? 12 : (q.Role == GymLife.Referee ? 13 : 0)); }
-            public override bool Figure(Px p, RoomPerson who, int fx, int fy, Facing face, int step, long ms)
+            // the pupils in the stands wear the scarf of their side; a worker of the office keeps its own clothes
+            public override CharacterLook Cast(RoomPerson q) { return q.Guest == null && q.Role == GymLife.Spectator ? Casting.Pupil(q.Style, GymLife.Backs(q) == 0 ? 0xE8362C : 0x2F7AE8) : base.Cast(q); }
+            public override PoseKind Doing(RoomPerson q, long ms, out int frame)
             {
-                bool pupil = who.Role == GymLife.Spectator;
-                if (pupil || (who.Guest != null && who.Sitting))
+                PoseKind pose;
+                if (q.Sitting && (q.Role == GymLife.Spectator || q.Guest != null))
+                    pose = q.Posture == GymLife.FanJumps ? PoseKind.Cheer : q.Posture == GymLife.FanClaps ? PoseKind.Clap : q.Posture == GymLife.FanScarf ? (q.Guest == null ? PoseKind.Scarf : PoseKind.Clap)
+                        : q.Posture == GymLife.FanStands ? PoseKind.ArmsUp : PoseKind.Sit;
+                else if (q.Posture == 1) pose = PoseKind.Cheer;                    // the winners
+                else if (q.Posture == 2) pose = PoseKind.Whistle;
+                else
                 {
-                    // the scarf of the side they are for (a visitor from the office keeps its own clothes)
-                    int scarf = pupil ? (GymLife.Backs(who) == 0 ? 0xE8362C : 0x2F7AE8) : -1;
-                    if (who.Sitting) FloorNpc.DrawFan(p, who.Style, fx, fy, who.Posture, ms + who.Id * 70, scarf);
-                    else
-                    {
-                        FloorNpc.DrawCitizen(p, who.Style, 0, fx, fy, face, step);
-                        FloorNpc.Scarf(p, fx, fy - 8 - ((step == 1 || step == 3) ? 1 : 0), face, scarf);
-                    }
-                    return true;
+                    pose = base.Doing(q, ms, out frame);
+                    bool running = pose == PoseKind.Walk && (q.Role == GymLife.TeamA || q.Role == GymLife.TeamB) && (q.State == "play" || q.State == "out" || q.State == "back");
+                    if (running) { pose = PoseKind.Run; frame = Posing.FrameAt(pose, q.Walked, 0); }
+                    return pose;
                 }
-                if (who.Posture == 1) { FloorNpc.DrawCheering(p, who.Style, Look(who), fx, fy, ms + who.Id * 90); return true; }      // the winners
-                if (who.Posture == 2) { FloorNpc.DrawWhistling(p, who.Style, fx, fy); return true; }
-                return false;
+                frame = Posing.FrameAt(pose, 0, (ms + q.Id * 90) / 1000.0);
+                return pose;
             }
+            // those who jump up stand on the plank before their seat
+            public override int SeatLift(RoomPerson q, PoseKind pose, CharacterLook look) { return q.Sitting && !Posing.Seated(pose) ? 2 : base.SeatLift(q, pose, look); }
         }
 
         // ---------- the floor ----------

@@ -180,7 +180,7 @@ namespace ClaudeTogether
             {
                 case 0: tx = Math.Max(CityMap.IMin + 2, Math.Min(CityMap.RiverI0 - 2, ci + Between(-10, 10))); ty = CityMap.ShoreJ - 0.6; break;
                 case 1: if (p.Seat != null) { tx = p.Seat.I; ty = p.Seat.J; } else { tx = p.TowelI; ty = p.TowelJ; } break;
-                case 2: tx = p.Castle.I - 0.5; ty = p.Castle.J - 0.3; break;
+                case 2: tx = p.Castle.I - 0.2; ty = p.Castle.J + 0.55; break;              // in front of it, so that it is seen
                 default: tx = Math.Max(CityMap.IMin + 3, Math.Min(CityMap.RiverI0 - 2, ci + Between(-18, 18))); ty = CityMap.ShoreJ - 2.2; break;
             }
             p.Way.Clear();
@@ -368,7 +368,7 @@ namespace ClaudeTogether
                     p.FaceI = 0; p.FaceJ = 1;
                     break;
                 case 2:
-                    if (p.Castle != null && p.Castle.Builder == null) { p.Castle.Builder = p; p.State = BState.Build; p.Timer = Between(90, 190); p.FaceI = 0.5; p.FaceJ = 0.3; }
+                    if (p.Castle != null && p.Castle.Builder == null) { p.Castle.Builder = p; p.State = BState.Build; p.Timer = Between(90, 190); p.FaceI = 0.2; p.FaceJ = -0.55; }
                     else { p.Plan = 3; p.Way.Add(new[] { Math.Max(CityMap.IMin + 3, Math.Min(CityMap.RiverI0 - 2, p.X + Between(-8, 8))), CityMap.ShoreJ - 2.0 }); }
                     break;
                 default:

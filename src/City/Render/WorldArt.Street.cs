@@ -116,8 +116,8 @@ namespace ClaudeTogether
             items.Add(MkBox(g, ItemKind.Truck, new Box3(t.X, t.X + WorldScene.TruckLength, WorldScene.LaneJ - 0.45, WorldScene.LaneJ + 0.45, 0, 34), delegate(Px p) { Truck(g, t, f); }));
             if (t.LoadersShown)
             {
-                Loader(items, g, t.AI, t.AJ, t.AFace, t.AWalk, 1, f);
-                Loader(items, g, t.BI, t.BJ, t.BFace, t.BWalk, 2, f);
+                Loader(items, g, t.AI, t.AJ, t.ADi, t.ADj, t.AWalk, 1, f);
+                Loader(items, g, t.BI, t.BJ, t.BDi, t.BDj, t.BWalk, 2, f);
             }
             if (t.Pouring)
                 items.Add(MkAt(g, ItemKind.Floating, t.BinI, t.BinJ, delegate(Px p)
@@ -137,13 +137,9 @@ namespace ClaudeTogether
                 }));
         }
 
-        static void Loader(List<Item> items, Iso g, double i, double j, Facing face, bool walk, int id, AnimFrame f)
+        static void Loader(List<Item> items, Iso g, double i, double j, double di, double dj, bool walk, int id, AnimFrame f)
         {
-            items.Add(MkAt(g, ItemKind.Cleaner, i, j, delegate(Px p)
-            {
-                double di = face == Facing.Right ? 1 : (face == Facing.Left ? -1 : 0);
-                Citizen(p, 7000 + id * 4133, 1, g.X(i, j), g.Y(i, j, 0), di, 0, f.Ms / 1000.0 * 1.4 + id, walk);
-            }));
+            items.Add(MkAt(g, ItemKind.Cleaner, i, j, delegate(Px p) { Citizen(p, 7000 + id * 4133, Casting.Refuse, g.X(i, j), g.Y(i, j, 0), di, dj, f.Ms / 1000.0 * 1.4 + id, walk); }));
         }
 
         static void Truck(Iso g, TruckPose t, AnimFrame f)
@@ -188,7 +184,7 @@ namespace ClaudeTogether
             items.Add(MkAt(g, ItemKind.Cleaner, t.I, t.J, delegate(Px p)
             {
                 int cx = g.X(t.I, t.J), cy = g.Y(t.I, t.J, 0);
-                Citizen(p, 424242, 2, cx, cy, t.Face == Facing.Right ? 1 : -1, 0, f.Ms / 1000.0 * 1.4, t.Walking);
+                Citizen(p, 424242, Casting.Cleaner, cx, cy, t.Di, t.Dj, f.Ms / 1000.0 * 1.4, t.Walking);
                 if (t.HasBag) Bag(p, cx + (t.Face == Facing.Right ? 6 : -6), cy - 4);
             }));
         }

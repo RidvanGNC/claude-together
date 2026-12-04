@@ -40,14 +40,12 @@ namespace ClaudeTogether
                         case BState.Walk:
                             items.Add(MkBox(g, ItemKind.BeachPerson, Box3.Around(per.X, per.Y, 0.12, 0.12, OnBridge(per.X, per.Y), OnBridge(per.X, per.Y) + 16), delegate(Px p)
                             {
-                                Facing face = FaceOf(pp.FaceI, pp.FaceJ);
-                                int step = (int)(pp.Walked * 2.6) % 4;
-                                FloorNpc.DrawBeacher(p, pp.Style, pp.Kid, sx, sy - OnBridge(pp.X, pp.Y), face, step);
+                                Walker(p, Casting.Beach(pp.Style, pp.Kid), sx, sy - OnBridge(pp.X, pp.Y), pp.FaceI, pp.FaceJ, pp.Walked, PoseKind.Walk);
                                 if (pp.Wade > 0.03) Wading(p, sx, sy, pp.Wade, ms, pp.Phase);
                             }));
                             break;
                         case BState.Swim:
-                            items.Add(MkAt(g, ItemKind.BeachPerson, per.X, per.Y, delegate(Px p) { FloorNpc.DrawSwimmer(p, pp.Style, pp.Kid, sx, sy, ms, pp.Phase, pp.FaceI, pp.FaceJ); }));
+                            items.Add(MkAt(g, ItemKind.BeachPerson, per.X, per.Y, delegate(Px p) { Swimmer(p, Casting.Beach(pp.Style, pp.Kid), sx, sy, ms, pp.Phase, pp.FaceI, pp.FaceJ); }));
                             break;
                         case BState.Lie:
                         case BState.Sit:
@@ -57,12 +55,14 @@ namespace ClaudeTogether
                                 items.Add(MkBox(g, ItemKind.BeachLier, Box3.Around(per.X, per.Y, per.AlongJ ? 0.2 : 0.45, per.AlongJ ? 0.45 : 0.2, 0, 8), delegate(Px p)
                                 {
                                     if (pp.OnOwnTowel) Towel(p, sx, sy, pp.AlongJ, pp.Style);
-                                    FloorNpc.DrawLying(p, pp.Style, pp.Kid, sx, ly, pp.AlongJ, pp.State == BState.Sit, ms);
+                                    // the head towards the top of the picture, the feet towards the sea or along the beach; one who lies is put by the middle of the body
+                                    bool up = pp.State == BState.Sit;
+                                    DrawFigure(p, Casting.Beach(pp.Style, pp.Kid), up ? PoseKind.SitUp : PoseKind.Lie, 0, pp.AlongJ ? 2 : 0, sx + (up ? 0 : pp.AlongJ ? -2 : 2), ly + (up ? 0 : 1), false);
                                 }));
                                 break;
                             }
                         case BState.Build:
-                            items.Add(MkAt(g, ItemKind.BeachPerson, per.X, per.Y, delegate(Px p) { FloorNpc.DrawBuilder(p, pp.Style, sx, sy, ms); }));
+                            items.Add(MkAt(g, ItemKind.BeachPerson, per.X, per.Y, delegate(Px p) { Builder(p, Casting.Beach(pp.Style, true), sx, sy, ms, pp.FaceI, pp.FaceJ); }));
                             break;
                     }
                 }
@@ -74,11 +74,29 @@ namespace ClaudeTogether
             return i >= CityMap.RiverI0 + 0.3 && i <= CityMap.RiverI1 + 0.7 && (j <= CityMap.PavJ || (j >= CityMap.PromJ && j < CityMap.SandJ)) ? 3 : 0;
         }
 
-        static Facing FaceOf(double di, double dj)
+        /// <summary>Swimming: only the head, the shoulders and the arms are above the water, the arms take turns; a ripple round it.</summary>
+        static void Swimmer(Px p, CharacterLook who, int fx, int fy, long ms, double phase, double di, double dj)
         {
-            if (Math.Abs(di) < 1e-6 && Math.Abs(dj) < 1e-6) return Facing.Down;
-            if (Math.Abs(di) >= Math.Abs(dj)) return di > 0 ? Facing.Right : Facing.Up;
-            return dj > 0 ? Facing.Left : Facing.Up;
+            int bob = (int)Math.Round(Math.Sin(ms / 420.0 + phase));
+            int sea = Pal.C(Ramp.Sea, 3), foam = Pal.Shift(0xE6F6F8);
+            p.RA(fx - 5, fy - 1, 11, 4, Pal.C(Ramp.Sea, 0), 90);                 // the body under the water: a darker shape
+            System.Drawing.Drawing2D.GraphicsState was = p.G.Save();
+            p.G.IntersectClip(new Rectangle(fx - 16, fy - 28, 33, 29));
+            DrawFigure(p, who, PoseKind.Swim, Posing.FrameAt(PoseKind.Swim, 0, ms / 1000.0 + phase), Posing.Heading(di, dj), fx, fy + bob - 1, false);
+            p.G.Restore(was);
+            p.RA(fx - 5, fy - 1, 11, 2, sea, 150);
+            double u = (ms / 900.0 + phase) % 1.0;
+            int rw = 6 + (int)(u * 6), rh = 2 + (int)(u * 3);
+            p.RA(fx - rw, fy - rh / 2 + 1, rw * 2, 1, foam, (int)(150 * (1 - u)));
+            p.RA(fx - rw + 2, fy + rh / 2 + 1, rw * 2 - 4, 1, foam, (int)(110 * (1 - u)));
+        }
+
+        /// <summary>A child kneeling in the sand and building a castle, a pail beside it.</summary>
+        static void Builder(Px p, CharacterLook who, int fx, int fy, long ms, double di, double dj)
+        {
+            DrawFigure(p, who, PoseKind.Dig, Posing.FrameAt(PoseKind.Dig, 0, ms / 1000.0), Posing.Heading(di, dj), fx, fy, true);
+            int bk = Pal.Shift(0xE8603A);
+            p.R(fx - 10, fy - 3, 3, 3, bk); p.R(fx - 10, fy - 4, 3, 1, Pal.Shift(0xF2C14E)); p.P(fx - 9, fy - 5, Pal.Shift(0xB0B0B0));
         }
 
         /// <summary>The water round the legs of somebody who walks into the sea: it comes up the body, with a little foam round the knees.</summary>

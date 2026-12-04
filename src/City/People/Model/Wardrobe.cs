@@ -7,8 +7,8 @@ namespace ClaudeTogether
     /// <summary>The four places of a person where something is worn.</summary>
     enum WearSlot { Head, Top, Bottom, Shoes }
 
-    enum HeadGear { None, Cap, Beanie, Hat, Headphones, Headscarf, Taqiyah, HardHat, Helmet, PeakCap }
-    enum TopKind { None, Tee, Shirt, Sweater, Hoodie, Jacket, Coat, Jersey, Uniform, HiVis, Apron, Dress, Abaya, Swimsuit }
+    enum HeadGear { None, Cap, Beanie, Hat, Headphones, Headscarf, Taqiyah, HardHat, Helmet, PeakCap, ChefHat, Turban }
+    enum TopKind { None, Tee, Shirt, Sweater, Hoodie, Jacket, Coat, Jersey, Uniform, HiVis, Apron, Dress, Abaya, Swimsuit, Striped, Robe }
     enum BottomKind { None, Trousers, Jeans, Shorts, Skirt, LongSkirt, Track, Swim }
     enum ShoeKind { None, Sneakers, Formal, Boots, Sandals, Socks }
 
@@ -40,11 +40,13 @@ namespace ClaudeTogether
             H(HeadGear.None, "No headgear", "mwc"), H(HeadGear.Cap, "Cap", "mwc"), H(HeadGear.Beanie, "Beanie", "mwc"), H(HeadGear.Hat, "Hat", "mw"),
             H(HeadGear.Headphones, "Headphones", "mwc"), H(HeadGear.Headscarf, "Headscarf", "wc"), H(HeadGear.Taqiyah, "Prayer cap", "mc"),
             H(HeadGear.HardHat, "Hard hat", "mw"), H(HeadGear.Helmet, "Helmet", "mw"), H(HeadGear.PeakCap, "Peaked cap", "mw"),
+            H(HeadGear.ChefHat, "Chef's hat", "mw"), H(HeadGear.Turban, "Turban", "m"),
 
             T(TopKind.None, "Nothing on top", "mwc"), T(TopKind.Tee, "T-shirt", "mwc"), T(TopKind.Shirt, "Shirt", "mwc"), T(TopKind.Sweater, "Sweater", "mwc"),
             T(TopKind.Hoodie, "Hoodie", "mwc"), T(TopKind.Jacket, "Jacket", "mwc"), T(TopKind.Coat, "Coat", "mw"), T(TopKind.Jersey, "Jersey", "mwc"),
             T(TopKind.Uniform, "Uniform", "mw"), T(TopKind.HiVis, "High-visibility vest", "mw"), T(TopKind.Apron, "Apron", "mwc"),
             T(TopKind.Dress, "Dress", "wc"), T(TopKind.Abaya, "Long robe", "w"), T(TopKind.Swimsuit, "Swimsuit", "wc"),
+            T(TopKind.Striped, "Striped shirt", "mwc"), T(TopKind.Robe, "Man's robe", "m"),
 
             B(BottomKind.None, "Underwear only", "mwc"), B(BottomKind.Trousers, "Trousers", "mwc"), B(BottomKind.Jeans, "Jeans", "mwc"),
             B(BottomKind.Shorts, "Shorts", "mwc"), B(BottomKind.Skirt, "Skirt", "wc"), B(BottomKind.LongSkirt, "Long skirt", "wc"),

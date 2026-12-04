@@ -355,7 +355,7 @@ namespace ClaudeTogether
                         {
                             if (!a.Lift || riders >= 3) continue;
                             Point q = g.Pt(i0 + 0.55 + riders * 0.4, j0 + 0.8 + (riders % 2) * 0.35, Math.Max(0, z) + 1);
-                            if (z >= 0 && z + 16 < high) FloorNpc.DrawCitizen(p, a.Person.Style, 0, q.X, q.Y, Facing.Down, 0);
+                            if (z >= 0 && z + 16 < high) DrawFigure(p, mallStyle.Cast(a.Person), PoseKind.Stand, 0, 1, q.X, q.Y, false);
                             riders++;
                         }
                         if (top >= z + 35) g.Top(i0 + 0.15, j0 + 0.15, top, i1 - i0 - 0.3, j1 - j0 - 0.3, C(Ramp.Steel, 2));

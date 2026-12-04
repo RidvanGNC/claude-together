@@ -120,12 +120,20 @@ namespace ClaudeTogether
             for (double left = seconds; left > 0.001; left -= 0.1) room.Step(Math.Min(0.1, left), hour);
         }
 
+        // the visitors from the office in a building, with how each looks in the city (a saved character of the account's name, or its office colours)
+        List<RoomGuest> Visitors(InteriorKind kind, int variant)
+        {
+            List<RoomGuest> list = crowd.GuestsAt(kind, variant);
+            foreach (RoomGuest g in list) g.Woman = Casting.Worker(g.Name, g.Style).Body == BodyKind.Woman;
+            return list;
+        }
+
         // the workers of the office who are in the building shown (the mall lets them in on the ground floor)
         void SyncVisitors()
         {
             if (room == null || crowd == null) return;
-            if (room is MallFloor) mall.Floors[0].SyncGuests(crowd.GuestsAt(InteriorKind.Mall, 0));
-            else room.SyncGuests(crowd.GuestsAt(roomKind, roomVariant));
+            if (room is MallFloor) mall.Floors[0].SyncGuests(Visitors(InteriorKind.Mall, 0));
+            else room.SyncGuests(Visitors(roomKind, roomVariant));
         }
 
         void ComposeRoom()

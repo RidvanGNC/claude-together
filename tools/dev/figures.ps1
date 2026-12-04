@@ -8,9 +8,8 @@ $bf = [Reflection.BindingFlags]'Public,NonPublic,Instance,Static'
 $asm = [Reflection.Assembly]::LoadFrom($Exe)
 [void]$asm.GetType('ClaudeTogether.Theme').GetMethod('Init', $bf).Invoke($null, $null)
 $lookT = $asm.GetType('ClaudeTogether.CharacterLook'); $bodyT = $asm.GetType('ClaudeTogether.BodyKind'); $poseT = $asm.GetType('ClaudeTogether.PoseKind'); $hairT = $asm.GetType('ClaudeTogether.HairStyle')
-$wa = $asm.GetType('ClaudeTogether.WorldArt'); $px = $asm.GetType('ClaudeTogether.Px'); $npc = $asm.GetType('ClaudeTogether.FloorNpc'); $facingT = $asm.GetType('ClaudeTogether.Facing')
+$wa = $asm.GetType('ClaudeTogether.WorldArt'); $px = $asm.GetType('ClaudeTogether.Px')
 $draw = $wa.GetMethod('DrawFigure', $bf)
-$citizen = $npc.GetMethod('DrawCitizen', $bf)
 function Look($body, $skin, $hair, $colour) {
   $l = $lookT.GetMethod('Bare', $bf).Invoke($null, [object[]]@([Enum]::ToObject($bodyT, $body)))
   $lookT.GetField('Skin', $bf).SetValue($l, $skin); $lookT.GetField('Hair', $bf).SetValue($l, [Enum]::Parse($hairT, $hair)); $lookT.GetField('HairColour', $bf).SetValue($l, $colour)
@@ -34,17 +33,39 @@ function Sheet($name, $cols, $rows, $cw, $ch, $paint) {
 }
 function Fig($p, $look, $pose, $frame, $dir, $x, $y) { [void]$draw.Invoke($null, [object[]]@($p, $look, [Enum]::Parse($poseT, $pose), [int]$frame, [int]$dir, [int]$x, [int]$y, $true)) }
 $people = @((Look 0 1 'None' 1), (Look 1 1 'None' 1), (Look 2 1 'None' 1), (Look 0 2 'Short' 1), (Look 1 0 'Long' 3), (Look 2 1 'Pigtails' 2))
-# the bodies from eight sides, and the old worker of the city beside them for the measure
-Sheet 'sides' 9 6 22 30 { param($p)
+# the bodies from eight sides
+Sheet 'sides' 8 6 22 30 { param($p)
   for ($r = 0; $r -lt 6; $r++) {
     for ($d = 0; $d -lt 8; $d++) { Fig $p $people[$r] 'Stand' 0 $d ($d * 22 + 11) ($r * 30 + 25) }
-    [void]$citizen.Invoke($null, [object[]]@($p, [int](977 * ($r + 3) * 7919), 0, [int](8 * 22 + 11), [int]($r * 30 + 25), [Enum]::ToObject($facingT, $r % 4), 0))
   }
 }
 $poses = @(@('Walk', 8), @('Run', 8), @('Carry', 8), @('Cheer', 6), @('Stand', 4), @('Sit', 1))
+# prayer, the beach and the stands: one row each, frame by frame
+$more = @(@('Fold', 1), @('Bow', 1), @('Prostrate', 1), @('Kneel', 1), @('KneelRight', 1), @('Lie', 1), @('SitUp', 1), @('Dig', 2), @('Swim', 4), @('Clap', 2), @('Scarf', 2), @('ArmsUp', 1), @('Whistle', 1))
 foreach ($dir in 1, 0, 6) {
   Sheet "poses-$dir" 8 6 24 32 { param($p)
     for ($r = 0; $r -lt 6; $r++) { for ($f = 0; $f -lt $poses[$r][1]; $f++) { Fig $p $people[3 + ($r % 3)] $poses[$r][0] $f $dir ($f * 24 + 12) ($r * 32 + 27) } }
+  }
+}
+$fan = $asm.GetType('ClaudeTogether.Casting').GetMethod('Pupil', $bf).Invoke($null, [object[]]@([int]5, [int]0xE8362C))
+foreach ($dir in 1, 0, 2, 6) {
+  Sheet "more-$dir" 8 13 26 32 { param($p)
+    for ($r = 0; $r -lt 13; $r++) {
+      for ($f = 0; $f -lt $more[$r][1]; $f++) { Fig $p $(if ($r -eq 10) { $fan } else { $people[3] }) $more[$r][0] $f $dir ($f * 26 + 13) ($r * 32 + 25) }
+      Fig $p $people[4] $more[$r][0] 0 $dir (5 * 26 + 13) ($r * 32 + 25); Fig $p $people[5] $more[$r][0] 0 $dir (6 * 26 + 13) ($r * 32 + 25)
+    }
+  }
+}
+# the casts: every sort of clothes, six people each, then the mosque, the beach, the stands and workers of the office
+$of = $asm.GetType('ClaudeTogether.Casting')
+$ofM = $of.GetMethod('Of', $bf); $wor = $of.GetMethod('Worshipper', $bf); $bch = $of.GetMethod('Beach', $bf); $pup = $of.GetMethod('Pupil', $bf); $off = $of.GetMethod('FromOffice', $bf)
+Sheet 'cast' 12 21 20 30 { param($p)
+  for ($s = 0; $s -le 16; $s++) { for ($n = 0; $n -lt 12; $n++) { Fig $p ($ofM.Invoke($null, [object[]]@([int]($n * 7919 + 3), [int]$s))) 'Stand' 0 (@(1, 0, 2)[$n % 3]) ($n * 20 + 10) ($s * 30 + 25) } }
+  for ($n = 0; $n -lt 12; $n++) {
+    Fig $p ($wor.Invoke($null, [object[]]@([int]($n * 13), [int]([math]::Floor($n / 3)), $true))) 'Stand' 0 1 ($n * 20 + 10) (17 * 30 + 25)
+    Fig $p ($bch.Invoke($null, [object[]]@([int]($n * 31), [bool]($n % 3 -eq 2)))) 'Stand' 0 1 ($n * 20 + 10) (18 * 30 + 25)
+    Fig $p ($pup.Invoke($null, [object[]]@([int]($n * 17), [int]$(if ($n % 2) { 0x2F7AE8 } else { 0xE8362C })))) 'Sit' 0 1 ($n * 20 + 10) (19 * 30 + 25)
+    Fig $p ($off.Invoke($null, [object[]]@([int]($n * 987653 + 12345)))) 'Stand' 0 1 ($n * 20 + 10) (20 * 30 + 25)
   }
 }
 # people in clothes: every place, three bodies each, from the front, the side and the back

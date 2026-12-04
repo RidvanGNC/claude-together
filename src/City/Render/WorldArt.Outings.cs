@@ -5,8 +5,8 @@ using System.Drawing;
 
 namespace ClaudeTogether
 {
-    // The workers of the office who are out: in the street on their way (the same little people as in the office, with their name over the head), and the same name
-    // over them inside a building. The name says whose worker one is looking at.
+    // The workers of the office who are out: in the street on their way (each a person of its own, the same one for the same account, with the name over the head), and
+    // the same name over them inside a building. The name says whose worker one is looking at.
     static partial class WorldArt
     {
         sealed class Tagged { public Rectangle Box; public string Tip; }
@@ -31,15 +31,12 @@ namespace ClaudeTogether
                 travellers.Add(t);
                 if (!OnScreen(x - 30, y - 34, 60, 40)) continue;
                 Npc who = n;
-                bool walking = w.Walking;
+                PoseKind pose = !w.Walking ? PoseKind.Stand : o.Hurry ? PoseKind.Run : PoseKind.Walk;
                 double di = w.Di, dj = w.Dj, walked = w.Walked;
+                CharacterLook look = Casting.Worker(n.Account, n.Style);
                 Box3 box = Box3.Around(i, j, 0.12, 0.12, OnBridge(i, j), OnBridge(i, j) + 16);
-                items.Add(MkBox(g, ItemKind.Walker, box, delegate(Px p)
-                {
-                    double ai = Math.Abs(di) >= Math.Abs(dj) ? Math.Sign(di) : 0, aj = ai == 0 ? Math.Sign(dj) : 0;
-                    Citizen(p, who.Style, 0, x, y, ai, aj, walked, walking);
-                }));
-                items.Add(Mk(ItemKind.Glow, box, x - 26, y - 28, x + 26, y - 15, delegate(Px p) { NameTag(p, x, y - 16, who.Account); }));
+                items.Add(MkBox(g, ItemKind.Walker, box, delegate(Px p) { Walker(p, look, x, y, di, dj, walked, pose); }));
+                items.Add(Mk(ItemKind.Glow, box, x - 26, y - 29, x + 26, y - 16, delegate(Px p) { NameTag(p, x, y - 17, who.Account); }));
             }
         }
 

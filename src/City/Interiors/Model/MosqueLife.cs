@@ -92,11 +92,40 @@ namespace ClaudeTogether
         // a worker of the office: prays in a row (with everybody when a prayer is held), or reads and sits quietly
         protected override string[] GuestPlaces { get { return new[] { "row", "quiet", "reading" }; } }
 
-        protected override void GuestSettled(RoomPerson p) { p.Socks = true; }
+        protected override void GuestSettled(RoomPerson p) { p.Socks = true; if (p.Spot != null && p.Spot.Group == "gallery") p.Lift = MosqueInterior.GalleryHigh; }
+
+        // a woman of the office goes where the women are: up in the gallery
+        protected override RoomSpot GuestSpot(RoomGuest g) { return g.Woman ? FreeInOrder("gallery") : base.GuestSpot(g); }
+
+        protected override void SendHome(RoomPerson p)
+        {
+            if (p.State == "down") return;                              // already on the way down the stair
+            if (p.State == "up" && p.Way.Count > 0) return;             // first to the top, then down
+            if (p.Lift > 0) { Depart(p); return; }
+            base.SendHome(p);
+        }
+
+        // from the door up the stair to a place in the gallery, where one stays: with the imam at a prayer, sitting quietly else
+        void ActInGallery(RoomPerson p)
+        {
+            if (p.State == "down") { if (p.Way.Count == 0) { p.Lift = 0; p.State = "visit"; Leave(p); } return; }
+            if (p.Way.Count > 0) { p.Posture = (int)Posture.None; return; }
+            if (p.State == "up") { p.State = "visit"; p.Socks = true; p.Stood = 0; }
+            if (p.Spot == null || p.Spot.Group != "gallery")
+            {
+                RoomSpot up = FreeInOrder("gallery");
+                if (up == null || !Climb(p, up)) p.Posture = (int)Posture.None;
+                return;
+            }
+            if (!p.Arrived) return;
+            p.Face = Heading.North;
+            p.Posture = (int)(Prayer >= 0 && Together && Since >= Begins ? At(Cycles, Since - Begins) : Posture.Sitting);
+        }
 
         protected override void ActGuest(RoomPerson p, double dt)
         {
             if (p.Leaving) { p.Posture = (int)Posture.None; p.Socks = false; return; }
+            if (p.Woman) { ActInGallery(p); return; }
             bool row = p.Arrived && p.Spot != null && p.Spot.Group == "row";
             if (Prayer >= 0 && Since < End && p.Arrived && p.Spot != null)
             {

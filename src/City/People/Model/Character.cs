@@ -12,6 +12,9 @@ namespace ClaudeTogether
         public int Skin = 1;                  // which of Skins
         public HairStyle Hair = HairStyle.Short;
         public int HairColour = 1;            // which of HairColours
+        public int Scarf = -1;                // a scarf in the colour of a side (a game), -1 for none: not a garment, not kept with a saved character
+        public int Pack = -1;                 // a pack on the back (a soldier), -1 for none
+        public int Trim = -1;                 // the marks on the shoulders of a uniform, -1 for the usual
 
         public static readonly int[] Skins = { 0xF4D0AC, 0xEBB88C, 0xCC9066, 0xA4704A, 0x7A5036 };
         public static readonly int[] HairColours = { 0x1E1A1C, 0x3A261A, 0x6A4222, 0x9A5A2C, 0xC8963E, 0xE6C878, 0x8C3526, 0x8E8E96, 0xDADADE };
@@ -25,7 +28,7 @@ namespace ClaudeTogether
         }
 
         /// <summary>Everything that decides how it looks, in one line: two looks with the same key are drawn alike.</summary>
-        public string Key { get { return (int)Body + "." + Wrap(Skin, Skins.Length) + "." + (int)Hair + "." + Wrap(HairColour, HairColours.Length) + WornKey; } }
+        public string Key { get { return (int)Body + "." + Wrap(Skin, Skins.Length) + "." + (int)Hair + "." + Wrap(HairColour, HairColours.Length) + WornKey + (Scarf < 0 && Pack < 0 && Trim < 0 ? "" : "+" + Scarf + "," + Pack + "," + Trim); } }
 
         public int SkinColour { get { return Skins[Wrap(Skin, Skins.Length)]; } }
         public int HairRgb { get { return HairColours[Wrap(HairColour, HairColours.Length)]; } }

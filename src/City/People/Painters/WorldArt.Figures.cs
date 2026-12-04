@@ -9,7 +9,8 @@ namespace ClaudeTogether
     static partial class WorldArt
     {
         const int FigureRing = unchecked((int)0x8C0E0C12);          // the soft line round a person
-        static readonly Dictionary<string, Sprite> figures = new Dictionary<string, Sprite>();
+        const int FigureRoom = 5000;                                // pictures of one generation
+        static Dictionary<string, Sprite> figures = new Dictionary<string, Sprite>(), older = new Dictionary<string, Sprite>();
 
         /// <summary>The picture of a person; the anchor is the ground between the feet.</summary>
         public static Sprite FigureSprite(CharacterLook look, PoseKind pose, int frame, int heading)
@@ -20,8 +21,15 @@ namespace ClaudeTogether
             string key = look.Key + "/" + (int)pose + "." + frame + "." + heading + "/" + (int)(Pal.Level * 50) + "." + (int)(Pal.Warmth * 50);
             Sprite s;
             if (figures.TryGetValue(key, out s)) return s;
-            if (figures.Count >= 6000) ForgetFigures();
-            s = MakeFigure(FigureBuilder.Build(look, pose, frame), heading);
+            if (figures.Count >= FigureRoom)
+            {
+                // the pictures nobody has asked for since the last time go; the others are taken over as they are asked for
+                foreach (Sprite old in older.Values) old.Free();
+                older = figures;
+                figures = new Dictionary<string, Sprite>();
+            }
+            if (older.TryGetValue(key, out s)) older.Remove(key);
+            else s = MakeFigure(FigureBuilder.Build(look, pose, frame), heading);
             figures[key] = s;
             return s;
         }
@@ -29,7 +37,8 @@ namespace ClaudeTogether
         public static void ForgetFigures()
         {
             foreach (Sprite s in figures.Values) s.Free();
-            figures.Clear();
+            foreach (Sprite s in older.Values) s.Free();
+            figures.Clear(); older.Clear();
         }
 
         static Sprite MakeFigure(Figure f, int heading)

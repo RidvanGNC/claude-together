@@ -6,8 +6,11 @@ namespace ClaudeTogether
     /// <summary>The three bodies everybody is built on.</summary>
     enum BodyKind { Man, Woman, Child }
 
-    /// <summary>What a body is doing. Every pose is a short loop of frames.</summary>
-    enum PoseKind { Stand, Walk, Run, Sit, Carry, Cheer }
+    /// <summary>
+    /// What a body is doing. Every pose is a short loop of frames. Prayer: Fold (standing, hands folded), Bow, Prostrate, Kneel and its two greetings. The beach: Lie
+    /// (on the back), SitUp (on the ground, legs out), Dig, Swim (only what is above the water). The stands of a game: Clap and Scarf (both on a seat), ArmsUp, Whistle.
+    /// </summary>
+    enum PoseKind { Stand, Walk, Run, Sit, Carry, Cheer, Fold, Bow, Prostrate, Kneel, KneelRight, KneelLeft, Lie, SitUp, Dig, Swim, Clap, Scarf, ArmsUp, Whistle }
 
     /// <summary>A place in the frame of a body, in the pixels of the city: u forward, v to its right, z up from the ground under it.</summary>
     struct P3
@@ -68,6 +71,9 @@ namespace ClaudeTogether
         public P3[] Hip = new P3[2], Knee = new P3[2], Ankle = new P3[2];
         public P3[] Shoulder = new P3[2], Elbow = new P3[2], Hand = new P3[2];
         public double Hop;                 // how high both feet are off the ground
+        public double Bend;                // degrees the whole upper body is tipped forward round the pelvis (back when negative); the joints above it are given upright
+        public double Turn;                // degrees the head is turned to its right (left when negative)
+        public bool InWater;               // only head, shoulders and arms are above the water
     }
 
     /// <summary>The poses: the joints as pure functions of the frame. Bones keep their lengths; the lower foot rests on the ground unless it jumps.</summary>
@@ -81,20 +87,38 @@ namespace ClaudeTogether
             {
                 case PoseKind.Walk: case PoseKind.Run: case PoseKind.Carry: return 8;
                 case PoseKind.Cheer: return 6;
-                case PoseKind.Stand: return 4;
+                case PoseKind.Stand: case PoseKind.Swim: return 4;
+                case PoseKind.Dig: case PoseKind.Clap: case PoseKind.Scarf: return 2;
                 default: return 1;
             }
         }
 
         /// <summary>True for the poses that go on the spot, by the clock; the others go by the way walked.</summary>
-        public static bool ByTime(PoseKind pose) { return pose == PoseKind.Stand || pose == PoseKind.Cheer || pose == PoseKind.Sit; }
+        public static bool ByTime(PoseKind pose) { return pose != PoseKind.Walk && pose != PoseKind.Run && pose != PoseKind.Carry; }
+
+        /// <summary>True for the poses on a seat: the pelvis is at the height a body sits at.</summary>
+        public static bool Seated(PoseKind pose) { return pose == PoseKind.Sit || pose == PoseKind.Clap || pose == PoseKind.Scarf; }
+
+        // how long one round of a pose that goes by the clock takes, in seconds
+        static double Round(PoseKind pose)
+        {
+            switch (pose)
+            {
+                case PoseKind.Cheer: return 0.72;
+                case PoseKind.Swim: return 1.3;
+                case PoseKind.Dig: return 0.52;
+                case PoseKind.Clap: return 0.44;
+                case PoseKind.Scarf: return 0.66;
+                default: return 2.6;
+            }
+        }
 
         /// <summary>The frame to show: for a walking pose after a way walked (tiles), for the others at a time (seconds).</summary>
         public static int FrameAt(PoseKind pose, double walked, double seconds)
         {
             int n = Frames(pose);
             if (n == 1) return 0;
-            double turns = ByTime(pose) ? seconds / (pose == PoseKind.Cheer ? 0.72 : 2.6) : walked / (pose == PoseKind.Run ? 1.5 : 0.95);
+            double turns = ByTime(pose) ? seconds / Round(pose) : walked / (pose == PoseKind.Run ? 1.5 : 0.95);
             double part = turns - Math.Floor(turns);
             return Math.Min(n - 1, (int)(part * n));
         }
@@ -118,7 +142,7 @@ namespace ClaudeTogether
             double t = (double)(((frame % Frames(pose)) + Frames(pose)) % Frames(pose)) / Frames(pose);
             double wave = Math.Sin(t * 2 * Math.PI), swing = Math.Cos(t * 2 * Math.PI);
             double[] thigh = new double[2], bend = new double[2], raise = new double[2], fold = new double[2], out_ = new double[2];     // degrees
-            double lean = 0, hop = 0, breath = 0;
+            double lean = 0, hop = 0, breath = 0, bend0 = 0, turn = 0, seatAt = -1;         // bend0: the tip of the upper body; seatAt: a fixed height of the pelvis
             out_[0] = out_[1] = 9;
             fold[0] = fold[1] = 10;
             switch (pose)
@@ -155,6 +179,56 @@ namespace ClaudeTogether
                     thigh[0] = thigh[1] = SitThigh; bend[0] = bend[1] = SitThigh;
                     raise[0] = raise[1] = 24; fold[0] = fold[1] = 52; out_[0] = out_[1] = 4;
                     break;
+                case PoseKind.Clap:
+                    thigh[0] = thigh[1] = SitThigh; bend[0] = bend[1] = SitThigh;
+                    raise[0] = raise[1] = 46; fold[0] = fold[1] = 66; out_[0] = out_[1] = t < 0.5 ? -24 : 8;
+                    break;
+                case PoseKind.Scarf:
+                    thigh[0] = thigh[1] = SitThigh; bend[0] = bend[1] = SitThigh;
+                    raise[0] = raise[1] = t < 0.5 ? 150 : 162; fold[0] = fold[1] = 14; out_[0] = out_[1] = 22;
+                    break;
+                case PoseKind.ArmsUp:
+                    raise[0] = raise[1] = 152; fold[0] = fold[1] = 12; out_[0] = out_[1] = 40;
+                    break;
+                case PoseKind.Whistle:
+                    raise[1] = 172; fold[1] = 0; out_[1] = 8;                    // one arm straight up,
+                    raise[0] = 54; fold[0] = 104; out_[0] = -22;                 // the other hand with the whistle at the mouth
+                    break;
+                case PoseKind.Fold:
+                    raise[0] = raise[1] = 14; fold[0] = fold[1] = 82; out_[0] = out_[1] = -15;
+                    break;
+                case PoseKind.Bow:                                               // the back level, the hands on the knees
+                    bend0 = 84; raise[0] = raise[1] = 20; fold[0] = fold[1] = 0; out_[0] = out_[1] = 5;
+                    break;
+                case PoseKind.Prostrate:                                         // on knees, forearms and forehead
+                    thigh[0] = thigh[1] = 26; bend[0] = bend[1] = 116; bend0 = 100;
+                    raise[0] = raise[1] = 172; fold[0] = fold[1] = 18; out_[0] = out_[1] = 28;
+                    break;
+                case PoseKind.Kneel: case PoseKind.KneelRight: case PoseKind.KneelLeft:       // sitting back on the heels, the hands on the thighs
+                    thigh[0] = thigh[1] = 72; bend[0] = bend[1] = 160;
+                    raise[0] = raise[1] = 24; fold[0] = fold[1] = 42; out_[0] = out_[1] = 3;
+                    turn = pose == PoseKind.KneelRight ? 78 : (pose == PoseKind.KneelLeft ? -78 : 0);
+                    break;
+                case PoseKind.Dig:                                               // kneeling and working in the sand, one hand after the other
+                    thigh[0] = thigh[1] = 72; bend[0] = bend[1] = 160; bend0 = 28;
+                    raise[0] = t < 0.5 ? 86 : 66; raise[1] = t < 0.5 ? 66 : 86; fold[0] = fold[1] = 14;
+                    break;
+                case PoseKind.SitUp:                                             // on the ground, legs out, propped on the hands behind
+                    thigh[0] = thigh[1] = 90; bend[0] = bend[1] = 8; bend0 = -16;
+                    raise[0] = raise[1] = -22; fold[0] = fold[1] = 8; out_[0] = out_[1] = 14;
+                    break;
+                case PoseKind.Lie:                                               // on the back, the head towards -u
+                    thigh[0] = thigh[1] = 90; bend0 = -90; seatAt = b.Depth;
+                    raise[0] = raise[1] = -2; fold[0] = fold[1] = 0; out_[0] = out_[1] = 12;
+                    break;
+                case PoseKind.Swim:
+                {
+                    double[] reach = { 108, 82, 38, 76 };
+                    int n = ((frame % 4) + 4) % 4;
+                    raise[0] = reach[n]; raise[1] = reach[(n + 2) % 4]; fold[0] = fold[1] = 8; out_[0] = out_[1] = 34;
+                    seatAt = 0.9 - b.Torso;                                      // the shoulders just above the water
+                    break;
+                }
                 case PoseKind.Cheer:
                 {
                     double[] up = { 0, 0.4, 1.5, 2.2, 1.5, 0.4 };
@@ -179,11 +253,12 @@ namespace ClaudeTogether
                 k.Hip[s] = hip;
                 lowest = Math.Min(lowest, ankle[s].Z);
             }
-            double pelvis = pose == PoseKind.Sit ? b.Seat : b.Foot - lowest + hop;
+            double pelvis = Seated(pose) ? b.Seat : seatAt != -1 ? seatAt : b.Foot - lowest + hop;
             P3 at = new P3(0, 0, pelvis);
             for (int s = 0; s < 2; s++) { k.Hip[s] = k.Hip[s] + at; k.Knee[s] = knee[s] + at; k.Ankle[s] = ankle[s] + at; }
             k.Pelvis = at;
             k.Hop = hop;
+            k.Bend = bend0; k.Turn = turn; k.InWater = pose == PoseKind.Swim;
             double l = Rad(lean);
             P3 spine = new P3(Math.Sin(l), 0, Math.Cos(l));
             k.Chest = at + spine * (b.Torso + breath);

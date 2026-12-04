@@ -12,11 +12,6 @@ namespace ClaudeTogether
     /// </summary>
     static partial class FloorNpc
     {
-        static readonly int[] Skins = { 0xF2C9A0, 0xE0A87C, 0xB97A57, 0x8A5A3C };
-        static readonly int[] Hairs = { 0x2B2118, 0x5A3A1E, 0xA8652B, 0xD9B25B, 0x1C1C24, 0x8C3B2E };
-        static readonly int[] Shirts = { 0xD97757, 0x4C8DD6, 0x58B97B, 0xB58CF2, 0xE0C060, 0xE0617A, 0x6BB5C9, 0x9AA5B8 };
-        static readonly int[] Pants = { 0x2F3A55, 0x3C3C46, 0x5A4632, 0x2C4A3E };
-
         const int CueWood = 0xD9B27A, CueButt = 0x5A3B1F, CueTip = 0x4A90C8;
 
         sealed class Look
@@ -33,12 +28,8 @@ namespace ClaudeTogether
         static Look LookOf(int style)
         {
             Look l = new Look();
-            l.Skin = Skins[(style >> 3) % Skins.Length];
-            l.Hair = Hairs[(style >> 6) % Hairs.Length];
-            l.Shirt = Shirts[(style >> 10) % Shirts.Length];
+            WorkerColours.Of(style, out l.Skin, out l.Hair, out l.Shirt, out l.Pants, out l.Long);
             l.ShirtDark = Darker(l.Shirt, 0.78);
-            l.Pants = Pants[(style >> 14) % Pants.Length];
-            l.Long = ((style >> 17) & 1) == 1;
             return l;
         }
 

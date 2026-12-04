@@ -38,6 +38,7 @@ namespace ClaudeTogether
         public bool LoadersShown;
         public double AI, AJ, BI, BJ;       // the two loaders (feet)
         public Facing AFace, BFace;
+        public double ADi, ADj, BDi, BDj;   // the way each loader looks, along i and j
         public bool AWalk, BWalk;
         public double BinI, BinJ;           // the middle of the dumpster on the ground
         public double BinZ;                 // how high the arms have raised it (pixels)
@@ -107,7 +108,38 @@ namespace ClaudeTogether
         /// <summary>Where the dumpster is when the truck's arms hold it: just behind the back of the truck, in the middle of its lane.</summary>
         public static double DockI { get { return StopX + WorldScene.TruckLength + 0.14 + WorldScene.BinDep / 2; } }
 
+        /// <summary>The way along a line of points at a part of it (as <see cref="Along"/> goes it).</summary>
+        public static void WayAt(double[][] pts, double u, out double di, out double dj)
+        {
+            double total = 0;
+            for (int k = 1; k < pts.Length; k++) total += Dist(pts[k - 1], pts[k]);
+            double at = Clamp(u) * total, acc = 0;
+            di = 1; dj = 0;
+            for (int k = 1; k < pts.Length; k++)
+            {
+                double d = Dist(pts[k - 1], pts[k]);
+                if (d < 1e-9) continue;
+                di = (pts[k][0] - pts[k - 1][0]) / d; dj = (pts[k][1] - pts[k - 1][1]) / d;
+                if (at <= acc + d) return;
+                acc += d;
+            }
+        }
+
         public static TruckPose At(double age)
+        {
+            TruckPose p = Poses(age);
+            if (!p.Active) return p;
+            // which way they look: along the way they go; pushing the dumpster they face it, waiting they face the truck
+            double homeI = WorldScene.BinI, homeJ = WorldScene.BinJ, rear = StopX + WorldScene.TruckLength;
+            double[][] pa = { new[] { StopX + 0.55, 19.05 }, new[] { rear + 0.9, 19.2 }, new[] { homeI + 1.0, 17.0 }, new[] { homeI + 1.0, 15.3 }, new[] { homeI - 0.1, homeJ - 0.72 } };
+            double[][] pb = { new[] { StopX + 0.95, 19.05 }, new[] { rear + 1.3, 19.2 }, new[] { homeI + 1.4, 17.0 }, new[] { homeI + 1.4, 15.3 }, new[] { homeI + 0.32, homeJ - 0.72 } };
+            if (age >= 10.2 && age < 15) { WayAt(pa, Seg(age, 10.2, 15), out p.ADi, out p.ADj); WayAt(pb, Seg(age, 10.9, 15), out p.BDi, out p.BDj); }
+            else if (age >= 44 && age < 49.5) { WayAt(Reverse(pa), Seg(age, 44, 49.4), out p.ADi, out p.ADj); WayAt(Reverse(pb), Seg(age, 44.6, 49.5), out p.BDi, out p.BDj); }
+            else { p.ADi = p.BDi = 0; p.ADj = p.BDj = 1; }
+            return p;
+        }
+
+        static TruckPose Poses(double age)
         {
             TruckPose p = new TruckPose();
             if (age < 0 || age >= Seconds) return p;
@@ -184,6 +216,7 @@ namespace ClaudeTogether
         public bool Shown;
         public double I, J;
         public Facing Face;
+        public double Di, Dj;       // the way she looks, along i and j
         public bool Walking;
         public double Lid;          // 0 shut, 1 open
         public bool HasBag;
@@ -210,11 +243,13 @@ namespace ClaudeTogether
             if (age < 5.2)                                          // out of the door, down the path, along the pavement
             {
                 GarbageTruck.Along(Way, Seg(age, 0.4, 5.2), out p.I, out p.J, out f);
+                GarbageTruck.WayAt(Way, Seg(age, 0.4, 5.2), out p.Di, out p.Dj);
                 p.Face = f; p.Walking = age >= 0.4; p.HasBag = true;
             }
             else if (age < 8.8)                                     // lift the lid, throw the bag, close the lid
             {
                 p.I = Way[3][0]; p.J = Way[3][1]; p.Face = Facing.Left;
+                p.Di = WorldScene.BinI - p.I; p.Dj = WorldScene.BinJ - p.J;
                 p.Lid = age < 6.0 ? Seg(age, 5.2, 6.0) : age < 8.0 ? 1.0 : 1.0 - Seg(age, 8.0, 8.8);
                 p.HasBag = age < 6.6;
                 if (age >= 6.6 && age < TossAt)
@@ -229,9 +264,10 @@ namespace ClaudeTogether
             {
                 double[][] back = { Way[3], Way[2], Way[1], Way[0] };
                 GarbageTruck.Along(back, Seg(age, 8.8, 14.0), out p.I, out p.J, out f);
+                GarbageTruck.WayAt(back, Seg(age, 8.8, 14.0), out p.Di, out p.Dj);
                 p.Face = f; p.Walking = true;
             }
-            else { p.I = Way[0][0]; p.J = Way[0][1]; p.Face = Facing.Left; p.Shown = age < 14.8; }
+            else { p.I = Way[0][0]; p.J = Way[0][1]; p.Face = Facing.Left; p.Di = 0; p.Dj = -1; p.Shown = age < 14.8; }
             return p;
         }
     }

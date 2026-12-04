@@ -181,11 +181,21 @@ namespace ClaudeTogether
             /// <summary>A thing drawn anew in every picture (glass, something that moves): true when it was handled.</summary>
             public virtual bool Moving(List<Item> items, Iso g, InteriorLife life, RoomThing t, Box3 box, AnimFrame f) { return false; }
             public abstract Sprite Make(Interior r, RoomThing t);
+            /// <summary>The sort of clothes somebody wears here (see <see cref="Casting"/>).</summary>
             public abstract int Look(RoomPerson p);
-            /// <summary>A figure the room draws its own way (at prayer, say): true when it did.</summary>
-            public virtual bool Figure(Px p, RoomPerson who, int fx, int fy, Facing face, int step, long ms) { return false; }
-            /// <summary>What somebody has in the hand, drawn over them.</summary>
-            public virtual void Held(Px p, RoomPerson who, int fx, int fy, Facing face) { if (who.Carry != 0) Carried(p, who.Carry, fx, fy, face, who.Style); }
+            /// <summary>Who somebody looks like here: a worker of the office as itself, a child, or somebody in the clothes of their work.</summary>
+            public virtual CharacterLook Cast(RoomPerson q) { return q.Guest != null ? Casting.Worker(q.Guest, q.Style) : q.Kid ? Casting.Child(q.Style) : Casting.Of(q.Style, Look(q)); }
+            /// <summary>The pose somebody is in at a moment, and its frame.</summary>
+            public virtual PoseKind Doing(RoomPerson q, long ms, out int frame)
+            {
+                PoseKind pose = q.Sitting ? PoseKind.Sit : !q.Walking ? PoseKind.Stand : q.Carry == 3 ? PoseKind.Carry : PoseKind.Walk;
+                frame = Posing.FrameAt(pose, q.Walked, (ms + q.Id * 370) / 1000.0);
+                return pose;
+            }
+            /// <summary>How far above the floor somebody on a seat is drawn (pixels): the seats are higher than a body sits by itself.</summary>
+            public virtual int SeatLift(RoomPerson q, PoseKind pose, CharacterLook look) { return !q.Sitting || !Posing.Seated(pose) ? 0 : look.Body == BodyKind.Child ? 2 : 3; }
+            /// <summary>What somebody has in the hand, drawn over them (a box that is walked with is part of the figure).</summary>
+            public virtual void Held(Px p, RoomPerson who, int fx, int fy, Facing face) { if (who.Carry != 0 && !(who.Carry == 3 && who.Walking)) Carried(p, who.Carry, fx, fy, face, who.Style); }
         }
 
         static readonly RoomStyle bankStyle = new BankStyle(), marketStyle = new MarketStyle(), libraryStyle = new LibraryStyle(), mosqueStyle = new MosqueStyle(), policeStyle = new PoliceStyle(), gymStyle = new GymStyle(), lobbyStyle = new LobbyStyle(), gatesStyle = new GatesStyle(), mallStyle = new MallStyle(), changingStyle = new ChangingStyle();
@@ -345,23 +355,33 @@ namespace ClaudeTogether
             }
         }
 
+        // which of the eight ways somebody in a room faces: the way they walk, or the side of the room they are turned to
+        static int HeadingIn(RoomPerson q)
+        {
+            if (q.Walking && q.Way.Count > 0)
+            {
+                double di = q.Way[0][0] - q.I, dj = q.Way[0][1] - q.J;
+                if (di * di + dj * dj > 0.0004) return Posing.Heading(di, dj);
+            }
+            return q.Face == Heading.East ? 0 : q.Face == Heading.South ? 2 : q.Face == Heading.West ? 4 : 6;
+        }
+
         static void AddPerson(List<Item> items, Iso g, InteriorLife life, RoomPerson q, AnimFrame f)
         {
             bool sit = q.Sitting;
             RoomStyle style = StyleOf(life.Room);
-            int look = q.Guest != null ? 0 : style.Look(q);                  // a worker of the office keeps its own clothes
+            CharacterLook look = style.Cast(q);
+            int frame;
+            PoseKind pose = style.Doing(q, f.Ms, out frame);
+            int lift = style.SeatLift(q, pose, look), heading = HeadingIn(q);
             int x = g.X(q.I, q.J), y = g.Y(q.I, q.J, q.Lift);
             Box3 box = sit ? new Box3(q.I - 0.13, q.I + 0.13, q.J - 0.12, q.J + 0.1, q.Lift + (q.Kid ? 5.1 : 6.1), q.Lift + (q.Kid ? 15 : 20)) : new Box3(q.I - 0.12, q.I + 0.12, q.J - 0.1, q.J + 0.1, q.Lift + 0.5, q.Lift + (q.Kid ? 11 : 16));
             Facing face = q.Walking ? (q.Face == Heading.North || q.Face == Heading.West ? Facing.Up : (q.Face == Heading.East ? Facing.Right : Facing.Left))
                 : (q.Face == Heading.South ? Facing.Down : (q.Face == Heading.East ? Facing.Right : Facing.Up));
-            int step = q.Walking ? (int)(q.Walked * 3.2) % 4 : 0;
             RoomPerson who = q;
             Action<Px, int, int> paint = delegate(Px px, int fx, int fy)
             {
-                if (style.Figure(px, who, fx, fy, face, step, f.Ms)) { }
-                else if (who.Kid) FloorNpc.DrawIndoorChild(px, who.Style, fx, sit ? fy - 3 : fy, face, step, sit);
-                else if (sit) FloorNpc.DrawSeated(px, who.Style, look, fx, fy - 4, face, f.Ms);
-                else FloorNpc.DrawCitizen(px, who.Style, look, fx, fy, face, step);
+                DrawFigure(px, look, pose, frame, heading, fx, fy - lift, !sit);
                 if (who.Role == 0 && who.Ticket > 0 && !who.Leaving) { px.R(fx + 4, fy - 10, 3, 4, 0xFFFFFF); px.P(fx + 5, fy - 9, 0x303038); }        // the ticket in the hand
                 style.Held(px, who, fx, fy, face);
             };

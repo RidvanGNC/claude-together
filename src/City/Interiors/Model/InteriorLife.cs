@@ -27,6 +27,7 @@ namespace ClaudeTogether
         public int Items;                           // how many things have been collected
         public double Stood;                        // seconds in the same state (a guard against anybody standing for ever)
         public string Guest;                        // the account of a worker of the office who is visiting; null for the people of the room
+        public bool Woman;                          // a visitor who looks a woman
     }
 
     /// <summary>Somebody from the office who is in a building of the city: a worker of one of the accounts.</summary>
@@ -34,6 +35,7 @@ namespace ClaudeTogether
     {
         public string Name;
         public int Style;                           // the same look as in the office
+        public bool Woman;                          // by how they look in the city
         public double Since;                        // seconds they have been inside
     }
 
@@ -94,19 +96,25 @@ namespace ClaudeTogether
         public void SyncGuests(List<RoomGuest> here)
         {
             foreach (RoomPerson p in People.FindAll(delegate(RoomPerson q) { return q.Guest != null && !q.Leaving; }))
-                if (here == null || !here.Exists(delegate(RoomGuest g) { return g.Name == p.Guest; })) { p.Posture = 0; Leave(p); }
+                if (here == null || !here.Exists(delegate(RoomGuest g) { return g.Name == p.Guest; })) SendHome(p);
             if (here == null) return;
             foreach (RoomGuest g in here)
             {
                 if (GuestNamed(g.Name) != null) continue;
                 RoomPerson p;
-                RoomSpot s = g.Since > 6 ? GuestSpot() : null;
+                RoomSpot s = g.Since > 6 ? GuestSpot(g) : null;
                 if (s != null) p = Staff(GuestRole, g.Style, s);
                 else p = Come(GuestRole, g.Style);
-                p.Guest = g.Name; p.State = "visit";
+                p.Guest = g.Name; p.Woman = g.Woman; p.State = "visit";
                 if (s != null) { p.Wait = Between(8, 30); GuestSettled(p); }
             }
         }
+
+        /// <summary>A visitor who is no longer in the building goes.</summary>
+        protected virtual void SendHome(RoomPerson p) { p.Posture = 0; Leave(p); }
+
+        /// <summary>The place a visitor who has been inside a while is found at, or null.</summary>
+        protected virtual RoomSpot GuestSpot(RoomGuest g) { return GuestSpot(); }
 
         // a free place of one of the groups a visitor uses, or null
         RoomSpot GuestSpot()

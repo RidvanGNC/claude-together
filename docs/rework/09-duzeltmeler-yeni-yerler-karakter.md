@@ -93,7 +93,7 @@ Yapılanlar: şehir görünümünde üstte "Yeni yerler" düğmesi 44 x 44 karel
 - `src/City/People/Painters/WorldArt.Figures.cs`: figür katı cisimlerden kurulur, şehrin ışın izleyicisiyle istenen yönden çizilir, dış çizgisi ve gözleri olur, resimler saklanır (yeni resim ≈ 0,4 ms).
 - `WorldRay.cs`: dış çevre çizgisi (`Ring`), derinlik denetimli tek piksel ayrıntı (`Dot`), yumuşak tonlu boya (`RMat.Soft`).
 - Testler `tests/PeopleTests.cs` ("people:"), resim sayfaları `tools/dev/figures.ps1`.
-- Oyundaki insanlar henüz eski çizimle yürür; geçiş Faz 11'de.
+- Oyundaki insanlar Faz 11'de bu motora geçti.
 
 ## Faz 10 – Giysi kategorileri, oluşturma motoru ve karakter yöneticisi (yapıldı)
 
@@ -106,11 +106,21 @@ Yapılanlar: şehir görünümünde üstte "Yeni yerler" düğmesi 44 x 44 karel
 - Gardırop (`Wardrobe.cs`): erkek / kadın / çocuk × başlık / üst / alt / ayakkabı = **12 kategori**, her birinin ilk seçeneği "boş". Başlık: kep, bere, şapka, kulaklık, başörtüsü, takke, baret, miğfer, kasket. Üst: tişört, gömlek, kazak, kapüşonlu, ceket, palto, forma, üniforma, reflektörlü yelek, önlük, elbise, ferace, mayo. Alt: pantolon, kot, şort, etek, uzun etek, eşofman, deniz şortu. Ayakkabı: spor, klasik, bot, sandalet, çorap, yalın ayak. 20 giysi rengi. Gövdeye göre sunulmayan giysi giyilmez.
 - Giysiler eklemlere asılır (`Dressing.cs`): sekiz yönde ve her pozda gövdeyle birlikte döner; etekler bacakları izler, başörtüsü ve miğfer saçı gizler, şapka altında saç dikilmez.
 - Oluşturma motoru (`Outfitter.cs`): bir sayıdan kişi (gövde, ten, saç) ve yere göre kıyafet; aynı sayı her bilgisayarda aynı kişiyi verir. Yer kuralları: sokak, ofis, cami (uzun kollu, uzun paça ya da uzun etek, kadınlarda başörtüsü, çorap), spor, polis (lacivert üniforma), işçi (baret), askerî, sahil.
-- Karakter yöneticisi (`CharacterManagerForm`, geliştirici modu → ayarlar menüsü): gövde, ten, saç, 12 kategoriden giysi ve renk, ortama göre giydirme, rastgele yeni kişi, soyma; büyük animasyonlu önizleme ve sekiz yön; adla kaydetme. Kayıtlar `assets/characters.json` içinde; silinen ve üzerine yazılan karakterler dosyada "removed" listesine taşınır, eski dosya `.old` olarak kalır, bozuk dosya yana alınır. **Hesap adı verilen karakter, o hesabın çalışanının şehirdeki görünüşü olacak** (Faz 11).
+- Karakter yöneticisi (`CharacterManagerForm`, geliştirici modu → ayarlar menüsü): gövde, ten, saç, 12 kategoriden giysi ve renk, ortama göre giydirme, rastgele yeni kişi, soyma; büyük animasyonlu önizleme ve sekiz yön; adla kaydetme. Kayıtlar `assets/characters.json` içinde; silinen ve üzerine yazılan karakterler dosyada "removed" listesine taşınır, eski dosya `.old` olarak kalır, bozuk dosya yana alınır. **Hesap adı verilen karakter, o hesabın çalışanının şehirdeki görünüşü olur** (Faz 11'de bağlandı).
 - Testler "people:" (giyim, motor, kayıt, Türkçe adlar); pencere `tools/dev/charui.ps1`, kıyafet sayfaları `tools/dev/figures.ps1`.
 
-## Faz 11 – NPC'lerin yeni karaktere geçişi ve son kontrol
+## Faz 11 – NPC'lerin yeni karaktere geçişi ve son kontrol (yapıldı)
 
 - Şehirdeki yürüyenler, sahil, iç mekânlar ve yeni harita yeni karakterleri kullanır; dışarı çıkan ofis çalışanı hesabına göre hep aynı görünür.
 - Ofis katı düz (karşıdan) bir görünüm olduğu için eski çalışanlarıyla kalır; istenirse sonraki iş olur.
 - Hız ölçümü, bütün testler, ekran görüntüleri, derleme.
+
+**Yapılanlar:**
+
+- Sokak, durak ve havalimanı yolcuları, lunapark, okul güvenliği, çöp ekibi ve temizlikçi, sahil (yürüyen, yüzen, uzanan, oturan, kumdan kale yapan), bütün iç mekânlar, AVM asansörü ve yeni yerler haritası yeni karakterlerle çizilir. Eski düz çizimler (`FloorNpc.Citizen`, `Beach`, `Indoor`, `Mosque`) projeden çıkarıldı.
+- Yeni pozlar: namazda kıyam, rükû, secde, oturuş ve selam; uzanma, yerde oturma, kazma, yüzme, alkış, atkı kaldırma, kollar havada, düdük. Karakter yöneticisinde hepsi izlenebilir. Yeni giysiler: aşçı şapkası, sarık, çizgili forma, cübbe.
+- Kim kimdir (`Casting.cs`): her yerin kendi üniforması; camide herkes örtülü; tribünde takım atkılı öğrenciler. Dışarı çıkan ofis çalışanı, hesabının adıyla kaydedilmiş karakter varsa o, yoksa ofisteki renkleriyle görünür.
+- Camiye dışarıdan gelen kadın çalışan mahfile çıkar, orada imama uyar, inip ayrılır.
+- Kumdan kaleyi yapan çocuk artık kalenin arkasında kaybolmaz, önünde diz çöküp ona bakar.
+- Ofis katı eski çalışanlarıyla kaldı.
+- Hız (bu bilgisayarda, eski sürümle karşılaştırma): şehirde sürekli çizimde ölçülebilir fark yok (kare başına yaklaşık 3 ms); kalabalık odalarda kare başına 4 ms'den 5–7 ms'ye, odanın ilk karesi 100 ms civarından en çok 240 ms'ye çıktı.
