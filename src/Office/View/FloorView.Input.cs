@@ -95,6 +95,7 @@ namespace ClaudeTogether
             }
             mouseLogical = Logical(e.Location);
             if (level == 3 && panning && e.Button == MouseButtons.Left) { RoomMove(e); return; }
+            if (level == 4 && panning && e.Button == MouseButtons.Left) { AnnexMove(e); return; }
             if (level == 2 && panning && e.Button == MouseButtons.Left)
             {
                 if (!panMoved && (Math.Abs(mouseLogical.Value.X - panStart.X) > 3 || Math.Abs(mouseLogical.Value.Y - panStart.Y) > 3)) panMoved = true;
@@ -127,6 +128,7 @@ namespace ClaudeTogether
                 if (hb != null) return;
             }
             if (level == 3) { RoomMove(e); return; }
+            if (level == 4) { AnnexMove(e); return; }
             if (level == 2)
             {
                 if (cedit != null) { CityEditMove(mouseLogical.Value); return; }
@@ -226,12 +228,14 @@ namespace ClaudeTogether
             }
             if (e.Button == MouseButtons.Left && hudHover != null && FloorHud.ButtonAt(HudButtons(), Logical(e.Location)) == hudHover)
             {
-                if (hudHover == "back") { if (level == 3) LeaveRoom(); else LeaveWorld(); return; }
+                if (hudHover == "back") { if (level == 3) LeaveRoom(); else if (level == 4) LeaveNewPlaces(); else LeaveWorld(); return; }
+                if (hudHover == "places") { EnterNewPlaces(); return; }
                 if (hudHover == "cityedit") { ToggleCityEdit(); return; }
                 if (HudAction != null) HudAction(hudHover);
                 return;
             }
             if (level == 3) { if (e.Button == MouseButtons.Left) RoomClick(Logical(e.Location)); return; }
+            if (level == 4) { if (e.Button == MouseButtons.Left) AnnexClick(Logical(e.Location)); return; }
             if (e.Button == MouseButtons.Left && ElevatorAt(e.Location)) { UseElevator(); return; }
             if (cedit != null && level == 2) { CityEditUp(e); return; }
             if (level == 2)

@@ -16,6 +16,8 @@ namespace ClaudeTogether
         public string BackText = "";
         public bool ShowEdit, CityEditing;    // in the street: the button that starts editing the city (and, while editing, the one that ends it)
         public string EditText = "";
+        public bool ShowPlaces;               // in the street: the button that leads to the map of new places
+        public string PlacesText = "";
     }
 
     sealed class HudButton
@@ -59,6 +61,7 @@ namespace ClaudeTogether
                 HudButton menu = new HudButton(); menu.Id = "menu"; menu.Menu = true; menu.Text = ""; order.Add(menu);
                 if (m.ShowBack) { HudButton b = new HudButton(); b.Id = "back"; b.Text = Clean(m.BackText); order.Add(b); }
                 if (m.ShowEdit) { HudButton b = new HudButton(); b.Id = "cityedit"; b.Text = Clean(m.EditText); order.Add(b); }
+                if (m.ShowPlaces) { HudButton b = new HudButton(); b.Id = "places"; b.Text = Clean(m.PlacesText); order.Add(b); }
                 if (m.ShowRotate) { HudButton r = new HudButton(); r.Id = "rotate"; r.Rotate = true; r.Text = ""; order.Add(r); }
                 if (m.ShowView && !compact) { HudButton v = new HudButton(); v.Id = "view"; v.Text = Clean(m.ViewText); order.Add(v); }
                 if (m.ShowDecorate && !compact) { HudButton d = new HudButton(); d.Id = "decorate"; d.Text = Clean(m.DecorateText); order.Add(d); }

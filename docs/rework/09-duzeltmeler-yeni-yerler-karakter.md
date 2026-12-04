@@ -65,7 +65,7 @@ Yapılanlar: "Kapılar" geçidinin iki cam kanadı yolcu yaklaşınca ve fare ü
 
 Yapılanlar: bütün camlar artık tek bir apron manzarasını paylaşır (gökyüzü, tepeler, pist ve taksi yolu camdan cama ve köşeden sol duvara devam eder); camlardaki uçak şehirdeki uçağın o anki yeri, yönü ve yüksekliğidir ve camlar arasında kesintisiz geçer, kapıları açıkken körük yanaşır. Kuyruk uçak kapıya gelirken oluşur, bilet yalnız biniş sırasında okunur, biniş uçak geri itilmeden kapanır; geçemeyen yolcular gider. Her kapının sürgülü kanatları vardır, yalnız o kapıdan geçen ya da inen olunca açılır, arkasında körüğün koridoru görünür; kapıya tıklamak şehre döner. Tuvaletler sol duvarda iki gerçek kapı oldu (açılınca içeride lavabo ve ayna, dolu/boş lambası, üstte tabela). Giriş lobisine dönen kapı sağ alttaki ön duvarda sürgülü cam kapıdır, yanında "LOBİ" tabelası; eski sol alttaki sokak kapısı kalktı (şehre kapılardan çıkılır).
 
-## Faz 8 – Ek harita: dört yeni yer
+## Faz 8 – Ek harita: dört yeni yer (yapıldı)
 
 Ana şehre konmaz. Şehir görünümünden açılan ayrı bir "Yeni yerler" haritası; sürükleme, yakınlaştırma, gece ve gündüz. Önce kısa bir internet araştırması.
 
@@ -73,6 +73,10 @@ Ana şehre konmaz. Şehir görünümünden açılan ayrı bir "Yeni yerler" hari
 - **Uzay mekiği istasyonu:** fırlatma rampası, mekik, servis kulesi, kontrol binası, yakıt tankları; geri sayım ve kalkış.
 - **Fabrikalar:** birbirinden farklı tasarımlar (tuğla bacalı, testere dişi çatılı, rafineri, silolu gıda fabrikası), duman ve hareketli parçalar.
 - **Askerî bölge:** tel örgü, nöbet kuleleri, kışlalar, radar, hangar, araçlar, helikopter pisti. Bayrak ve portre kullanılmaz (karakol kararıyla uyumlu).
+
+Araştırma: fırlatma alanının yerleşimi (rampa, alev hendeği, paletli taşıyıcının yolu, montaj binası, yıldırım direkleri, küresel yakıt tankları) için NASA'nın LC-39 bilgi sayfaları (https://www3.nasa.gov/centers/kennedy/pdf/167416main_LC39-08.pdf, https://www3.nasa.gov/centers/kennedy/pdf/146677main_LC39-2004a.pdf); testere dişi çatı için https://en.wikipedia.org/wiki/Saw-tooth_roof; saat kulesi için https://en.wikipedia.org/wiki/Clocktower; askerî bölgenin düzeni için bir oyun varlığı tanıtımındaki yaygın dizilim (https://www.summerengine.com/asset-store/desert-military-base-compound-d3d8f834; özel bir planlama kaynağı bulunamadı).
+
+Yapılanlar: şehir görünümünde üstte "Yeni yerler" düğmesi 44 x 44 karelik ayrı bir haritaya götürür (geri düğmesi ya da Esc şehre döner). İki yol ortada kesişir, dört köşede dört yer; harita sürüklenir, tekerlekle yakınlaşır, tabelaya tıklamak o yeri yaklaştırır; gece pencereler, lambalar, projektörler yanar. Saat kulesi gerçek saati gösterir, saat başı çanları saat kadar vurur, çan başlayınca güvercinler havalanır; meydanda dükkânlar, iki fıskiye, banklar, kafe masaları, dolaşan insanlar. Mekik istasyonunda beş dakikada bir fırlatma: geri sayım panosu, mürettebat kolunun ve kapağın çekilmesi, buhar, motor ve roket alevleri, hendekten yayılan duman, gökte iz; sonra montaj binasının kapısı açılır ve yeni mekik platformla rampaya getirilir. Dört ayrı fabrika: iki bacalı tuğla fabrikası, testere dişi çatılı motor parçaları atölyesi (forklift yük taşır), kuleleri, tankları, boru hattı ve alevli bacasıyla rafineri, silolu ve bantlı bisküvi fabrikası (kutular kamyona gider). Askerî bölge: tel örgü ve dört nöbet kulesi (gece dönen projektör), bariyerli kapıya gidip gelen kamyon, talim yapan manga, iki kışla, karargâh, hangar, dönen radar ve beyaz kubbe, araç parkı, kalkıp tur atan helikopter. Askerler, mühendisler ve işçiler için üç yeni kıyafet.
 
 ## Faz 9 – Karakter motoru: üç gövde, sekiz yön
 

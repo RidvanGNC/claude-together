@@ -195,6 +195,7 @@ namespace ClaudeTogether
         {
             base.OnMouseWheel(e);
             if (level == 3 && fadePhase == 0 && menu == null && e.Delta != 0) { WorldArt.ZoomRoom(room.Room, e.Delta > 0 ? 1 : -1, Logical(e.Location)); Compose(); Invalidate(); return; }
+            if (level == 4 && fadePhase == 0 && menu == null && e.Delta != 0) { AnnexWheel(e.Delta, Logical(e.Location)); return; }
             if (level != 2 || fadePhase != 0 || menu != null || e.Delta == 0) return;
             WorldArt.ZoomAt(e.Delta > 0 ? 1 : -1, Logical(e.Location));
             mouseLogical = Logical(e.Location);
@@ -311,6 +312,7 @@ namespace ClaudeTogether
             if (card != null && e.KeyCode == Keys.Escape) { CloseCard(); return; }
             if (cedit != null && level == 2) { CityEditKey(e); return; }
             if (level == 3) { if (e.KeyCode == Keys.Escape) LeaveRoom(); return; }
+            if (level == 4) { if (e.KeyCode == Keys.Escape) LeaveNewPlaces(); return; }
             if (!editing)
             {
                 if (e.KeyCode == Keys.R && level == 0) Turn(e.Shift ? -1 : 1);

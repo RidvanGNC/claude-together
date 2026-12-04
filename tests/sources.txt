@@ -14,3 +14,4 @@ src/City/Connect/*.cs
 src/City/Edit/*.cs
 src/City/Light/*.cs
 src/City/Interiors/Model/*.cs
+src/City/Annex/Model/*.cs

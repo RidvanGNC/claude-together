@@ -1,0 +1,116 @@
+// Copyright (c) 2026 Rıdvan Gonca. Licensed under the MIT License (see LICENSE). Keep this notice.
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.Drawing.Imaging;
+using System.Windows.Forms;
+
+namespace ClaudeTogether
+{
+    // The floor control: the map of new places, a map of its own beside the city (level 4). It is opened from the header in the street.
+    partial class FloorView : Control
+    {
+        /// <summary>True while the map of new places is shown.</summary>
+        public bool AtNewPlaces { get { return level == 4; } }
+
+        /// <summary>Goes from the street to the map of new places: the picture goes dark and comes back there.</summary>
+        public void EnterNewPlaces()
+        {
+            if (fadePhase != 0 || level != 2 || cedit != null) return;
+            fadeTarget = 4;
+            fadePhase = 1;
+            fadeT = 0;
+            CloseCardQuietly();
+        }
+
+        /// <summary>Goes back into the city, where one came from.</summary>
+        public void LeaveNewPlaces()
+        {
+            if (fadePhase != 0 || level != 4) return;
+            fadeTarget = 2;
+            fadePhase = 1;
+            fadeT = 0;
+            CloseCardQuietly();
+        }
+
+        /// <summary>Shows the map of new places at once (for tests and screenshots).</summary>
+        public void ShowNewPlaces()
+        {
+            if (level != 2) SetFloor(2);
+            SetFloor(4);
+        }
+
+        void ComposeAnnex()
+        {
+            Bitmap bmp = new Bitmap(geo.W, geo.H, PixelFormat.Format32bppPArgb);
+            using (Graphics g = Graphics.FromImage(bmp))
+            using (Px p = new Px(g))
+            {
+                AnimFrame f = Frame(swings, true);
+                f.Hour = clockNow.TimeOfDay.TotalHours;
+                f.Hover = worldHover;
+                WorldArt.DrawAnnex(p, f);
+                DrawFade(p);
+                List<HudButton> buttons = HudButtons();
+                FloorHud.Draw(p, hud, buttons, hudHover, clockMs, geo, compact);
+                FloorHud.DrawButtons(p, buttons, hudHover);
+                if (menu != null) DrawMenu(p);
+            }
+            if (composite != null) composite.Dispose();
+            composite = bmp;
+        }
+
+        // the sign of a place under a point of the picture, as the name its bubble is highlighted by
+        static string SignAt(Point at)
+        {
+            int place = WorldArt.AnnexSignAt(at);
+            return place < 0 ? null : "annex:" + place;
+        }
+
+        void AnnexMove(MouseEventArgs e)
+        {
+            Point at = mouseLogical.Value;
+            if (panning && e.Button == MouseButtons.Left)
+            {
+                if (!panMoved && (Math.Abs(at.X - panStart.X) > 3 || Math.Abs(at.Y - panStart.Y) > 3)) panMoved = true;
+                if (panMoved)
+                {
+                    WorldArt.DragAnnex(at.X - panLast.X, at.Y - panLast.Y);
+                    Cursor = Cursors.SizeAll;
+                    if (watch.ElapsedMilliseconds - lastDragDraw >= 16)
+                    {
+                        lastDragDraw = watch.ElapsedMilliseconds;
+                        Compose();
+                        Invalidate();
+                    }
+                }
+                panLast = at;
+                return;
+            }
+            string hot = fadePhase == 0 && menu == null ? SignAt(at) : null;
+            if (hot != worldHover) { worldHover = hot; Compose(); Invalidate(); }
+            Cursor = hot != null ? Cursors.Hand : Cursors.Default;
+            string text = hot != null ? Loc.T("Look closer") : "";
+            if (text != tipText) { tipText = text; tip.SetToolTip(this, text); }
+        }
+
+        void AnnexClick(Point at)
+        {
+            if (fadePhase != 0) return;
+            int place = WorldArt.AnnexSignAt(at);
+            if (place < 0) return;
+            WorldArt.ShowAnnexPlace((AnnexPlace)place);
+            Compose();
+            Invalidate();
+        }
+
+        void AnnexWheel(int delta, Point at)
+        {
+            WorldArt.ZoomAnnex(delta > 0 ? 1 : -1, at);
+            mouseLogical = at;
+            Compose();
+            worldHover = SignAt(at);
+            Invalidate();
+        }
+    }
+}

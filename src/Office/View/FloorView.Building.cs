@@ -135,12 +135,13 @@ namespace ClaudeTogether
         void SwitchFloor(int to)
         {
             if (to == level && to != 3) return;                     // from one room into another is a change too
-            if (to >= 1 && to <= 3)
+            if (to >= 1 && to <= 4)
             {
                 if (level == 0) { rotBeforeStairs = rot; if (rot != 0) SetRotation(0); }
                 int from = level;
                 level = to;
-                if (to == 2) { if (from != 3) WorldArt.ResetPan(); FitWorld(); }      // coming out of a building, the city stays where it was
+                if (to == 2) { if (from < 3) WorldArt.ResetPan(); FitWorld(); }       // coming out of a building or back from the new places, the city stays where it was
+                if (to == 4) { WorldArt.ResetAnnexView(); FitWorld(); }
                 if (to == 3)
                 {
                     bool sameBuilding = from == 3 && room is MallFloor && roomKind == InteriorKind.Mall;          // up or down: the view stays where it was

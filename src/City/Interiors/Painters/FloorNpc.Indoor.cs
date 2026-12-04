@@ -6,7 +6,7 @@ namespace ClaudeTogether
 {
     static partial class FloorNpc
     {
-        /// <summary>The clothes of people at work indoors: 4 staff in a blue shirt, 5 a manager in a dark suit, 6 a shop assistant in green, 7 a baker, 8 a butcher in white, 9 a police officer, 10 the chief of the station, 11 and 12 the two sides of a game, 13 the referee.</summary>
+        /// <summary>The clothes of people at work indoors: 4 staff in a blue shirt, 5 a manager in a dark suit, 6 a shop assistant in green, 7 a baker, 8 a butcher in white, 9 a police officer, 10 the chief of the station, 11 and 12 the two sides of a game, 13 the referee; in the new places 14 a soldier, 15 an engineer of the launch site and 16 a factory worker.</summary>
         static void Uniform(Look c, int kind)
         {
             if (kind == 4) { c.Shirt = 0x2E6AAE; c.Pants = 0x2A2F44; }
@@ -19,6 +19,9 @@ namespace ClaudeTogether
             if (kind == 11) { c.Shirt = 0xD8382E; c.Pants = 0x8A1E1A; c.Shoes = 0xF2F2EE; }
             if (kind == 12) { c.Shirt = 0x2E6AD0; c.Pants = 0x1A3A7A; c.Shoes = 0xF2F2EE; }
             if (kind == 13) { c.Shirt = 0xE8E8E4; c.Pants = 0x22242C; c.Long = false; }
+            if (kind == 14) { c.Shirt = 0x6A7442; c.Pants = 0x4E5632; c.Shoes = 0x2A2418; c.Long = false; }
+            if (kind == 15) { c.Shirt = 0xEEF0F2; c.Pants = 0x5A6A84; c.Long = false; }
+            if (kind == 16) { c.Shirt = 0x4A6A9A; c.Pants = 0x34405A; c.Shoes = 0x2A2418; c.Long = false; }
         }
 
         /// <summary>What is worn over the clothes: the aprons and white hats of the bakery and the butcher. The top of the body at the row top.</summary>
@@ -36,6 +39,7 @@ namespace ClaudeTogether
                 for (int k = -3; k <= 3; k += 2) p.R(fx + k, top, 1, 5, stripe);
                 return;
             }
+            if (kind >= 14 && kind <= 16) { HardHat(p, kind, fx, top, face); return; }
             if (kind != 6 && kind != 7 && kind != 8) return;
             bool front = face == Facing.Down;
             int apron = Pal.Shift(kind == 6 ? 0x1E5A3A : (kind == 7 ? 0xC89A5A : 0xB83A38));
@@ -58,6 +62,16 @@ namespace ClaudeTogether
             else if (face == Facing.Left) p.R(fx - 5, top - 6, 2, 1, edge);
             if (face == Facing.Up || face == Facing.Down) p.R(fx - 4, top + 5, 8, 1, edge); else p.R(fx - 3, top + 5, 6, 1, edge);
             if (kind == 10) { p.R(fx - 4, top, 2, 1, badge); p.R(fx + 2, top, 2, 1, badge); }
+        }
+
+        // the helmet of a soldier, the white hat of an engineer, the yellow one of a worker, who also wears a bright vest
+        static void HardHat(Px p, int kind, int fx, int top, Facing face)
+        {
+            int hat = Pal.Shift(kind == 14 ? 0x56602E : (kind == 15 ? 0xF8F8F4 : 0xF2C230)), edge = Pal.Shift(kind == 14 ? 0x3C4422 : (kind == 15 ? 0xBCC0C4 : 0xB88A18));
+            p.R(fx - 3, top - 9, 6, 1, hat); p.R(fx - 4, top - 8, 8, 2, hat); p.R(fx - 4, top - 6, 8, 1, edge);
+            if (face == Facing.Right) p.R(fx + 3, top - 6, 2, 1, edge); else if (face == Facing.Left) p.R(fx - 5, top - 6, 2, 1, edge);
+            if (kind == 16) { int vest = Pal.Shift(0xF08A28); p.R(fx - 3, top + 1, 2, 4, vest); p.R(fx + 1, top + 1, 2, 4, vest); }
+            if (kind == 14 && face != Facing.Down) { int pack = Pal.Shift(0x4A4A2C); p.R(face == Facing.Right ? fx - 5 : (face == Facing.Left ? fx + 3 : fx - 2), top + 1, face == Facing.Up ? 5 : 2, 4, pack); }
         }
 
         /// <summary>A child indoors, in everyday clothes: standing, walking, or sitting low on a stool or a cushion.</summary>
