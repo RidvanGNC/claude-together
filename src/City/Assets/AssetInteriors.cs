@@ -292,7 +292,7 @@ namespace ClaudeTogether
             add(GateThing.Buffet, "buffet", "Buffet", "Büfe", null);
             add(GateThing.Shelf, "duty-free-shelf", "Duty free shelf", "Gümrüksüz mağaza rafı", null);
             add(GateThing.Till, "duty-free-till", "Duty free till", "Gümrüksüz mağaza kasası", null);
-            add(GateThing.Toilets, "toilets", "Toilet entrance", "Tuvalet girişi", null);
+            add(GateThing.LobbySign, "lobby-sign", "Lobby door sign", "Lobi kapısı tabelası", null);
             add(GateThing.Water, "water", "Water dispenser", "Su sebili", null);
             add(GateThing.Plant, "plant", "Potted plant", "Saksı bitkisi", null);
 

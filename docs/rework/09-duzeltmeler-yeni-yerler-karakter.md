@@ -55,13 +55,15 @@ Yapılanlar: her seyirci bir takımı tutar (kırmızılar solda, maviler sağda
 
 Yapılanlar: "Kapılar" geçidinin iki cam kanadı yolcu yaklaşınca ve fare üzerine gelince çerçeveye doğru kayarak açılır, arkada ışıklı geçit görünür; geçenler kapının içinde silinir, uçaktan inenler kapı açıldıktan sonra teker teker çıkar (bekleme salonundan lobiye dönen kapı da fare ile açılır). Valizin rengi tek kuraldan gelir (`LobbyLife.BagColour`): elde, bantta ve tepside aynı. Her check-in bandı, yere uyarı şeritli bir levhaya oturan eğimli kapalı bir ağızda biter; valiz içine girip aşağı iner. Check-in'den sonra yolcuda el çantası kalır; güvenlikte tepsiye koyar, tepsi cihazdan geçip masanın ucunda sahibini bekler, yolcu alınca çanta yeniden elindedir ve pasaporttan kapıya kadar taşınır.
 
-## Faz 7 – Havalimanı bekleme salonu
+## Faz 7 – Havalimanı bekleme salonu (yapıldı)
 
 - Camlardaki dış görünüm tek bir görünümdür: camlar birbiriyle ve dışarıdaki uçakla uyumlu.
 - Yolcular binerken uçak kalkmaz; kalkış biniş bitince.
 - Tuvaletler duvarlı, arkası olan bir bölüm olarak yeniden tasarlanır.
 - Giriş lobisine dönen kapı sağ alttaki ön duvara taşınır.
 - Uçak kapılarına (gate) tıklayınca şehir görünümüne geçilir.
+
+Yapılanlar: bütün camlar artık tek bir apron manzarasını paylaşır (gökyüzü, tepeler, pist ve taksi yolu camdan cama ve köşeden sol duvara devam eder); camlardaki uçak şehirdeki uçağın o anki yeri, yönü ve yüksekliğidir ve camlar arasında kesintisiz geçer, kapıları açıkken körük yanaşır. Kuyruk uçak kapıya gelirken oluşur, bilet yalnız biniş sırasında okunur, biniş uçak geri itilmeden kapanır; geçemeyen yolcular gider. Her kapının sürgülü kanatları vardır, yalnız o kapıdan geçen ya da inen olunca açılır, arkasında körüğün koridoru görünür; kapıya tıklamak şehre döner. Tuvaletler sol duvarda iki gerçek kapı oldu (açılınca içeride lavabo ve ayna, dolu/boş lambası, üstte tabela). Giriş lobisine dönen kapı sağ alttaki ön duvarda sürgülü cam kapıdır, yanında "LOBİ" tabelası; eski sol alttaki sokak kapısı kalktı (şehre kapılardan çıkılır).
 
 ## Faz 8 – Ek harita: dört yeni yer
 

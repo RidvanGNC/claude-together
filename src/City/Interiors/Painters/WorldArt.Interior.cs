@@ -81,6 +81,7 @@ namespace ClaudeTogether
             if (!clip.Contains(at)) return null;
             foreach (RoomPortal portal in r.Portals)
             {
+                if (portal.Door) continue;                              // the way in itself: RoomDoorAt
                 WallThing w = portal.Wall;
                 Iso g = new Iso(null, ox, oy);
                 RoomThing t = portal.Thing;
@@ -97,7 +98,7 @@ namespace ClaudeTogether
             return null;
         }
 
-        /// <summary>Whether a point of the picture is on the way out of a room: the glass door in the front wall and the mat before it. Upper floors have none.</summary>
+        /// <summary>Whether a point of the picture is on the way out of a room: the glass door in a near wall and the mat before it. Upper floors have none.</summary>
         public static bool RoomDoorAt(Interior r, Point at)
         {
             if (r.DoorTo <= r.DoorFrom) return false;
@@ -105,8 +106,9 @@ namespace ClaudeTogether
             RoomPlace(r, out clip, out z, out bw, out bh, out ox, out oy);
             if (!clip.Contains(at)) return false;
             Iso g = new Iso(null, ox, oy);
-            double a = r.DoorFrom, b = r.DoorTo, j = r.D + 0.1;
-            Point[] outline = { g.Pt(a, r.D - 0.8, 0), g.Pt(b, r.D - 0.8, 0), g.Pt(b, j, 0), g.Pt(b, j, 30), g.Pt(a, j, 30), g.Pt(a, j, 0) };
+            double a = r.DoorFrom, b = r.DoorTo, out_ = (r.SideDoor ? r.W : r.D) + 0.1, in_ = (r.SideDoor ? r.W : r.D) - 0.8;
+            Func<double, double, double, Point> on = delegate(double along, double across, double up) { return r.SideDoor ? g.Pt(across, along, up) : g.Pt(along, across, up); };
+            Point[] outline = { on(a, in_, 0), on(b, in_, 0), on(b, out_, 0), on(b, out_, 30), on(a, out_, 30), on(a, out_, 0) };
             for (int k = 0; k < outline.Length; k++) outline[k] = new Point(clip.X + outline[k].X * z, clip.Y + outline[k].Y * z);
             using (System.Drawing.Drawing2D.GraphicsPath path = new System.Drawing.Drawing2D.GraphicsPath()) { path.AddPolygon(outline); return path.IsVisible(at); }
         }
@@ -249,6 +251,11 @@ namespace ClaudeTogether
         {
             Interior r = life.Room;
             const double t = 0.14, high = 9;
+            bool side = r.SideDoor;                                                  // the gap is in the right wall, along j; else in the left one, along i
+            double edge = side ? r.W : r.D;
+            Func<double, double, double, Point> at = delegate(double along, double across, double z) { return side ? g.Pt(across, along, z) : g.Pt(along, across, z); };
+            Func<double, double, double, double, double, Box3> boxOf = delegate(double a, double b, double c0, double c1, double z)
+                { return side ? new Box3(c0, c1, a, b, 0, z) : new Box3(a, b, c0, c1, 0, z); };
             Action<double, double, double, double> stub = delegate(double i0, double i1, double j0, double j1)
             {
                 items.Add(MkBox(g, ItemKind.Prop, new Box3(i0, i1, j0, j1, 0, high), delegate(Px p)
@@ -258,27 +265,32 @@ namespace ClaudeTogether
                 }));
             };
             // short pieces, so each is sorted well against what stands beside it
-            for (double a = 0; a < r.DoorFrom - 0.01; a += 2) stub(a, Math.Min(r.DoorFrom, a + 2), r.D, r.D + t);
-            for (double a = r.DoorTo; a < r.W - 0.01; a += 2) stub(a, Math.Min(r.W, a + 2), r.D, r.D + t);
-            for (double a = 0; a < r.D - 0.01; a += 2) stub(r.W, r.W + t, a, Math.Min(r.D, a + 2));
-            bool near = life.People.Exists(delegate(RoomPerson q) { return q.J > r.D - 1.3 && Math.Abs(q.I - r.DoorI) < 1.8; });
-            double slide = Math.Max(near ? 0.85 : 0.0, opened * 0.85), half = (r.DoorTo - r.DoorFrom) / 2;
-            if (r.DoorTo > r.DoorFrom) foreach (double post in new[] { r.DoorFrom, r.DoorTo })
-            {
-                double at = post;
-                items.Add(MkBox(g, ItemKind.Prop, new Box3(at - 0.07, at + 0.07, r.D, r.D + t, 0, 30), delegate(Px p) { g.Box(at - 0.07, r.D, 0, 0.14, t, 30, Ramp.Steel); }));
-            }
+            double gapFrom = side ? r.W : r.DoorFrom, gapTo = side ? r.W : r.DoorTo;
+            for (double a = 0; a < gapFrom - 0.01; a += 2) stub(a, Math.Min(gapFrom, a + 2), r.D, r.D + t);
+            for (double a = gapTo; a < r.W - 0.01; a += 2) stub(a, Math.Min(r.W, a + 2), r.D, r.D + t);
+            double sideFrom = side ? r.DoorFrom : r.D, sideTo = side ? r.DoorTo : r.D;
+            for (double a = 0; a < sideFrom - 0.01; a += 2) stub(r.W, r.W + t, a, Math.Min(sideFrom, a + 2));
+            for (double a = sideTo; a < r.D - 0.01; a += 2) stub(r.W, r.W + t, a, Math.Min(r.D, a + 2));
             if (r.DoorTo <= r.DoorFrom) return;                                     // an upper floor: no way in from outside
+            bool near = life.People.Exists(delegate(RoomPerson q) { return (side ? q.I : q.J) > edge - 1.3 && Math.Abs((side ? q.J : q.I) - r.DoorI) < 1.8; });
+            double slide = Math.Max(near ? 0.85 : 0.0, opened * 0.85), half = (r.DoorTo - r.DoorFrom) / 2;
+            foreach (double post in new[] { r.DoorFrom, r.DoorTo })
+            {
+                double s = post;
+                Box3 box = boxOf(s - 0.07, s + 0.07, edge, edge + t, 30);
+                items.Add(MkBox(g, ItemKind.Prop, box, delegate(Px p) { g.Box(box.I0, box.J0, 0, box.I1 - box.I0, box.J1 - box.J0, 30, Ramp.Steel); }));
+            }
             for (int leaf = 0; leaf < 2; leaf++)
             {
                 double a = leaf == 0 ? r.DoorFrom - slide * half : r.DoorI + slide * half, b = a + half;
-                items.Add(MkBox(g, ItemKind.Prop, new Box3(Math.Max(r.DoorFrom, a), Math.Min(r.DoorTo, b), r.D + 0.05, r.D + 0.09, 0, 26), delegate(Px p)
+                items.Add(MkBox(g, ItemKind.Prop, boxOf(Math.Max(r.DoorFrom, a), Math.Min(r.DoorTo, b), edge + 0.05, edge + 0.09, 26), delegate(Px p)
                 {
-                    double j = r.D + 0.07;
-                    Glaze(p.G, C(Ramp.Glass, 3), 70, g.Pt(a, j, 25), g.Pt(b, j, 25), g.Pt(b, j, 1), g.Pt(a, j, 1));
-                    foreach (double s in new[] { a, b }) g.Line(g.X(s, j), g.Y(s, j, 1), g.X(s, j), g.Y(s, j, 25), C(Ramp.Steel, 2), 1);
-                    g.Line(g.X(a, j), g.Y(a, j, 25), g.X(b, j), g.Y(b, j, 25), C(Ramp.Steel, 3), 1);
-                    g.Line(g.X(a, j), g.Y(a, j, 12), g.X(b, j), g.Y(b, j, 12), C(Ramp.Steel, 1), 1);
+                    double c = edge + 0.07;
+                    Glaze(p.G, C(Ramp.Glass, 3), 70, at(a, c, 25), at(b, c, 25), at(b, c, 1), at(a, c, 1));
+                    Action<double, double, double, double, int> line = delegate(double s0, double z0, double s1, double z1, int rgb) { Point p0 = at(s0, c, z0), p1 = at(s1, c, z1); g.Line(p0.X, p0.Y, p1.X, p1.Y, rgb, 1); };
+                    foreach (double s in new[] { a, b }) line(s, 1, s, 25, C(Ramp.Steel, 2));
+                    line(a, 25, b, 25, C(Ramp.Steel, 3));
+                    line(a, 12, b, 12, C(Ramp.Steel, 1));
                 }));
             }
         }

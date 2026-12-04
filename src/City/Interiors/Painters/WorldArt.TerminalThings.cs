@@ -296,24 +296,16 @@ namespace ClaudeTogether
                         double wide = Math.Min(PixelFont.Width(label), w - 2);
                         return Lettered(s, label, w / 2 - wide / 2.0, v - 0.3, 6.4, 0xFFE08A, false);
                     }
-                case GateThing.Toilets:
+                case GateThing.LobbySign:
                     {
-                        s.Box(RMat.Of(Ramp.Sea, 1), 0, w, 0, v, 0, h - 1.4);
-                        s.Box(slate, -0.4, w + 0.4, -0.4, v + 0.4, h - 1.4, h);
-                        for (int k = 0; k < 2; k++)
-                        {
-                            double u = 6 + k * 28;
-                            s.Box(steel, u - 1.4, u + 15.4, v, v + 0.3, 0, 23);
-                            s.Box(white, u, u + 14, v + 0.3, v + 0.6, 0, 21.6);
-                            s.Box(gold, u + 11, u + 12.4, v + 0.6, v + 0.9, 9, 11);
-                            // the figure on the door
-                            RMat figure = Smooth(k == 0 ? Ramp.Blue : Ramp.Red);
-                            s.Box(figure, u + 5.6, u + 8.4, v + 0.6, v + 0.8, 16.6, 19.4);
-                            if (k == 0) { s.Box(figure, u + 5, u + 9, v + 0.6, v + 0.8, 11.4, 16); s.Box(figure, u + 5, u + 6.6, v + 0.6, v + 0.8, 7.6, 11.4); s.Box(figure, u + 7.4, u + 9, v + 0.6, v + 0.8, 7.6, 11.4); }
-                            else { s.Box(figure, u + 5.6, u + 8.4, v + 0.6, v + 0.8, 13.4, 16); s.Box(figure, u + 4.6, u + 9.4, v + 0.6, v + 0.8, 10.8, 13.4); s.Box(figure, u + 5.6, u + 6.8, v + 0.6, v + 0.8, 7.6, 10.8); s.Box(figure, u + 7.2, u + 8.4, v + 0.6, v + 0.8, 7.6, 10.8); }
-                        }
-                        string label = Loc.T("TOILETS");
-                        return Lettered(s, label, w / 2 - PixelFont.Width(label) / 2.0, v + 0.6, h - 3, 0x12304A, false);
+                        // a board over the door in the near wall, its face outwards
+                        s.Box(RMat.Of(Ramp.Green, -1), 0, w, 0, v, t.Z0, t.Z1);
+                        s.Box(RMat.Of(Ramp.Green), w, w + 0.4, 1.5, v - 1.5, t.Z0 + 1.5, t.Z1 - 1.5);
+                        s.Box(steel, -0.4, w + 0.8, -0.4, v + 0.4, t.Z1, t.Z1 + 1.4);
+                        Sprite sp = s.Render(true);
+                        string label = Loc.T("LOBBY");
+                        FaceText(sp, label, w + 0.5, v / 2 + PixelFont.Width(label) / 2.0, t.Z1 - 3.5, 0xFFFFFF, 1, true);
+                        return sp;
                     }
                 default:
                     s.Box(stone, 0, w, 0, v, 0, Math.Max(2, h));

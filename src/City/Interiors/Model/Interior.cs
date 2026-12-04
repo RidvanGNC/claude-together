@@ -36,6 +36,8 @@ namespace ClaudeTogether
     {
         public WallThing Wall;                      // the door on a wall, or
         public RoomThing Thing;                     // the thing in the room
+        public bool Door;                           // or the room's own way in, in a near wall, which leads there instead of into the street
+        public bool Street;                         // it leads out into the city (To means nothing then)
         public InteriorKind To;
         public int Variant;                         // which floor or which of the kind
     }
@@ -69,7 +71,12 @@ namespace ClaudeTogether
         bool[] blocked;
         int cols, rows;
 
-        public double DoorI { get { return (DoorFrom + DoorTo) / 2; } }
+        /// <summary>The way in is a gap in the right near wall (i = W) instead: DoorFrom and DoorTo run along j.</summary>
+        public bool SideDoor;
+        public double DoorI { get { return (DoorFrom + DoorTo) / 2; } }       // the middle of the gap, along the wall it is in
+        /// <summary>The place just inside the way in.</summary>
+        public double InI { get { return SideDoor ? W - 0.25 : DoorI; } }
+        public double InJ { get { return SideDoor ? DoorI : D - 0.25; } }
 
         public RoomThing Add(int kind, double i0, double j0, double i1, double j1, double height)
         {
@@ -83,6 +90,8 @@ namespace ClaudeTogether
         public void Portal(WallThing wall, InteriorKind to) { RoomPortal p = new RoomPortal(); p.Wall = wall; p.To = to; Portals.Add(p); }
         public void Portal(WallThing wall, InteriorKind to, int variant) { RoomPortal p = new RoomPortal(); p.Wall = wall; p.To = to; p.Variant = variant; Portals.Add(p); }
         public void Portal(RoomThing thing, InteriorKind to, int variant) { RoomPortal p = new RoomPortal(); p.Thing = thing; p.To = to; p.Variant = variant; Portals.Add(p); }
+        public void StreetPortal(WallThing wall) { RoomPortal p = new RoomPortal(); p.Wall = wall; p.Street = true; Portals.Add(p); }
+        public void DoorPortal(InteriorKind to) { RoomPortal p = new RoomPortal(); p.Door = true; p.To = to; Portals.Add(p); }
 
         public RoomSpot Spot(string group, double i, double j, double fromI, double fromJ, Heading face, bool sit)
         {

@@ -219,7 +219,7 @@ namespace ClaudeTogether
         {
             double fi = p.I, fj = p.J;
             if (p.Spot != null && p.Arrived) { fi = p.Spot.FromI; fj = p.Spot.FromJ; }
-            List<double[]> way = Room.Path(fi, fj, Room.DoorI, Room.D - 0.25);
+            List<double[]> way = Room.Path(fi, fj, Room.InI, Room.InJ);
             Free(p);
             p.Spot = null; p.I = fi; p.J = fj; p.Sitting = false; p.Arrived = false; p.Leaving = true; p.State = "leave"; p.Stood = 0;
             p.Way.Clear();
@@ -229,7 +229,9 @@ namespace ClaudeTogether
         /// <summary>A newcomer in the doorway.</summary>
         protected RoomPerson Come(int role, int style)
         {
-            RoomPerson p = new RoomPerson(); p.Id = nextId++; p.Role = role; p.Style = style; p.I = Room.DoorI + Between(-0.5, 0.5); p.J = Room.D - 0.25; p.Face = Heading.North; p.Alpha = 0;
+            double along = Room.DoorI + Between(-0.5, 0.5);
+            RoomPerson p = new RoomPerson(); p.Id = nextId++; p.Role = role; p.Style = style; p.I = Room.SideDoor ? Room.InI : along; p.J = Room.SideDoor ? along : Room.InJ;
+            p.Face = Room.SideDoor ? Heading.West : Heading.North; p.Alpha = 0;
             People.Add(p);
             return p;
         }

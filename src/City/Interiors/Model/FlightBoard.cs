@@ -26,7 +26,8 @@ namespace ClaudeTogether
         static readonly string[] Lines = { "AU", "KM", "ST", "DM", "NV" };
         static readonly string[] Cities = { "ANKARA", "İZMİR", "ANTALYA", "TRABZON", "GAZİANTEP", "VAN" };
 
-        public const double ArrivingFor = 60, Unloading = 8, Closing = 5, GoneFor = 40, CheckInFrom = 200;
+        // the gate is shut well before the aircraft is pushed back, and nobody is called to the line shortly before that: whoever goes through is on board before the bridge leaves
+        public const double ArrivingFor = 60, Unloading = 8, Closing = 10, LastCall = 16, GoneFor = 40, CheckInFrom = 200;
 
         /// <summary>When a flight stands at its gate, in seconds from the start of the flight.</summary>
         public static void AtStand(AirTraffic.Flight f, out double from, out double to) { from = f.ParkFrom + 6; to = f.ParkTo - 12; }

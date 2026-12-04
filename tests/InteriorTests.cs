@@ -193,7 +193,9 @@ static class InteriorTests
 
         Interior lobby = LobbyInterior.Make(), gates = GatesInterior.Make();
         Check(PlanFaults(lobby) == "" && PlanFaults(gates) == "", "airport: everything stands inside the lobby and the gates hall, nothing solid in another" + PlanFaults(lobby) + PlanFaults(gates));
-        Check(lobby.Portals.Count == 1 && lobby.Portals[0].To == InteriorKind.Gates && gates.Portals.Count == 1 && gates.Portals[0].To == InteriorKind.Lobby, "airport: a door leads from the lobby to the gates and one back");
+        Check(lobby.Portals.Count == 1 && lobby.Portals[0].To == InteriorKind.Gates && gates.Portals.Count(p => p.Door && p.To == InteriorKind.Lobby) == 1 && gates.SideDoor
+            && gates.Portals.Count(p => p.Street && p.Wall != null && p.Wall.Kind == GateThing.Door) == GatesInterior.Gates && gates.Portals.Count == GatesInterior.Gates + 1,
+            "airport: a door leads from the lobby to the gates, the glass door in the right wall leads back, the doors of the gates lead into the city");
 
         string noWay = "";
         string[] staff = { "agent", "screener", "guard", "officer", "barista", "info", "seller" };
@@ -211,7 +213,7 @@ static class InteriorTests
         {
             if (staff.Contains(s.Group)) continue;
             if (!gates.Walkable(s.FromI, s.FromJ)) noWay += " " + s.Group + s.Index + " blocked";
-            else if (gates.Path(gates.DoorI, gates.D - 0.25, s.FromI, s.FromJ) == null) noWay += " " + s.Group + s.Index;
+            else if (gates.Path(gates.InI, gates.InJ, s.FromI, s.FromJ) == null) noWay += " " + s.Group + s.Index;
         }
         Check(noWay == "" && gates.SpotsOf("seat").Count == GatesInterior.Gates * GatesInterior.SeatsPerGate, "airport: a way to every place on each side of the barrier, and out for those who land" + noWay);
 
@@ -262,6 +264,7 @@ static class InteriorTests
 
         // an hour at the gates
         bad = ""; int boarded = 0, off = 0, missed = 0; HashSet<int> gatesUsed = new HashSet<int>();
+        string early = ""; int queued = 0, shut = 0, through = 0, toilet = 0;
         for (int seed = 1; seed <= 3; seed++)
         {
             GatesLife life = new GatesLife(seed);
@@ -278,6 +281,15 @@ static class InteriorTests
                         if (flight >= 0 && FlightBoard.At(life.Clock).First(l => l.Flight == flight).Gate != p.Spot.Index) bad = " at the wrong gate";
                     }
                     if (p.Walking && !p.Leaving && p.Spot != null && p.Way.Count > 0 && !life.Room.Walkable(p.I, p.J) && Math.Abs(p.I - p.Spot.I) + Math.Abs(p.J - p.Spot.J) > 1.5) bad = " through a thing at " + p.I.ToString("0.00") + "," + p.J.ToString("0.00") + " " + p.State;
+                    if (p.Role == GatesLife.Passenger && (p.State == "line" || p.State == "ticket" || p.State == "through"))
+                    {
+                        // whoever lines up does so while the aircraft of their flight stands at the gate, whoever goes through while its bridge is there
+                        queued++;
+                        int flight = life.FlightOf(p);
+                        if (flight >= 0 && !AirTraffic.At(life.Clock).Any(a => a.Flight == flight && a.Phase == AirPhase.Park && (p.State != "through" || a.DoorsOpen))) early = " " + p.State + " after the bridge has gone (flight " + flight + ")";
+                    }
+                    if (p.State == "through" && p.J < 0.4 && p.Alpha > 0.4) { through++; if (life.DoorOpen[(int)Math.Round((p.I - GatesInterior.GateI(0)) / 7.5)] < 0.5) shut++; }
+                    if (p.State == "wc" && p.Arrived) toilet++;
                 }
                 if (life.People.Where(p => p.Spot != null && !p.Leaving).GroupBy(p => p.Spot).Any(g => g.Count() > 1)) bad = " two on one place";
             }
@@ -286,6 +298,8 @@ static class InteriorTests
         }
         Check(bad == "" && gatesUsed.Count == GatesInterior.Gates, "airport: three hours at the gates, each passenger lines up at the gate of their flight and nobody walks through a thing" + bad);
         Check(boarded >= 300 && off >= 300 && missed * 5 < boarded, "airport: passengers board and come off the aircraft, few miss their flight (" + boarded + " boarded, " + off + " came off, " + missed + " missed)");
+        Check(early == "" && queued > 1000, "airport: boarding is over before an aircraft leaves: nobody lines up or goes through after its bridge has gone" + early);
+        Check(through > 100 && shut == 0 && toilet > 100, "airport: the door of a gate opens for those who go through, and the toilets are used (" + through + " moments in a doorway, " + shut + " with the door shut)");
         LobbyLife one = new LobbyLife(9), two = new LobbyLife(9);
         for (int step = 0; step < 3000; step++) { one.Step(0.1, 12); two.Step(0.1, 12); }
         Check(one.People.Count == two.People.Count && one.People.Zip(two.People, (a, b) => Math.Abs(a.I - b.I) + Math.Abs(a.J - b.J)).All(d => d < 1e-9), "airport: the same seed gives the same day");

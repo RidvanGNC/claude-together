@@ -160,13 +160,23 @@ namespace ClaudeTogether
             int floor = FloorButtonAt(at);
             if (floor >= 0) { if (floor != roomVariant) EnterRoom("mall:" + floor); return; }
             RoomPortal portal = WorldArt.RoomPortalAt(room.Room, at);
-            if (portal != null) { EnterRoom(portal.To.ToString().ToLowerInvariant() + ":" + portal.Variant); return; }
-            if (WorldArt.RoomDoorAt(room.Room, at)) LeaveRoom();                     // out by the front door into the street
+            if (portal != null) { GoThrough(portal); return; }
+            if (WorldArt.RoomDoorAt(room.Room, at)) GoThrough(WayIn(room.Room));     // out by the way in: into the street, or where it leads
+        }
+
+        // where the way in of a room leads when it is not the street
+        static RoomPortal WayIn(Interior r) { return r.Portals.Find(delegate(RoomPortal p) { return p.Door; }); }
+
+        void GoThrough(RoomPortal portal)
+        {
+            if (portal == null || portal.Street) LeaveRoom();
+            else EnterRoom(portal.To.ToString().ToLowerInvariant() + ":" + portal.Variant);
         }
 
         // where a door of a room leads
         static string PortalName(RoomPortal portal)
         {
+            if (portal == null || portal.Street) return Loc.T("Back to the city");
             if (portal.To == InteriorKind.Mall) return FloorName(portal.Variant);
             if (portal.To == InteriorKind.Changing) return Loc.T("To the changing room");
             if (portal.To == InteriorKind.Gym) return Loc.T("Back to the hall");
@@ -227,7 +237,7 @@ namespace ClaudeTogether
             doorWanted = floor < 0 && portal == null && fadePhase == 0 && menu == null && room != null && WorldArt.RoomDoorAt(room.Room, mouseLogical.Value);
             Cursor = portal != null || floor >= 0 || doorWanted ? Cursors.Hand : Cursors.Default;
             string guest = floor < 0 && portal == null && !doorWanted && fadePhase == 0 && menu == null && room != null ? WorldArt.RoomGuestAt(room, mouseLogical.Value) : null;
-            string st = guest != null ? guest : doorWanted ? Loc.T("Back to the city") : floor >= 0 ? FloorName(floor) : (portal == null ? "" : PortalName(portal));
+            string st = guest != null ? guest : doorWanted ? PortalName(WayIn(room.Room)) : floor >= 0 ? FloorName(floor) : (portal == null ? "" : PortalName(portal));
             if (st != tipText) { tipText = st; tip.SetToolTip(this, st); }
         }
     }
