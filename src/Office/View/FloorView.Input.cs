@@ -191,6 +191,7 @@ namespace ClaudeTogether
         {
             base.OnMouseLeave(e);
             liftHover = false;
+            doorWanted = false;
             mouseLogical = null;
             if (hudHover != null) { hudHover = null; Compose(); Invalidate(); }
             if (editing || hover == -1) return;

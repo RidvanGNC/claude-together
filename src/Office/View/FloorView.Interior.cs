@@ -15,6 +15,8 @@ namespace ClaudeTogether
         InteriorLife room;                                                        // the room being shown (level 3)
         readonly Dictionary<string, InteriorLife> rooms = new Dictionary<string, InteriorLife>();
         MallBuilding mall;                                                        // the four floors of the mall live together
+        bool doorWanted;                                                          // the mouse is on the way out of the room
+        double doorOpened;                                                        // how far that door has slid open for it, 0 to 1
 
         /// <summary>True while the inside of a building is shown.</summary>
         public bool Indoors { get { return level == 3; } }
@@ -69,6 +71,7 @@ namespace ClaudeTogether
             string[] parts = which.Split(':');
             roomKind = (InteriorKind)Enum.Parse(typeof(InteriorKind), parts[0], true);
             roomVariant = 0;
+            doorWanted = false; doorOpened = 0;
             if (parts.Length > 1) int.TryParse(parts[1], out roomVariant);
         }
 
@@ -102,6 +105,8 @@ namespace ClaudeTogether
         void StepRoom(double seconds)
         {
             if (level != 3 || room == null) return;
+            double step = seconds / 0.3;
+            doorOpened = doorWanted ? Math.Min(1, doorOpened + step) : Math.Max(0, doorOpened - step);
             double hour = clockNow.TimeOfDay.TotalHours;
             TellPrayerTimes(room);
             SyncVisitors();
@@ -125,6 +130,7 @@ namespace ClaudeTogether
             {
                 AnimFrame f = Frame(swings, true);
                 f.Hour = clockNow.TimeOfDay.TotalHours;
+                f.RoomDoor = doorOpened;
                 WorldArt.DrawRoom(p, f, room);
                 DrawFloorButtons(p);
                 DrawFade(p);
@@ -146,7 +152,8 @@ namespace ClaudeTogether
             int floor = FloorButtonAt(at);
             if (floor >= 0) { if (floor != roomVariant) EnterRoom("mall:" + floor); return; }
             RoomPortal portal = WorldArt.RoomPortalAt(room.Room, at);
-            if (portal != null) EnterRoom(portal.To.ToString().ToLowerInvariant() + ":" + portal.Variant);
+            if (portal != null) { EnterRoom(portal.To.ToString().ToLowerInvariant() + ":" + portal.Variant); return; }
+            if (WorldArt.RoomDoorAt(room.Room, at)) LeaveRoom();                     // out by the front door into the street
         }
 
         // ---------- the floors of the mall ----------
@@ -199,9 +206,10 @@ namespace ClaudeTogether
             }
             int floor = fadePhase == 0 && menu == null ? FloorButtonAt(mouseLogical.Value) : -1;
             RoomPortal portal = floor < 0 && fadePhase == 0 && menu == null && room != null ? WorldArt.RoomPortalAt(room.Room, mouseLogical.Value) : null;
-            Cursor = portal != null || floor >= 0 ? Cursors.Hand : Cursors.Default;
-            string guest = floor < 0 && portal == null && fadePhase == 0 && menu == null && room != null ? WorldArt.RoomGuestAt(room, mouseLogical.Value) : null;
-            string st = guest != null ? guest : floor >= 0 ? FloorName(floor) : (portal == null ? "" : (portal.To == InteriorKind.Mall ? FloorName(portal.Variant) : Loc.T(portal.To == InteriorKind.Gates ? "To the departure gates" : "To the lobby")));
+            doorWanted = floor < 0 && portal == null && fadePhase == 0 && menu == null && room != null && WorldArt.RoomDoorAt(room.Room, mouseLogical.Value);
+            Cursor = portal != null || floor >= 0 || doorWanted ? Cursors.Hand : Cursors.Default;
+            string guest = floor < 0 && portal == null && !doorWanted && fadePhase == 0 && menu == null && room != null ? WorldArt.RoomGuestAt(room, mouseLogical.Value) : null;
+            string st = guest != null ? guest : doorWanted ? Loc.T("Back to the city") : floor >= 0 ? FloorName(floor) : (portal == null ? "" : (portal.To == InteriorKind.Mall ? FloorName(portal.Variant) : Loc.T(portal.To == InteriorKind.Gates ? "To the departure gates" : "To the lobby")));
             if (st != tipText) { tipText = st; tip.SetToolTip(this, st); }
         }
     }

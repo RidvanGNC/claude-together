@@ -97,6 +97,20 @@ namespace ClaudeTogether
             return null;
         }
 
+        /// <summary>Whether a point of the picture is on the way out of a room: the glass door in the front wall and the mat before it. Upper floors have none.</summary>
+        public static bool RoomDoorAt(Interior r, Point at)
+        {
+            if (r.DoorTo <= r.DoorFrom) return false;
+            Rectangle clip; int z, bw, bh, ox, oy;
+            RoomPlace(r, out clip, out z, out bw, out bh, out ox, out oy);
+            if (!clip.Contains(at)) return false;
+            Iso g = new Iso(null, ox, oy);
+            double a = r.DoorFrom, b = r.DoorTo, j = r.D + 0.1;
+            Point[] outline = { g.Pt(a, r.D - 0.8, 0), g.Pt(b, r.D - 0.8, 0), g.Pt(b, j, 0), g.Pt(b, j, 30), g.Pt(a, j, 30), g.Pt(a, j, 0) };
+            for (int k = 0; k < outline.Length; k++) outline[k] = new Point(clip.X + outline[k].X * z, clip.Y + outline[k].Y * z);
+            using (System.Drawing.Drawing2D.GraphicsPath path = new System.Drawing.Drawing2D.GraphicsPath()) { path.AddPolygon(outline); return path.IsVisible(at); }
+        }
+
         /// <summary>The picture of a room in a moment: the hour sets the light and what one sees through the windows.</summary>
         public static void DrawRoom(Px p, AnimFrame f, InteriorLife life)
         {
@@ -119,7 +133,7 @@ namespace ClaudeTogether
                 StyleOf(r).Live(bp, g, life, f);
                 List<Item> items = new List<Item>();
                 foreach (RoomThing t in r.Things) AddThing(items, g, life, t, f);
-                AddNearWalls(items, g, life);
+                AddNearWalls(items, g, life, f.RoomDoor);
                 foreach (RoomPerson person in life.People) AddPerson(items, g, life, person, f);
                 sortIn.Clear();
                 foreach (Item it in items) sortIn.Add(it);
@@ -230,7 +244,7 @@ namespace ClaudeTogether
         }
 
         /// <summary>The walls towards the viewer, cut low, with the way in left open and its glass doors sliding apart for somebody near.</summary>
-        static void AddNearWalls(List<Item> items, Iso g, InteriorLife life)
+        static void AddNearWalls(List<Item> items, Iso g, InteriorLife life, double opened)
         {
             Interior r = life.Room;
             const double t = 0.14, high = 9;
@@ -247,7 +261,7 @@ namespace ClaudeTogether
             for (double a = r.DoorTo; a < r.W - 0.01; a += 2) stub(a, Math.Min(r.W, a + 2), r.D, r.D + t);
             for (double a = 0; a < r.D - 0.01; a += 2) stub(r.W, r.W + t, a, Math.Min(r.D, a + 2));
             bool near = life.People.Exists(delegate(RoomPerson q) { return q.J > r.D - 1.3 && Math.Abs(q.I - r.DoorI) < 1.8; });
-            double slide = near ? 0.85 : 0.0, half = (r.DoorTo - r.DoorFrom) / 2;
+            double slide = Math.Max(near ? 0.85 : 0.0, opened * 0.85), half = (r.DoorTo - r.DoorFrom) / 2;
             if (r.DoorTo > r.DoorFrom) foreach (double post in new[] { r.DoorFrom, r.DoorTo })
             {
                 double at = post;
