@@ -83,6 +83,118 @@ namespace ClaudeTogether
             }
         }
 
+        // ---------- those who watch a game, and those who win it ----------
+
+        static readonly int[] Hops = { 0, 2, 3, 2 };
+
+        // the clothes of somebody indoors, in the light of the moment
+        static Look Indoor(int style, int kind)
+        {
+            Look c = LookOf(style);
+            Uniform(c, kind);
+            c.ShirtDark = Darker(c.Shirt, 0.78);
+            return Shifted(c);
+        }
+
+        /// <summary>
+        /// Somebody who watches from a seat whose ground is at (fx, fy), facing the viewer. act: 0 sits, 1 jumps up for joy, 2 claps, 3 holds the scarf up over the
+        /// head, 4 stands up with the arms up (a wave). The arms are the figure's own: when they go up they leave its sides. scarf: the colour of the side, -1 none.
+        /// </summary>
+        public static void DrawFan(Px p, int style, int fx, int fy, int act, long ms, int scarf)
+        {
+            Look c = Indoor(style, 0);
+            int cloth = scarf < 0 ? -1 : Pal.Shift(scarf), white = Pal.Shift(0xF6F6F0);
+            if (act == 1 || act == 4)
+            {
+                int hop = act == 1 ? Hops[(ms / 110) % 4] : 0, up = fy - 12 - hop;
+                Upright(p, c, fx, up, 4, true, true);
+                if (act == 1) p.R(fx - 1, up - 1, 2, 1, Pal.Shift(0x7A2A2A));            // shouting
+                if (cloth >= 0) Scarf(p, fx, up, Facing.Down, scarf);
+                return;
+            }
+            int top = fy - 11;                                                            // the top of the body of one who sits
+            p.R(fx - 4, top, 8, 6, c.Shirt); p.R(fx - 4, top + 5, 8, 1, c.ShirtDark);
+            p.R(fx - 3, top + 6, 6, 2, c.Pants);
+            HeadFront(p, c, fx, top - 6);
+            if (act == 3 && cloth >= 0)
+            {
+                // both hands high with the scarf stretched between them, swaying
+                int sway = (int)((ms / 330) % 2) * 2 - 1;
+                RaisedArm(p, c, fx, top, -1); RaisedArm(p, c, fx, top, 1);
+                p.R(fx - 7 + sway, top - 10, 14, 3, cloth); p.R(fx - 7 + sway, top - 9, 14, 1, white);
+                p.R(fx - 7 + sway, top - 7, 2, 1, cloth); p.R(fx + 5 + sway, top - 7, 2, 1, cloth);
+                return;
+            }
+            if (cloth >= 0) Scarf(p, fx, top, Facing.Down, scarf);
+            if (act == 2 || act == 3)
+            {
+                // clapping: the hands meet before the chest and part again
+                bool together = (ms / 220) % 2 == 0;
+                p.R(fx - 5, top + 1, 1, 3, c.ShirtDark); p.R(fx + 4, top + 1, 1, 3, c.ShirtDark);
+                if (together) { p.R(fx - 4, top + 3, 3, 1, c.ShirtDark); p.R(fx + 1, top + 3, 3, 1, c.ShirtDark); p.R(fx - 1, top + 1, 2, 3, c.Skin); }
+                else { p.R(fx - 6, top + 2, 2, 2, c.Skin); p.R(fx + 4, top + 2, 2, 2, c.Skin); }
+                return;
+            }
+            p.R(fx - 5, top + 1, 1, 4, c.ShirtDark); p.R(fx + 4, top + 1, 1, 4, c.ShirtDark);
+            p.P(fx - 5, top + 5, c.Skin); p.P(fx + 4, top + 5, c.Skin);
+        }
+
+        /// <summary>Somebody on the floor who jumps with both arms up (a side that has won), in the clothes of a kind, feet at (fx, fy).</summary>
+        public static void DrawCheering(Px p, int style, int kind, int fx, int fy, long ms)
+        {
+            Look c = Indoor(style, kind);
+            int top = fy - 8 - Hops[(ms / 120) % 4];
+            p.RA(fx - 4, fy - 2, 9, 3, 0x000000, 55);
+            Upright(p, c, fx, top, 2, true, true);
+            WorkWear(p, kind, fx, top, Facing.Down);
+        }
+
+        /// <summary>The referee with the whistle at the mouth and one arm straight up.</summary>
+        public static void DrawWhistling(Px p, int style, int fx, int fy)
+        {
+            Look c = Indoor(style, 13);
+            p.RA(fx - 4, fy - 2, 9, 3, 0x000000, 55);
+            Upright(p, c, fx, fy - 8, 2, false, true);
+            WorkWear(p, 13, fx, fy - 8, Facing.Down);
+            p.R(fx - 1, fy - 9, 3, 1, Pal.Shift(0xF2C84A));
+        }
+
+        /// <summary>A scarf in the colour of a side round the neck of a body whose top is at the row top, one end hanging.</summary>
+        public static void Scarf(Px p, int fx, int top, Facing face, int rgb)
+        {
+            if (rgb < 0) return;
+            int cloth = Pal.Shift(rgb), white = Pal.Shift(0xF6F6F0);
+            bool side = face == Facing.Left || face == Facing.Right;
+            p.R(fx - 3, top, 6, 2, cloth);
+            if (face == Facing.Up) return;
+            int at = side ? (face == Facing.Right ? fx : fx - 2) : fx + 1;
+            p.R(at, top + 2, 2, 3, cloth); p.R(at, top + 3, 2, 1, white);
+        }
+
+        // a body standing and seen from the front: legs of so many rows (the last is the shoe), each arm hanging or raised
+        static void Upright(Px p, Look c, int fx, int top, int legs, bool leftUp, bool rightUp)
+        {
+            p.R(fx - 3, top + 6, 2, legs - 1, c.Pants); p.R(fx + 1, top + 6, 2, legs - 1, c.Pants);
+            p.R(fx - 3, top + 5 + legs, 2, 1, c.Shoes); p.R(fx + 1, top + 5 + legs, 2, 1, c.Shoes);
+            p.R(fx - 4, top, 8, 6, c.Shirt); p.R(fx - 4, top + 5, 8, 1, c.ShirtDark);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                if (side < 0 ? leftUp : rightUp) { RaisedArm(p, c, fx, top, side); continue; }
+                int x = side < 0 ? fx - 5 : fx + 4;
+                p.R(x, top + 1, 1, 4, c.ShirtDark); p.P(x, top + 5, c.Skin);
+            }
+            HeadFront(p, c, fx, top - 6);
+        }
+
+        // an arm up from the shoulder, a little outwards, with the hand at its end (side: -1 left, 1 right)
+        static void RaisedArm(Px p, Look c, int fx, int top, int side)
+        {
+            int x = side < 0 ? fx - 5 : fx + 4;
+            p.R(x, top - 2, 1, 4, c.ShirtDark);
+            p.R(x + side, top - 5, 1, 3, c.ShirtDark);
+            p.R(x + side, top - 7, 1, 2, c.Skin);
+        }
+
         /// <summary>Somebody who sits (on a chair or a bench), their seat at (fx, fy). Facing up one sees the back; the chair draws its own back before or after.</summary>
         public static void DrawSeated(Px p, int style, int kind, int fx, int fy, Facing face, long ms)
         {

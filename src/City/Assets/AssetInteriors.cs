@@ -57,11 +57,12 @@ namespace ClaudeTogether
                 case InteriorKind.Lobby: return LobbyInterior.Make();
                 case InteriorKind.Gates: return GatesInterior.Make();
                 case InteriorKind.Mall: return MallInterior.Make(floor);
+                case InteriorKind.Changing: return ChangingInterior.Make(floor);
                 default: return BankInterior.Make();
             }
         }
 
-        public static int Floors(InteriorKind room) { return room == InteriorKind.Mall ? MallInterior.Floors : 1; }
+        public static int Floors(InteriorKind room) { return room == InteriorKind.Mall ? MallInterior.Floors : (room == InteriorKind.Changing ? 2 : 1); }          // the two changing rooms count as floors
 
         /// <summary>The things of a plan that make up one example of a piece: the first of its kind and, with it, whatever of its other numbers is close and in line with it (the back of this seat, not of the one beside it). Empty when the plan has none.</summary>
         public static List<RoomThing> Example(Interior plan, InteriorPiece p)
@@ -97,7 +98,7 @@ namespace ClaudeTogether
 
         public static string Category(InteriorKind room)
         {
-            return "interior/" + (room == InteriorKind.Lobby || room == InteriorKind.Gates ? "airport" : room.ToString().ToLowerInvariant());
+            return "interior/" + (room == InteriorKind.Lobby || room == InteriorKind.Gates ? "airport" : (room == InteriorKind.Changing ? "gym" : room.ToString().ToLowerInvariant()));
         }
 
         public static void Register(AssetRegistry r)
@@ -248,6 +249,18 @@ namespace ClaudeTogether
             add(GymThing.Mats, "mats", "Mats", "Minderler", null);
             add(GymThing.Vault, "vault-box", "Vaulting box", "Atlama kasası", null);
             add(GymThing.Water, "water", "Water dispenser", "Su sebili", null);
+
+            room = InteriorKind.Changing;
+            add(ChangingThing.Locker, "lockers", "Changing room locker", "Soyunma odası dolabı", null);
+            add(ChangingThing.Bench, "bench", "Changing room bench", "Soyunma odası bankı", null);
+            add(ChangingThing.Partition, "shower-screen", "Shower screen", "Duş bölmesi", null);
+            add(ChangingThing.Sinks, "basins", "Wash basins", "Lavabo tezgâhı", null);
+            add(ChangingThing.Physio, "physio-table", "Physiotherapy table", "Masaj masası", null);
+            add(ChangingThing.Towels, "towel-shelf", "Towel shelf", "Havlu rafı", null);
+            add(ChangingThing.KitBag, "kit-bag", "Kit bag", "Spor çantası", null);
+            add(ChangingThing.Balls, "ball-basket", "Ball basket", "Top sepeti", null);
+            add(ChangingThing.Water, "water", "Changing room water", "Soyunma odası sebili", null);
+            add(ChangingThing.Laundry, "laundry", "Laundry basket", "Çamaşır sepeti", null);
 
             room = InteriorKind.Lobby;
             add(LobbyThing.Belt, "baggage-belt", "Baggage belt", "Bagaj bandı", null);

@@ -297,6 +297,8 @@ static class InteriorTests
             "gym: from the door there is a way to the foot of every seat and bench, with seats for those who watch" + noWay);
 
         // an hour of games
+        HashSet<int> seen = new HashSet<int>();
+        int visits = 0, chants = 0;
         string bad = ""; int games = 0, points = 0, baskets = 0, whistles = 0, crowd = 0, rotations = 0, threes = 0; bool basket = false, volley = false, netRight = true; int mostTouches = 0;
         for (int seed = 1; seed <= 3; seed++)
         {
@@ -325,26 +327,67 @@ static class InteriorTests
                 foreach (RoomPerson p in life.People)
                 {
                     if (p.I < -0.01 || p.J < -0.01 || p.I > life.Room.W + 0.01 || p.J > life.Room.D + 0.01) bad = " outside";
-                    if (p.Role == GymLife.TeamA || p.Role == GymLife.TeamB) { players++; if (p.J < 2.7) bad = " a player in the seats"; }
+                    if (p.Role == GymLife.TeamA || p.Role == GymLife.TeamB) { players++; if (p.J < 2.7 && p.I < 17.05) bad = " a player in the seats"; }
                     if (p.Role == GymLife.Spectator && p.Arrived && p.State == "watch" && Math.Abs(p.Lift - GymInterior.RowHigh((int)Math.Round((p.J - GymInterior.RowJ(0)) / 0.8))) > 0.5) bad = " a watcher floats";
                     if (p.Role == GymLife.Spectator && !p.Leaving && p.Lift == 0 && p.Walking && p.Way.Count > 0 && p.Way[0].Length == 2 && p.J > 3.0 && !life.Room.Walkable(p.I, p.J)) bad = " a watcher crosses the court at " + p.I.ToString("0.0") + "," + p.J.ToString("0.0");
                 }
-                if (players != GymLife.TeamSize * 2) bad = " players " + players;
+                // the players are in the hall or in their changing room, and all in the hall while a game is on
+                int away = life.Rooms[0].People.Count + life.Rooms[1].People.Count;
+                if (players + away != GymLife.TeamSize * 2) bad = " players " + players + " + " + away;
+                if (life.Now != Game.Break && away != 0) bad = " a player is missing in a game";
+                for (int side = 0; side < 2; side++)
+                    foreach (RoomPerson p in life.Rooms[side].People)
+                    {
+                        if (p.Role != side) bad = " in the wrong changing room";
+                        if (p.I < 0 || p.J < 0 || p.I > ChangingInterior.W || p.J > ChangingInterior.D) bad = " outside the changing room";
+                    }
+                // the clock stands at nought exactly while the last whistle is heard out: nobody leaves the floor before
+                if (life.Ending > 0 && (life.Left != 0 || away != 0 || life.Now == Game.Break || life.People.Any(p => (p.Role == GymLife.TeamA || p.Role == GymLife.TeamB) && (p.State != "off" || p.Walking)))) bad = " the end of a game is out of step " + life.Time.ToString("0");
+                if (life.Now != Game.Break && life.Now != Game.Practice && life.Ending <= 0 && life.Left > 0.5 && life.Left < 20 && life.People.Any(p => p.State == "off" || p.State == "out")) bad = " leaving before the end";
+                foreach (RoomPerson p in life.People)
+                    if (p.Role == GymLife.Spectator && p.Posture != GymLife.FanSits)
+                    {
+                        seen.Add(p.Posture);
+                        if (p.Posture == GymLife.FanJumps && GymLife.Backs(p) != life.CheerSide) bad = " somebody jumps for the other side";
+                        if ((p.Posture == GymLife.FanClaps || p.Posture == GymLife.FanScarf) && (GymLife.Backs(p) != life.ChantSide || life.Now == Game.Break)) bad = " a chant at the wrong time";
+                    }
                 crowd = Math.Max(crowd, life.People.Count(p => p.Role == GymLife.Spectator));
                 if (life.People.Where(p => p.Spot != null && !p.Leaving).GroupBy(p => p.Spot).Any(g => g.Count() > 1)) bad = " two on one place";
             }
             games += life.Games; points += life.Points; baskets += life.Baskets; whistles += life.Whistles;
+            visits += life.Rooms[0].Visits + life.Rooms[1].Visits; chants += life.Chants;
         }
         Check(bad == "" && netRight, "gym: through three hours the ball stays in the hall, players stay off the seats, the games go on and the net hangs only for volleyball" + bad);
         Check(basket && volley && games >= 30 && points >= 900 && baskets >= 150 && threes >= 20 && whistles > games && crowd >= 20,
             "gym: both games are played with points and baskets, threes among them, the teacher whistles and pupils watch (" + games + " games, " + points + " points, " + baskets + " baskets, " + threes + " threes, " + crowd + " watching at the most)");
+        Check(seen.Count == 4 && chants >= 100, "gym: those who watch jump up for their own side, clap, hold up their scarves and send a wave (" + chants + " chants)");
+        Check(visits >= 300, "gym: between the games the sides go to their changing rooms and are back for the next (" + visits + " visits)");
+        string rooms = "";
+        for (int side = 0; side < 2; side++)
+        {
+            Interior room = ChangingInterior.Make(side);
+            foreach (RoomThing t in room.Things) if (t.I0 < -0.01 || t.J0 < -0.01 || t.I1 > room.W + 0.01 || t.J1 > room.D + 0.01 || t.I1 <= t.I0 || t.J1 <= t.J0) rooms += " out " + t.Kind;
+            for (int a = 0; a < room.Things.Count; a++)
+                for (int b = a + 1; b < room.Things.Count; b++)
+                {
+                    RoomThing x = room.Things[a], y = room.Things[b];
+                    if (x.Solid && y.Solid && x.I0 < y.I1 - 0.01 && y.I0 < x.I1 - 0.01 && x.J0 < y.J1 - 0.01 && y.J0 < x.J1 - 0.01) rooms += " " + x.Kind + "/" + y.Kind;
+                }
+            foreach (WallThing w in room.Walls) if (w.A < 0 || w.B > (w.North ? room.W : room.D) || w.B <= w.A || w.Z1 > 52) rooms += " wall " + w.Kind;
+            RoomSpot door = room.SpotsOf("door")[0];
+            foreach (RoomSpot s in room.Spots) if (!room.Walkable(s.FromI, s.FromJ) || room.Path(door.I, door.J, s.FromI, s.FromJ) == null) rooms += " no way " + s.Group + s.Index;
+            if (room.SpotsOf("bench").Count < GymLife.TeamSize) rooms += " too few seats";
+            if (room.Portals.Count != 1 || room.Portals[0].To != InteriorKind.Gym) rooms += " no way back";
+        }
+        Check(rooms == "" && hall.Portals.Count == 2 && hall.Portals.All(p => p.To == InteriorKind.Changing) && hall.Portals[0].Variant == 0 && hall.Portals[1].Variant == 1,
+            "gym: two changing rooms behind the two doors, each with seats for a side, a way to every place and a door back into the hall" + rooms);
         Check(mostTouches == 3 && rotations >= 100, "gym: in volleyball a side plays the ball up to three times and moves round when it wins the serve (" + rotations + " moves)");
 
         GymLife late = new GymLife(5);
         for (int step = 0; step < 6000; step++) late.Step(0.1, 22.5);
-        bool quiet = late.Now == Game.Practice && late.People.Count == 2 && late.Baskets >= 8 && late.Score[0] + late.Score[1] == 0 && !late.NetUp;
+        bool quiet = late.Now == Game.Practice && late.People.Count == 2 && late.Rooms[0].People.Count + late.Rooms[1].People.Count == 0 && late.Baskets >= 8 && late.Score[0] + late.Score[1] == 0 && !late.NetUp;
         for (int step = 0; step < 3000; step++) late.Step(0.1, 9.0);
-        bool morning = late.Now != Game.Practice && late.People.Count(p => p.Role == GymLife.TeamA) == GymLife.TeamSize;
+        bool morning = late.Now != Game.Practice && late.People.Count(p => p.Role == GymLife.TeamA) + late.Rooms[0].People.Count == GymLife.TeamSize;
         for (int step = 0; step < 600; step++) late.Step(0.1, 21.5);
         Check(quiet && morning && late.Now == Game.Practice && late.People.Count == 2, "gym: late at night two practise at a hoop; the games begin in the morning and end in the evening");
         GymLife one = new GymLife(9), two = new GymLife(9);

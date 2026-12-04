@@ -24,6 +24,8 @@ namespace ClaudeTogether
         /// <summary>The life of a building's inside: made the first time it is looked at (with some minutes already lived), and kept.</summary>
         InteriorLife RoomOf(InteriorKind kind, int variant)
         {
+            // the changing rooms belong to the sports hall and live with it
+            if (kind == InteriorKind.Changing) return ((GymLife)RoomOf(InteriorKind.Gym, 0)).Rooms[variant == 1 ? 1 : 0];
             InteriorLife life;
             string key = kind.ToString() + ":" + variant;
             if (rooms.TryGetValue(key, out life)) return life;
@@ -156,6 +158,15 @@ namespace ClaudeTogether
             if (WorldArt.RoomDoorAt(room.Room, at)) LeaveRoom();                     // out by the front door into the street
         }
 
+        // where a door of a room leads
+        static string PortalName(RoomPortal portal)
+        {
+            if (portal.To == InteriorKind.Mall) return FloorName(portal.Variant);
+            if (portal.To == InteriorKind.Changing) return Loc.T("To the changing room");
+            if (portal.To == InteriorKind.Gym) return Loc.T("Back to the hall");
+            return Loc.T(portal.To == InteriorKind.Gates ? "To the departure gates" : "To the lobby");
+        }
+
         // ---------- the floors of the mall ----------
 
         static string FloorName(int floor) { return floor == 0 ? Loc.T("Ground floor") : Loc.T("Floor {0}", floor); }
@@ -209,7 +220,7 @@ namespace ClaudeTogether
             doorWanted = floor < 0 && portal == null && fadePhase == 0 && menu == null && room != null && WorldArt.RoomDoorAt(room.Room, mouseLogical.Value);
             Cursor = portal != null || floor >= 0 || doorWanted ? Cursors.Hand : Cursors.Default;
             string guest = floor < 0 && portal == null && !doorWanted && fadePhase == 0 && menu == null && room != null ? WorldArt.RoomGuestAt(room, mouseLogical.Value) : null;
-            string st = guest != null ? guest : doorWanted ? Loc.T("Back to the city") : floor >= 0 ? FloorName(floor) : (portal == null ? "" : (portal.To == InteriorKind.Mall ? FloorName(portal.Variant) : Loc.T(portal.To == InteriorKind.Gates ? "To the departure gates" : "To the lobby")));
+            string st = guest != null ? guest : doorWanted ? Loc.T("Back to the city") : floor >= 0 ? FloorName(floor) : (portal == null ? "" : PortalName(portal));
             if (st != tipText) { tipText = st; tip.SetToolTip(this, st); }
         }
     }

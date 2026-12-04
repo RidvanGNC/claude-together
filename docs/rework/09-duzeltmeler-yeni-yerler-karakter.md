@@ -37,12 +37,14 @@ Yapılanlar: bankamatik boşken ekranı akar; kullanan varsa kart girer, şifre 
 
 Yapılanlar: depo tabelası yazının genişliğine göre yapılır. Müşterinin `Items` değeri her uğradığı yerde 1 (bazen 2) artar; kasada ürünler sepetten tek tek banda konur, 1,1 saniyede biri okuyucudan geçip torbaya girer (`MarketLife.Scanned`), sonra kart okuyucuda ödeme. Ödeme süresi ürün sayısına bağlı.
 
-## Faz 5 – Spor salonu
+## Faz 5 – Spor salonu (yapıldı)
 
 - Seyirciler bir takımı tutar (atkı/renk); takımı sayı alınca ayağa fırlayıp sevinir; kollar gövdenin kendi kolları olarak kalkar.
 - Maç sırasında ara ara tezahürat (alkış, dalga).
 - Skor tablosundaki süre ile oyunun bitişi aynı an olur.
 - Soyunma odaları: iki küçük oda tasarımı; salondaki kapılardan girilir, kapıdan salona dönülür; takımlar maç arasında oraya gider.
+
+Yapılanlar: her seyirci bir takımı tutar (kırmızılar solda, maviler sağda oturur; boyunlarında takım atkısı). Tuttukları takım sayı alınca ayağa fırlayıp zıplar; kollar gövdenin kendi kolları olarak omuzdan kalkar (hakemin düdük kolu ve kazanan oyuncular da aynı çizimi kullanır). Maç sırasında 16–32 saniyede bir tezahürat: birlikte alkış, atkıları başın üstünde tutma ya da tribünü gezen dalga. Süre tam saniyeleri yukarı yuvarlar; 0:00'da son düdük çalar ve 6 saniye "MAÇ BİTTİ" yazar, oyuncular oldukları yerde kalır (kazananlar sevinir), ancak ondan sonra 70 saniyelik mola başlar ve takımlar soyunma odalarına gider; mola sayacı yeşil ve başlığı "MOLA"/sıradaki oyun. İki oda (`InteriorKind.Changing`, `ChangingInterior`, `ChangingLife`): kırmızıların odasında karşı duvarda dolaplar, askıda formalar, iki bank ve perdeli duş köşesi; mavilerin odasında soldaki duvarda dolaplar, uzun aynalı lavabolar, üç duş bölmesi, iki bank ve masaj masası. Salondaki iki kapıdan girilir, odadaki "SALON" kapısından dönülür. Odalar salonla birlikte yaşar; oyuncular maçtan önce banklarına dönmüş olur.
 
 ## Faz 6 – Havalimanı giriş lobisi
 

@@ -23,6 +23,10 @@ namespace ClaudeTogether
         public const double HoopWI = 3.6, HoopEI = 16.4;          // the middle of each ring
         public const int RimHigh = 30, NetHigh = 22, Rows = 3;
 
+        /// <summary>Where a side's changing room door is on the far wall (its middle along i), and how near the wall one steps into it.</summary>
+        public static double ChangingDoor(int side) { return side == 0 ? 17.9 : 19.25; }
+        public const double ChangingFoot = 0.35;
+
         /// <summary>The middle of a row of seats (0 the highest, against the wall) and how high one sits there.</summary>
         public static double RowJ(int row) { return 0.5 + 0.8 * row; }
         public static int RowHigh(int row) { return 6 * (Rows - row); }
@@ -100,9 +104,12 @@ namespace ClaudeTogether
             r.Wall(GymThing.Pennants, true, 6.6, 8.8, 34, 48);
             r.Wall(GymThing.Pennants, true, 11.2, 13.4, 34, 48);
             r.Wall(GymThing.Clock, true, 1.4, 2.1, 33, 45);
-            r.Wall(GymThing.Door, true, 17.35, 18.45, 0, 34);
-            r.Wall(GymThing.Door, true, 18.7, 19.8, 0, 34);
-            r.Walls[r.Walls.Count - 1].Seed = 1;
+            for (int side = 0; side < 2; side++)
+            {
+                r.Wall(GymThing.Door, true, ChangingDoor(side) - 0.55, ChangingDoor(side) + 0.55, 0, 34);
+                r.Walls[r.Walls.Count - 1].Seed = side;
+                r.Portal(r.Walls[r.Walls.Count - 1], InteriorKind.Changing, side);
+            }
             r.Wall(GymThing.Scoreboard, false, 5.2, 10.0, 27, 50);
             r.Wall(GymThing.Window, false, 1.2, 3.8, 36, 48);
             r.Wall(GymThing.Window, false, 11.2, 13.4, 36, 48);

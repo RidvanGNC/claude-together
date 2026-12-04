@@ -166,7 +166,7 @@ namespace ClaudeTogether
                 if (good)
                 {
                     Score[side] += worth; Points += worth; Baskets++;
-                    CheerUntil = Time + 1.8; Whistle();
+                    Cheer(side, 2.4); Whistle();
                     // down through the net; the other side brings it in from under the ring
                     Throw(ring, GymInterior.MidJ, 3, 0, 0.35, delegate
                     {
@@ -333,7 +333,7 @@ namespace ClaudeTogether
         void Point(int winner)
         {
             Score[winner]++; Points++;
-            Whistle(); CheerUntil = Time + 1.8;
+            Whistle(); Cheer(winner, 2.4);
             // the side that wins a serve it received moves round one place and serves
             if (winner != Side) { turn[winner] = (turn[winner] + 1) % TeamSize; Side = winner; }
             ball.Holder = null;

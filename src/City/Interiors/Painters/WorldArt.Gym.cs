@@ -22,19 +22,22 @@ namespace ClaudeTogether
             public override int Look(RoomPerson q) { return q.Role == GymLife.TeamA ? 11 : (q.Role == GymLife.TeamB ? 12 : (q.Role == GymLife.Referee ? 13 : 0)); }
             public override bool Figure(Px p, RoomPerson who, int fx, int fy, Facing face, int step, long ms)
             {
-                if (who.Posture == 0) return false;
-                if (who.Role == GymLife.Spectator)
+                bool pupil = who.Role == GymLife.Spectator;
+                if (pupil || (who.Guest != null && who.Sitting))
                 {
-                    // both arms up
-                    FloorNpc.DrawSeated(p, who.Style, 0, fx, fy - 4, face, ms);
-                    int skin = Pal.Shift(0xE8B890), y = fy - 17 - (int)((ms / 160 + who.Id) % 2);
-                    p.R(fx - 6, y, 1, 6, skin); p.R(fx + 5, y, 1, 6, skin);
+                    // the scarf of the side they are for (a visitor from the office keeps its own clothes)
+                    int scarf = pupil ? (GymLife.Backs(who) == 0 ? 0xE8362C : 0x2F7AE8) : -1;
+                    if (who.Sitting) FloorNpc.DrawFan(p, who.Style, fx, fy, who.Posture, ms + who.Id * 70, scarf);
+                    else
+                    {
+                        FloorNpc.DrawCitizen(p, who.Style, 0, fx, fy, face, step);
+                        FloorNpc.Scarf(p, fx, fy - 8 - ((step == 1 || step == 3) ? 1 : 0), face, scarf);
+                    }
                     return true;
                 }
-                // the whistle blown, an arm in the air
-                FloorNpc.DrawCitizen(p, who.Style, 13, fx, fy, Facing.Down, 0);
-                p.R(fx + 4, fy - 18, 1, 9, Pal.Shift(0xE8B890)); p.R(fx - 1, fy - 10, 3, 2, Pal.Shift(0xF2C84A));
-                return true;
+                if (who.Posture == 1) { FloorNpc.DrawCheering(p, who.Style, Look(who), fx, fy, ms + who.Id * 90); return true; }      // the winners
+                if (who.Posture == 2) { FloorNpc.DrawWhistling(p, who.Style, fx, fy); return true; }
+                return false;
             }
         }
 
@@ -186,17 +189,19 @@ namespace ClaudeTogether
                 else if (w.Kind == GymThing.Scoreboard)
                 {
                     int cols = (int)Math.Round((w.B - w.A) * Iso.HW);
+                    // the title: the game that is on, that it is over, or the break (in turns with the game that comes next)
                     Game shown = hall.Now == Game.Break ? hall.Next : hall.Now;
-                    string title = hall.Now == Game.Practice ? Loc.T("PRACTICE") : Loc.T(shown == Game.Volleyball ? "VOLLEYBALL" : "BASKETBALL");
-                    OnWall(g, w, title, (cols - PixelFont.Width(title)) / 2, 2, Pal.NeonYellow, 1);
+                    string name = Loc.T(shown == Game.Volleyball ? "VOLLEYBALL" : "BASKETBALL");
+                    string title = hall.Now == Game.Practice ? Loc.T("PRACTICE") : hall.Ending > 0 ? Loc.T("FULL TIME") : hall.Now == Game.Break && (f.Ms / 2500) % 2 == 0 ? Loc.T("BREAK") : name;
+                    if (hall.Ending <= 0 || (f.Ms / 350) % 3 != 0) OnWall(g, w, title, (cols - PixelFont.Width(title)) / 2, 2, hall.Ending > 0 ? Pal.NeonRed : Pal.NeonYellow, 1);
                     if (hall.Now == Game.Practice) continue;
                     string a = hall.Score[0].ToString("00"), b = hall.Score[1].ToString("00");
                     OnWall(g, w, a, 8, 10, Pal.NeonRed, 2);
                     OnWall(g, w, b, cols - 8 - PixelFont.Width(b) * 2, 10, Pal.NeonBlue, 2);
-                    int left = (int)Math.Max(0, hall.Left);
+                    // the clock counts whole seconds still to go, so it shows nought exactly when the game ends
+                    int left = (int)Math.Ceiling(Math.Max(0, hall.Left) - 0.001);
                     string time = (left / 60).ToString("0") + ":" + (left % 60).ToString("00");
-                    bool blink = hall.Now == Game.Break && (f.Ms / 400) % 2 == 0;
-                    if (!blink) OnWall(g, w, time, (cols - PixelFont.Width(time)) / 2, 12, hall.Now == Game.Break ? Pal.NeonGreen : 0xFFFFFF, 1);
+                    OnWall(g, w, time, (cols - PixelFont.Width(time)) / 2, 12, hall.Ending > 0 ? Pal.NeonRed : hall.Now == Game.Break ? Pal.NeonGreen : 0xFFFFFF, 1);
                 }
             }
             GymBall ball = hall.ball;
