@@ -638,13 +638,21 @@ static class InteriorTests
 
         // an hour in the market, a day's busy time, on several shops
         int served = 0, restocked = 0, most = 0, weighed = 0, bags = 0; double longest = 0; bool clean = true; string why = ""; HashSet<string> used = new HashSet<string>();
+        HashSet<int> counts = new HashSet<int>(); int unread = 0;
         for (int seed = 1; seed <= 3; seed++)
         {
             MarketLife life = new MarketLife(seed * 1000, seed);
             Dictionary<int, double> since = new Dictionary<int, double>();
+            Dictionary<int, int> read = new Dictionary<int, int>();
             for (int step = 0; step < 36000; step++)
             {
                 life.Step(0.1, 12.0);
+                foreach (RoomPerson p in life.People)
+                {
+                    if (p.State == "pay" && p.Arrived) read[p.Id] = MarketLife.Scanned(p);
+                    int through;
+                    if (p.Leaving && p.Carry == MarketLife.Bag && read.TryGetValue(p.Id, out through)) { counts.Add(p.Items); if (through != p.Items) unread++; read.Remove(p.Id); }
+                }
                 most = Math.Max(most, life.People.Count(p => p.Role == MarketLife.Customer));
                 foreach (RoomPerson p in life.People)
                 {
@@ -666,6 +674,7 @@ static class InteriorTests
         }
         Check(clean, "market: in an hour nobody walks through a thing, leaves the room or shares a place, and the staff stay" + why);
         Check(served >= 600 && bags > 0 && most >= 8 && longest < 300, "market: people shop, pay at a till and leave with a bag (" + served + " paid in three hours, " + most + " shoppers at the most, the longest visit " + Math.Round(longest) + " s)");
+        Check(unread == 0 && counts.Count >= 4, "market: as many things pass the till as the shopper has collected (from " + (counts.Count == 0 ? 0 : counts.Min()) + " to " + (counts.Count == 0 ? 0 : counts.Max()) + ", " + unread + " left unread)");
         string[] all = { "basket", "shelf", "fridge", "veg", "scale", "bakery", "deli", "freezer", "promo", "pay", "queue" };
         Check(all.All(g => used.Contains(g)) && weighed > 0 && restocked >= 150, "market: every part of it is visited, fruit is weighed and the shelves are filled (" + restocked + " boxes)");
         MarketLife late = new MarketLife(3, 4); int quiet = 0;

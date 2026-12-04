@@ -14,6 +14,10 @@ namespace ClaudeTogether
         public const int Customer = 0, Cashier = 1, Baker = 2, Butcher = 3, Stocker = 4;
         public const int MaxCustomers = 14, LaneLength = 3;
         public const int Basket = 1, Bag = 2, Box = 3;              // what is carried
+        public const double PutDown = 1.2, PerItem = 1.1, PayTime = 2.4;          // at a till: the things go on the belt, one passes the scanner every so often, then one pays
+
+        /// <summary>How many of the things of somebody who is paying have passed the scanner.</summary>
+        public static int Scanned(RoomPerson p) { return Math.Max(0, Math.Min(p.Items, (int)((p.Stood - PutDown) / PerItem))); }
 
         /// <summary>Counted for the tests: customers who have paid, boxes put on the shelves.</summary>
         public int Served, Restocked;
@@ -146,7 +150,7 @@ namespace ClaudeTogether
                 case "shop":
                     if (fresh) { p.Wait = Between(3, 7); return; }
                     if (p.Wait > 0) return;
-                    p.Items++;
+                    p.Items += p.Spot.Group != "veg" && Rng.NextDouble() < 0.3 ? 2 : 1;          // now and then two of a thing
                     int left;
                     errands.TryGetValue(p, out left);
                     errands[p] = left - 1;
@@ -164,7 +168,7 @@ namespace ClaudeTogether
                     return;
                 case "pay":
                     if (p.Spot.Group != "pay") return;
-                    if (fresh) { p.Wait = 3.5 + p.Items * Between(0.8, 1.6); p.Carry = 0; return; }
+                    if (fresh) { p.Wait = PutDown + p.Items * PerItem + PayTime + Between(0, 0.8); p.Carry = 0; return; }
                     if (p.Wait > 0) return;
                     Served++;
                     p.Carry = Bag;

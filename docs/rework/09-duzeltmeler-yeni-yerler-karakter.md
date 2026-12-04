@@ -30,10 +30,12 @@ Yapılanlar: mahfil j = 0,05'ten merdiven başına (9,4) uzanır, 5 direk döşe
 
 Yapılanlar: bankamatik boşken ekranı akar; kullanan varsa kart girer, şifre noktaları, işlem, alt yuvadan para, kart geri (`CashMachineLive`). Fotokopi 11 saniyenin 6,5'inde tarar ve tepsiye kâğıt atar. Kamera ışığı 4 saniyede bir 0,7 saniye yanar. Kasa duvarları 40 piksel; kapının olduğu kısım yuvarlak ağızlı, çelik yakalı ve cıvatalı bir duvar (`VaultMouth`), kare çerçeve kalktı. Sıra makinesinde yazı yerine ışıklı fiş ekranı. Müdür odasına süren cam kapı; kapı kullanılsın diye müdür arada çıkıp danışmanlara bakar ve döner. Sonuç: yüksek duvar yüzünden kasanın içindeki masa ve içeri giren görevli yalnız açık kapıdan ve duvarın üstünden kalan kadarıyla görünür.
 
-## Faz 4 – Market
+## Faz 4 – Market (yapıldı)
 
 - "Stockroom" tabelasındaki taşma düzelir (iki dilde de sığar).
 - Kasadan geçen ürün sayısı müşterinin topladığı ürün sayısı kadar olur.
+
+Yapılanlar: depo tabelası yazının genişliğine göre yapılır. Müşterinin `Items` değeri her uğradığı yerde 1 (bazen 2) artar; kasada ürünler sepetten tek tek banda konur, 1,1 saniyede biri okuyucudan geçip torbaya girer (`MarketLife.Scanned`), sonra kart okuyucuda ödeme. Ödeme süresi ürün sayısına bağlı.
 
 ## Faz 5 – Spor salonu
 

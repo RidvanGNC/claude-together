@@ -122,8 +122,9 @@ namespace ClaudeTogether
                         quad(mid - 0.09, mid - 0.05, 13, 21, C(Ramp.Dark, 1));
                         quad(mid + 0.05, mid + 0.09, 13, 21, C(Ramp.Dark, 1));
                         string label = Loc.T("STOCKROOM");
-                        quad(w.A, w.B, w.Z1 + 3, w.Z1 + 11, C(Ramp.Dark, 2));
-                        OnWall(g, w, label, (cols - PixelFont.Width(label)) / 2, -9, C(Ramp.Yellow, 3), 1);
+                        double board = Math.Max(w.B - w.A, (PixelFont.Width(label) + 6) / (double)Iso.HW), left = mid - board / 2;             // as wide as the word needs
+                        quad(left, left + board, w.Z1 + 3, w.Z1 + 11, C(Ramp.Dark, 2));
+                        g.WallText(label, g.X(left, 0), g.Y(left, 0, w.Z1) - 9, 3, C(Ramp.Yellow, 3), 1, false);
                         break;
                     }
             }
@@ -132,6 +133,14 @@ namespace ClaudeTogether
         // ---------- the things that are drawn every picture ----------
 
         static readonly Ramp[] BeltGoods = { Ramp.Red, Ramp.Yellow, Ramp.Leaf, Ramp.Blue, Ramp.White, Ramp.Orange };
+
+        // is a thing of the shopper at the scanner just now?
+        static bool AtScanner(double since, int count)
+        {
+            double k = since / MarketLife.PerItem;
+            int nearest = (int)Math.Round(k);
+            return nearest >= 1 && nearest <= count && Math.Abs(since - nearest * MarketLife.PerItem) < 0.15;
+        }
 
         /// <summary>The glass of the cold shelves and counters, the goods on a belt while somebody pays, the light of the scanner.</summary>
         static bool MarketThingItem(List<Item> items, Iso g, MarketLife market, RoomThing t, Box3 box, AnimFrame f)
@@ -169,22 +178,43 @@ namespace ClaudeTogether
                 else
                 {
                     RoomPerson buyer = market.Paying(tt.Seed);
-                    double belt = tt.J0, scan = tt.J0 + 1.12;
+                    double belt = tt.J0, scan = tt.J0 + 1.12, bag = tt.J0 + 1.66;
                     if (buyer != null)
                     {
-                        int count = Math.Max(1, Math.Min(4, buyer.Items));
-                        for (int k = 0; k < count; k++)
+                        // exactly the things of this shopper: put down one after the other, drawn along the belt, past the scanner and into the bag
+                        double since = buyer.Stood - MarketLife.PutDown;
+                        int packed = 0;
+                        bool beep = false;
+                        for (int k = buyer.Items - 1; k >= 0; k--)
                         {
-                            double along = ((f.Ms / 90 + k * 24 / count) % 24) / 24.0;             // down the belt towards the scanner
-                            double q = belt + 0.14 + along * 0.86;
+                            if (buyer.Stood < MarketLife.PutDown * k / buyer.Items) continue;           // not out of the basket yet
+                            double remaining = (k + 1) * MarketLife.PerItem - since;                    // seconds until it is read
+                            double q;
+                            if (remaining > 0)
+                            {
+                                q = scan - 0.12 - remaining / MarketLife.PerItem * 0.16;
+                                if (q < belt + 0.08) continue;                                          // the belt is full: it waits its turn
+                            }
+                            else if (remaining > -0.4) { q = scan - 0.12 - remaining / 0.4 * (bag - scan); beep = true; }
+                            else { packed++; continue; }
                             Ramp c = BeltGoods[City.Hash(buyer.Style, k, 61) % BeltGoods.Length];
                             int h = 2 + City.Hash(buyer.Style, k, 62) % 3;
-                            g.Box(tt.I0 + 0.28, q, 10.5, 0.22, 0.14, h, c);
+                            g.Box(tt.I0 + 0.28, q, 10.5, 0.22, 0.12, h, c);
                         }
-                        if ((f.Ms / 220) % 2 == 0)
+                        for (int k = 0; k < packed; k++)                                                // what is in the bag peeks out of it
                         {
-                            p.R(g.X(tt.CI, scan) - 2, g.Y(tt.CI, scan, 11) - 1, 5, 1, Pal.NeonRed);
-                            p.P(g.X(tt.CI, scan), g.Y(tt.CI, scan, 11) - 2, Pal.NeonRed);
+                            Ramp c = BeltGoods[City.Hash(buyer.Style, k, 61) % BeltGoods.Length];
+                            g.Box(tt.I0 + 0.19 + (k % 3) * 0.08, tt.J0 + 1.6 + (k / 3 % 2) * 0.09, 14.4 + (k / 6) * 1.4, 0.07, 0.08, 2, c);
+                        }
+                        if (beep || AtScanner(since, buyer.Items))
+                        {
+                            p.R(g.X(tt.CI, scan) - 3, g.Y(tt.CI, scan, 11) - 1, 7, 1, Pal.NeonRed);
+                            p.P(g.X(tt.CI, scan), g.Y(tt.CI, scan, 11) - 2, Pal.NeonRed); p.P(g.X(tt.CI, scan), g.Y(tt.CI, scan, 11) - 3, Pal.NeonRed);
+                        }
+                        if (since > buyer.Items * MarketLife.PerItem && f.Ms / 260 % 2 == 0)             // the card is held to the reader
+                        {
+                            Point reader = g.Pt(tt.I0 + 4.5 / 24, tt.J0 + 34.4 / 24, 11.8);
+                            p.R(reader.X - 2, reader.Y - 2, 4, 2, Pal.NeonGreen);
                         }
                     }
                     // the lamp of the lane: green when it is free
