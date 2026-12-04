@@ -19,7 +19,7 @@ Her fazın kapanışı: derleme, bütün testler, o fazın ekran görüntüsüyl
 
 Yapılanlar: mahfil j = 0,05'ten merdiven başına (9,4) uzanır, 5 direk döşemenin içinde kalır (mahfil artık kendi yüksekliğinde sıralanır, direkler ondan önce çizilir); mahfil oturma yeri 12'den 16'ya çıktı, kıble duvarındaki sol alt pencere mahfilin üstüne alındı. Merdiven korkuluğu tek parça (`StairRail`: sık çubuklar, eğimli tırabzan, iki baba) ve mahfil korkuluğuna bitişik. Minberde her basamakta ve sahanlıkta iki yanda delikli mermer korkuluk (`MinberRail`). Mihrap, açıklığın her pikseli bakış doğrultusunda girintinin eğri duvarına, tonozuna ya da tabanına kadar izlenerek boyanır (`Niche`): mukarnas sıraları, altın kaburgalar, geometrik çini, iki küçük sütunçe, içeride asılı kandil; yazı yok.
 
-## Faz 3 – Banka
+## Faz 3 – Banka (yapıldı)
 
 - Bankamatiklerde ekran animasyonu (kart, şifre, para).
 - Personelin arkasındaki fotokopi makinesi çalışır (tarama ışığı, çıkan kâğıt).
@@ -27,6 +27,8 @@ Yapılanlar: mahfil j = 0,05'ten merdiven başına (9,4) uzanır, 5 direk döşe
 - Kasa dairesinin ön duvarları tam boy olur; kare çerçeve yerine yuvarlak kapıya uyan yuvarlak açıklık.
 - Sıra makinesinin üstündeki taşan "QUEUE" yazısı kalkar.
 - Müdürün cam odasına cam kapı (yaklaşan olunca açılır).
+
+Yapılanlar: bankamatik boşken ekranı akar; kullanan varsa kart girer, şifre noktaları, işlem, alt yuvadan para, kart geri (`CashMachineLive`). Fotokopi 11 saniyenin 6,5'inde tarar ve tepsiye kâğıt atar. Kamera ışığı 4 saniyede bir 0,7 saniye yanar. Kasa duvarları 40 piksel; kapının olduğu kısım yuvarlak ağızlı, çelik yakalı ve cıvatalı bir duvar (`VaultMouth`), kare çerçeve kalktı. Sıra makinesinde yazı yerine ışıklı fiş ekranı. Müdür odasına süren cam kapı; kapı kullanılsın diye müdür arada çıkıp danışmanlara bakar ve döner. Sonuç: yüksek duvar yüzünden kasanın içindeki masa ve içeri giren görevli yalnız açık kapıdan ve duvarın üstünden kalan kadarıyla görünür.
 
 ## Faz 4 – Market
 

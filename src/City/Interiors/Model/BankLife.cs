@@ -6,7 +6,8 @@ namespace ClaudeTogether
 {
     /// <summary>
     /// A day in the bank. Customers come in, take a number at the machine and wait in a seat until a window calls it; some only use a cash machine, some sit down with an
-    /// adviser. The tellers, the advisers and the manager are at their places, the guard walks round, and now and then the officer opens the vault, goes in and comes out.
+    /// adviser. The tellers and the advisers are at their places, the manager now and then steps out of the glass room to look over the advisers, the guard walks round,
+    /// and now and then the officer opens the vault, goes in and comes out.
     /// </summary>
     sealed class BankLife : InteriorLife
     {
@@ -18,20 +19,24 @@ namespace ClaudeTogether
         public double CalledAt = -100;
         /// <summary>How far the vault door stands open (0 shut, 1 open).</summary>
         public double VaultOpen;
-        /// <summary>Counted for the tests: customers served at a window, trips into the vault.</summary>
-        public int Served, VaultVisits;
+        /// <summary>How far the glass door of the manager's room has slid open (0 shut, 1 open).</summary>
+        public double OfficeDoor;
+        /// <summary>Counted for the tests: customers served at a window, trips into the vault, rounds of the manager.</summary>
+        public int Served, VaultVisits, ManagerRounds;
 
         readonly RoomPerson[] window = new RoomPerson[4];                    // who each window is serving
         int nextTicket = 1;
         double arrival = 1.0, vaultIn = 25, guardWait = 3;
         int vaultStep, guardAt;
-        RoomPerson officer, guard;
+        RoomPerson officer, guard, manager;
+        double managerIn = 18;
+        bool managerOut;
 
         public BankLife(int seed) : base(BankInterior.Make(), seed)
         {
             foreach (RoomSpot s in Room.SpotsOf("teller")) Staff(Teller, 7001 + s.Index * 131, s);
             foreach (RoomSpot s in Room.SpotsOf("adviser")) Staff(Adviser, 9203 + s.Index * 577, s);
-            Staff(Boss, 4481, Room.SpotsOf("boss")[0]);
+            manager = Staff(Boss, 4481, Room.SpotsOf("boss")[0]);
             officer = Staff(Officer, 3319, Room.SpotsOf("officer")[0]);
             guard = Staff(Guard, 5150, Room.SpotsOf("guard")[0]);
         }
@@ -53,6 +58,28 @@ namespace ClaudeTogether
             }
             CallNext();
             Vault(dt);
+            Manager(dt);
+            Door(dt);
+        }
+
+        // out of the glass room to look over the advisers, a while there, and back to the desk
+        void Manager(double dt)
+        {
+            if (!manager.Arrived) return;
+            managerIn -= dt;
+            if (managerIn > 0) return;
+            if (!GoTo(manager, Room.SpotsOf(managerOut ? "boss" : "look")[0])) return;
+            managerOut = !managerOut;
+            if (managerOut) { ManagerRounds++; managerIn = Between(6, 11); }
+            else managerIn = Between(35, 70);
+        }
+
+        // the glass door slides aside for somebody walking near it
+        void Door(double dt)
+        {
+            double middle = (BankInterior.OfficeDoorFrom + BankInterior.OfficeDoorTo) / 2;
+            bool near = People.Exists(delegate(RoomPerson p) { return p.Walking && Math.Abs(p.I - middle) < 0.9 && Math.Abs(p.J - BankInterior.OfficeDoorJ) < 0.9; });
+            OfficeDoor = near ? Math.Min(1, OfficeDoor + dt * 3) : Math.Max(0, OfficeDoor - dt * 2);
         }
 
         void Arrive(double hour)

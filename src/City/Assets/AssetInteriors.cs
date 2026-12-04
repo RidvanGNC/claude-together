@@ -37,7 +37,7 @@ namespace ClaudeTogether
         /// <summary>What belongs to a room itself and is no piece of furnishing: its inner walls, glass partitions and floor areas.</summary>
         public static bool IsStructure(InteriorKind room, int kind)
         {
-            if (room == InteriorKind.Bank) return kind == BankThing.GlassI || kind == BankThing.GlassJ || kind == BankThing.VaultWallI || kind == BankThing.VaultWallJ;
+            if (room == InteriorKind.Bank) return kind == BankThing.GlassI || kind == BankThing.GlassJ || kind == BankThing.GlassDoor || kind == BankThing.VaultWallI || kind == BankThing.VaultWallJ;
             if (room == InteriorKind.Police) return kind == PoliceThing.MirrorWall || kind == PoliceThing.Glass;
             if (room == InteriorKind.Gym) return kind == GymThing.Court;
             if (room == InteriorKind.Mall) return kind == MallThing.Void || kind == MallThing.Partition;

@@ -37,10 +37,13 @@ static class InteriorTests
         bool clean = true, called = true, vaultSeen = false; string why = "";
         int lastCalled = 0, most = 0, atms = 0, advised = 0;
         Dictionary<int, double> since = new Dictionary<int, double>();
-        double longest = 0;
+        double longest = 0, widest = 0;
+        bool shutOnOne = false;
         for (int step = 0; step < 36000; step++)
         {
             life.Step(0.1, 10.0);
+            widest = Math.Max(widest, life.OfficeDoor);
+            if (life.OfficeDoor < 0.3 && life.People.Any(p => p.Walking && Math.Abs(p.J - BankInterior.OfficeDoorJ - 0.07) < 0.15 && p.I > BankInterior.OfficeDoorFrom && p.I < BankInterior.OfficeDoorTo)) shutOnOne = true;
             most = Math.Max(most, life.People.Count);
             if (life.VaultOpen > 0.99) vaultSeen = true;
             if (life.CalledTicket != lastCalled)
@@ -64,6 +67,10 @@ static class InteriorTests
         Check(clean && called, "interior: in an hour nobody walks through a thing, leaves the room or shares a place, and the numbers are called in order" + why);
         Check(life.Served >= 120 && atms > 0 && advised > 0 && most >= 12 && longest < 420, "interior: the bank serves its customers (" + life.Served + " at the windows, " + most + " people at the most, the longest visit " + Math.Round(longest) + " s)");
         Check(vaultSeen && life.VaultVisits >= 20 && life.People.Count(p => p.Role != BankLife.Customer) == 9, "interior: the officer opens the vault and goes in (" + life.VaultVisits + " times), the staff stay");
+        Check(life.ManagerRounds >= 20 && widest > 0.99 && !shutOnOne, "interior: the manager steps out now and then (" + life.ManagerRounds + " times) and the glass door slides open before them");
+        RoomThing vaultSide = bank.Things.Find(t => t.Kind == BankThing.VaultWallI);
+        Check(vaultSide.Z1 >= BankInterior.VaultHigh && bank.Things.FindAll(t => t.Kind == BankThing.VaultWallJ || t.Kind == BankThing.VaultDoor).TrueForAll(t => t.Z1 >= BankInterior.VaultHigh),
+            "interior: the walls of the vault are high, the front as much as the side");
         BankLife night = new BankLife(8);
         int nightAtm = 0; for (int step = 0; step < 6000; step++) { night.Step(0.1, 23.0); if (night.People.Any(p => p.State == "atm" && p.Arrived)) nightAtm++; }
         Check(nightAtm > 0 && night.CalledTicket == 0, "interior: at night people only come to the cash machines");

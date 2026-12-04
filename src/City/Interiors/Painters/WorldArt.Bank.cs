@@ -108,10 +108,9 @@ namespace ClaudeTogether
                     quad(w.A + 0.05, w.B - 0.05, w.Z0 + 1, w.Z1 - 1, C(Ramp.Blue, 1));
                     OnWall(g, w, "ATM", (cols - PixelFont.Width("ATM") * 2) / 2, 3, C(Ramp.White, 3), 2);
                     break;
-                case BankThing.Camera:
+                case BankThing.Camera:                                           // its red light is drawn every picture
                     quad(w.A, w.B, w.Z0 + 2, w.Z1, C(Ramp.Dark, 1));
                     quad(w.A + 0.1, w.A + 0.2, w.Z0, w.Z0 + 2, C(Ramp.Steel, 1));
-                    g.P.R(g.X(0, w.A + 0.08), g.Y(0, w.A + 0.08, w.Z1 - 3), 2, 2, Pal.NeonRed);
                     break;
             }
         }
@@ -132,6 +131,13 @@ namespace ClaudeTogether
                     OnWall(g, w, window, (cols - PixelFont.Width(window)) / 2, 10, Pal.NeonYellow, 1);
                 }
                 else if (w.Kind == BankThing.Clock) ClockHands(p, g, w, hour);
+                else if (w.Kind == BankThing.Camera)
+                {
+                    bool on = f.Ms % 4000 < 700;                                 // a slow blink
+                    int x = g.X(0, w.A + 0.08), y = g.Y(0, w.A + 0.08, w.Z1 - 3);
+                    if (on) LampGlow(p.G, x + 1, y + 1, 5, 150);
+                    p.R(x, y, 2, 2, on ? Pal.NeonRed : 0x4A1418);
+                }
             }
         }
 
@@ -222,21 +228,172 @@ namespace ClaudeTogether
             if (t.Kind == BankThing.VaultDoor)
             {
                 RoomThing tt = t; double open = bank.VaultOpen;
+                Sprite wall = RoomSprite("bankvaultmouth", delegate { return VaultMouth(tt); });
+                int sx = g.X(t.I0, t.J0) - wall.Ax, sy = g.Y(t.I0, t.J0, 0) - wall.Ay;
+                items.Add(Mk(ItemKind.Prop, box, sx, sy, sx + wall.Bmp.Width, sy + wall.Bmp.Height, delegate(Px p) { p.G.DrawImageUnscaled(wall.Bmp, sx, sy); }));
+                // the door itself, in front of the wall: it swings out over the floor
                 int x0 = g.X(t.I0 - 0.9, t.J1) - 6, x1 = g.X(t.I1 + 0.2, t.J0) + 6, y0 = g.Y(t.I0, t.J0, 46), y1 = g.Y(t.I1, t.J1 + 1.2, 0) + 6;
-                items.Add(Mk(ItemKind.Prop, box, x0, y0, x1, y1, delegate(Px p) { VaultDoorPicture(p, g, tt, open); }));
+                items.Add(Mk(ItemKind.Prop, new Box3(t.I0, t.I1, t.J1, t.J1 + 0.2, 0, t.Z1), x0, y0, x1, y1, delegate(Px p) { VaultDoorPicture(p, g, tt, open); }));
+                return true;
+            }
+            if (t.Kind == BankThing.GlassDoor)
+            {
+                RoomThing tt = t; double slid = bank.OfficeDoor * (t.I1 - t.I0 - 0.08);
+                // the frame stays: two posts and the head of the opening
+                items.Add(MkBox(g, ItemKind.Prop, new Box3(t.I0, t.I1, t.J0, t.J1, 30, 33), delegate(Px p)
+                {
+                    Point a = g.Pt(tt.I0, tt.CJ, 31), b = g.Pt(tt.I1, tt.CJ, 31);
+                    g.Line(a.X, a.Y, b.X, b.Y, C(Ramp.Steel, 3), 3);
+                }));
+                items.Add(MkBox(g, ItemKind.Prop, new Box3(t.I0 - slid, t.I1 - slid, t.J1, t.J1 + 0.04, 0, 29), delegate(Px p)
+                {
+                    double from = tt.I0 - slid, to = tt.I1 - slid, across = tt.J1;
+                    Func<double, double, Point> at = delegate(double s, double z) { return g.Pt(s, across, z); };
+                    Glaze(p.G, C(Ramp.Glass, 2), 66, at(from, 29), at(to, 29), at(to, 1), at(from, 1));
+                    foreach (double s in new[] { from, to }) g.Line(at(s, 0).X, at(s, 0).Y, at(s, 29).X, at(s, 29).Y, C(Ramp.Steel, 3), 2);
+                    g.Line(at(from, 29).X, at(from, 29).Y, at(to, 29).X, at(to, 29).Y, C(Ramp.Steel, 3), 2);
+                    g.Line(at(from, 2).X, at(from, 2).Y, at(to, 2).X, at(to, 2).Y, C(Ramp.Steel, 2), 3);
+                    Point h0 = at(to - 0.18, 17), h1 = at(to - 0.18, 9);
+                    g.Line(h0.X, h0.Y, h1.X, h1.Y, C(Ramp.Yellow, 3), 2);                                          // the handle
+                    g.Line(at(from + 0.2, 25).X, at(from + 0.2, 25).Y, at(from + 0.55, 15).X, at(from + 0.55, 15).Y, Pal.Light(C(Ramp.Glass, 3), 0.5), 1);
+                }));
+                return true;
+            }
+            if (t.Kind == BankThing.Atm || t.Kind == BankThing.Copier)
+            {
+                RoomThing tt = t; BankLife life = bank; AnimFrame frame = f;
+                Sprite s = RoomSprite("bank" + t.Kind + "_" + t.Seed, delegate { return MakeBankThing(tt); });
+                int sx = g.X(t.I0, t.J0) - s.Ax, sy = g.Y(t.I0, t.J0, 0) - s.Ay;
+                items.Add(Mk(ItemKind.Prop, box, sx - 8, sy - 6, sx + s.Bmp.Width + 8, sy + s.Bmp.Height + 6, delegate(Px p)
+                {
+                    p.G.DrawImageUnscaled(s.Bmp, sx, sy);
+                    if (tt.Kind == BankThing.Atm) CashMachineLive(p, g, life, tt, frame); else CopierLive(p, g, tt, frame);
+                }));
                 return true;
             }
             return false;
         }
 
-        /// <summary>The round steel door of the vault in its frame; its wheel turns first, then it swings out on the hinge at its left.</summary>
+        /// <summary>
+        /// The screen and the slots of a cash machine (its front is the side towards +i). Nobody there: the screen rolls a slow band. Somebody there: the card goes in,
+        /// the secret number is typed, the machine works, the notes come out and last the card.
+        /// </summary>
+        static void CashMachineLive(Px p, Iso g, BankLife bank, RoomThing t, AnimFrame f)
+        {
+            double face = t.I1 + 0.8 / 24.0, left = t.J1 - 4.0 / 24.0, right = t.J0 + 4.0 / 24.0, wide = left - right;
+            RoomPerson user = bank.People.Find(delegate(RoomPerson q) { return q.Arrived && !q.Leaving && Math.Abs(q.J - t.CJ) < 0.3 && q.I < 1.6 && (q.State == "atm" || q.Guest != null); });
+            Func<double, double, Point> at = delegate(double along, double z) { return g.Pt(face, left - along * wide, z); };           // along: 0 at the left of the screen, 1 at the right
+            Action<double, double, double, double, int> bar = delegate(double a, double b, double z0, double z1, int rgb) { g.Poly(rgb, at(a, z1), at(b, z1), at(b, z0), at(a, z0)); };
+            if (user == null)
+            {
+                double roll = (f.Ms / 90 + t.Seed * 13) % 40 / 40.0;
+                bar(0.1, 0.9, 14 + roll * 4, 14.8 + roll * 4, 0xE8FFF8);
+                bar(0.2, 0.8, 17.6, 18.4, C(Ramp.Blue, 1));
+                return;
+            }
+            double since = user.Stood, left_ = user.Wait;
+            bar(0.0, 1.0, 13.5, 19, C(Ramp.Blue, 1));
+            double cardJ = t.J1 - 5.2 / 24.0;
+            Action<double> card = delegate(double stick)                                                         // the card standing out of its slot
+            {
+                if (stick <= 0.01) return;
+                double to = t.I1 + (0.6 + stick * 4) / 24.0;
+                g.Poly(C(Ramp.White, 3), g.Pt(t.I1 + 0.6 / 24, cardJ - 0.05, 11.4), g.Pt(to, cardJ - 0.05, 11.4), g.Pt(to, cardJ + 0.05, 11.4), g.Pt(t.I1 + 0.6 / 24, cardJ + 0.05, 11.4));
+                Point tip = g.Pt(to, cardJ, 11.4); p.R(tip.X - 1, tip.Y - 1, 2, 2, C(Ramp.Yellow, 3));
+            };
+            if (since < 1.4)
+            {
+                card(1 - since / 1.4);
+                bar(0.25, 0.75, 16, 17, 0xE8FFF8);
+                bar(0.4, 0.6, 14.2, 15, C(Ramp.Yellow, 3));
+            }
+            else if (since < 3.6 || left_ <= 0)
+            {
+                int typed = Math.Min(4, (int)((since - 1.4) / 0.5) + 1);
+                bar(0.15, 0.85, 17.2, 18, 0xA8D8FF);
+                for (int k = 0; k < typed; k++) { Point dot = at(0.2 + k * 0.2, 15); p.R(dot.X - 1, dot.Y - 1, 2, 2, 0xFFFFFF); }
+                if (f.Ms / 160 % 2 == 0) { Point key = g.Pt(t.I1 + 2.6 / 24, t.J0 + (6 + (f.Ms / 320 % 3) * 3) / 24.0, 10.4); p.R(key.X - 1, key.Y - 1, 2, 1, C(Ramp.Yellow, 3)); }
+            }
+            else if (left_ > 2.8)
+            {
+                for (int k = 0; k < 5; k++) bar(0.12 + k * 0.16, 0.22 + k * 0.16, 15.4, 16.8, (f.Ms / 150) % 5 == k ? 0xFFFFFF : C(Ramp.Sea, 2));
+            }
+            else
+            {
+                bar(0.15, 0.85, 14.4, 18.2, C(Ramp.Green, 1));
+                bar(0.3, 0.7, 15.8, 16.8, 0xFFFFFF);
+                if (left_ > 1.0)
+                {
+                    double come = Math.Min(1, (2.8 - left_) / 0.9), to = t.I1 + (0.4 + come * 5.5) / 24.0;         // the notes slide out of the lower slot
+                    for (int k = 0; k < 2; k++)
+                        g.Poly(C(Ramp.Green, 3 - k), g.Pt(t.I1 + 0.4 / 24, t.J0 + (3.6 + k * 0.7) / 24, 5 - k * 0.7), g.Pt(to, t.J0 + (3.6 + k * 0.7) / 24, 5 - k * 0.7),
+                               g.Pt(to, t.J0 + (7.4 + k * 0.7) / 24, 5 - k * 0.7), g.Pt(t.I1 + 0.4 / 24, t.J0 + (7.4 + k * 0.7) / 24, 5 - k * 0.7));
+                }
+                else card(1 - left_);
+            }
+        }
+
+        /// <summary>The copier at work every so often: the light runs to and fro under the glass, sheets come out into the tray, the little lamp blinks.</summary>
+        static void CopierLive(Px p, Iso g, RoomThing t, AnimFrame f)
+        {
+            long turn = f.Ms % 11000;
+            double h = t.Z1, deep = (t.J1 - t.J0) * 24, len = (t.I1 - t.I0) * 24;
+            if (turn >= 6500) return;                                                                            // resting
+            double sweep = (turn % 1300) / 1300.0, along = sweep < 0.5 ? sweep * 2 : 2 - sweep * 2;
+            double i = t.I0 + (2 + along * (len - 11)) / 24.0;
+            Point a = g.Pt(i, t.J0 + 1.5 / 24, h + 0.9), b = g.Pt(i, t.J0 + (deep - 2.5) / 24, h + 0.9);
+            LampGlow(p.G, (a.X + b.X) / 2, (a.Y + b.Y) / 2, 8, 130);
+            g.Line(a.X, a.Y, b.X, b.Y, 0x9CFFC8, 2);
+            double out_ = (turn % 1300) / 1300.0, edge = t.I1 + (-1.5 + out_ * 5) / 24.0;                          // a sheet on its way into the tray
+            g.Poly(C(Ramp.White, 3), g.Pt(t.I1 - 2.0 / 24, t.J0 + 3.0 / 24, 11.8), g.Pt(edge, t.J0 + 3.0 / 24, 11.8), g.Pt(edge, t.J0 + (deep - 4) / 24, 11.8), g.Pt(t.I1 - 2.0 / 24, t.J0 + (deep - 4) / 24, 11.8));
+            Point lamp = g.Pt(t.I0 + (len - 4.8) / 24, t.J0 + (deep - 1.2) / 24, h + 0.4);
+            if (turn / 220 % 2 == 0) p.R(lamp.X - 1, lamp.Y - 1, 2, 2, Pal.NeonYellow);
+        }
+
+        /// <summary>
+        /// The front wall of the vault where its door is: as high as the rest, with a round mouth the door fits and a collar of steel with bolts round it. It is put
+        /// together of upright slices a pixel wide, so the mouth shows the thickness of the wall.
+        /// </summary>
+        static Sprite VaultMouth(RoomThing t)
+        {
+            double w = (t.I1 - t.I0) * 24, v = (t.J1 - t.J0) * 24, h = t.Z1;
+            const double zc = 18, mouth = 17.2, collar = 20.4;
+            double mid = w / 2;
+            RayScene s = new RayScene();
+            RMat concrete = RMat.Of(Ramp.Concrete), cap = RMat.Of(Ramp.Stone), steel = RMat.Of(Ramp.Steel), bolt = RMat.Of(Ramp.Steel, -1);
+            concrete.NoOutline = cap.NoOutline = true;
+            for (double u = 0; u < w - 0.01; u += 1)
+            {
+                double to = Math.Min(w, u + 1), d = Math.Abs((u + to) / 2 - mid);
+                double inner = d < mouth ? Math.Sqrt(mouth * mouth - d * d) : -1, outer = d < collar ? Math.Sqrt(collar * collar - d * d) : -1;
+                if (inner < 0) s.Box(concrete, u, to, 0, v, 0, h - 2);
+                else
+                {
+                    if (zc - inner > 0.05) s.Box(concrete, u, to, 0, v, 0, zc - inner);
+                    if (zc + inner < h - 2) s.Box(concrete, u, to, 0, v, zc + inner, h - 2);
+                }
+                s.Box(cap, u, to, -0.4, v + 0.4, h - 2, h);
+                if (outer < 0) continue;
+                double low = Math.Max(0, zc - outer), high = Math.Min(h - 2, zc + outer);
+                if (inner < 0) s.Box(steel, u, to, v, v + 1.2, low, high);
+                else
+                {
+                    if (zc - inner > low + 0.05) s.Box(steel, u, to, v, v + 1.2, low, zc - inner);
+                    if (high > zc + inner + 0.05) s.Box(steel, u, to, v, v + 1.2, zc + inner, high);
+                }
+            }
+            for (int k = 0; k < 12; k++)
+            {
+                double a = k * Math.PI / 6 + Math.PI / 12, u = mid + Math.Cos(a) * (mouth + collar) / 2, z = zc + Math.Sin(a) * (mouth + collar) / 2;
+                if (z > 0.5 && z < h - 3) s.Box(bolt, u - 0.8, u + 0.8, v + 1.2, v + 1.8, z - 0.8, z + 0.8);
+            }
+            return s.Render(true);
+        }
+
+        /// <summary>The round steel door of the vault; its wheel turns first, then it swings out on the hinge at its left.</summary>
         static void VaultDoorPicture(Px p, Iso g, RoomThing t, double open)
         {
-            double j = t.J1 - 0.02, width = (t.I1 - t.I0) * 24, ac = width / 2, zc = 18, radius = 17;
-            // the frame: two pillars and a heavy beam over them
-            g.Box(t.I0 - 0.04, t.J0, 0, 0.16, t.J1 - t.J0, 36, Ramp.Steel);
-            g.Box(t.I1 - 0.12, t.J0, 0, 0.16, t.J1 - t.J0, 36, Ramp.Steel);
-            g.Box(t.I0 - 0.04, t.J0, 35, t.I1 - t.I0 + 0.08, t.J1 - t.J0, 4, Ramp.Steel);
+            double j = t.J1 + 0.02, width = (t.I1 - t.I0) * 24, ac = width / 2, zc = 18, radius = 17.2;
             double swing = Math.Max(0, open - 0.25) / 0.75 * 1.45, hinge = ac - radius;
             Func<double, double, double, Point> at = delegate(double a, double z, double thick)
             {
@@ -341,10 +498,12 @@ namespace ClaudeTogether
                         s.Box(steel, 1, w - 1, 1.5, v - 1.5, 18, 19.5);
                         s.Box(RMat.Lamp(0xFFF4C0), 3.5, w - 3.5, 3.5, v - 3.5, 19.5, 20.4);
                         s.Box(dark, 3.5, w - 3.5, v - 2, v - 1.6, 7, 8.2); s.Box(white, 5, w - 5, v - 1.7, v - 1.2, 4.5, 7.4);
-                        Sprite sp = s.Render(true);
-                        string label = Loc.T("QUEUE");
-                        FaceText(sp, label, Math.Max(0.5, w / 2 - PixelFont.Width(label) / 2.0), v - 1.5, 16, 0xFFF4D0, 1, false);
-                        return sp;
+                        // the face of it: a little lit screen with the picture of a ticket, and a round button
+                        s.Box(dark, 2.6, w - 2.6, v - 2, v - 1.5, 10.4, 17);
+                        s.Box(RMat.Lamp(0x8CD8FF), 3.4, w - 3.4, v - 1.5, v - 1.2, 11.2, 16.2);
+                        s.Box(white, 4.6, w - 4.6, v - 1.2, v - 0.9, 12.2, 15.2); s.Box(red, 5.4, w - 5.4, v - 0.9, v - 0.7, 13.3, 14.1);
+                        s.Sphere(gold, w / 2, v - 1.6, 9, 1.1);
+                        break;
                     }
                 case BankThing.Desk:
                     s.Shadow(w / 2 + 1, v / 2 + 2, w / 2 + 1, v / 2 + 1);

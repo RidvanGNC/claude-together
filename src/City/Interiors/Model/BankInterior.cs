@@ -8,19 +8,21 @@ namespace ClaudeTogether
     {
         public const int Counter = 1, Atm = 2, Seat = 3, SeatBack = 4, Kiosk = 5, Desk = 6, Chair = 7, GlassI = 8, GlassJ = 9, VaultWallI = 10, VaultWallJ = 11, VaultDoor = 12,
                          Boxes = 13, VaultTable = 14, Booth = 15, BossDesk = 16, Cabinet = 17, Plant = 18, Water = 19, Gate = 20,
-                         SteelFiles = 21, Sideboard = 22, BinderShelf = 23, GlassCabinet = 24, Copier = 25, ArchiveBoxes = 26, PaperDesk = 27, PaperPile = 28;
+                         SteelFiles = 21, Sideboard = 22, BinderShelf = 23, GlassCabinet = 24, Copier = 25, ArchiveBoxes = 26, PaperDesk = 27, PaperPile = 28, GlassDoor = 29;
         public const int Window = 101, Sign = 102, Display = 103, Clock = 104, Poster = 105, AtmSign = 106, Camera = 107;
     }
 
     /// <summary>
     /// The bank branch (docs/rework/08-ic-mekanlar.md), 16 by 12 tiles. The way in is in the front wall; the cash machines stand along the left wall, rows of seats and the
-    /// ticket machine before the glass counter with its four windows, the advisers' desks on the right, the manager's glass room in the near right corner, and the vault
-    /// with its round door in the far right corner, the booth for looking into a safe deposit box beside it.
+    /// ticket machine before the glass counter with its four windows, the advisers' desks on the right, the manager's glass room with its glass door in the near right
+    /// corner, and the vault behind its high wall with the round door in the far right corner, the booth for looking into a safe deposit box beside it.
     /// </summary>
     static class BankInterior
     {
         public const double DoorFrom = 6.6, DoorTo = 8.8;
         public const double VaultFrontJ = 4.35, VaultDoorFrom = 13.0, VaultDoorTo = 14.8;
+        public const int VaultHigh = 40;
+        public const double OfficeDoorFrom = 14.35, OfficeDoorTo = 15.45, OfficeDoorJ = 8.4;      // the glass door of the manager's room
         public static readonly double[] WindowI = { 2.6, 4.6, 6.6, 8.6 };
 
         public static Interior Make()
@@ -91,9 +93,12 @@ namespace ClaudeTogether
                 r.Spot("advice", i + 0.7, 6.95, i + 0.7, 7.6, Heading.North, true);
             }
 
-            // the manager's room behind glass in the near right corner (its door at the right end of its far wall)
+            // the manager's room behind glass in the near right corner (its glass door near the right end of its far wall)
             r.Add(BankThing.GlassJ, 11.15, 8.4, 11.3, 12.0, 30);
-            r.Add(BankThing.GlassI, 11.3, 8.4, 14.0, 8.55, 30);
+            r.Add(BankThing.GlassI, 11.3, OfficeDoorJ, OfficeDoorFrom, OfficeDoorJ + 0.15, 30);
+            r.Add(BankThing.GlassI, OfficeDoorTo, OfficeDoorJ, 16.0, OfficeDoorJ + 0.15, 30);
+            r.Add(BankThing.GlassDoor, OfficeDoorFrom, OfficeDoorJ, OfficeDoorTo, OfficeDoorJ + 0.15, 30).Solid = false;
+            r.Spot("look", 13.45, 7.7, 13.45, 7.7, Heading.North, false);             // where the manager stands to look over the advisers
             r.Add(BankThing.BossDesk, 12.5, 9.9, 14.4, 10.7, 14);
             r.Add(BankThing.Chair, 13.15, 9.1, 13.75, 9.22, 18).Solid = false;
             r.Add(BankThing.Cabinet, 15.35, 9.2, 15.95, 10.9, 24);
@@ -101,10 +106,10 @@ namespace ClaudeTogether
             r.Spot("boss", 13.45, 9.45, 14.9, 9.45, Heading.South, true);
 
             // the vault: concrete walls, the round door in its front, the boxes, a table, the booth outside
-            r.Add(BankThing.VaultWallJ, 11.0, 0.0, 11.2, VaultFrontJ + 0.15, 30);
-            r.Add(BankThing.VaultWallI, 11.2, VaultFrontJ, VaultDoorFrom, VaultFrontJ + 0.15, 17);          // cut low, so one looks into the vault
-            r.Add(BankThing.VaultWallI, VaultDoorTo, VaultFrontJ, 16.0, VaultFrontJ + 0.15, 17);
-            r.Add(BankThing.VaultDoor, VaultDoorFrom, VaultFrontJ, VaultDoorTo, VaultFrontJ + 0.15, 36);
+            r.Add(BankThing.VaultWallJ, 11.0, 0.0, 11.2, VaultFrontJ + 0.15, VaultHigh);
+            r.Add(BankThing.VaultWallI, 11.2, VaultFrontJ, VaultDoorFrom, VaultFrontJ + 0.15, VaultHigh);
+            r.Add(BankThing.VaultWallI, VaultDoorTo, VaultFrontJ, 16.0, VaultFrontJ + 0.15, VaultHigh);
+            r.Add(BankThing.VaultDoor, VaultDoorFrom, VaultFrontJ, VaultDoorTo, VaultFrontJ + 0.15, VaultHigh);
             r.Add(BankThing.Boxes, 11.3, 0.05, 15.9, 0.6, 38);
             r.Add(BankThing.VaultTable, 12.1, 1.7, 13.3, 2.4, 11);
             r.Add(BankThing.Booth, 9.55, 0.4, 10.75, 1.9, 34);
