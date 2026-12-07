@@ -44,6 +44,9 @@ namespace ClaudeTogether
             Add("vexlo", "Vexlo Media", BrandSector.Media, 0xE23D6D, 0x1B1B28, BrandMark.Bars, none + "; nearest names: Vexom Media, Vexteo Media Group, Vexo Africa");
             Add("solvane", "Solvane Energy", BrandSector.Energy, 0xF2A900, 0x1E6091, BrandMark.Circle, none + "; nearest names: Solvent Energy, SOLV Energy");
             Add("marnova", "Marnova Lines", BrandSector.Shipping, 0x0B3C5D, 0xD9B310, BrandMark.Wave, none + "; nearest names: Marinova Freight, Nova Lines");
+            Add("corvessa", "Corvessa Line", BrandSector.Shipping, 0x8E2C2C, 0xE8E4D8, BrandMark.Ring, none + "; searched 'Corvessa shipping line container company': no line of this name");
+            Add("talvenor", "Talvenor", BrandSector.Shipping, 0x2F7A4D, 0xF4F1E6, BrandMark.Triangle, none + "; searched 'Talvenor shipping container line': nearest is T.V.L. Container Line, clearly different");
+            Add("ostravel", "Ostravel Cargo", BrandSector.Shipping, 0xD87A1E, 0x1B1B28, BrandMark.Star, none + "; searched 'Ostravel cargo shipping company': no company of this name, the nearest is a transport firm of Ostrava");
             Add("kestrion", "Kestrion Motors", BrandSector.Cars, 0x8C1C13, 0xBFC0C0, BrandMark.Triangle, none + "; nearest names: Kestrels Motor Company (a used car dealer), Kepler Motors");
             Add("valtessa", "Valtessa", BrandSector.Beauty, 0x7A1F2B, 0xE9E2D0, BrandMark.Ring, none + "; searched for 'Valtessa barber shop': only unrelated shops with other names");
             Add("dorvane", "Dorvane Auto", BrandSector.Cars, 0x1F4E79, 0xD8D8D8, BrandMark.Hex, none + "; searched for 'Dorvane auto gallery car dealer': no dealer of this name, only others called Auto Gallery");

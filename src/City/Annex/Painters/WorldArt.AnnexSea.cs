@@ -24,7 +24,8 @@ namespace ClaudeTogether
             double q = SeaSheet.Quay, lo = -annexSheet.Margin, hi = annexSheet.Size + annexSheet.Margin;
             double d0 = SeaSheet.DeckI0, d1 = SeaSheet.DeckI1, end = SeaSheet.DeckJ1;
             int coping = Pal.C(Ramp.Stone, 3), wall = Pal.C(Ramp.Stone, 1), joint = Pal.C(Ramp.Stone, 0), plank = Pal.C(Ramp.Wood, 1), wood = Pal.C(Ramp.Wood, 2), pile = Pal.C(Ramp.Wood, 0);
-            foreach (double[] span in new[] { new[] { lo, d0 }, new[] { d1, hi } })
+            PortMarks(g, p);
+            foreach (double[] span in new[] { new[] { lo, d0 }, new[] { d1, (double)SeaSheet.PortI0 }, new[] { (double)SeaSheet.PortI1, hi } })
             {
                 g.Poly(wall, g.Pt(span[0], q, 0), g.Pt(span[1], q, 0), g.Pt(span[1], q, -8), g.Pt(span[0], q, -8));
                 for (double i = Math.Ceiling(span[0]); i < span[1]; i += 1) g.Line(g.X(i, q), g.Y(i, q, 0), g.X(i, q), g.Y(i, q, -8), joint, 1);
@@ -50,6 +51,7 @@ namespace ClaudeTogether
                 for (int j = (int)q; j < hi; j++)
                 {
                     if (i >= SeaSheet.DeckI0 - 1 && i < SeaSheet.DeckI1 && j < SeaSheet.DeckJ1) continue;
+                    if (SeaSheet.OnPort(i + 0.5, j + 0.5)) continue;
                     int h = City.Hash(i, j, 9911);
                     double a = i + (h % 7) / 7.0, b = j + ((h / 7) % 7) / 7.0;
                     int x = g.X(a, b), y = g.Y(a, b, 0);
@@ -60,7 +62,7 @@ namespace ClaudeTogether
                     if (h % 11 == 0 && Math.Sin(seconds * 2.3 + h % 31) > 0.9) p.R(x + 2, y - 2, 2, 1, white);
                 }
             // foam that laps at the wall of the quay
-            for (double i = lo; i < hi; i += 0.6)
+            for (double i = lo; i < SeaSheet.PortI0; i += 0.6)
             {
                 if (i > SeaSheet.DeckI0 - 0.3 && i < SeaSheet.DeckI1) continue;
                 double w = Math.Sin(seconds * 1.4 + i * 2.7);
@@ -73,6 +75,7 @@ namespace ClaudeTogether
                     int x = g.X(SeaSheet.DeckI1 + 0.5, t.CentreJ), y = g.Y(SeaSheet.DeckI1 + 0.5, t.CentreJ, -6);
                     for (int k = 0; k < 7; k++) p.RA(x - 3 + (int)(Math.Sin(seconds * 3 + k * 1.7 + t.CentreJ) * 2), y + k * 3, 6 - k / 2, 1, Pal.LampLight, 130 - k * 15);
                 }
+            PortGroundLive(p, g, seconds);
             // the wake
             long n = FerryShow.Current(seconds);
             Ferry ferry = FerryShow.At(n, seconds);
@@ -107,11 +110,12 @@ namespace ClaudeTogether
                 {
                     case AnnexKind.Tree: case AnnexKind.Bench: case AnnexKind.Lamp: case AnnexKind.FlowerBed: case AnnexKind.Fountain: SquareThing(items, g, t, seconds, f); break;
                     case AnnexKind.Stall: case AnnexKind.TableSet: FoodItem(items, g, t, seconds, f); break;
-                    default: SeaThing(items, g, t, seconds, f); break;
+                    default: if (!PortItem(items, g, t, seconds, f)) SeaThing(items, g, t, seconds, f); break;
                 }
             }
             for (int k = 0; k < SeaShow.RoadCars; k++) SiteCarItem(items, g, SeaShow.RoadCar(k, seconds), f);
             FerryItems(items, g, seconds, f);
+            PortItems(items, g, seconds, f);
             SeaLife(items, g, seconds, f);
             AnnexWalkersOf(items, g, seconds, sheet.Walkers);
         }

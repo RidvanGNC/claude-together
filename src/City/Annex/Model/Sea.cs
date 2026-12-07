@@ -26,7 +26,7 @@ namespace ClaudeTogether
 
         public override string Id { get { return "sea"; } }
         public override string Title { get { return "Sea front"; } }
-        public override string Blurb { get { return "A ferry pier on the water, with its hall, tea tables and a lighthouse"; } }
+        public override string Blurb { get { return "A ferry pier with its hall, a lighthouse and a great cargo port where ships come and go"; } }
         public override int Size { get { return Dim; } }
         public override double RoadA { get { return 24; } }
         public override double ShoreJ { get { return Quay; } }
@@ -97,10 +97,11 @@ namespace ClaudeTogether
             BuildMore();
         }
 
-        // the east half is kept for the port (phase 18)
+        // the east half: the promenade along the water and the cargo port
         void BuildMore()
         {
-            Fill(27, 32, Dim, (int)Quay, AnnexGround.Pavement);
+            Fill(27, 32, PortI0, (int)Quay, AnnexGround.Pavement);
+            PortGround();
             Trees(30, 3, 94, 20, 4, 3);
         }
 

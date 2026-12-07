@@ -45,6 +45,19 @@ for ($k = 0; $k -lt 20; $k++) { Compose }
 "20 pictures of the map: $($watch.ElapsedMilliseconds) ms"
 At 21.5 45; Pan 14 44 1; Shot 'pier-night'
 At 21.5 45; Pan 28 56 0; Shot 'far-night'
+# the port: a container ship (comes, lies, leaves), a tanker and a bulk carrier
+At 12 30; Pan 50 70 0; Shot 'port-coming'
+At 12 82; Pan 50 62 0; Shot 'port-tugs'
+At 12 200; Pan 58 56 0; Shot 'port-working'
+At 12 200; Pan 54 54 1; Shot 'port-near'
+At 12 200; Pan 52 70 1; Shot 'port-aft'
+At 12 440; Pan 50 66 0; Shot 'port-leaving'
+At 12 680; Pan 56 60 1; Shot 'port-tanker'
+At 12 1640; Pan 54 58 1; Shot 'port-bulk'
+At 21.5 200; Pan 58 56 0; Shot 'port-night'
+Pan 58 56 0; $watch.Restart()
+for ($k = 0; $k -lt 20; $k++) { At 12 (200 + $k * 0.07); Compose }
+"20 pictures of the port: $($watch.ElapsedMilliseconds) ms"
 foreach ($spec in @(@(8, 44, 'landing'), @(8, 64, 'boarding'), @(22, 10, 'night'))) {
   At $spec[0] $spec[1]
   $v.ShowRoom('pier:0'); $v.Simulate(40); Shot ("inside-" + $spec[2])

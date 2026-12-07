@@ -249,10 +249,14 @@ Araştırma kaynakları: Auckland iskele tasarım kuralları (https://AT.govt.nz
 
 Araştırma: konteyner terminali düzeni (rıhtım, gemiden-kıyıya vinçler, saha (yard) ve yığınlar, RTG ya da straddle taşıyıcılar, reach stacker, gate (tır kapısı) ve kuyruk, gümrük, bakım atölyesi, ofisler), gemi türleri (konteyner, dökme yük, tanker, RO-RO, römorkör, kılavuz botu), konteyner boyutları (20/40 ft), renk ve hat işaretleri, personel (vinç operatörü, kilitleme, yaya güvenliği, kılavuz kaptan).
 
-- **18a – Rıhtım ve gemiler**: büyük konteyner gemisi (yüzlerce konteyner), dökme yük gemisi, tanker, römorkörler; **gemiler çizelgeyle gelir, yanaşır, yük alır verir, ayrılır** (saf zaman fonksiyonu; tek yanaşma yeri tek gemi); su, dalga, gece ışıkları.
+- **18a – Rıhtım ve gemiler** (yapıldı): büyük konteyner gemisi (yüzlerce konteyner), dökme yük gemisi, tanker, römorkörler; **gemiler çizelgeyle gelir, yanaşır, yük alır verir, ayrılır** (saf zaman fonksiyonu; tek yanaşma yeri tek gemi); su, dalga, gece ışıkları.
 - **18b – Konteyner alanı**: devasa **gemi–kıyı vinçleri** (kolu iner, yük alır), saha içinde yığınlar (uydurma hatların renkli konteynerleri), **devasa konteyner taşıma makineleri** (RTG, straddle, reach stacker), konteyner çift raylı ve tekerli taşıyıcılar.
 - **18c – Kara bağlantısı ve insanlar**: tır giriş kapısı ve kuyruğu, tartı, gümrük, kamyon ve tırlar (konteyner römorklu), depolar, ofis ve kontrol kulesi, personel (vinç operatörü, işçi, güvenlik, kaptan, kılavuz) ve ortak koruyucu giyim (`Casting` yeni türler).
 - Hız: yüzlerce konteyner tek tek çizilmez; bloklar halinde sprite'lanır, hareket eden yalnız seçilen parçalardır.
+
+**Yapılanlar 18a (2026-12-07):** Deniz haritasının doğusuna denize doğru **yük limanı rıhtımı** (`SeaSheet.PortI0`, batı kenarı yanaşma yeri): babalar, projektör direkleri, tanker dolum kolu. Tek yanaşma yeri; 480 saniyede bir sırayla **konteyner gemisi, dökme yük gemisi, konteyner gemisi, tanker** güneyden gelir, **iki römorkör ve kılavuz botu** eşliğinde yanaşır, halat verilir, römorkörler çekilip gider, gemi iş görür (dökme yük gemisinin ambar kapakları açılır, tankere dolum kolu uzanır), römorkörler döner, gemi geri geri açılır (`PortShow`, saf zaman fonksiyonu). Dört uydurma hat (Marnova, Corvessa, Talvenor, Ostravel; adları önce aratıldı). Testler: `tests/PortTests.cs`; görüntü: `tools/dev/sea.ps1`. Konteynerlerin yüklenip boşaltılması vinçlerle 18b'de.
+
+Araştırma kaynakları: liman terminali düzeni ve ekipman (https://porteconomicsmanagement.org/pemp/contents/part6/container-terminal-design-equipment/), gemi–kıyı vinci (https://en.wikipedia.org/wiki/Container_crane), kılavuz ve römorkörle yanaşma (https://www.marineinsight.com/a-detailed-explanation-of-how-a-ship-is-manoeuvered-to-a-port/, https://pla.co.uk/sites/default/files/2024-11/PLA-Ship-Towage-Code-of-Practice.pdf), personel ve koruyucu giyim (https://hsa.ie/your_industry/docks/hazards_in_ports_and_docks/container_terminals/).
 
 ## Faz 19 – Hayvan motoru (L)
 

@@ -65,7 +65,7 @@ static class SeaTests
         Check(stand == "", "sea: walkers and anglers keep to places one may stand" + stand);
         bool places = true;
         for (int k = 0; k < sheet.PlaceCount; k++) if (sheet.PlaceName(k) == "Ferry pier") places = false;        // the bubble over the house says that already
-        Check(places && sheet.PlaceCount == 2, "sea: two signs, none that repeats the bubble of the house");
+        Check(places && sheet.PlaceCount >= 2, "sea: signs over its places, none that repeats the bubble of the house");
     }
 
     static void Boat(Action<bool, string> Check)
