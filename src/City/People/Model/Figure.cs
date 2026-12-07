@@ -277,6 +277,13 @@ namespace ClaudeTogether
                 }
             }
             if (pose == PoseKind.Whistle) f.Ball("whistle", 0xF2C84A, k.Hand[0] + new P3(0.35, 0.35, 0.35), 0.48);
+            if (pose == PoseKind.Scissors)
+            {
+                f.Limb("blade", 0xD4D8DE, k.Hand[1], k.Hand[1] + new P3(0.9, 0.12, 0.7), 0.16, 0.1); f.Limb("blade", 0xC0C4CA, k.Hand[1], k.Hand[1] + new P3(0.9, -0.12, 0.7), 0.16, 0.1);
+                f.Limb("comb", 0x2A2A30, k.Hand[0], k.Hand[0] + new P3(0.7, 0, 0.1), 0.2, 0.2);
+            }
+            if (pose == PoseKind.Razor) f.Limb("blade", 0xE4E8EE, k.Hand[1], k.Hand[1] + new P3(0.8, 0, 0.3), 0.18, 0.12);
+            if (pose == PoseKind.Towel) f.Limb("towel", 0xF4F4F0, k.Hand[0] + new P3(0.3, 0, 0), k.Hand[1] + new P3(0.3, 0, 0), 0.8, 0.8);
             if (look.Pack >= 0) f.Slab("pack", look.Pack, k.Pelvis + (k.Chest - k.Pelvis) * 0.42 + new P3(-b.Depth * 1.45, 0, 0), b.Depth * 0.55, b.Shoulder * 0.72, k.Chest + new P3(-b.Depth * 1.45, 0, -0.3), b.Depth * 0.5, b.Shoulder * 0.66);
         }
 

@@ -61,9 +61,9 @@ namespace ClaudeTogether
     {
         static readonly WearSlot[] SlotOrder = { WearSlot.Head, WearSlot.Top, WearSlot.Bottom, WearSlot.Shoes };
         static readonly PoseKind[] PoseOrder = { PoseKind.Stand, PoseKind.Walk, PoseKind.Run, PoseKind.Sit, PoseKind.Carry, PoseKind.Cheer, PoseKind.Fold, PoseKind.Bow, PoseKind.Prostrate,
-            PoseKind.Kneel, PoseKind.KneelRight, PoseKind.KneelLeft, PoseKind.Lie, PoseKind.SitUp, PoseKind.Dig, PoseKind.Swim, PoseKind.Clap, PoseKind.Scarf, PoseKind.ArmsUp, PoseKind.Whistle };
+            PoseKind.Kneel, PoseKind.KneelRight, PoseKind.KneelLeft, PoseKind.Lie, PoseKind.SitUp, PoseKind.Dig, PoseKind.Swim, PoseKind.Clap, PoseKind.Scarf, PoseKind.ArmsUp, PoseKind.Whistle, PoseKind.Scissors, PoseKind.Razor, PoseKind.Towel };
         static readonly string[] PoseNames = { "Standing", "Walking", "Runs", "Sitting", "Carrying", "Cheering", "At prayer: standing", "At prayer: bowing", "At prayer: prostrate",
-            "At prayer: sitting", "Greeting to the right", "Greeting to the left", "Lying", "Sitting on the ground", "Digging", "Swimming", "Clapping", "Holding a scarf up", "Arms up", "Whistling" };
+            "At prayer: sitting", "Greeting to the right", "Greeting to the left", "Lying", "Sitting on the ground", "Digging", "Swimming", "Clapping", "Holding a scarf up", "Arms up", "Whistling", "Cutting hair", "Shaving", "Holding a towel" };
 
         CharacterStore store;
         CharacterLook look = Outfitter.Make(1, BodyKind.Man, Setting.Street);

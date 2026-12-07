@@ -5,7 +5,7 @@ using System.Collections.Generic;
 namespace ClaudeTogether
 {
     /// <summary>What a made-up company does (decides where its name and colours are used).</summary>
-    enum BrandSector { Fuel, Food, Coffee, Bank, Tech, Hotel, Media, Energy, Shipping, Cars, Bus, Rail, Retail, Holding, Health }
+    enum BrandSector { Fuel, Food, Coffee, Bank, Tech, Hotel, Media, Energy, Shipping, Cars, Bus, Rail, Retail, Holding, Health, Beauty }
 
     /// <summary>The shape of the small mark of a brand on a sign.</summary>
     enum BrandMark { Circle, Triangle, Bars, Wave, Star, Diamond, Hex, Ring }
@@ -45,6 +45,8 @@ namespace ClaudeTogether
             Add("solvane", "Solvane Energy", BrandSector.Energy, 0xF2A900, 0x1E6091, BrandMark.Circle, none + "; nearest names: Solvent Energy, SOLV Energy");
             Add("marnova", "Marnova Lines", BrandSector.Shipping, 0x0B3C5D, 0xD9B310, BrandMark.Wave, none + "; nearest names: Marinova Freight, Nova Lines");
             Add("kestrion", "Kestrion Motors", BrandSector.Cars, 0x8C1C13, 0xBFC0C0, BrandMark.Triangle, none + "; nearest names: Kestrels Motor Company (a used car dealer), Kepler Motors");
+            Add("valtessa", "Valtessa", BrandSector.Beauty, 0x7A1F2B, 0xE9E2D0, BrandMark.Ring, none + "; searched for 'Valtessa barber shop': only unrelated shops with other names");
+            Add("dorvane", "Dorvane Auto", BrandSector.Cars, 0x1F4E79, 0xD8D8D8, BrandMark.Hex, none + "; searched for 'Dorvane auto gallery car dealer': no dealer of this name, only others called Auto Gallery");
             Add("tavro", "Tavro Tur", BrandSector.Bus, 0x0E7C86, 0xF5F1E3, BrandMark.Bars, none + "; nearest names: Artur Tur, Avrora Tur");
         }
 

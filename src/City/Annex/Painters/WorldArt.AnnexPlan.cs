@@ -30,6 +30,8 @@ namespace ClaudeTogether
             if (t.Kind == AnnexKind.Church || t.Kind == AnnexKind.BellTower) return "Church";
             if (t.Kind == AnnexKind.Museum) return "Museum";
             if (t.Kind == AnnexKind.Hospital) return "Hospital";
+            if (t.Kind == AnnexKind.Barber) return "Barber";
+            if (t.Kind == AnnexKind.Gallery) return "Car gallery";
             return "Enter";
         }
 

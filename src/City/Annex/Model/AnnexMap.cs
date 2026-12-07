@@ -29,6 +29,8 @@ namespace ClaudeTogether
         // the museum district
         public const int Museum = 99, Sculpture = 100;
         public const int Hospital = 101, Wing = 102, Canopy = 103, Helipad = 104, CarPark = 105, ParkedCar = 106;
+        // trade and food (map C)
+        public const int Barber = 107, BarberPole = 108, Gallery = 109, ShowCar = 110, Pylon = 111;
         public const int Fence = 60, Gate = 61, Watchtower = 62, Barracks = 63, Command = 64, Hangar = 65, Radome = 66, RadarHut = 67, ArmyTruck = 68, Jeep = 69, SentryBox = 70, Sandbags = 71;
     }
 

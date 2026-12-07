@@ -45,6 +45,7 @@ namespace ClaudeTogether
             if (room == InteriorKind.Church) return kind == ChurchThing.Step || kind == ChurchThing.PewBack;
             if (room == InteriorKind.Hospital) return kind == HospitalThing.Partition;
             if (room == InteriorKind.School) return kind == SchoolThing.Partition;
+            if (room == InteriorKind.Barber) return kind == BarberThing.ChairBack;
             return false;
         }
 
@@ -69,6 +70,8 @@ namespace ClaudeTogether
                 case InteriorKind.Museum: return MuseumInterior.Make();
                 case InteriorKind.Hospital: return HospitalInterior.Make(floor);
                 case InteriorKind.School: return SchoolInterior.Make();
+                case InteriorKind.Barber: return BarberInterior.Make();
+                case InteriorKind.Gallery: return GalleryInterior.Make();
                 default: return BankInterior.Make();
             }
         }
@@ -308,6 +311,35 @@ namespace ClaudeTogether
             add(SchoolThing.Scale, "scale", "Scale with a height rod", "Boy ölçerli baskül", null);
             add(SchoolThing.DemoBench, "demo-bench", "Demonstration bench", "Gösteri tezgâhı", null);
             add(SchoolThing.ReturnBox, "book-return", "Box for returned books", "Kitap iade kutusu", null);
+
+            room = InteriorKind.Barber;
+            add(BarberThing.Counter, "counter", "Counter with a till", "Kasalı tezgâh", null);
+            add(BarberThing.Chair, "barber-chair", "Barber's chair", "Berber koltuğu", new[] { BarberThing.ChairBack });
+            add(BarberThing.Basin, "basin", "Wash basin", "Yıkama lavabosu", null);
+            add(BarberThing.WashChair, "wash-chair", "Chair at the basin", "Lavabo koltuğu", null);
+            add(BarberThing.Sofa, "sofa", "Waiting sofa", "Bekleme kanepesi", null);
+            add(BarberThing.Table, "table", "Low table with magazines", "Dergili sehpa", null);
+            add(BarberThing.Desk, "desk", "Owner's desk", "Sahibin masası", null);
+            add(BarberThing.Steamer, "towel-steamer", "Hot towel steamer", "Sıcak havlu makinesi", null);
+            add(BarberThing.TeaStand, "tea-stand", "Tea stand", "Çay ocağı", null);
+            add(BarberThing.Stool, "stool", "Stool", "Tabure", null);
+            add(BarberThing.Plant, "plant", "Plant in a pot", "Saksıda bitki", null);
+            add(BarberThing.Bin, "bin", "Waste bin", "Çöp kutusu", null);
+            add(BarberThing.Rack, "towel-rack", "Rack of clean towels", "Temiz havlu rafı", null);
+
+            room = InteriorKind.Gallery;
+            add(GalleryThing.Turntable, "turntable", "Turntable with a car", "Döner platformlu araç", null);
+            add(GalleryThing.Car, "show-car", "Car on show", "Sergilenen araç", null);
+            add(GalleryThing.Price, "price-stand", "Price stand", "Fiyat panosu", null);
+            add(GalleryThing.Desk, "sales-desk", "Sales desk", "Satış masası", null);
+            add(GalleryThing.Chair, "chair", "Chair", "Sandalye", null);
+            add(GalleryThing.Reception, "reception", "Reception desk", "Karşılama masası", null);
+            add(GalleryThing.Bench, "lounge-bench", "Lounge bench", "Bekleme bankı", null);
+            add(GalleryThing.Hoist, "hoist", "Car hoist", "Araç lifti", null);
+            add(GalleryThing.Tools, "tool-trolley", "Tool trolley", "Alet arabası", null);
+            add(GalleryThing.Rack, "brochure-rack", "Brochure rack", "Broşür rafı", null);
+            add(GalleryThing.Plant, "plant", "Plant in a pot", "Saksıda bitki", null);
+            add(GalleryThing.Coffee, "coffee-corner", "Coffee corner", "Kahve köşesi", null);
 
             room = InteriorKind.Entrance;
             add(HomeThing.Mailboxes, "mailboxes", "Wall of mailboxes", "Posta kutuları", null);
