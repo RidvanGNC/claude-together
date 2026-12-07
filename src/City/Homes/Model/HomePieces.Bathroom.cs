@@ -41,7 +41,7 @@ namespace ClaudeTogether
             Use(t, "toilet", ToiletBowlU, ToiletSeatV, 41, ToiletBowlU, 94, true, 0);
             t.Variants = 3; t.States = true;
 
-            HomePiece bs = New(list, HomeThing.Basin, "basin", "Washbasin", "Lavabo", 76, 56, 90).Part("body", 0, 76, 0, 56, 0, 90).Stand("wash", 38, 92);
+            HomePiece bs = New(list, HomeThing.Basin, "basin", "Washbasin", "Lavabo", 90, 62, 96).Part("body", 0, 90, 0, 62, 0, 96).Stand("wash", 45, 98);
             bs.Variants = 4; bs.States = true;
             HomePiece w = New(list, HomeThing.Washer, "washer", "Washing machine", "Çamaşır makinesi", 62, 60, 90).Part("body", 0, 62, 0, 60, 0, 90).Stand("wash", 31, 96);
             w.Variants = 3; w.States = true;

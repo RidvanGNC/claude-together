@@ -66,6 +66,8 @@ namespace ClaudeTogether
                 return true;
             }
 
+            public override CharacterLook Cast(RoomPerson q) { return Bathing(q, base.Cast(q)); }      // bathers: see WorldArt.Pieces.Bathroom.cs
+
             public override int Look(RoomPerson q) { return q.Role == EntranceLife.Porter && q.Spot != null && q.Spot.Group == "porter" ? 2 : 0; }
 
             public override PoseKind Doing(RoomPerson q, long ms, out int frame)

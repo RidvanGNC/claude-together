@@ -145,6 +145,30 @@ namespace ClaudeTogether
         static RMat BathGlass(Ramp r, int bias, int alpha) { RMat m = RMat.Of(r, bias); m.Alpha = alpha; m.NoOutline = true; return m; }
         static RMat BathBare(Ramp r, int bias) { RMat m = RMat.Of(r, bias); m.NoOutline = true; return m; }
 
+        // ---------- who bathes ----------
+
+        // Somebody in the bath or under the shower is bare-headed, barefoot and in swimwear (bare shoulders); who they are stays. Used by HomeStyle.Cast.
+        static CharacterLook Bathing(RoomPerson q, CharacterLook look)
+        {
+            if (!q.Arrived || q.Spot == null || (q.Spot.Group != "bath" && q.Spot.Group != "shower")) return look;
+            CharacterLook l = look.Copy();
+            int[] swim = { Wardrobe.Navy, Wardrobe.Teal, Wardrobe.Red, Wardrobe.Green, Wardrobe.Blue };
+            l.Head = HeadGear.None; l.Scarf = -1; l.Pack = -1; l.Shoes = ShoeKind.None;
+            l.Bottom = BottomKind.Swim; l.BottomColour = swim[(q.Style & 0x7FFFFFFF) % swim.Length];
+            l.Top = l.Body == BodyKind.Man ? TopKind.None : TopKind.Swimsuit; l.TopColour = l.BottomColour;
+            return l;
+        }
+
+        // the way towards the viewer, in the frame of a piece: +1 or -1 along u and along v
+        static void BathViewer(HomeBrush b, out double su, out double sv)
+        {
+            double i0, j0, i1, j1, i2, j2;
+            HomePieces.Turn(b.Front, b.W, b.D, 0, 0, out i0, out j0);
+            HomePieces.Turn(b.Front, b.W, b.D, 10, 0, out i1, out j1);
+            HomePieces.Turn(b.Front, b.W, b.D, 0, 10, out i2, out j2);
+            su = Math.Sign(i1 + j1 - i0 - j0); sv = Math.Sign(i2 + j2 - i0 - j0);
+        }
+
         // ---------- the far walls: mirror, towels, shelf ----------
 
         static bool BathroomWall(Iso g, Interior r, WallThing w)
@@ -404,7 +428,7 @@ namespace ClaudeTogether
 
         // ---------- the bath ----------
 
-        const double BathWater = 52;                  // how high the water stands (cm)
+        const double BathWater = 41;                  // how high the water stands (cm): well below the rim, so the white sides show
 
         // is a place on the water behind the bather (seen from the viewer)? Then it is drawn before them, else after them, over their legs
         static bool BathBehind(HomeBrush b, double u, double v, double high)
@@ -546,18 +570,24 @@ namespace ClaudeTogether
                         from = u; behind = now;
                     }
                 }
-                // ripples and a drift of foam round the bather
+                // ripples and a drift of foam round the bather; it keeps off the sides, so that the white walls above the water stay in sight
                 RMat foam = BathBare(Ramp.White, 0), ripple = BathBare(Ramp.Water, 1);
                 double[] at =
                 {
-                    24, 26, 9,   32, 18, 8,   40, 62, 9,   55, 22, 10,   66, 31, 9,   70, 45, 11,   63, 58, 10,   49, 66, 8,   30, 60, 9,   20, 50, 7,
-                    80, 38, 8,   66, 18, 7,   80, 55, 8,   62, 41, 8,   58, 33, 7,   44, 18, 7,   92, 24, 6,   94, 58, 7,   124, 30, 5,   88, 47, 6
+                    28, 30, 7,   36, 54, 7,   55, 26, 8,   66, 33, 7,   70, 45, 9,   63, 54, 8,   48, 58, 7,   30, 48, 7,
+                    80, 40, 6,   78, 52, 6,   62, 41, 7,   44, 28, 6,   92, 34, 4,   122, 32, 4
                 };
                 for (int k = 0; k < at.Length; k += 3)
                 {
                     double u = at[k] + du, v = at[k + 1] + dv, r = at[k + 2];
-                    c.Ball(foam, BathBehind(b, u, v, 90) ? "floor" : "water", u, v, BathWater + r * 0.25, r);
+                    c.Ball(foam, BathBehind(b, u, v, 90) ? "floor" : "water", u, v, BathWater + r * 0.2, r);
                 }
+                // and a heap of it before the bather, up to the chest
+                double su0, sv0;
+                BathViewer(b, out su0, out sv0);
+                double[] heap = { 11, 0, 48, 10,   9, 10, 46, 8.5,   9, -10, 46, 8.5,   15, 4, 43, 8,   15, -5, 43, 7 };       // towards the viewer, aside, height, size
+                for (int k = 0; k < heap.Length; k += 4)
+                    c.Ball(foam, "water", HomePieces.BathSeatU + (su0 * heap[k] - sv0 * heap[k + 1]) * 0.75, HomePieces.BathSeatV + (sv0 * heap[k] + su0 * heap[k + 1]) * 0.75, heap[k + 2], heap[k + 3]);
                 double[] waves = { 108, 40, 14, 128, 62, 12, 148, 44, 9 };
                 for (int k = 0; k < waves.Length; k += 3)
                 {
@@ -685,8 +715,10 @@ namespace ClaudeTogether
             for (int side = 0; side < 4; side++)
             {
                 if (tiled[side]) continue;
-                if (style == 2) { BathCurtainSide(c, b, side, used); continue; }
-                BathGlassSide(c, b, side, cut, tiled);
+                if (style == 2) { BathCurtainSide(c, b, side, used, farBack, farLeft); continue; }
+                // frosted at the height of the body on the sides before the bather, clear behind them
+                bool before = side == (farBack ? 1 : 0) || side == (farLeft ? 3 : 2);
+                BathGlassSide(c, b, side, cut, tiled, before, used);
             }
             if (style != 2)
             {
@@ -697,15 +729,17 @@ namespace ClaudeTogether
                         bool edgeU = u < 1 ? !tiled[2] : !tiled[3], edgeV = v < 1 ? !tiled[0] : !tiled[1];
                         if (!edgeU && !edgeV) continue;
                         if (cut > 0 && edgeU && edgeV) continue;                    // the rounded corner has no post
-                        c.Box(metal, u, u + 4, v, v + 4, 8, 198);
+                        if ((u < 1) != farLeft && (v < 1) != farBack) continue;     // nor the corner towards the viewer: a line right across the bather
+                        c.Box(metal, u, u + 4, v, v + 4, 8, 196);
                     }
             }
             else
             {
+                RMat rail = used ? BathGlass(Ramp.White, 0, 130) : metal;          // pale while somebody showers, so that no dark line crosses the face
                 foreach (int side in new[] { 0, 1, 2, 3 })
                 {
                     if (tiled[side]) continue;
-                    if (side < 2) c.Box(metal, 0, S, side == 0 ? 0 : S - 3, side == 0 ? 3 : S, 192, 196); else c.Box(metal, side == 2 ? 0 : S - 3, side == 2 ? 3 : S, 0, S, 192, 196);
+                    if (side < 2) c.Box(rail, 0, S, side == 0 ? 0 : S - 3, side == 0 ? 3 : S, 192, 196); else c.Box(rail, side == 2 ? 0 : S - 3, side == 2 ? 3 : S, 0, S, 192, 196);
                 }
             }
 
@@ -713,28 +747,26 @@ namespace ClaudeTogether
             c.Box(metal, S / 2 - 2.5, S / 2 + 2.5, pv, S / 2, 195, 200);
             RMat x = c.Pick(metal, "spray");
             if (x != null) { b.Post(x, S / 2, S / 2, 189, 6, 14, 9); b.Post(b.Of(Ramp.Steel, -1), S / 2, S / 2, 187, 2, 13, 14); }
-            if (!used || !b.Is("spray")) return;
-            RMat drop = BathGlass(Ramp.Water, 1, 190), fall = BathGlass(Ramp.Water, 0, 130), mist = BathGlass(Ramp.White, 0, 60), splash = BathGlass(Ramp.White, 0, 170);
-            for (int k = 0; k < 11; k++)
+            if (!used) return;
+            // a few clear threads of water fanning out from the head: two beside the bather, the others behind them (so that the bather is seen well)
+            double wu, wv;
+            BathViewer(b, out wu, out wv);
+            string behind = farBack ? "back" : "front";
+            double[] threads = { 0, 25,  0, -25,  -17, 14,  -17, -14,  -23, 0 };                  // towards the viewer, aside (cm, at the floor)
+            for (int k = 0; k < 5; k++)
             {
-                double an = k * 2.4, rad = 10 + (k * 7) % 17;
-                double u = S / 2 + Math.Cos(an) * rad, v = S / 2 + Math.Sin(an) * rad;
-                for (int n = 0; n < 3; n++)
-                {
-                    double top = 186 - ((k * 23 + n * 53) % 150);
-                    b.Box(n % 2 == 0 ? drop : fall, u - 2, u + 2, v - 2, v + 2, Math.Max(10, top - 16), top);
-                }
+                double au = wu * threads[k * 2] - wv * threads[k * 2 + 1], av = wv * threads[k * 2] + wu * threads[k * 2 + 1];
+                au *= 0.75; av *= 0.75;
+                RMat thread = c.Pick(BathGlass(Ramp.Water, 1, 215), k < 2 ? "spray" : behind);
+                double tu = S / 2 + au * 0.35, tv = S / 2 + av * 0.35, fu = S / 2 + au, fv = S / 2 + av, r = 2.4;
+                if (thread != null)
+                    b.Hull(thread, tu - r, tv - r, 188, tu + r, tv - r, 188, tu + r, tv + r, 188, tu - r, tv + r, 188, fu - r, fv - r, 11, fu + r, fv - r, 11, fu + r, fv + r, 11, fu - r, fv + r, 11);
+                c.Ball(BathGlass(Ramp.White, 0, 210), k < 2 ? "spray" : behind, fu, fv, 11, 3.5);
             }
-            for (int k = 0; k < 7; k++)
-            {
-                double an = k * 0.9, u = S / 2 + Math.Cos(an) * 24, v = S / 2 + Math.Sin(an) * 24;
-                b.Ball(splash, u, v, 11, 3.5);
-            }
-            b.Ball(mist, 28, 34, 178, 15); b.Ball(mist, 62, 28, 196, 12); b.Ball(mist, 70, 66, 168, 10);
         }
 
-        // one near side of the shower: clear glass above and below a misted band that keeps the bather to themselves, rails, and a handle on the way in
-        static void BathGlassSide(BathCut c, HomeBrush b, int side, double cut, bool[] tiled)
+        // one open side of the shower: very light glass, a frosted band at the height of the body on the sides before the bather, a pale edge on top
+        static void BathGlassSide(BathCut c, HomeBrush b, int side, double cut, bool[] tiled, bool frost, bool used)
         {
             double S = b.W;
             bool alongU = side < 2;
@@ -746,34 +778,34 @@ namespace ClaudeTogether
                 if (alongU) { if (!tiled[2]) from = cut; if (!tiled[3]) to = S - cut; }
                 else { if (!tiled[0]) from = cut; if (!tiled[1]) to = S - cut; }
             }
-            BathPane(c, b, alongU, at, from, to);
-            if (side == 1)
-            {
-                // the handle of the door
-                c.Box(b.Metal, S * 0.62, S * 0.62 + 4, S - 1, S + 2, 92, 128);
-                c.Box(b.Metal, from + (to - from) * 0.5 - 1.5, from + (to - from) * 0.5 + 1.5, S - 3, S - 0.5, 8, 195);
-            }
+            BathPane(c, b, alongU, at, from, to, frost, !used);
+            if (side == 1) c.Box(b.Metal, S * 0.7, S * 0.7 + 4, S - 1, S + 2, 76, 106);          // the handle of the door
         }
 
-        static void BathPane(BathCut c, HomeBrush b, bool alongU, double at, double from, double to)
+        const double BathFrostLow = 52, BathFrostHigh = 112;
+
+        static void BathPane(BathCut c, HomeBrush b, bool alongU, double at, double from, double to, bool frost, bool glint)
         {
-            RMat clear = BathGlass(Ramp.Glass, 1, 46), misted = BathGlass(Ramp.Glass, 1, 112), streak = BathGlass(Ramp.White, 0, 205);
+            RMat clear = BathGlass(Ramp.Glass, 1, 30), misted = BathGlass(Ramp.White, -1, 165);
             Action<RMat, double, double, double, double> pane = delegate(RMat m, double s0, double s1, double z0, double z1)
             {
                 if (alongU) c.Box(m, s0, s1, at, at + 2, z0, z1); else c.Box(m, at, at + 2, s0, s1, z0, z1);
             };
-            pane(clear, from, to, 12, 56);
-            pane(misted, from, to, 56, 108);
-            pane(clear, from, to, 108, 192);
-            // two short glints up the clear glass, in steps
-            for (int k = 0; k < 6; k++)
+            if (frost)
             {
-                double s = from + 8 + k * 4.5;
-                if (s + 4 < to) pane(streak, s, s + 4, 140 + k * 7, 147 + k * 7);
-                if (k < 3 && s + 16 < to) pane(streak, s + 12, s + 16, 136 + k * 7, 143 + k * 7);
+                pane(clear, from, to, 9, BathFrostLow);
+                pane(misted, from, to, BathFrostLow, BathFrostHigh);
+                pane(clear, from, to, BathFrostHigh, 192);
             }
-            pane(b.Metal, from, to, 8, 13);
-            pane(b.Metal, from, to, 192, 198);
+            else pane(clear, from, to, 9, 192);
+            // one short glint up the dry glass, in steps
+            if (glint)
+                for (int k = 0; k < 4; k++)
+                {
+                    double s = from + 9 + k * 4.5;
+                    if (s + 4 < to) pane(BathGlass(Ramp.White, 0, 190), s, s + 4, 142 + k * 7, 149 + k * 7);
+                }
+            pane(BathGlass(Ramp.White, 0, 105), from, to, 192, 196);              // only the pale edge of the glass: a metal rail would cross the face
         }
 
         // the corner between the two near sides, cut slantwise (the rounded cabin)
@@ -783,8 +815,12 @@ namespace ClaudeTogether
             bool left = !tiled[2], back = !tiled[0];
             if ((tiled[2] && tiled[3]) || (tiled[0] && tiled[1])) return;
             double u = left ? 2 : S - 2, v = back ? 2 : S - 2, du = left ? 1 : -1, dv = back ? 1 : -1;
+            // is it the corner towards the viewer? Only then is it frosted
+            double su, sv;
+            BathViewer(b, out su, out sv);
+            bool near = (left ? -1 : 1) == su && (back ? -1 : 1) == sv;
             int steps = 10;
-            RMat clear = BathGlass(Ramp.Glass, 2, 60), misted = BathGlass(Ramp.Glass, 2, 125);
+            RMat clear = BathGlass(Ramp.Glass, 2, 36), misted = BathGlass(Ramp.White, 0, 165);
             for (int k = 0; k < steps; k++)
             {
                 double a0 = (double)k / steps, a1 = (k + 1.0) / steps;
@@ -795,30 +831,47 @@ namespace ClaudeTogether
                     c.Hull(m, own, p0u, p0v, z0, p1u, p1v, z0, p0u + du * 2, p0v + dv * 2, z0, p1u + du * 2, p1v + dv * 2, z0,
                            p0u, p0v, z1, p1u, p1v, z1, p0u + du * 2, p0v + dv * 2, z1, p1u + du * 2, p1v + dv * 2, z1);
                 };
-                strip(clear, 12, 56); strip(misted, 56, 108); strip(clear, 108, 192);
-                strip(b.Metal, 8, 13); strip(b.Metal, 192, 198);
+                if (near) { strip(clear, 9, BathFrostLow); strip(misted, BathFrostLow, BathFrostHigh); strip(clear, BathFrostHigh, 192); }
+                else strip(clear, 9, 192);
+                strip(BathGlass(Ramp.White, 0, 105), 192, 196);
             }
         }
 
-        // one near side of the shower with a curtain: drawn to the side when nobody showers, nearly closed when somebody does
-        static void BathCurtainSide(BathCut c, HomeBrush b, int side, bool used)
+        // The curtain of the shower hangs from the rail almost to the floor. While somebody showers it is drawn half-way: from the far ends towards the corner at the
+        // viewer, which stays open. Else it is gathered into one bundle at an end of the way in, tied in the middle.
+        static void BathCurtainSide(BathCut c, HomeBrush b, int side, bool used, bool farBack, bool farLeft)
         {
             double S = b.W;
             bool alongU = side < 2;
             double at = side == 0 || side == 2 ? 1 : S - 5;
             Ramp cloth = b.Colors.Accent == Ramp.Dark ? Ramp.Sea : b.Colors.Accent;
-            double from = used ? 6 : S * 0.62, step = used ? 9 : 6;
-            // the open curtain of the other side hangs at the same corner
-            int n = 0;
-            for (double s = from; s < S - 4; s += step, n++)
+            if (used)
             {
-                double e = Math.Min(S - 3, s + step), deep = n % 2 == 0 ? 0 : 2.5;
-                RMat fold = used ? BathGlass(cloth, n % 2 == 0 ? 0 : -1, 235) : b.Of(cloth, n % 2 == 0 ? 0 : -1);
-                RMat band = used ? BathGlass(Ramp.White, n % 2 == 0 ? 0 : -1, 235) : b.Of(Ramp.White, n % 2 == 0 ? 0 : -1);
-                if (alongU) { c.Box(fold, s, e, at + deep, at + deep + 3, 16, 52); c.Box(band, s, e, at + deep, at + deep + 3, 52, 62); c.Box(fold, s, e, at + deep, at + deep + 3, 62, used ? 134 : 188); }
-                else { c.Box(fold, at + deep, at + deep + 3, s, e, 16, 52); c.Box(band, at + deep, at + deep + 3, s, e, 52, 62); c.Box(fold, at + deep, at + deep + 3, s, e, 62, used ? 134 : 188); }
+                bool before = side == (farBack ? 1 : 0) || side == (farLeft ? 3 : 2);
+                bool nearAtEnd = alongU ? farLeft : farBack;                       // the corner towards the viewer is at the high end of this side
+                double from = !before ? 3 : nearAtEnd ? 3 : S * 0.54, to = !before ? S - 3 : nearAtEnd ? S * 0.46 : S - 3;
+                BathFolds(c, b, cloth, alongU, at, from, to, 13, 190, 8);
+                return;
+            }
+            if (side != 1) return;
+            double a = farLeft ? 3 : S - 27;
+            BathFolds(c, b, cloth, alongU, at, a, a + 24, 100, 190, 4.8);                          // gathered folds under the rail
+            BathFolds(c, b, cloth, alongU, at, a + 5, a + 19, 84, 100, 4.8);                       // drawn together
+            c.Box(b.Of(Ramp.White), a + 3, a + 21, at - 1, at + 8, 86, 96);                        // by its tie
+            BathFolds(c, b, cloth, alongU, at, a + 1, a + 23, 13, 84, 4.8);
+        }
+
+        static void BathFolds(BathCut c, HomeBrush b, Ramp cloth, bool alongU, double at, double from, double to, double z0, double z1, double step)
+        {
+            int n = 0;
+            for (double s = from; s < to - 0.5; s += step, n++)
+            {
+                double e = Math.Min(to, s + step), deep = n % 2 == 0 ? 0 : 3;
+                RMat fold = b.Of(cloth, n % 2 == 0 ? 0 : -1);
+                if (alongU) c.Box(fold, s, e, at + deep, at + deep + 3, z0, z1); else c.Box(fold, at + deep, at + deep + 3, s, e, z0, z1);
+                if (z1 < 189) continue;
                 RMat ring = b.Of(Ramp.Steel, 1);
-                if (!used) { if (alongU) c.Box(ring, s + 1, s + 4, at, at + 4, 188, 193); else c.Box(ring, at, at + 4, s + 1, s + 4, 188, 193); }
+                if (n % 2 == 0) { if (alongU) c.Box(ring, s + 1, s + 4, at, at + 4, z1, z1 + 3); else c.Box(ring, at, at + 4, s + 1, s + 4, z1, z1 + 3); }
             }
         }
 
@@ -925,117 +978,133 @@ namespace ClaudeTogether
             int style = b.Style;
             BathCut c = new BathCut(); c.B = b; c.Owner = delegate(double u, double v) { return "body"; };
             RMat white = b.Of(Ramp.White), inside = b.Of(Ramp.White, -1), metal = b.Metal;
-            // the numbers below are for a basin 66 wide and 50 deep; it is laid out over the whole of the piece, a little larger beside the big-headed people
+            // the numbers below are for a basin 66 wide and 50 deep; it is laid out over the whole of the piece, larger beside the big-headed people
             Func<double, double, double, double[]> flat = b.S.Xf;
             double across = b.W / 66, deep = b.D / 50;
             b.S.Xf = delegate(double u, double v, double z) { return flat(u * across, v * deep, z); };
-            double W = 66, rim = 80, bottom = 69;
+            double W = 66, rim = 84, bottom = 66;
             double[] hole;
-            double back = 8;                       // where the tap stands
+            double back = 7;                       // where the tap stands
+            double deck = rim;                     // what the tap and the cup stand on
+            bool lightFront = b.Colors.Front == Ramp.White || b.Colors.Front == Ramp.Cream || b.Colors.Front == Ramp.Sand || b.Colors.Front == Ramp.Stone;
             if (style == 0)
             {
-                // on a column
-                c.Hull(white, "body", BathBetween(BathOval(33, 18, 13, 11, 10), 0, BathOval(33, 18, 9, 8, 10), 14));
-                c.Hull(white, "body", BathBetween(BathOval(33, 18, 9, 8, 10), 14, BathOval(33, 20, 11, 10, 10), 66));
-                hole = BathEight(13, W - 13, 15, 42, 12);
-                c.Ring(white, BathEight(4, W - 4, 1, 47, 14), hole, 63, rim, 8);
-                c.Fill(inside, BathGrown(hole, 1), 64, bottom);
-                c.Box(white, 18, 48, 1, 12, 74, rim + 1);
+                // a broad square basin with a deep curved underside on a stout column, with a ledge and a low back rim for the tap
+                c.Hull(white, "body", BathBetween(BathOval(33, 20, 18, 15, 10), 0, BathOval(33, 20, 13, 11, 10), 12));
+                c.Hull(white, "body", BathBetween(BathOval(33, 20, 13, 11, 10), 12, BathOval(33, 21, 15, 13, 10), 52));
+                c.Hull(white, "body", BathBetween(BathOval(33, 23, 18, 15, 8), 50, BathEight(2, W - 2, 2, 47, 7), 66));
+                hole = BathEight(7, W - 7, 14, 44, 9);
+                c.Ring(white, BathEight(0, W, 0, 50, 7), hole, 65, rim, 0);
+                c.Fill(inside, BathGrown(hole, 1), 61, bottom);
+                c.Box(white, 3, W - 3, 0, 12, rim - 4, rim + 3);
+                c.Box(white, 3, W - 3, 0, 4, rim, rim + 9);
+                deck = rim + 3;
             }
             else if (style == 1)
             {
-                // on a cabinet with two doors; the bowl sunk into the top
-                c.Box(b.Of(Ramp.Dark, 1), 5, W - 5, 4, 40, 0, 8);
-                c.Box(b.Front_, 2, W - 2, 1, 44, 8, 62);
-                c.Box(b.Of(b.Colors.Front, -1), 8, W - 8, 0, 1, 15, 55);                     // a panel in its back, seen before a near wall
-                RMat door = b.Of(b.Colors.Front), frame = b.Of(b.Colors.Front, -1);
-                foreach (double u in new[] { 4.0, W / 2 + 1 })
+                // a vanity unit: a drawer over two framed doors with long handles, dark seams between them, a counter of another tone with the basin let into it
+                Ramp body = lightFront ? b.Colors.Wood : b.Colors.Front;
+                bool lightBody = body == Ramp.White || body == Ramp.Cream || body == Ramp.Sand || body == Ramp.Stone;
+                RMat face = b.Of(body, lightFront ? b.Colors.WoodBias : 0), shade = b.Of(body, (lightFront ? b.Colors.WoodBias : 0) - 1), pale = b.Of(body, (lightFront ? b.Colors.WoodBias : 0) + 1);
+                c.Box(shade, 5, W - 5, 4, 40, 0, 8);
+                c.Box(face, 1, W - 1, 1, 44, 8, 62);
+                c.Box(shade, 8, W - 8, 0, 1, 15, 55);                                       // a panel in its back, seen before a near wall
+                hole = BathEight(9, W - 9, 14, 43, 10);
+                c.Box(face, 1, W - 1, 1, 12, 62, 77);
+                c.Box(face, 1, 8, 12, 44, 62, 77);
+                c.Box(face, W - 8, W - 1, 12, 44, 62, 77);
+                c.Box(face, 8, W - 8, 43.8, 44, 62, 77);
+                c.Ring(white, BathGrown(hole, 0.8), hole, 62, 77, 0);                          // the bowl itself, white down to its floor
+                c.Box(shade, 2, W - 2, 44, 44.8, 9, 76);                                     // what shows between the fronts
+                RMat seam = b.Of(body, (lightFront ? b.Colors.WoodBias : 0) - 2);
+                c.Box(seam, 3, W - 3, 44.8, 47, 56, 61);                                     // the line under the drawer
+                c.Box(seam, W / 2 - 3, W / 2 + 2.5, 44.8, 47, 11, 56);                       // and between the doors
+                RMat handle = lightBody ? b.Of(Ramp.Dark, 1) : b.Of(Ramp.White, 0);
+                c.Box(face, 3, W - 3, 44.8, 47, 61, 75);                                    // the drawer
+                c.Box(handle, W / 2 - 14, W / 2 + 14, 47, 50, 66, 71);
+                foreach (double u in new[] { 3.0, W / 2 + 2.5 })    // two doors, 27.5 wide each
                 {
-                    c.Box(door, u, u + 28, 44, 46, 11, 59);
-                    c.Box(frame, u + 4, u + 24, 46, 46.8, 16, 54);
-                    c.Box(door, u + 7, u + 21, 46.8, 47.6, 19, 51);
+                    c.Box(face, u, u == 3.0 ? W / 2 - 3 : W - 3, 44.8, 47, 11, 56);
+                    c.Box(pale, u + 6, u + 21.5, 47, 47.8, 18, 49);
                 }
-                c.Box(metal, W / 2 - 7, W / 2 - 3, 46, 49.5, 38, 52);
-                c.Box(metal, W / 2 + 3, W / 2 + 7, 46, 49.5, 38, 52);
-                RMat top = b.Of((b.Seed % 16) % 2 == 0 ? Ramp.Stone : b.Colors.Wood, (b.Seed % 16) % 2 == 0 ? 0 : b.Colors.WoodBias);
-                hole = BathEight(13, W - 13, 13, 41, 10);
-                c.Box(b.Front_, 2, W - 2, 1, 12, 62, 72);
-                c.Box(b.Front_, 2, 12, 12, 44, 62, 72);
-                c.Box(b.Front_, W - 12, W - 2, 12, 44, 62, 72);
-                c.Box(b.Front_, 12, W - 12, 42, 44, 62, 72);
-                c.Box(top, 0, 13, 0, 49, 72, 77); c.Box(top, W - 13, W, 0, 49, 72, 77);
-                c.Box(top, 13, W - 13, 0, 13, 72, 77); c.Box(top, 13, W - 13, 41, 49, 72, 77);
-                c.Ring(white, BathEight(10, W - 10, 10, 44, 12), hole, 72, rim, 0);
-                c.Fill(inside, BathGrown(hole, 1), 62, bottom - 2);
-                c.Box(top, 0, W, 0, 2.5, 77, 85);
-                bottom -= 2;
+                c.Box(handle, W / 2 - 8, W / 2 - 3, 47, 50.5, 30, 52);
+                c.Box(handle, W / 2 + 4, W / 2 + 9, 47, 50.5, 30, 52);
+                RMat top = b.Of(lightBody ? Ramp.Slate : Ramp.Stone, lightBody ? 0 : 1);
+                c.Box(top, 0, 8, 0, 49, 77, 84); c.Box(top, W - 8, W, 0, 49, 77, 84);
+                c.Box(top, 8, W - 8, 0, 13, 77, 84); c.Box(top, 8, W - 8, 44, 49, 77, 84);
+                c.Ring(white, BathEight(5, W - 5, 10, 47, 12), hole, 77, 87, 0);
+                c.Fill(inside, BathGrown(hole, 1), 62, bottom);
+                c.Box(top, 0, W, 0, 2.5, 84, 93);
+                deck = 84;
             }
             else if (style == 2)
             {
-                // a round bowl standing on a wooden table with rolled towels below
-                foreach (double u in new[] { 3.0, W - 8 })
-                    foreach (double v in new[] { 3.0, 40.0 }) c.Box(b.WoodDark, u, u + 5, v, v + 5, 0, 62);
-                c.Box(b.Wood, 2, W - 2, 2, 46, 18, 23);
-                c.Box(b.Wood, 0, W, 0, 48, 62, 69);
-                c.Box(b.WoodDark, 2, W - 2, 46, 47, 55, 62);
+                // a washstand: solid sides, a drawer, rolled towels in the niche under it, a stone top and a large round bowl standing on it
+                foreach (double u in new[] { 0.0, W - 6 }) c.Box(b.Wood, u, u + 6, 2, 47, 0, 66);
+                c.Box(b.WoodDark, 6, W - 6, 2, 6, 8, 66);
+                c.Box(b.Wood, 6, W - 6, 6, 47, 8, 14);
+                c.Box(b.Wood, 6, W - 6, 6, 45, 44, 66);
+                c.Box(b.WoodLight, 9, W - 9, 45, 47, 48, 62);
+                c.Box(metal, W / 2 - 8, W / 2 + 8, 47, 49.5, 53, 57);
                 Ramp[] cloth = { Ramp.White, b.Colors.Fabric, b.Colors.Accent == Ramp.Dark ? Ramp.Sand : b.Colors.Accent };
                 for (int k = 0; k < 3; k++)
                 {
-                    double u = 15 + k * 17, z = 30;
+                    double u = 16 + k * 17, z = 24;
                     RMat t = b.Of(cloth[(b.Seed % 16 + k) % 3]);
-                    c.Rod(t, "body", 'v', 10, 33, u, z, 7.5);
-                    c.Rod(b.Of(cloth[(b.Seed % 16 + k) % 3], -1), "body", 'v', 43, 1.2, u, z, 4.5);
-                    c.Rod(t, "body", 'v', 44.2, 1, u, z, 2);
+                    c.Rod(t, "body", 'v', 10, 34, u, z, 8.5);
+                    c.Rod(b.Of(cloth[(b.Seed % 16 + k) % 3], -1), "body", 'v', 44, 1.2, u, z, 5);
+                    c.Rod(t, "body", 'v', 45.2, 1, u, z, 2.2);
                 }
-                hole = BathOval(33, 27, 17, 14, 14);
-                c.Ring(white, BathOval(33, 27, 23, 20, 14), hole, 69, rim + 3, 6);
-                c.Fill(inside, BathGrown(hole, 1), 69, 73);
-                bottom = 73;
-                back = 5;
+                c.Box(b.Of(Ramp.Stone, 1), -1, W + 1, 0, 49, 66, 72);
+                hole = BathOval(33, 28, 23, 17, 14);
+                c.Ring(white, BathOval(33, 28, 29, 22, 14), hole, 72, 89, 8);
+                c.Fill(inside, BathGrown(hole, 1), 72, 75);
+                bottom = 75; rim = 89; deck = 72; back = 4;
             }
             else
             {
-                // a flat wall-hung basin with its chrome trap and a bar for the towel
-                hole = BathEight(11, W - 11, 13, 40, 5);
-                c.Ring(white, BathEight(1, W - 1, 0, 46, 3), hole, 68, rim, 0);
-                c.Fill(inside, BathGrown(hole, 1), 65, 71);
-                bottom = 71;
-                c.Post(metal, "body", 33, 20, 42, 24, 4, 4);
-                c.Post(metal, "body", 33, 20, 36, 8, 6, 6);
-                c.Rod(metal, "body", 'v', 0, 20, 33, 42, 3.5);
-                c.Box(metal, 8, 11, 46, 50, 62, 68); c.Box(metal, W - 11, W - 8, 46, 50, 62, 68);
-                c.Box(metal, 8, W - 8, 47, 50, 62, 66);
-                c.Box(b.Fabric, 16, 40, 46.5, 51, 38, 67);
-                c.Box(b.Of(Ramp.White), 16, 40, 51, 52, 44, 49);
-                c.Box(b.FabricDark, 31, 33, 51, 52, 50, 62);
+                // a deep wall-hung basin before a tiled pipe casing (so it does not float where the wall is low), with its chrome trap and a bar for the towel
+                c.Box(b.Of(Ramp.Stone, 1), 8, W - 8, 0, 7, 0, 63);
+                foreach (double z in new[] { 21.0, 42.0 }) { c.Box(b.Of(Ramp.Stone, -1), 9, W - 9, 7, 7.6, z, z + 2); c.Box(b.Of(Ramp.Stone, -1), 9, W - 9, -0.8, 0, z, z + 2); }
+                c.Box(b.Of(Ramp.Stone, -1), W / 2 - 1, W / 2 + 1, -0.8, 0, 1, 62);
+                c.Box(b.Of(Ramp.Stone, -1), W / 2 - 1, W / 2 + 1, 7, 7.6, 1, 62);
+                hole = BathEight(7, W - 7, 14, 43, 6);
+                c.Ring(white, BathEight(0, W, 0, 49, 4), hole, 63, rim, 0);
+                c.Fill(inside, BathGrown(hole, 1), 63, bottom);
+                c.Post(metal, "body", 33, 20, 40, 23, 4, 4);
+                c.Post(metal, "body", 33, 20, 34, 8, 6, 6);
+                c.Rod(metal, "body", 'v', 7, 13, 33, 40, 3.5);
+                c.Box(metal, 8, 11, 49, 53, 66, 72); c.Box(metal, W - 11, W - 8, 49, 53, 66, 72);
+                c.Box(metal, 8, W - 8, 50, 53, 66, 70);
+                c.Box(b.Fabric, 16, 42, 49.5, 54, 40, 71);
+                c.Box(b.Of(Ramp.White), 16, 42, 54, 55, 46, 52);
+                c.Box(b.FabricDark, 32, 34, 54, 55, 53, 66);
             }
 
-            // the plug hole, on the near half of the floor of the bowl as the far wall hides little of it
-            double pv = b.SeesFront ? 22 : 33;
+            // the plug hole, on the half of the floor of the bowl that the near rim does not hide
+            double pv = b.SeesFront ? 23 : 34;
             c.Post(b.Of(Ramp.Steel, -1), "body", 33, pv, bottom, 1.2, 4.5, 4.5);
             c.Post(b.Of(Ramp.Dark), "body", 33, pv, bottom + 1.2, 0.5, 2.2, 2.2);
 
             // the mixer tap with its two handles, the soap and the cup with the toothbrushes
-            double deck = style == 2 ? 69 : style == 1 ? 77 : rim;
-            double spout = style == 2 ? 90 : 90;
+            double spout = rim + 14;
             c.Post(metal, "body", 33, back, deck, spout - deck - 3, 3.5, 3);
-            c.Box(metal, 30, 36, back - 3, back + 12, spout - 5, spout);
-            c.Box(metal, 30.5, 35.5, back + 7, back + 12, spout - 8, spout - 5);
-            c.Ball(metal, "body", 22, back, deck + 3, 3.8);
-            c.Ball(metal, "body", 44, back, deck + 3, 3.8);
-            c.Box(b.Of(Ramp.Terra), W - 13, W - 3, 7, 14, deck, deck + 4);
-            c.Post(b.Of(b.Colors.Accent == Ramp.Dark ? Ramp.Sea : b.Colors.Accent), "body", 9, 9, deck, 9, 4, 4.5);
-            c.Box(b.Of(Ramp.Red), 5, 8, 8, 10, deck + 9, deck + 10);
-            c.Box(b.Of(Ramp.Blue), 10, 12.5, 9, 11, deck + 9, deck + 10);
-            b.Dot(Pal.C(Ramp.White, 3), 6, 8, deck + 10.5);
+            c.Box(metal, 30, 36, back - 3, back + 14, spout - 5, spout);
+            c.Box(metal, 30.5, 35.5, back + 9, back + 14, spout - 8, spout - 5);
+            c.Ball(metal, "body", 21, back, deck + 3, 3.8);
+            c.Ball(metal, "body", 45, back, deck + 3, 3.8);
+            c.Box(b.Of(Ramp.Terra), W - 12, W - 3, 4, 10, deck, deck + 4);
+            c.Post(b.Of(b.Colors.Accent == Ramp.Dark ? Ramp.Sea : b.Colors.Accent), "body", 8, 7, deck, 9, 4, 4.5);
+            c.Box(b.Of(Ramp.Red), 4, 7, 6, 8, deck + 9, deck + 10);
+            c.Box(b.Of(Ramp.Blue), 9, 11.5, 7, 9, deck + 9, deck + 10);
+            b.Dot(Pal.C(Ramp.White, 3), 5, 6, deck + 10.5);
 
             if (used)
             {
-                RMat water = BathBare(Ramp.Water, 0);
-                c.Fill(water, hole, bottom + 1, rim - 4);
-                RMat stream = BathGlass(Ramp.Water, 1, 210);
-                c.Box(stream, 30.5, 35.5, back + 8, back + 12, rim - 4, spout - 8);
-                c.Ball(BathBare(Ramp.White, 0), "body", 33, back + 11, rim - 4, 4);
+                // a thin thread from the tap and a little water round the plug; the white sides of the bowl stay in sight
+                c.Fill(BathBare(Ramp.Water, 0), BathOval(33, pv < 28 ? 25 : 30, 10, 8, 12), bottom + 0.4, bottom + 2.4);
+                c.Box(BathGlass(Ramp.Water, 1, 215), 31.2, 34.8, back + 10, back + 13.6, bottom + 2.4, spout - 8);
+                c.Ball(BathBare(Ramp.White, 0), "body", 33, back + 12, bottom + 3, 2.6);
             }
         }
 
