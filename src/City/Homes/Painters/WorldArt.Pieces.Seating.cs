@@ -12,6 +12,47 @@ namespace ClaudeTogether
     // drawn between them. Seams, piping, buttons and patterns are lines of single pixels laid on the faces (Stitch); a face that looks away hides them by itself.
     static partial class WorldArt
     {
+        // ---------- the heights ----------
+
+        // The painters are written for a seat at 46 and backs of about 90. The figure is large, so on the way into the scene the seat is brought down (to 41) and
+        // what stands above it is drawn out: backs by SeatBackRise so that they end well above the shoulders, arms a little. seatWide and seatDeep stretch a chair
+        // drawn 100 wide or a pouffe drawn 60 across to the size of the piece.
+        static double seatRise = 1, seatWide = 1, seatDeep = 1;
+        const double SeatLine = 46, SeatSunk = 0.9;
+
+        static double SeatBackRise(HomeBrush b)
+        {
+            // the height the highest part of the back should end at, over what it is drawn at
+            double top, drawn;
+            switch (b.Piece.Kind)
+            {
+                case HomeThing.Armchair:
+                    top = new double[] { 128, 122, 122, 118, 121 }[b.Style % 5];
+                    drawn = new double[] { 106, 98, 103, 81, 90 }[b.Style % 5];
+                    break;
+                case HomeThing.Divan: top = b.Style == 2 ? 118 : 115; drawn = b.Style == 2 ? 88 : 79; break;
+                case HomeThing.RockingChair: top = 124; drawn = 108; break;
+                case HomeThing.Pouffe: return 1;
+                case HomeThing.LSofa: top = 119; drawn = b.Style == 1 ? 94 : 90; break;
+                default: top = 119; drawn = new double[] { 90, 94, 95, 90, 90, 86 }[b.Style % 6]; break;
+            }
+            return (top - SeatLine * SeatSunk) / (drawn - SeatLine);
+        }
+
+        static double SeatRiseOf(HomeBrush b, string part)
+        {
+            if (part == "back" || part == "cushions" || part == "side" || part == "side-cushions" || part == "pad") return SeatBackRise(b);
+            if (part == "side-left" || part == "side-right") return 1.45;                 // the arms of the rocking chair
+            if (part == "arm-left" || part == "arm-right")
+            {
+                // rolled leather arms and the shell and barrel chairs are drawn high already
+                bool high = (b.Piece.Kind == HomeThing.Sofa || b.Piece.Kind == HomeThing.Sofa3 || b.Piece.Kind == HomeThing.LSofa) && b.Style == 1
+                            || b.Piece.Kind == HomeThing.Armchair && (b.Style == 2 || b.Style == 3 || b.Style == 4);
+                return high ? 1.2 : 1.45;
+            }
+            return 1;
+        }
+
         // ---------- the whole piece in one scene, cut into its parts ----------
 
         static Sprite RenderSeating(HomeBrush b, RoomThing t)
@@ -19,16 +60,20 @@ namespace ClaudeTogether
             // the scene is drawn from the corner of the whole piece, so every part is sampled on the same pixels and no line is left open between two parts
             double wpx = HomeScale.Px(b.Piece.Width), dpx = HomeScale.Px(b.Piece.Depth);
             Heading front = t.Front;
+            double line = HomeScale.Px(SeatLine);
+            seatWide = b.Piece.Kind == HomeThing.Armchair && (b.Style == 2 || b.Style == 3) ? b.Piece.Width / 100 : b.Piece.Kind == HomeThing.Pouffe ? b.Piece.Width / 60 : 1;
+            seatDeep = b.Piece.Kind == HomeThing.Pouffe ? b.Piece.Depth / 60 : 1;
             b.S.Xf = delegate(double u, double v, double z)
             {
                 double i, j;
-                HomePieces.Turn(front, wpx, dpx, u, v, out i, out j);
-                return new[] { i, j, z };
+                HomePieces.Turn(front, wpx, dpx, u * seatWide, v * seatDeep, out i, out j);
+                return new[] { i, j, z <= line ? z * SeatSunk : line * SeatSunk + (z - line) * seatRise };
             };
             for (int n = 0; n < b.Piece.Parts.Count; n++)
             {
                 b.S.BeginGroup(n);
                 b.Part = b.Piece.Parts[n].Name;
+                seatRise = SeatRiseOf(b, b.Part);
                 PaintSeating(b);
             }
             Sprite[] all = b.S.RenderGroups(true, b.Piece.Parts.Count);
@@ -76,8 +121,10 @@ namespace ClaudeTogether
         // the tone (0 to 3) the renderer gives a face of the piece, from the way it looks in the room
         static int ToneOfFace(HomeBrush b, double[] n)
         {
-            double[] o = b.S.Xf(0, 0, 0), p = b.S.Xf(n[0], n[1], n[2]);
-            double light = (p[0] - o[0]) * 0.15 + (p[1] - o[1]) * 0.65 + (p[2] - o[2]) * 0.75;
+            double oi, oj, pi, pj;
+            HomePieces.Turn(b.Front, 0, 0, 0, 0, out oi, out oj);
+            HomePieces.Turn(b.Front, 0, 0, n[0], n[1], out pi, out pj);
+            double light = (pi - oi) * 0.15 + (pj - oj) * 0.65 + n[2] * 0.75;
             return light >= 0.70 ? 3 : (light >= 0.40 ? 2 : (light >= -0.05 ? 1 : 0));
         }
 
@@ -266,23 +313,23 @@ namespace ClaudeTogether
         static Cover SofaCover(HomeBrush b, int style)
         {
             Cover c = new Cover();
-            c.Ramp = b.Colors.Fabric; c.ArmTop = 66; c.BackTop = 80; c.PadTop = 90; c.SeatLow = 30; c.Pillow = 0; c.LegHigh = 14; c.Legs = 5;
+            c.Ramp = b.Colors.Fabric; c.ArmTop = 72; c.BackTop = 91; c.PadTop = 90; c.SeatLow = 30; c.Pillow = 0; c.LegHigh = 14; c.Legs = 5;
             switch (style)
             {
                 case 1:                                       // chesterfield: buttoned leather, arms as high as the back
-                    c.Bias = c.Ramp == Ramp.Sand || c.Ramp == Ramp.Orange ? -1 : 0; c.Leather = true; c.Legs = 1; c.LegHigh = 13; c.Arms = 1; c.ArmTop = 78; c.Back = 1; c.BackTop = 80; c.PadTop = 78; c.Studs = true; c.Pillow = 1;
+                    c.Bias = c.Ramp == Ramp.Sand || c.Ramp == Ramp.Orange ? -1 : 0; c.Leather = true; c.Legs = 1; c.LegHigh = 13; c.Arms = 1; c.ArmTop = 78; c.Back = 1; c.BackTop = 92; c.PadTop = 92; c.Studs = true; c.Pillow = 1;
                     break;
                 case 2:                                       // classic: a humped back, low rolled arms, turned legs, a flowered cover
-                    c.Legs = 2; c.LegHigh = 15; c.Arms = 2; c.ArmTop = 64; c.Back = 2; c.BackTop = 92; c.Pattern = 1; c.Pillow = 1; c.SeatLow = 30;
+                    c.Legs = 2; c.LegHigh = 15; c.Arms = 2; c.ArmTop = 72; c.Back = 2; c.BackTop = 92; c.Pattern = 1; c.Pillow = 1; c.SeatLow = 30;
                     break;
                 case 3:                                       // northern: pale splayed legs, a wooden rail, thin arms, loose cushions
-                    c.Legs = 3; c.LegHigh = 19; c.Arms = 3; c.ArmTop = 62; c.Back = 3; c.BackTop = 68; c.PadTop = 90; c.SeatLow = 30; c.Pillow = 2;
+                    c.Legs = 3; c.LegHigh = 19; c.Arms = 3; c.ArmTop = 70; c.Back = 3; c.BackTop = 91; c.PadTop = 90; c.SeatLow = 30; c.Pillow = 2;
                     break;
                 case 4:                                       // retro: open wooden arms, channelled back, brass-shod legs, a lace cloth
-                    c.Legs = 4; c.LegHigh = 18; c.Arms = 4; c.ArmTop = 64; c.Back = 4; c.BackTop = 84; c.SeatLow = 32; c.Pillow = 3;
+                    c.Legs = 4; c.LegHigh = 18; c.Arms = 4; c.ArmTop = 72; c.Back = 4; c.BackTop = 91; c.SeatLow = 32; c.Pillow = 3;
                     break;
                 case 5:                                       // a folding sofa bed (çekyat): no arms, a straight back
-                    c.Legs = 5; c.LegHigh = 11; c.Arms = 5; c.Back = 5; c.BackTop = 86; c.PadTop = 84; c.SeatLow = 28; c.Pillow = 2; c.Pattern = 2;
+                    c.Legs = 5; c.LegHigh = 11; c.Arms = 5; c.Back = 5; c.BackTop = 86; c.PadTop = 86; c.SeatLow = 28; c.Pillow = 2; c.Pattern = 2;
                     break;
             }
             return c;
@@ -299,8 +346,6 @@ namespace ClaudeTogether
             Stitch(b, Ink(b, c.Ramp, FaceFront, c.Bias + 1), u0 + 4, v1, top - 5, u1 - 4, v1, top - 5);
             Stitch(b, Ink(b, c.Ramp, FaceFront, c.Bias - 1), u0 + 4, v1, low + 2, u1 - 4, v1, low + 2);
             Stitch(b, Ink(b, c.Ramp, FaceTop, c.Bias - 2), u0 + 3, 46, top, u1 - 3, 46, top);
-            if (c.Pattern == 1) Flowers(b, c, FaceFront, u0 + 8, u1 - 6, v1, v1, low + 8, low + 8);
-            if (c.Pattern == 1 && !used) Flowers(b, c, FaceTop, u0 + 9, u1 - 8, v0 + 20, v1 - 10, top, top);
             if (c.Pattern == 2) for (double u = u0 + 12; u < u1 - 6; u += 19) Stitch(b, Pal.C(b.Colors.Accent, ToneOfFace(b, FaceTop)), u, v0 + 3, top, u, v1 - 6, top);
             if (c.Back == 4) for (double u = u0 + (u1 - u0) / 3; u < u1 - 6; u += (u1 - u0) / 3) Stitch(b, Ink(b, c.Ramp, FaceTop, c.Bias - 1), u, v0 + 3, top, u, v1 - 6, top);
             if (c.Back == 5) Stitch(b, Ink(b, c.Ramp, FaceTop, c.Bias - 1), u0 + 3, (v0 + v1) / 2 + 6, top, u1 - 3, (v0 + v1) / 2 + 6, top);
@@ -313,22 +358,25 @@ namespace ClaudeTogether
             }
         }
 
-        // little flowers of a printed cover, on a face from one place to another
-        static void Flowers(HomeBrush b, Cover c, double[] face, double u0, double u1, double v0, double v1, double z0, double z1)
+        // the colours of a flower of a printed cover: on a pale cover warm with a green heart, on a strong one pale with a heart of the second colour
+        static void FlowerInk(HomeBrush b, Cover c, double[] face, out int petal, out int heart)
         {
-            // on a pale cover the flowers are warm and the heart green, on a strong one pale with a heart of the second colour
             bool pale = c.Ramp == Ramp.Sand || c.Ramp == Ramp.Cream || c.Ramp == Ramp.White;
             Ramp middle = pale ? Ramp.Green : b.Colors.Accent == c.Ramp || b.Colors.Accent == Ramp.Dark ? Ramp.Yellow : b.Colors.Accent;
-            int petal = Pal.C(pale ? Ramp.Terra : Ramp.Cream, Math.Max(1, ToneOfFace(b, face))), heart = Pal.C(middle, ToneOfFace(b, face));
-            int n = 0;
-            for (double u = u0; u <= u1; u += 27, n++)
+            petal = Pal.C(pale ? Ramp.Terra : Ramp.Cream, Math.Max(1, ToneOfFace(b, face)));
+            heart = Pal.C(middle, ToneOfFace(b, face));
+        }
+
+        // a few whole flowers (a heart with four petals), well apart, on a face that looks forward or back
+        static void Flowers(HomeBrush b, Cover c, double[] face, double u0, double u1, double v0, double v1, double z0, double z1)
+        {
+            int petal, heart;
+            FlowerInk(b, c, face, out petal, out heart);
+            for (double u = u0; u <= u1; u += 44)
             {
-                double t = n % 2;
-                double v = v0 + (v1 - v0) * (0.25 + 0.5 * t), z = z0 + (z1 - z0) * t;
-                if (face == FaceFront && z0 == z1) z = z0 + t * 5;
-                b.Dot(heart, u, v, z);
-                if (face == FaceTop) { b.Dot(petal, u + 6, v, z); b.Dot(petal, u, v + 7, z); }
-                else { b.Dot(petal, u + 6, v, z); b.Dot(petal, u, v, z + 6); }
+                b.Dot(heart, u, v0, z0);
+                b.Dot(petal, u - 6.3, v0, z0); b.Dot(petal, u + 6.3, v0, z0);
+                b.Dot(petal, u, v0, z0 + 5); b.Dot(petal, u, v0, z0 - 5);
             }
         }
 
@@ -341,7 +389,7 @@ namespace ClaudeTogether
                 // the humped line of a classic back
                 double w = u1 - u0;
                 b.Hull(c.Body, u0, 0, low, u1, 0, low, u1, 24, low, u0, 24, low,
-                               u0, 2, top - 18, u1, 2, top - 18, u1, 22, top - 18, u0, 22, top - 18,
+                               u0, 2, top - 11, u1, 2, top - 11, u1, 22, top - 11, u0, 22, top - 11,
                                u0 + 6, 6, top - 12, u1 - 6, 6, top - 12, u1 - 6, 18, top - 12, u0 + 6, 18, top - 12,
                                u0 + w * 0.3, 4, top - 2, u1 - w * 0.3, 4, top - 2, u1 - w * 0.3, 20, top - 2, u0 + w * 0.3, 20, top - 2,
                                u0 + w * 0.42, 7, top + 3, u1 - w * 0.42, 7, top + 3, u1 - w * 0.42, 17, top + 3, u0 + w * 0.42, 17, top + 3);
@@ -378,7 +426,7 @@ namespace ClaudeTogether
             int panels = u1 - u0 > 200 ? 3 : u1 - u0 > 130 ? 2 : 1;
             for (int k = 1; k < panels; k++) { double u = u0 + (u1 - u0) * k / panels; Stitch(b, Ink(b, c.Ramp, FaceBack, c.Bias - 1), u, bv, low + (c.Back == 3 ? 12 : 8), u, bv, hi - 7); }
             if (c.Back == 4) for (double u = u0 + 16; u < u1 - 8; u += 19) Stitch(b, Ink(b, c.Ramp, FaceBack, c.Bias - 1), u, bv, low + 10, u, bv, hi - 8);
-            if (c.Pattern == 1) for (double z = low + 24; z < hi - 8; z += 24) Flowers(b, c, FaceBack, u0 + 12 + ((int)(z / 24) % 2) * 13, u1 - 12, bv, bv, z, z);
+            if (c.Pattern == 1) Flowers(b, c, FaceBack, u0 + 24, u1 - 18, bv, bv, (low + hi) / 2 + 3, (low + hi) / 2 + 3);
             if (c.Pattern == 2) for (double u = u0 + 14; u < u1 - 8; u += 25) Stitch(b, Pal.C(b.Colors.Accent, ToneOfFace(b, FaceBack)), u, bv, low + 9, u, bv, hi - 8);
             if (c.Studs) for (double u = u0 + 5; u < u1 - 3; u += 12.6) b.Dot(Pal.C(Ramp.Yellow, ToneOfFace(b, FaceBack)), u, bv, low + 3);
             // the back legs
@@ -393,28 +441,28 @@ namespace ClaudeTogether
             if (c.Back == 1)
             {
                 // a buttoned wall of leather with a roll on top
-                Padded(b, c.Body, u0, u1, 20, 38, 40, c.PadTop - 6, 4);
-                b.Rod(c.Body, 'u', u0, u1 - u0, 30, c.PadTop - 7, 8);
-                Quilting(b, c, u0 + 8, u1 - 6, 38, 52, c.PadTop - 14);
+                Padded(b, c.Body, u0, u1, 24, 43, 40, c.PadTop - 6, 4);
+                b.Rod(c.Body, 'u', u0, u1 - u0, 35, c.PadTop - 7, 8);
+                Quilting(b, c, u0 + 8, u1 - 6, 43, 54, c.PadTop - 14);
                 return;
             }
             if (c.Back == 2)
             {
                 double w = u1 - u0, top = c.PadTop;
-                b.Hull(c.Body, u0, 20, 40, u1, 20, 40, u1, 42, 40, u0, 42, 40,
-                               u0, 20, top - 18, u1, 20, top - 18, u1, 36, top - 18, u0, 36, top - 18,
-                               u0 + w * 0.3, 20, top - 3, u1 - w * 0.3, 20, top - 3, u1 - w * 0.3, 32, top - 3, u0 + w * 0.3, 32, top - 3,
-                               u0 + w * 0.43, 20, top + 1, u1 - w * 0.43, 20, top + 1, u1 - w * 0.43, 28, top + 1, u0 + w * 0.43, 28, top + 1);
-                for (double z = 56; z < top - 16; z += 18) Flowers(b, c, FaceFront, u0 + 8 + ((int)(z / 18) % 2) * 13, u1 - 8, 42 - (z - 40) * 6 / (top - 58), 42 - (z - 40) * 6 / (top - 58), z, z);
-                Stitch(b, Ink(b, c.Ramp, FaceFront, c.Bias + 1), u0 + 4, 36, top - 18, u1 - 4, 36, top - 18);
+                b.Hull(c.Body, u0, 22, 40, u1, 22, 40, u1, 45, 40, u0, 45, 40,
+                               u0, 22, top - 9, u1, 22, top - 9, u1, 40, top - 9, u0, 40, top - 9,
+                               u0 + w * 0.2, 22, top - 3, u1 - w * 0.2, 22, top - 3, u1 - w * 0.2, 37, top - 3, u0 + w * 0.2, 37, top - 3,
+                               u0 + w * 0.4, 22, top + 1, u1 - w * 0.4, 22, top + 1, u1 - w * 0.4, 34, top + 1, u0 + w * 0.4, 34, top + 1);
+                Flowers(b, c, FaceFront, u0 + 22, u1 - 14, 44 - (top - 62) * 4 / (top - 58), 44 - (top - 62) * 4 / (top - 58), top - 22, top - 22);
+                Stitch(b, Ink(b, c.Ramp, FaceFront, c.Bias + 1), u0 + 4, 40, top - 12, u1 - 4, 40, top - 12);
                 return;
             }
             for (int k = 0; k < seats; k++)
             {
                 double a = u0 + each * k + 0.5, z = u0 + each * (k + 1) - 0.5, mid = (a + z) / 2;
-                double foot = 44, head = c.Back == 4 || c.Back == 5 ? 37 : 33, top = c.PadTop;
-                if (c.Back == 5) { foot = 40; head = 36; }
-                BackPad(b, c.Body, a, z, 18, foot, head, 40, top);
+                double foot = 45, head = c.Back == 4 || c.Back == 5 ? 41 : 39, top = c.PadTop;
+                if (c.Back == 5) { foot = 42; head = 40; }
+                BackPad(b, c.Body, a, z, 20, foot, head, 40, top);
                 // the seam to the next one and the piping under the top
                 Stitch(b, Ink(b, c.Ramp, FaceFront, c.Bias - 2), a, PadFront(foot, head, 40, top, 48), 47, a, head, top - 8);
                 Stitch(b, Ink(b, c.Ramp, FaceFront, c.Bias - 2), z, PadFront(foot, head, 40, top, 48), 47, z, head, top - 8);
@@ -481,8 +529,9 @@ namespace ClaudeTogether
                 b.Box(b.Wood, lo + 1, hi - 1, v0, v1 - 2, top - 6, top);
                 b.Box(b.WoodLight, lo + 3, hi - 3, v0, v1 - 4, top - 0.5, top + 0.5);
                 Stitch(b, Pal.C(b.Colors.Wood, 3), lo + 2, v1 - 2, top - 1, hi - 2, v1 - 2, top - 1);
-                // the seat's side below the open arm
-                Padded(b, c.Deep, left ? hi - 4 : lo, left ? hi : lo + 4, v0, v1 - 10, 28, 40, 1);
+                // a cushion hung inside the arm: it covers the hips of whoever sits
+                Padded(b, c.Body, left ? hi - 5 : lo, left ? hi : lo + 5, v0, v1 - 13, 28, top - 6, 3);
+                Stitch(b, Ink(b, c.Ramp, FaceTop, c.Bias + 1), left ? hi - 2.5 : lo + 2.5, v0 + 2, top - 6, left ? hi - 2.5 : lo + 2.5, v1 - 17, top - 6);
                 return;
             }
             if (c.Arms == 3)
@@ -517,7 +566,7 @@ namespace ClaudeTogether
                 b.Dot(Ink(b, c.Ramp, FaceFront, c.Bias + 1), mid, v1 + 0.2, top - 8);
                 Stitch(b, ink, mid - 4, v1 - 4, low + 2, mid - 4, v1 - 4, top - 18);
                 Stitch(b, ink, mid + 4, v1 - 4, low + 2, mid + 4, v1 - 4, top - 18);
-                if (c.Pattern == 1) for (double z = low + 12; z < top - 18; z += 15) Flowers(b, c, outFace, outer, outer, v0 + 18, v1 - 18, z, z);
+                if (c.Pattern == 1) { double fz = (low + top) / 2 - 4; int petal, heart; FlowerInk(b, c, outFace, out petal, out heart); b.Dot(heart, outer, 58, fz); b.Dot(petal, outer, 51.7, fz); b.Dot(petal, outer, 64.3, fz); b.Dot(petal, outer, 58, fz + 6.3); b.Dot(petal, outer, 58, fz - 6.3); }
                 Stitch(b, Pal.C(b.Colors.Wood, 2), lo + 3, v1 - 4, low + 1, hi - 3, v1 - 4, low + 1);
                 return;
             }
@@ -558,7 +607,7 @@ namespace ClaudeTogether
         static void PaintSofa(HomeBrush b)
         {
             Cover c = SofaCover(b, b.Style);
-            const double a = 18;
+            const double a = 20;
             double w = b.W, d = b.D;
             int seats = b.Piece.Places.Count;
             double each = (w - 2 * a) / seats;
@@ -585,7 +634,8 @@ namespace ClaudeTogether
             }
             if (b.Is("cushions"))
             {
-                BackCushions(b, c, a, w - a, seats);
+                if (c.Arms == 5) BackCushions(b, c, a, w - a, seats);
+                else BackCushions(b, c, a - 13, w - a + 13, seats);                  // over the arms: from behind nobody shows round the ends
                 return;
             }
             bool left = b.Is("arm-left");
@@ -596,16 +646,20 @@ namespace ClaudeTogether
                 double u0 = left ? 0 : w - a, u1 = left ? a : w;
                 SeatFrame(b, c, u0, u1, 22, d);
                 SeatCushion(b, c, u0, u1, 36, d, false, 0);
-                BackPad(b, c.Body, u0, u1, 18, 40, 36, 40, c.PadTop);
-                Stitch(b, Ink(b, c.Ramp, FaceFront, c.Bias - 2), u0 + 2, PadFront(40, 36, 40, c.PadTop, 64), 64, u1 - 2, PadFront(40, 36, 40, c.PadTop, 64), 64);
+                seatRise = SeatBackRise(b);
+                BackPad(b, c.Body, u0, u1, 20, 42, 40, 40, c.PadTop);
+                Stitch(b, Ink(b, c.Ramp, FaceFront, c.Bias - 2), u0 + 2, PadFront(42, 40, 40, c.PadTop, 64), 64, u1 - 2, PadFront(42, 40, 40, c.PadTop, 64), 64);
+                seatRise = 1;
                 SeatLeg(b, c.Legs, left ? 8 : w - 8, d - 9, c.LegHigh, 0, 0);
                 // a round bolster lies at the end instead of an arm
                 RMat roll = RMat.Of(PillowRamp(b, !left));
                 double mid = left ? 9 : w - 9;
-                b.Rod(roll, 'v', 40, 44, mid, 55, 9);
-                b.Rod(RMat.Of(PillowRamp(b, !left), -1), 'v', 84, 1.5, mid, 55, 6);
-                b.Dot(Pal.C(PillowSecond(b, PillowRamp(b, !left)), 3), mid, 86, 55);
-                Stitch(b, Pal.C(PillowSecond(b, PillowRamp(b, !left)), 2), mid, 52, 64, mid, 76, 64, 2, 4);
+                seatRise = 1.45;
+                b.Rod(roll, 'v', 30, 54, mid, 60, 10.5);
+                b.Rod(RMat.Of(PillowRamp(b, !left), -1), 'v', 84, 1.5, mid, 60, 7);
+                b.Dot(Pal.C(PillowSecond(b, PillowRamp(b, !left)), 3), mid, 86, 60);
+                Stitch(b, Pal.C(PillowSecond(b, PillowRamp(b, !left)), 2), mid, 52, 70.5, mid, 76, 70.5, 2, 4);
+                seatRise = 1;
                 return;
             }
             // the throw pillows in the two corners
@@ -624,13 +678,13 @@ namespace ClaudeTogether
             // 0 square arms, 1 buttoned leather, 2 northern with a wooden rail, 3 channelled modular with metal feet
             Cover c = SofaCover(b, b.Style == 0 ? 0 : b.Style == 1 ? 1 : b.Style == 2 ? 3 : 4);
             if (b.Style == 3) { c.Legs = 5; c.LegHigh = 9; c.Arms = 0; c.SeatLow = 28; c.Pillow = 2; }
-            double w = b.W;
+            double w = b.W, end = w - 18;                  // where the arm at the right begins
             if (b.Is("base"))
             {
                 FloorShade(b, -3, w + 3, 0, 98);
-                SeatFrame(b, c, 105, 252, 22, 95);
-                SeatCushion(b, c, 105, 178.5, 36, 95, (b.State & 1) != 0, b.Piece.Places[0].U);
-                SeatCushion(b, c, 178.5, 252, 36, 95, (b.State & 2) != 0, b.Piece.Places[1].U);
+                SeatFrame(b, c, 105, end, 22, 95);
+                SeatCushion(b, c, 105, 174, 36, 95, (b.State & 1) != 0, b.Piece.Places[0].U);
+                SeatCushion(b, c, 174, end, 36, 95, (b.State & 2) != 0, b.Piece.Places[1].U);
                 return;
             }
             if (b.Is("corner"))
@@ -685,10 +739,10 @@ namespace ClaudeTogether
             if (b.Is("cushions"))
             {
                 double top = c.PadTop;
-                if (c.Back == 1) { BackCushions(b, c, 24, 252, 3); return; }
-                BackCushions(b, c, 105, 252, 2);
-                BackPad(b, c.Body, 40, 105, 18, 44, c.Back == 4 ? 37 : 33, 40, top);
-                Stitch(b, Ink(b, c.Ramp, FaceFront, c.Bias + 1), 46, c.Back == 4 ? 37 : 33, top - 7, 100, c.Back == 4 ? 37 : 33, top - 7);
+                if (c.Back == 1) { BackCushions(b, c, 24, end, 3); return; }
+                BackCushions(b, c, 105, end, 2);
+                BackPad(b, c.Body, 40, 105, 20, 45, c.Back == 4 ? 41 : 39, 40, top);
+                Stitch(b, Ink(b, c.Ramp, FaceFront, c.Bias + 1), 46, c.Back == 4 ? 41 : 39, top - 7, 100, c.Back == 4 ? 41 : 39, top - 7);
                 return;
             }
             if (b.Is("side-cushions"))
@@ -709,10 +763,10 @@ namespace ClaudeTogether
                 }
                 return;
             }
-            if (b.Is("arm-right")) { SeatArm(b, c, w, 252, 24, 95); return; }
+            if (b.Is("arm-right")) { SeatArm(b, c, w, end, 24, 95); return; }
             bool right = b.Is("pillow-right");
             Ramp pr = PillowRamp(b, right);
-            if (right) CornerPillow(b, pr, c.Pillow, 252, -1, (b.State & 2) != 0);
+            if (right) CornerPillow(b, pr, c.Pillow, end, -1, (b.State & 2) != 0);
             else ThrowPillow(b, pr, (c.Pillow + 1) % 4, PillowSecond(b, pr), 46, 66, 76, 46, 44, 82, 6);
         }
 
@@ -724,16 +778,16 @@ namespace ClaudeTogether
             if (b.Style == 2) { ShellChair(b); return; }
             if (b.Style == 3) { BarrelChair(b); return; }
             Cover c = SofaCover(b, b.Style == 1 ? 3 : b.Style == 4 ? 1 : 2);
-            if (b.Style == 0) { c.Pattern = 0; c.Back = 1; c.BackTop = 100; c.PadTop = 96; c.ArmTop = 64; c.Studs = true; c.Pillow = -1; }
-            if (b.Style == 1) { c.Arms = 4; c.ArmTop = 62; c.BackTop = 80; c.PadTop = 96; }
-            if (b.Style == 4) { c.ArmTop = 70; c.BackTop = 84; c.PadTop = 86; c.LegHigh = 11; c.Back = 0; c.Pillow = -1; }
+            if (b.Style == 0) { c.Pattern = 0; c.Back = 1; c.BackTop = 100; c.PadTop = 96; c.ArmTop = 72; c.Studs = true; c.Pillow = -1; }
+            if (b.Style == 1) { c.Arms = 4; c.ArmTop = 72; c.BackTop = 80; c.PadTop = 96; }
+            if (b.Style == 4) { c.ArmTop = 76; c.BackTop = 90; c.PadTop = 90; c.LegHigh = 11; c.Back = 0; c.Pillow = -1; }
             double w = b.W, d = b.D;
             const double a = 18;
             if (b.Is("base"))
             {
                 FloorShade(b, -2, w + 2, 0, d + 3);
                 SeatFrame(b, c, a, w - a, 22, d);
-                SeatCushion(b, c, a, w - a, 36, d, (b.State & 1) != 0, 50);
+                SeatCushion(b, c, a, w - a, 36, d, (b.State & 1) != 0, w / 2);
                 return;
             }
             if (b.Is("back"))
@@ -758,17 +812,17 @@ namespace ClaudeTogether
             {
                 if (b.Style == 0)
                 {
-                    Padded(b, c.Body, a, w - a, 20, 38, 40, 88, 4);
-                    b.Rod(c.Body, 'u', a - 4, w - 2 * a + 8, 26, 90, 9);
-                    Quilting(b, c, a + 6, w - a - 4, 38, 52, 80);
+                    Padded(b, c.Body, a, w - a, 24, 43, 40, 88, 4);
+                    b.Rod(c.Body, 'u', a - 4, w - 2 * a + 8, 33, 90, 9);
+                    Quilting(b, c, a + 6, w - a - 4, 43, 54, 80);
                     return;
                 }
-                if (b.Style == 4) { BackCushions(b, c, a, w - a, 1); return; }
+                if (b.Style == 4) { BackCushions(b, c, a - 13, w - a + 13, 1); return; }
                 // two loose pillows, one above the other
-                BackPad(b, c.Body, a, w - a, 18, 44, 36, 40, 74);
-                BackPad(b, c.Body, a + 2, w - a - 2, 14, 36, 32, 70, 96);
-                Stitch(b, Ink(b, c.Ramp, FaceFront, c.Bias - 2), a + 4, 38, 72, w - a - 4, 38, 72);
-                Tuft(b, c.Ramp, FaceFront, c.Bias, 50, 41, 58);
+                BackPad(b, c.Body, a - 9, w - a + 9, 20, 45, 41, 40, 74);
+                BackPad(b, c.Body, a - 7, w - a + 7, 18, 41, 39, 70, 96);
+                Stitch(b, Ink(b, c.Ramp, FaceFront, c.Bias - 2), a + 4, 43, 72, w - a - 4, 43, 72);
+                Tuft(b, c.Ramp, FaceFront, c.Bias, w / 2, 44, 58);
                 return;
             }
             bool left = b.Is("arm-left");
@@ -776,6 +830,7 @@ namespace ClaudeTogether
             if (b.Style == 0)
             {
                 // the wing: it comes forward beside the head
+                seatRise = SeatBackRise(b);
                 double lo = left ? 0 : w - 15, hi = left ? 15 : w;
                 b.Hull(c.Body, lo, 14, 55, hi, 14, 55, lo, 44, 62, hi, 44, 62, lo, 55, 80, hi, 55, 80, lo, 50, 96, hi, 50, 96, lo, 38, 106, hi, 38, 106, lo, 14, 106, hi, 14, 106);
                 double face = left ? hi : lo;
@@ -783,7 +838,9 @@ namespace ClaudeTogether
                 double edge = (lo + hi) / 2;
                 Stitch(b, Ink(b, c.Ramp, FaceFront, c.Bias + 1), edge, 44, 62, edge, 55, 80);
                 Stitch(b, Ink(b, c.Ramp, FaceFront, c.Bias + 1), edge, 55, 80, edge, 50, 96);
-                Stitch(b, Ink(b, c.Ramp, FaceFront, c.Bias + 1), edge, 50, 96, edge, 38, 106);            }
+                Stitch(b, Ink(b, c.Ramp, FaceFront, c.Bias + 1), edge, 50, 96, edge, 38, 106);
+                seatRise = 1;
+            }
         }
 
         // a shell chair: a curved shell with a pad in it on one slim foot
@@ -795,10 +852,10 @@ namespace ClaudeTogether
             {
                 FloorShade(b, 18, 82, 28, 92);
                 b.Post(b.Metal, 50, 60, 0, 4, 28, 24);
-                b.Post(b.Metal, 50, 60, 4, 22, 6, 5);
-                b.Post(b.Metal, 50, 60, 22, 6, 12, 16);
+                b.Post(b.Metal, 50, 60, 4, 28, 7, 6);
+                b.Post(b.Metal, 50, 60, 28, 6, 12, 16);
                 // the bowl of the seat
-                b.Hull(m, 30, 34, 26, 70, 34, 26, 78, 58, 26, 66, 82, 26, 34, 82, 26, 22, 58, 26,
+                b.Hull(m, 34, 38, 32, 66, 38, 32, 72, 58, 32, 62, 76, 32, 38, 76, 32, 28, 58, 32,
                           20, 22, 40, 80, 22, 40, 88, 56, 40, 76, 92, 40, 24, 92, 40, 12, 56, 40);
                 bool used = (b.State & 1) != 0;
                 Cushion(b, used ? RMat.Of(pad, -1) : cloth, 22, 78, 36, 91, 38, used ? 43 : 46, 5);
@@ -809,26 +866,26 @@ namespace ClaudeTogether
             if (b.Is("back"))
             {
                 // the shell behind: a middle panel and two that turn forward, with a rounded head
-                b.Hull(m, 28, 6, 36, 72, 6, 36, 28, 24, 36, 72, 24, 36, 22, 2, 70, 78, 2, 70, 22, 22, 70, 78, 22, 70, 24, 2, 94, 76, 2, 94, 24, 18, 94, 76, 18, 94, 34, 4, 103, 66, 4, 103, 34, 14, 103, 66, 14, 103);
-                b.Hull(m, 8, 20, 38, 30, 6, 38, 30, 20, 38, 14, 34, 38, 6, 18, 62, 28, 2, 70, 28, 18, 70, 14, 32, 62, 14, 16, 82, 30, 4, 92, 30, 14, 92, 20, 24, 82);
-                b.Hull(m, 92, 20, 38, 70, 6, 38, 70, 20, 38, 86, 34, 38, 94, 18, 62, 72, 2, 70, 72, 18, 70, 86, 32, 62, 86, 16, 82, 70, 4, 92, 70, 14, 92, 80, 24, 82);
+                b.Hull(m, 28, 8, 42, 72, 8, 42, 28, 24, 42, 72, 24, 42, 12, 2, 70, 88, 2, 70, 12, 22, 70, 88, 22, 70, 12, 2, 94, 88, 2, 94, 12, 20, 94, 88, 20, 94, 28, 4, 103, 72, 4, 103, 28, 16, 103, 72, 16, 103);
+                b.Hull(m, 8, 20, 44, 28, 8, 44, 28, 20, 44, 14, 36, 44, 0, 18, 66, 16, 2, 74, 16, 18, 74, 8, 36, 66, 4, 16, 90, 18, 4, 96, 18, 14, 96, 10, 32, 90);
+                b.Hull(m, 92, 20, 44, 72, 8, 44, 72, 20, 44, 86, 36, 44, 100, 18, 66, 84, 2, 74, 84, 18, 74, 92, 36, 66, 96, 16, 90, 82, 4, 96, 82, 14, 96, 90, 32, 90);
                 Stitch(b, Ink(b, shell, FaceBack, 1), 32, 2, 90, 68, 2, 90);
                 Stitch(b, Ink(b, shell, FaceBack, -1), 50, 3, 44, 50, 2, 88);
                 return;
             }
             if (b.Is("cushions"))
             {
-                BackPad(b, cloth, 24, 76, 20, 42, 34, 40, 90);
-                for (double z = 58; z <= 78; z += 20) { Tuft(b, pad, FaceFront, 0, 40, PadFront(42, 34, 40, 90, z), z); Tuft(b, pad, FaceFront, 0, 60, PadFront(42, 34, 40, 90, z), z); }
-                Tuft(b, pad, FaceFront, 0, 50, PadFront(42, 34, 40, 90, 68), 68);
+                BackPad(b, cloth, 18, 82, 22, 44, 40, 40, 90);
+                for (double z = 58; z <= 78; z += 20) { Tuft(b, pad, FaceFront, 0, 40, PadFront(44, 40, 40, 90, z), z); Tuft(b, pad, FaceFront, 0, 60, PadFront(44, 40, 40, 90, z), z); }
+                Tuft(b, pad, FaceFront, 0, 50, PadFront(44, 40, 40, 90, 68), 68);
                 return;
             }
             bool left = b.Is("arm-left");
-            double o = left ? 8 : 92, i = left ? 18 : 82;
+            double o = left ? 3 : 97, i = left ? 17 : 83;
             // the lips of the shell that run down to the front
-            b.Hull(m, o, 22, 36, i, 22, 36, o, 22, 70, i, 22, 70, o, 48, 62, i, 48, 62, o, 84, 48, i, 84, 48, o, 84, 36, i, 84, 36);
-            Stitch(b, Ink(b, shell, FaceTop, -1), (o + i) / 2, 26, 69, (o + i) / 2, 46, 63);
-            Stitch(b, Ink(b, shell, FaceTop, -1), (o + i) / 2, 48, 62, (o + i) / 2, 82, 49);
+            b.Hull(m, o, 22, 36, i, 22, 36, o, 22, 80, i, 22, 80, o, 52, 70, i, 52, 70, o, 84, 54, i, 84, 54, o, 84, 36, i, 84, 36);
+            Stitch(b, Ink(b, shell, FaceTop, -1), (o + i) / 2, 26, 79, (o + i) / 2, 50, 71);
+            Stitch(b, Ink(b, shell, FaceTop, -1), (o + i) / 2, 52, 70, (o + i) / 2, 82, 55);
         }
 
         // a barrel chair: arms and back one rounded band, channelled inside, on short tapered legs
@@ -857,13 +914,13 @@ namespace ClaudeTogether
             }
             if (b.Is("cushions"))
             {
-                Padded(b, m, 18, 82, 20, 36, 40, 76, 4);
-                for (double u = 26; u < 78; u += 13.4) b.Rod(m, 'v', 30, 1, u + 3, 74, 6);
-                for (double u = 31.4; u < 78; u += 13.4) { Stitch(b, Ink(b, cloth, FaceFront, -2), u, 36, 48, u, 36, 74); Stitch(b, Ink(b, cloth, FaceFront, 1), u + 6.3, 36, 48, u + 6.3, 36, 72); }
+                Padded(b, m, 18, 82, 24, 42, 40, 76, 4);
+                for (double u = 26; u < 78; u += 13.4) b.Rod(m, 'v', 36, 1, u + 3, 74, 6);
+                for (double u = 31.4; u < 78; u += 13.4) { Stitch(b, Ink(b, cloth, FaceFront, -2), u, 42, 48, u, 42, 74); Stitch(b, Ink(b, cloth, FaceFront, 1), u + 6.3, 42, 48, u + 6.3, 42, 72); }
                 // a small round-cornered cushion for the small of the back
                 Ramp pr = PillowRamp(b, false);
-                Cushion(b, RMat.Of(pr), 28, 72, 36, 43, 45, 62, 4);
-                Stitch(b, Pal.C(PillowSecond(b, pr), 2), 34, 43, 53, 66, 43, 53, 2, 1);
+                Cushion(b, RMat.Of(pr), 28, 72, 40, 46, 45, 60, 4);
+                Stitch(b, Pal.C(PillowSecond(b, pr), 2), 34, 46, 52, 66, 46, 52, 2, 1);
                 return;
             }
             bool left = b.Is("arm-left");
@@ -955,13 +1012,13 @@ namespace ClaudeTogether
                         Drum(b, m, 17, 29, 30, 25);
                         Drum(b, m, 29, 38, 25, 18);
                         Drum(b, m, 38, top, 18, 9);
-                        b.Box(trim, c - 5, c + 5, 8, 17, 38, top + 3);
-                        b.Box(m, c - 8, c + 8, 6, 14, top + 3, top + 8);
+                        b.Box(trim, 8, 17, c - 5, c + 5, 38, top + 2);
+                        b.Box(m, 6, 14, c - 8, c + 8, top + 2, top + 6);
                         for (int k = 0; k < 6; k++) Meridian(b, cloth, -2, Math.PI / 3 * k + 0.5, 9, top, 18, 38, 25.2, 29, 30.2, 17, 31.2, 6);
                         // a patch on its side and a loop to carry it by
                         Stitch(b, Pal.C(other, 3), c + 6, c + 27.5, 24, c + 14, c + 24, 24);
                         Stitch(b, Pal.C(other, 2), c + 6, c + 27.5, 17, c + 14, c + 24, 17);
-                        Stitch(b, Pal.C(other, 2), c - 7, 10, top + 8, c + 7, 10, top + 8, 2, 1);
+                        Stitch(b, Pal.C(other, 2), 10, c - 7, top + 6, 10, c + 7, top + 6, 2, 1);
                         return;
                     }
                 case 4:
@@ -1038,11 +1095,11 @@ namespace ClaudeTogether
             {
                 FloorShade(b, -3, w + 3, 0, d + 3);
                 DivanBench(b, 22, w - 22, cover, second);
-                for (int k = 0; k < 3; k++)
+                for (int k = 0; k < b.Piece.Places.Count; k++)
                     if ((b.State & (1 << k)) != 0)
                     {
                         double u = b.Piece.Places[k].U;
-                        b.Box(RMat.Of(cover, -1), u - 26, u + 26, 34, d - 12, 43.6, 44.6);
+                        b.Box(RMat.Of(cover, -2), u - 30, u + 30, 34, d - 12, 43.6, 44.8);
                     }
                 return;
             }
@@ -1052,7 +1109,8 @@ namespace ClaudeTogether
                 if (b.Style == 2)
                 {
                     // a wooden back: posts with knobs, turned spindles and a carved rail
-                    foreach (double u in new[] { 3.0, w / 2 - 3, w - 9 }) { b.Box(b.Wood, u, u + 6, 2, 9, 0, 82); b.Ball(b.WoodLight, u + 3, 5.5, 85, 4.4); }
+                    foreach (double u in new[] { 3.0, w - 9 }) { b.Box(b.Wood, u, u + 6, 2, 9, 0, 82); b.Ball(b.WoodLight, u + 3, 5.5, 85, 4.4); }
+                    b.Box(b.Wood, w / 2 - 3, w / 2 + 3, 2, 9, 0, 80);
                     b.Box(b.Wood, 9, w - 9, 3, 8, 70, 80);
                     for (double u = 16; u < w - 12; u += 12.6) b.Post(b.Wood, u, 5.5, 44, 26, 3.2, 3.2);
                     Stitch(b, Pal.C(b.Colors.Wood, 3), 14, 8, 75, w - 14, 8, 75, 2, 2);
@@ -1074,20 +1132,21 @@ namespace ClaudeTogether
             if (b.Is("cushions"))
             {
                 // a row of square cushions leaning against the wall
-                int n = 5;
-                double each = (w - 44) / n;
+                int n = 4;
+                double each = (w - 16) / n;
                 for (int k = 0; k < n; k++)
                 {
-                    double u0 = 22 + each * k + 1.2, u1 = 22 + each * (k + 1) - 1.2, mid = (u0 + u1) / 2;
+                    double u0 = 8 + each * k + 1.2, u1 = 8 + each * (k + 1) - 1.2, mid = (u0 + u1) / 2;
                     Ramp r = b.Style == 2 ? (k % 2 == 0 ? cloth : second) : b.Style == 3 ? (k % 2 == 0 ? cover : second) : (k % 2 == 0 ? second : cover);
                     double top = 79 - (k % 2) * 2;
-                    BackPad(b, RMat.Of(r), u0, u1, 12, 37, 30, 42, top);
-                    Func<double, double> face = delegate(double z) { return PadFront(37, 30, 42, top, z) + 0.3; };
-                    Stitch(b, Ink(b, r, FaceFront, 1), u0 + 4, 30.3, top - 7, u1 - 4, 30.3, top - 7);
+                    BackPad(b, RMat.Of(r), u0, u1, 16, 45, 40, 42, top);
+                    Func<double, double> face = delegate(double z) { return PadFront(45, 40, 42, top, z) + 0.3; };
+                    Stitch(b, Ink(b, r, FaceFront, 1), u0 + 4, 40.3, top - 7, u1 - 4, 40.3, top - 7);
                     if (b.Style == 0)
                     {
-                        // a stepped diamond, the eye of a kilim
-                        b.Dot(gold, mid, face(60), 60); b.Dot(pale, mid, face(66), 66); b.Dot(pale, mid, face(54), 54); b.Dot(pale, mid - 6.3, face(60), 60); b.Dot(pale, mid + 6.3, face(60), 60);
+                        // one woven band across
+                        Stitch(b, pale, u0 + 3, face(64), 64, u1 - 3, face(64), 64);
+                        Stitch(b, Pal.C(Ramp.Cream, 2), u0 + 3, face(57), 57, u1 - 3, face(57), 57);
                     }
                     else if (b.Style == 1)
                     {
@@ -1120,8 +1179,9 @@ namespace ClaudeTogether
             b.Rod(RMat.Of(br), 'v', 24, 62, m0, 54, 10);
             b.Rod(RMat.Of(br, -1), 'v', 86, 1.5, m0, 54, 7);
             b.Dot(gold, m0, 88, 54);
-            foreach (double v in new[] { 34.0, 76.0 })
-                for (int k = 1; k < 6; k++) { double an = k * Math.PI / 6; b.Dot(Pal.C(b.Style == 0 ? Ramp.Cream : Ramp.Yellow, k < 3 ? 2 : 3), m0 + Math.Cos(an) * 10.2, v, 54 + Math.Sin(an) * 10.2); }
+            if (b.Style == 0) foreach (double v in new[] { 36.0, 70.0 }) b.Rod(RMat.Of(Ramp.Cream), 'v', v, 7, m0, 54, 10.5);
+            else foreach (double v in new[] { 34.0, 76.0 })
+                for (int k = 1; k < 6; k++) { double an = k * Math.PI / 6; b.Dot(Pal.C(Ramp.Yellow, k < 3 ? 2 : 3), m0 + Math.Cos(an) * 10.2, v, 54 + Math.Sin(an) * 10.2); }
             if (b.Style == 3) { Stitch(b, gold, m0, 88, 52, m0, 88, 42); b.Dot(gold, m0 - 3, 88.4, 41); b.Dot(gold, m0 + 3, 88.4, 41); }
         }
 
@@ -1159,21 +1219,13 @@ namespace ClaudeTogether
             int pale = Pal.C(Ramp.Cream, ToneOfFace(b, FaceFront));
             if (b.Style == 0)
             {
-                // the kilim hangs over the front: bands, a row of stepped diamonds, a fringe
-                RMat k = RMat.Of(cover);
-                b.Box(k, u0, u1, v1 - 4, v1 + 0.8, 20, 40);
+                // the kilim hangs over the front: two broad bands and a fringe, and one band runs over the seat
+                b.Box(RMat.Of(cover), u0, u1, v1 - 4, v1 + 0.8, 20, 40);
                 RMat band = RMat.Of(second);
-                b.Box(band, u0, u1, v1 - 3, v1 + 1.4, 35, 39);
-                b.Box(band, u0, u1, v1 - 3, v1 + 1.4, 21, 25);
-                for (double u = u0 + 14; u < u1 - 8; u += 38)
-                {
-                    int gold = Pal.C(Ramp.Yellow, ToneOfFace(b, FaceFront));
-                    b.Dot(gold, u, v1 + 1, 30); b.Dot(pale, u - 6.3, v1 + 1, 30); b.Dot(pale, u + 6.3, v1 + 1, 30); b.Dot(pale, u, v1 + 1, 33.5); b.Dot(pale, u, v1 + 1, 27);
-                }
-                for (double u = u0 + 3; u < u1 - 2; u += 8.4) b.Box(RMat.Of(Ramp.Cream), u, u + 3.4, v1 - 3, v1, 14, 20);
-                // and runs over the seat
-                foreach (double v in new[] { 40.0, 76.0 }) { b.Box(band, u0, u1, v, v + 7, 43.4, 44.5); Stitch(b, Pal.C(Ramp.Cream, 2), u0 + 3, v - 2, 44.8, u1 - 3, v - 2, 44.8); }
-                for (double u = u0 + 14; u < u1 - 8; u += 38) { b.Dot(Pal.C(Ramp.Yellow, 3), u, 61, 44.6); b.Dot(Pal.C(Ramp.Cream, 3), u - 6.3, 61, 44.6); b.Dot(Pal.C(Ramp.Cream, 3), u + 6.3, 61, 44.6); b.Dot(Pal.C(Ramp.Cream, 3), u, 55, 44.6); b.Dot(Pal.C(Ramp.Cream, 3), u, 67, 44.6); }
+                b.Box(band, u0, u1, v1 - 3, v1 + 1.4, 27, 35);
+                Stitch(b, pale, u0 + 2, v1 + 1.6, 31, u1 - 2, v1 + 1.6, 31);
+                for (double u = u0 + 3; u < u1 - 2; u += 12.6) b.Box(RMat.Of(Ramp.Cream), u, u + 6.3, v1 - 3, v1, 14, 20);
+                b.Box(band, u0, u1, d - 18, d - 8, 43.4, 44.5);
             }
             else if (b.Style == 1)
             {
@@ -1284,54 +1336,62 @@ namespace ClaudeTogether
             if (b.Is("back"))
             {
                 // the two uprights lean back from the seat to the head
-                foreach (double u in new[] { 10.0, w - 17 })
+                foreach (double u in new[] { 3.0, w - 10 })
                     b.Hull(wood, u, 18, 30, u + 7, 18, 30, u, 25, 30, u + 7, 25, 30, u, 5, 104, u + 7, 5, 104, u, 12, 104, u + 7, 12, 104);
                 if (b.Style == 1)
                 {
                     // a bent hoop with cane inside it
-                    b.Hull(wood, 16, 5, 100, w - 16, 5, 100, 16, 11, 100, w - 16, 11, 100, 26, 4, 108, w - 26, 4, 108, 26, 9, 108, w - 26, 9, 108);
-                    b.Hull(RMat.Of(Ramp.Sand), 19, 17, 48, w - 19, 17, 48, 19, 21, 48, w - 19, 21, 48, 19, 8, 96, w - 19, 8, 96, 19, 12, 96, w - 19, 12, 96);
-                    for (double z = 56; z < 94; z += 9) for (double u = 24; u < w - 20; u += 9) { b.Dot(Pal.C(Ramp.Sand, 0), u, 21 - (z - 48) * 9 / 48 + 0.4, z); b.Dot(Pal.C(Ramp.Sand, 1), u, 17 - (z - 48) * 9 / 48 - 0.4, z); }
-                    b.Hull(wood, 15, 16, 44, w - 15, 16, 44, 15, 22, 44, w - 15, 22, 44, 15, 15, 50, w - 15, 15, 50, 15, 21, 50, w - 15, 21, 50);
+                    b.Hull(wood, 6, 5, 100, w - 6, 5, 100, 6, 11, 100, w - 6, 11, 100, 18, 4, 108, w - 18, 4, 108, 18, 9, 108, w - 18, 9, 108);
+                    b.Hull(RMat.Of(Ramp.Sand), 9, 17, 44, w - 9, 17, 44, 9, 21, 44, w - 9, 21, 44, 9, 8, 100, w - 9, 8, 100, 9, 12, 100, w - 9, 12, 100);
+                    for (double z = 56; z < 94; z += 9) for (double u = 15; u < w - 11; u += 9) { b.Dot(Pal.C(Ramp.Sand, 0), u, 21 - (z - 48) * 9 / 48 + 0.4, z); b.Dot(Pal.C(Ramp.Sand, 1), u, 17 - (z - 48) * 9 / 48 - 0.4, z); }
+                    b.Hull(wood, 8, 16, 44, w - 8, 16, 44, 8, 22, 44, w - 8, 22, 44, 8, 15, 50, w - 8, 15, 50, 8, 21, 50, w - 8, 21, 50);
                     Stitch(b, high, 27, 9, 108, w - 27, 9, 108);
                     return;
                 }
                 if (wicker)
                 {
-                    b.Hull(RMat.Of(Ramp.Sand, -1), 14, 18, 40, w - 14, 18, 40, 14, 23, 40, w - 14, 23, 40, 12, 7, 96, w - 12, 7, 96, 12, 12, 96, w - 12, 12, 96, 24, 5, 108, w - 24, 5, 108, 24, 10, 108, w - 24, 10, 108);
-                    int row = 0;
-                    for (double z = 48; z < 98; z += 7, row++)
-                        for (double u = 18 + (row % 2) * 6; u < w - 14; u += 12)
-                        {
-                            double v = 23 - (z - 40) * 11 / 56;
-                            b.Dot(Pal.C(Ramp.Wood, 2), u, v + 0.4, z); b.Dot(Pal.C(Ramp.Sand, 3), u + 6, v + 0.4, z);
-                            b.Dot(Pal.C(Ramp.Wood, 2), u, v - 5.4, z);
-                        }
+                    b.Hull(RMat.Of(Ramp.Sand, -1), 7, 18, 40, w - 7, 18, 40, 7, 23, 40, w - 7, 23, 40, 4, 7, 96, w - 4, 7, 96, 4, 12, 96, w - 4, 12, 96, 18, 5, 108, w - 18, 5, 108, 18, 10, 108, w - 18, 10, 108);
+                    // rows of weave across both faces
+                    for (double z = 52; z < 98; z += 13)
+                    {
+                        double v = 23 - (z - 40) * 11 / 56;
+                        Stitch(b, Pal.C(Ramp.Sand, 0), 8, v + 0.4, z, w - 8, v + 0.4, z);
+                        Stitch(b, Pal.C(Ramp.Sand, 0), 8, v - 5.4, z, w - 8, v - 5.4, z);
+                    }
                     Stitch(b, high, 25, 10, 108, w - 25, 10, 108);
                     return;
                 }
-                // a shaped head rail and turned spindles
-                b.Hull(wood, 8, 5, 92, w - 8, 5, 92, 8, 13, 92, w - 8, 13, 92, 8, 3, 102, w - 8, 3, 102, 8, 10, 102, w - 8, 10, 102, 24, 3, 108, w - 24, 3, 108, 24, 8, 108, w - 24, 8, 108);
-                b.Hull(wood, 14, 18, 52, w - 14, 18, 52, 14, 23, 52, w - 14, 23, 52, 14, 16, 58, w - 14, 16, 58, 14, 21, 58, w - 14, 21, 58);
-                for (double u = 22; u < w - 18; u += 9.4)
+                // a panel of cloth stretched behind the spindles, a shaped head rail and turned spindles
+                Ramp panel = b.Style == 2 ? b.Colors.Fabric : cloth;
+                double rear = b.Style == 2 ? 15 : 19;
+                b.Hull(RMat.Of(panel, b.Style == 2 ? 0 : -1), 7, rear, 46, w - 7, rear, 46, 7, 22, 46, w - 7, 22, 46, 7, rear - 10, 96, w - 7, rear - 10, 96, 7, 12, 96, w - 7, 12, 96);
+                if (b.Style == 2)
+                {
+                    // seen from behind: a seam round it and one down the middle
+                    Stitch(b, Ink(b, panel, FaceBack, 1), 11, 5.4, 92, w - 11, 5.4, 92);
+                    Stitch(b, Ink(b, panel, FaceBack, -1), w / 2, 13.6, 56, w / 2, 6, 90);
+                }
+                b.Hull(wood, 2, 5, 92, w - 2, 5, 92, 2, 13, 92, w - 2, 13, 92, 2, 3, 102, w - 2, 3, 102, 2, 10, 102, w - 2, 10, 102, 20, 3, 108, w - 20, 3, 108, 20, 8, 108, w - 20, 8, 108);
+                b.Hull(wood, 8, 18, 46, w - 8, 18, 46, 8, 23, 46, w - 8, 23, 46, 8, 16, 52, w - 8, 16, 52, 8, 21, 52, w - 8, 21, 52);
+                if (b.Style != 2) for (double u = 15; u < w - 11; u += 13.4)
                     b.Hull(wood, u - 2.4, 17, 56, u + 2.4, 17, 56, u - 2.4, 21, 56, u + 2.4, 21, 56, u - 2.4, 7, 94, u + 2.4, 7, 94, u - 2.4, 11, 94, u + 2.4, 11, 94);
                 Stitch(b, high, 14, 13, 98, w - 14, 13, 98);
                 Stitch(b, high, 14, 3, 100, w - 14, 3, 100);
                 b.Dot(low, w / 2, 3, 104); b.Dot(low, w / 2, 11, 104);
-                b.Ball(wood, 13.5, 8.5, 106, 4); b.Ball(wood, w - 13.5, 8.5, 106, 4);
+                b.Ball(wood, 6.5, 8.5, 106, 4); b.Ball(wood, w - 6.5, 8.5, 106, 4);
                 return;
             }
             // the pad one leans on: it follows the lean of the back
             if (b.Style == 1)
             {
                 Ramp pr = PillowRamp(b, false);
-                BackPad(b, RMat.Of(pr), 18, w - 18, 22, 36, 33, 40, 66);
-                Stitch(b, Pal.C(PillowSecond(b, pr), 2), 24, 34.4, 54, w - 24, 34.4, 54, 2, 1);
+                BackPad(b, RMat.Of(pr), 18, w - 18, 22, 39, 37, 40, 66);
+                Stitch(b, Pal.C(PillowSecond(b, pr), 2), 24, 38, 54, w - 24, 38, 54, 2, 1);
                 return;
             }
             if (b.Style == 2)
             {
-                b.Hull(RMat.Of(cloth), 12, 20, 40, w - 12, 20, 40, 12, 36, 40, w - 12, 36, 40, 12, 12, 88, w - 12, 12, 88, 12, 28, 88, w - 12, 28, 88, 20, 10, 100, w - 20, 10, 100, 20, 22, 100, w - 20, 22, 100);
+                b.Hull(RMat.Of(cloth), 6, 20, 40, w - 6, 20, 40, 6, 36, 40, w - 6, 36, 40, 6, 12, 90, w - 6, 12, 90, 6, 28, 90, w - 6, 28, 90, 16, 10, 100, w - 16, 10, 100, 16, 22, 100, w - 16, 22, 100);
                 for (double z = 58; z <= 82; z += 24) foreach (double u in new[] { 26.0, w / 2, w - 26 }) Tuft(b, cloth, FaceFront, 0, u, 36 - (z - 40) * 8 / 48, z);
                 Stitch(b, Pal.C(cloth, 3), 21, 22, 100, w - 21, 22, 100);
                 return;
@@ -1346,7 +1406,7 @@ namespace ClaudeTogether
             }
             // wicker: a knitted blanket thrown over one corner of the back, a cushion in the seat's angle
             Ramp wool = b.Colors.Fabric;
-            BackPad(b, RMat.Of(cloth), 18, w - 20, 20, 36, 33, 42, 64);
+            BackPad(b, RMat.Of(cloth), 18, w - 20, 20, 39, 37, 42, 64);
             b.Hull(RMat.Of(wool), w - 34, 20, 54, w - 12, 20, 54, w - 34, 28, 54, w - 12, 28, 54, w - 34, 8, 100, w - 12, 8, 100, w - 34, 16, 100, w - 12, 16, 100);
             b.Box(RMat.Of(wool, -1), w - 34, w - 12, 2, 12, 80, 104);
             for (double z = 60; z < 98; z += 12) Stitch(b, Pal.C(Ramp.Cream, 3), w - 33, 28 - (z - 54) * 12 / 46 + 0.4, z, w - 13, 28 - (z - 54) * 12 / 46 + 0.4, z);

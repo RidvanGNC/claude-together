@@ -12,62 +12,66 @@ namespace ClaudeTogether
     // Seats of the living room: two- and three-seat sofas, corner sofa, divan (sedir), armchair, rocking chair and pouffe. Sizes in cm; the front is the side one sits
     // down from. Painted in Homes/Painters/WorldArt.Pieces.Seating.cs.
     //
-    // Whoever sits is drawn between the parts, so the boxes are made for the body of the figure: the pelvis sits 33 cm behind the front edge (the knees are at the
-    // edge and the shins hang before it), the back cushions end 18 cm behind the pelvis (the depth box of a sitter reaches 18 cm each way, and the back of a torso
-    // 16 cm), and arms and throw pillows keep 18 cm to the side. The place is a few centimetres below the top of the cushion, so the sitter sinks into it.
+    // Whoever sits is drawn between the parts, so the boxes are made for the figure, which is large: about 75 cm across the arms, shoulders about 55 cm above the
+    // pelvis. So the seats are wide (87 cm to a place), the backs high (about 120 cm: from the front they show above the shoulders, from behind they leave only the
+    // head), and the pelvis is low in the cushion (the place is 32 cm, the cushion 41). It sits 33 cm behind the front edge, so the knees are at the edge and the
+    // shins hang before it. The part with the seat is declared only up to the place (SeatBox), so that whoever sits is always drawn over it.
     static partial class HomePieces
     {
+        const double SeatTop = 32, SeatBox = 32;      // where a sitter's place is, and how high the box of the part under them reaches
+
         static void Seating(List<HomePiece> list)
         {
-            Sofa(list, HomeThing.Sofa, "sofa", "Sofa", "Kanepe", 190, 2);
-            Sofa(list, HomeThing.Sofa3, "sofa-three", "Three-seat sofa", "Üçlü kanepe", 246, 3);
+            Sofa(list, HomeThing.Sofa, "sofa", "Sofa", "Kanepe", 214, 2);
+            Sofa(list, HomeThing.Sofa3, "sofa-three", "Three-seat sofa", "Üçlü kanepe", 296, 3);
 
             // a sofa with a long seat at its left end and a back along both sides of the corner
-            HomePiece corner = New(list, HomeThing.LSofa, "corner-sofa", "Corner sofa", "Köşe koltuk", 270, 175, 95)
-                .Part("base", 105, 252, 24, 95, 0, 46).Part("corner", 24, 105, 24, 95, 0, 46).Part("chaise", 24, 105, 95, 175, 0, 46)
-                .Part("side", 0, 24, 24, 175, 0, 95).Part("back", 0, 270, 0, 24, 0, 95)
-                .Part("cushions", 24, 252, 24, 44, 46, 92).Part("side-cushions", 24, 44, 44, 160, 46, 90).Part("arm-right", 252, 270, 24, 95, 0, 86)
-                .Part("pillow-left", 44, 64, 44, 64, 46, 76).Part("pillow-right", 233, 252, 44, 62, 46, 76)
-                .Seat("sofa", 142, 62, 42, 142, 130).Seat("sofa", 214, 62, 42, 214, 130);
+            HomePiece corner = New(list, HomeThing.LSofa, "corner-sofa", "Corner sofa", "Köşe koltuk", 276, 175, 122)
+                .Part("base", 105, 258, 24, 95, 0, SeatBox).Part("corner", 24, 105, 43, 95, 0, SeatBox + 4).Part("chaise", 24, 105, 95, 175, 0, SeatBox + 4)
+                .Part("side", 0, 24, 24, 175, 0, 122).Part("back", 0, 276, 0, 24, 0, 122)
+                .Part("cushions", 24, 258, 24, 43, SeatBox, 122).Part("side-cushions", 24, 44, 44, 160, SeatBox, 122).Part("arm-right", 258, 276, 24, 95, 0, 90)
+                .Part("pillow-left", 44, 64, 44, 64, SeatBox, 76).Part("pillow-right", 239, 258, 44, 62, SeatBox, 76)
+                .Seat("sofa", 130, 62, SeatTop, 130, 130).Seat("sofa", 218, 62, SeatTop, 218, 130);
             corner.Variants = 4; corner.States = true;
 
-            HomePiece arm = New(list, HomeThing.Armchair, "armchair", "Armchair", "Berjer koltuk", 100, 95, 102)
-                .Part("base", 18, 82, 24, 95, 0, 46).Part("back", 0, 100, 0, 24, 0, 102).Part("cushions", 18, 82, 24, 44, 46, 98)
-                .Part("arm-left", 0, 18, 24, 95, 0, 102).Part("arm-right", 82, 100, 24, 95, 0, 102)
-                .Seat("sofa", 50, 62, 42, 50, 130);
+            HomePiece arm = New(list, HomeThing.Armchair, "armchair", "Armchair", "Berjer koltuk", 112, 95, 128)
+                .Part("base", 18, 94, 24, 95, 0, SeatBox).Part("back", 0, 112, 0, 24, 0, 128).Part("cushions", 18, 94, 24, 43, SeatBox, 126)
+                .Part("arm-left", 0, 18, 24, 95, 0, 128).Part("arm-right", 94, 112, 24, 95, 0, 128)
+                .Seat("sofa", 56, 62, SeatTop, 56, 130);
             arm.Variants = 5; arm.States = true;
 
-            HomePiece puff = New(list, HomeThing.Pouffe, "pouffe", "Pouffe", "Puf", 60, 60, 46)
-                .Part("body", 0, 60, 0, 60, 0, 46).Seat("sofa", 30, 28, 41, 30, 105);
-            puff.AtWall = false; puff.Variants = 5; puff.States = true;
+            // a pouffe has no back: whoever sits on it turns to the viewer, whichever way it was put down
+            HomePiece puff = New(list, HomeThing.Pouffe, "pouffe", "Pouffe", "Puf", 72, 72, 42)
+                .Part("body", 0, 72, 0, 72, 0, SeatBox).Seat("sofa", 36, 45, SeatTop, 36, 117);
+            puff.AtWall = false; puff.Variants = 5; puff.States = true; puff.TurnsToViewer = true;
 
             // a divan along the wall: a wooden bench with a mattress, a row of square cushions and a bolster at each end
-            HomePiece divan = New(list, HomeThing.Divan, "divan", "Divan", "Sedir", 240, 90, 80)
-                .Part("base", 22, 218, 24, 90, 0, 44).Part("back", 0, 240, 0, 24, 0, 80).Part("cushions", 22, 218, 24, 38, 44, 80)
-                .Part("end-left", 0, 22, 24, 90, 0, 66).Part("end-right", 218, 240, 24, 90, 0, 66)
-                .Seat("sofa", 55, 57, 40, 55, 125).Seat("sofa", 120, 57, 40, 120, 125).Seat("sofa", 185, 57, 40, 185, 125);
+            HomePiece divan = New(list, HomeThing.Divan, "divan", "Divan", "Sedir", 240, 90, 118)
+                .Part("base", 22, 218, 24, 90, 0, SeatBox).Part("back", 0, 240, 0, 24, 0, 118).Part("cushions", 22, 218, 24, 38, SeatBox, 116)
+                .Part("end-left", 0, 22, 24, 90, 0, 70).Part("end-right", 218, 240, 24, 90, 0, 70)
+                .Seat("sofa", 70, 57, SeatTop, 70, 125).Seat("sofa", 170, 57, SeatTop, 170, 125);
             divan.Variants = 4; divan.States = true;
 
-            HomePiece rocker = New(list, HomeThing.RockingChair, "rocking-chair", "Rocking chair", "Sallanan sandalye", 72, 95, 108)
-                .Part("seat", 10, 62, 24, 95, 0, 44).Part("back", 10, 62, 0, 24, 0, 108).Part("pad", 10, 62, 24, 37, 44, 100)
-                .Part("side-left", 0, 10, 0, 95, 0, 68).Part("side-right", 62, 72, 0, 95, 0, 68)
-                .Seat("sofa", 36, 55, 42, 36, 128);
+            HomePiece rocker = New(list, HomeThing.RockingChair, "rocking-chair", "Rocking chair", "Sallanan sandalye", 84, 95, 126)
+                .Part("seat", 11, 73, 24, 95, 0, SeatBox).Part("back", 11, 73, 0, 24, 0, 126).Part("pad", 11, 73, 24, 36, SeatBox, 120)
+                .Part("side-left", 0, 11, 0, 95, 0, 80).Part("side-right", 73, 84, 0, 95, 0, 80)
+                .Seat("sofa", 42, 55, SeatTop, 42, 128);
             rocker.AtWall = false; rocker.Variants = 4; rocker.States = true;
         }
 
         // a sofa with an arm at each end, a back, back cushions and a throw pillow in each corner
         static void Sofa(List<HomePiece> list, int kind, string id, string name, string nameTr, double width, int seats)
         {
-            const double arm = 18;
-            HomePiece p = New(list, kind, id, name, nameTr, width, 95, 95)
-                .Part("base", arm, width - arm, 24, 95, 0, 46).Part("back", 0, width, 0, 24, 0, 95).Part("cushions", arm, width - arm, 24, 44, 46, 92)
-                .Part("arm-left", 0, arm, 24, 95, 0, 86).Part("arm-right", width - arm, width, 24, 95, 0, 86)
-                .Part("pillow-left", arm, arm + 19, 44, 64, 46, 76).Part("pillow-right", width - arm - 19, width - arm, 44, 64, 46, 76);
+            const double arm = 20;
+            HomePiece p = New(list, kind, id, name, nameTr, width, 95, 120)
+                .Part("base", arm, width - arm, 24, 95, 0, SeatBox).Part("back", 0, width, 0, 24, 0, 120).Part("cushions", arm, width - arm, 24, 43, SeatBox, 120)
+                .Part("arm-left", 0, arm, 24, 95, 0, 90).Part("arm-right", width - arm, width, 24, 95, 0, 90)
+                .Part("pillow-left", arm, arm + 19, 44, 64, SeatBox, 76).Part("pillow-right", width - arm - 19, width - arm, 44, 64, SeatBox, 76);
             double each = (width - 2 * arm) / seats;
             for (int k = 0; k < seats; k++)
             {
                 double u = arm + each * (k + 0.5);
-                p.Seat("sofa", u, 62, 42, u, 130);
+                p.Seat("sofa", u, 62, SeatTop, u, 130);
             }
             p.Variants = 6; p.States = true;
         }

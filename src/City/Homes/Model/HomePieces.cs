@@ -57,6 +57,7 @@ namespace ClaudeTogether
         public int Variants = 1;              // how many different shapes it has (the painter draws each)
         public bool AtWall = true;            // it stands with its back to a wall
         public bool States;                   // its picture changes while it is used (water, a blanket over somebody, a screen)
+        public bool TurnsToViewer;            // a seat without a back, as deep as wide: put to face away, whoever sits faces the other way
         public readonly List<PiecePart> Parts = new List<PiecePart>();
         public readonly List<PiecePlace> Places = new List<PiecePlace>();
 
@@ -165,12 +166,13 @@ namespace ClaudeTogether
                 t.PI = i; t.PJ = j;
                 things.Add(t);
             }
+            Heading used = p.TurnsToViewer && (front == Heading.North || front == Heading.West) ? Opposite(front) : front;
             foreach (PiecePlace q in p.Places)
             {
                 double ai, aj, fi, fj;
-                Turn(front, p.Width, p.Depth, q.U, q.V, out ai, out aj);
-                Turn(front, p.Width, p.Depth, q.FromU, q.FromV, out fi, out fj);
-                RoomSpot s = r.Spot(q.Group, i + HomeScale.Tiles(ai), j + HomeScale.Tiles(aj), i + HomeScale.Tiles(fi), j + HomeScale.Tiles(fj), q.Sit || q.Lie ? front : Opposite(front), q.Sit);
+                Turn(used, p.Width, p.Depth, q.U, q.V, out ai, out aj);
+                Turn(used, p.Width, p.Depth, q.FromU, q.FromV, out fi, out fj);
+                RoomSpot s = r.Spot(q.Group, i + HomeScale.Tiles(ai), j + HomeScale.Tiles(aj), i + HomeScale.Tiles(fi), j + HomeScale.Tiles(fj), q.Sit || q.Lie ? used : Opposite(used), q.Sit);
                 s.SeatZ = HomeScale.Px(q.TopCm); s.Lie = q.Lie; s.Side = q.Side; s.Owner = things.Count > 0 ? things[0] : null;
             }
             return things;
