@@ -242,6 +242,8 @@ namespace ClaudeTogether
                 {
                     double x1 = w - 1, y1 = h - 2;
                     if (x < 2 || x >= x1 || y < 1 || y >= y1) return body;                      // the frame of the door
+                    // a narrow shaker door gets a quietly sunk panel: lines there would run together into a maze
+                    if (door == DoorShaker && w < 7) return Pal.Shade(body, 0.09);
                     bool upperLeft = x < 3 || y >= y1 - 1, lowerRight = x >= x1 - 1 || y < 2;
                     if (upperLeft) return door == DoorRaised ? light : shade;
                     if (lowerRight && door != DoorBead) return door == DoorRaised ? shade : light;      // boards get no second line
@@ -1086,7 +1088,7 @@ namespace ClaudeTogether
                 KitchenLeaf(pen, face, e0 + (open - e0) / 2, open, 9, TopLow, look, PullDrawer);
                 if (s == 2)
                 {
-                    for (int n = 0; n < 3; n++) KitchenLeaf(pen, face, e0 + n * (open - e0) / 3, e0 + (n + 1) * (open - e0) / 3, Kick, 9, look, n == 0 ? PullRight : PullLeft);
+                    for (int n = 0; n < 2; n++) KitchenLeaf(pen, face, e0 + n * (open - e0) / 2, e0 + (n + 1) * (open - e0) / 2, Kick, 9, look, n == 0 ? PullRight : PullLeft);
                     // open shelves at the end: back, sides, shelves, books and a bowl
                     KBox(b, RMat.Of(look.Front, -1), open, e1, back, back + 1.5, Kick, TopLow);
                     KBox(b, RMat.Of(look.Front), e1 - 1, e1, back + 1.5, face, Kick, TopLow);
@@ -1102,19 +1104,15 @@ namespace ClaudeTogether
                 }
                 else
                 {
-                    double mid = (e0 + e1) / 2, q = (e1 - e0) / 4;
-                    KitchenLeaf(pen, face, e0, e0 + q, Kick, 9, look, PullRight);
-                    KitchenLeaf(pen, face, e0 + q, mid, Kick, 9, look, PullLeft);
+                    // few and wide doors: many narrow ones read as a fence
+                    double mid = (e0 + e1) / 2;
+                    KitchenLeaf(pen, face, e0, mid, Kick, 9, look, PullRight);
                     if (s == 0)
                     {
                         KitchenLeaf(pen, face, mid, e1, 5.5, 9, look, PullDrawer);
                         KitchenLeaf(pen, face, mid, e1, Kick, 5.5, look, PullDrawer);
                     }
-                    else
-                    {
-                        KitchenLeaf(pen, face, mid, mid + q, Kick, 9, look, PullRight);
-                        KitchenLeaf(pen, face, mid + q, e1, Kick, 9, look, PullLeft);
-                    }
+                    else KitchenLeaf(pen, face, mid, e1, Kick, 9, look, PullLeft);
                 }
                 // the side towards the people on stools: boards under the overhang
                 int tb = pen.Tone(FaceBack);
