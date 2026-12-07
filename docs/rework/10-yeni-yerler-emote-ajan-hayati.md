@@ -1,0 +1,248 @@
+# 10 – Yeni yerler (ek haritalar), duygu baloncukları ve ajanların şehir hayatı (2026-12-07)
+
+Kullanıcının isteği: ana şehre **konmayacak**, önce görüntü amaçlı dışarıda (ek haritalarda) tasarlanacak yeni yerler; npc'ler ve ajanlar için duygu (emote) baloncukları; ajanların şehirde yaşaması, evleri olması ve üst menüden seçilip takip edilebilmesi.
+
+Çalışma kuralları (09 numaralı planla aynı): fazlara bölünmüş, toplu değil adım adım, otomatik uygulama; **her fazın kapanışı: derleme, bütün testler, o fazın ekran görüntüsüyle göz kontrolü, belge (AGENTS.md ve ilgili README), commit**. Push yok, sürüm yükseltme yok. Araştırma her fazın kendi içindedir: faz başlamadan önce ilgili konu internetten ve gerçek örneklerden araştırılır, bulgular ve kaynaklar fazın "Yapılanlar" bölümüne yazılır; araştırma yapılmadan o yerin tasarımına başlanmaz.
+
+## Değişmeyen kurallar (her faz için)
+
+- C# 5; metinler `Loc.T` ile ve Türkçe karşılıklı; her dosyada telif başlığı; yeni klasöre kısa `README.md`; mantık klasörlerinde WinForms ve System.Drawing yok (`tests/sources.txt`).
+- **Ağ kodu yok, telemetri yok.** Araştırmayı ben yaparım, program yapmaz. Emote ve ajan hayatı yalnızca yerel verilerle çalışır; **sohbet içeriği hiçbir yerde görünmez**, yalnızca durum (düşünüyor, bekliyor, bitti).
+- Hareket olabildiğince **zamanın saf fonksiyonu** (havalimanı, mekik gibi); her hareketli şey için "hiç kimse bir şeyin içinden geçmez, sıçrama yok, takılıp kalmaz" testi.
+- Her yeni yer kodla çizilir (resim dosyası yok), şehrin paleti (`Pal`) ve ışın izleyicisiyle (`WorldRay`), `DepthSorter` ile sıralanır; gece ışıkları ışık motorundan (`AssetLight`).
+- İç mekânlar mevcut çatıyı kullanır (`Interior`, `InteriorLife`, `RoomStyle`, `HasInterior`, `Casting`); insanlar yeni karakter motorundan (`src/City/People`) gelir, yeni bir insan çizicisi yazılmaz.
+- **Markalar tamamen uydurmadır.** Her isim önce internette aranır; gerçek bir marka, logo ya da ürünle benzerliği varsa değiştirilir (`Brands` listesi, faz 0). Gerçek sanat eseri, logo, bayrak ve portre kopyalanmaz.
+- Hız bütçesi: yeni bir yer sürekli çizimde şehirden belirgin ağır olmaz (kare başına ölçülür, eski sürümle karşılaştırılır); sprite'lar parça parça ve yakından uzağa üretilir; ilk resim gecikmesi ölçülüp yazılır.
+- Hiçbir kullanıcı verisi silinmez; eski dosyalar son ekle yana alınır.
+
+## Haritalar (varsayılan bölüştürme)
+
+Yeni yerler tek haritaya sığmaz (liman, hayvanat bahçesi, siteler, otogar büyük). Mevcut "Yeni yerler" haritası (saat kulesi, mekik, fabrikalar, askerî bölge) olduğu gibi kalır; yanına beş harita eklenir, hepsine "Yeni yerler" merkezinden girilir.
+
+| Harita | İçindekiler | Fazlar |
+| --- | --- | --- |
+| A "Yaşam" | apartmanlar, havuzlu siteler, kilise, mezarlık | 2, 3, 7 |
+| B "Kamu ve kültür" | müze, şehir hastanesi, okul içi | 8, 9, 10 |
+| C "Ticaret ve yemek" | berber, oto galeri, restoranlar, drive-thru, benzin istasyonları, mega binalar | 11 – 14 |
+| D "Ulaşım" | tren garı, otogar, vapur iskelesi, liman | 15 – 18 |
+| E "Hayvanat bahçesi" | hayvanat bahçesi | 19, 20 |
+
+Her haritanın boyutu kendi araştırma fazında belirlenir (şehir 9'luk bloklarla büyür; ek haritalar sınırlıdır, 44 x 44'ten 96 x 96'ya kadar).
+
+## Faz 0 – Altyapı: harita merkezi, iç mekândan harita'ya dönüş, bina planı (S)
+
+Araştırma: çok parçalı izometrik haritaların bölge (district) olarak yönetimi; büyük sprite'ların parça parça üretimi; uzun (yüksek) yapıların sıralama sorunları.
+
+- "Yeni yerler" düğmesi bir **merkez** açar: haritaların küçük resimli listesi (şimdilik yalnız mevcut harita; yenileri fazlarla eklenir).
+- Ek haritaların ortak iskeleti: harita kaydı (`AnnexMap` gibi, sürüm sürüm çoğaltılmaz; ortak taban ve kayıt), ortak sürükleme, yakınlaştırma, tabela ve "tıkla, yaklaş".
+- **İç mekândan çıkınca girilen yere dönüş**: bugün iç mekân yalnız şehre döner; ek haritalardan girilen bir bina kapatılınca aynı haritadaki aynı yere dönülür.
+- **Bina planı (`BuildingPlan`)**: bir binanın katları, pencere, balkon ve kapı yerleri tek veridir; dış çizim de iç mekân da ondan okur (apartman ve hastane için dış ve iç uyumu bunun üstüne kurulur).
+- `Brands`: uydurma marka kayıt defteri ve benzerlik kontrol listesi (isim, tür, renk, işaret biçimi); kontrol edilmiş isimlerin kaynağı yazılır.
+- Hız ölçüm aracı (`tools/dev/*perf*.ps1`) yeni haritaları da kapsar.
+
+Kabul: merkez açılır, mevcut harita değişmeden çalışır, iç mekândan çıkış aynı yere döner, testler yeşil.
+
+## Faz 1 – Duygu baloncukları (emote) ve konuşma (M)
+
+Araştırma: oyunlarda duygu simgeleri (yaşam simülasyonu ve çiftlik oyunlarının düşünce ve emote baloncukları), piksel simge boyutları, okunurluk ve sıklık; kültürler arası anlaşılırlık (jestler); seslendirmesiz bir "konuşmanın" ritmi (söz sırası, bekleme).
+
+- **Emote kümesi** (yaklaşık 24, 12 x 12 piksel simgeler, kodla çizilir): mutlu, gülme, üzgün, ağlama, kızgın, şaşkın, şüphe, aşk, uykulu, aç, sıcak, üşüyen, hasta, sıkılmış, düşünüyor, fikir, müzik, selam, teşekkür, özür, endişeli, gururlu, utangaç, korkmuş. Balonun biçimi duyguya göre (konuşma, düşünce, bağırma).
+- **Duygu durumu (`Mood`)**: tohumdan gelen kişilik eğilimi + olaylar (ıslak zeminde kayma, yağmur, öğle yemeği, kuyruk, gol, kedi, çay molası, geç kalma); zamanla söner. Saf mantık, test edilir.
+- **Konuşma (`Talk`)**: yan yana duran iki kişi (çay, toplantı, bank, kuyruk, masa) sırayla balonla yanıtlaşır; ilk emote bir olaya ya da ruh haline bağlı, yanıt uyumludur (sevindi → tebrik, üzüldü → teselli). Hızı sınırlıdır (kalabalık gürültü olmasın), ayarlardan kapatılır ("Duyguları göster").
+- **Ajanlar**: iki ajan çalışanı karşılaşınca konuşur; **bir ajanın kendi duygusu kendi durumundan** gelir (düşünüyor → düşünce balonu, kullanıcıyı bekliyor → "!" ile birlikte soru, iş bitti → gururlu). Hiçbir sohbet metni kullanılmaz.
+- Çizim: ofis katında (`FloorNpc.Bubble` genişler), şehirde (`WorldArt.BubbleOver`), iç mekânlarda ve yeni haritalarda ortak balon çizicisi.
+
+Kabul: aynı tohum aynı konuşmayı verir, hız sınırı çalışır, ayar kapatınca hiç balon çıkmaz, ağ isteği yok, ekran görüntüleri dört yerde (ofis, sokak, iç mekân, yeni harita).
+
+## Faz 2 – Apartmanlar: dış tasarımlar ve daire içleri (L) — Harita A başlar
+
+Araştırma: Türkiye'de ve dünyada apartman tipleri (çok katlı blok, rezidans, kule, eski sıra apartman), kat planları (1+1, 2+1, 3+1, dubleks, çatı katı), merdiven boşluğu, asansör, kapıcı dairesi, posta kutuları, otopark ve sığınak katı, cephede pencere ve balkon düzeni ile iç oda düzeni arasındaki ilişki; ev eşyası ve yerleşim ölçüleri.
+
+- Üç dört apartman tasarımı; her biri bir `BuildingPlan`'dan çizilir (cephedeki her pencere ve balkon içeride bir odaya denk gelir).
+- **Apartman içi**: giriş holü, posta kutuları, merdiven, asansör, kat sahanlıkları, kapıcı odası, otopark katı; kapılar dairelere açılır.
+- **Daire içi**: salon, mutfak, yatak odaları, banyo, balkon; her daire tipi için döşeme (tek kişi, çift, aile, yaşlı, öğrenci); pencerelerden dışarısı o cephenin gördüğü manzaradır.
+- Sakinlerin günü: uyanma, kahvaltı, çıkış, dönüş, akşam yemeği, televizyon, uyku (gece pencerede ışık).
+- Dış ve iç uyum testi: cephedeki pencere sayısı ve yerleri ile odaların pencereleri birebir.
+- **Karar (varsayılan evet):** aynı daire içleri ana şehirdeki mevcut daire ve ev binalarına da bağlanır; ajan evleri (Faz 5) bunun üstüne kurulur.
+
+## Faz 3 – Havuzlu güvenli siteler (L) — Harita A
+
+Araştırma: kapalı sitelerin yerleşimi (giriş kapısı ve güvenlik kulübesi, bariyer, iç yol, otopark, havuz alanı, çocuk parkı, spor alanı, yeşil alan), villa ve apartman karışımı, site ölçekleri, güvenlik turu, garaj ve çok katlı otopark çözümleri.
+
+- Büyük bir site: çevre duvarı ve çit, kontrollü giriş (kulübe, bariyer, ziyaretçi şeridi), iç yollar, villalar ve apartman blokları, ortak **havuz** (şezlonglar, güneşlenen ve yüzen sakinler, duş, bekçi), çocuk parkı, spor sahası, kafe, çevre düzeni.
+- **Garajlar**: her villanın kendi garajı (kapı açılır, araç girer çıkar), bloklarda yeraltı otoparkı (rampa), misafir park yeri; araçlar giriş kapısından geçer, güvenlik denetler.
+- İkinci bir site tasarımı (daha küçük, bloklu) karşılaştırma için.
+- Villa içi (Faz 2 daire parçaları üstüne), garaj içi (araçlar, atölye köşesi).
+- Sakinler ve güvenlik görevlileri: devriye, kapı nöbeti, bahçıvan, havuz bakımcısı.
+
+## Faz 4 – Duygu ve konuşma yaşam alanlarında (yeniden kullanım, S)
+
+Faz 1'in çatısı Faz 2 ve 3'teki sakinlere bağlanır (komşular, havuz başı sohbeti, kapı önü selamlaşması). Yalnız bağlama ve ince ayar; yeni sistem yoktur.
+
+## Faz 5 – Ajanların şehir hayatı: evler ve "asla kaybolmama" (L)
+
+Araştırma: mevcut `CityTrip`, `Crowd.Outings`, `CityStroller`, `CityRoute` kodunun sınırları (şimdi yalnız boşta olan çalışan kısa süre dışarı çıkar, hesap kapanınca çalışan kaybolur); simülasyonlarda sürekli kimlik ve konum bütünlüğü (bir kişi her an tam olarak bir yerdedir).
+
+- **Ev**: her kayıtlı hesabın bir evi vardır (Faz 2'nin daire içleri; ana şehirdeki bir daire ya da ev). Atama hesap adından deterministik gelir, kullanıcı ayarlarında saklanır (`settings.json`), şehir düzenlense bile doğrulanır; gerekirse yeni ev atanır. Evin sahibi ofiste bir masadan çok bir "adres"e de sahip olur.
+- **Konum durumu (`Whereabouts`)**: ofis (kat 0 ya da 1), sokak, bir yerin içi, ev. Her ajan **her an tam olarak bir yerdedir**; geçişler kapılardan ve yollardan olur, ışınlanma yok.
+- Günlük düzen: meşgul hesap → ev ya da şehirden ofise yürür, masaya oturur; hesap kapanınca ya da boşta kalınca ofisten **çıkıp şehre karışır** (market, kütüphane, sahil, kafe, bank, park, durak), akşam eve döner, gece evde uyur; her biri kendi ritminde (tohumdan gelen alışkanlık).
+- `Crowd.MaxOutings` sınırı kalkar; yerine toplam ajan sayısına göre ölçek; kalabalık şehirde hız bütçesi ölçülür.
+- Şehirde ajanın görünüşü: hesabın kayıtlı karakteri, yoksa ofis renkleri (`Casting.Worker`); başının üstünde adı ve duygu baloncuğu.
+- Eski kayıtlar bozulmaz: ev ataması yoksa ilk açılışta sessizce yapılır.
+
+Kabul: yüzlerce simüle edilmiş saat boyunca her ajan her an bir yerdedir, hiç sıçrama yok, hesap açılıp kapanınca kimse kaybolmaz, evine döner; testler ve ekran görüntüleri.
+
+## Faz 6 – Ajan takip kamerası (M)
+
+Araştırma: simülasyon oyunlarında "kişiyi takip et" kameraları (yumuşak takip, katman geçişleri, takibi bırakma), iç mekân geçişlerinde bağlam kaybı.
+
+- Üst menüde **Takip** düğmesi: kayıtlı ajanların listesi, her birinin şu anki yeri ("evde", "ofiste: 1. kat", "şehirde: market"), tıklayınca seçilir.
+- **Takip kamerası**: görünüm ajana yumuşakça kayar; ajan kapıdan girince kamera da o iç mekâna geçer (ya da ev ya da ofis katı), çıkınca şehre döner; yakınlaştırma korunur. Fare ile sürükleme ya da Esc takibi bırakır; takip sürerken şehirde ajanın başında belirgin bir işaret görünür.
+- Ajan kartı: ne yaptığı (yalnız durum), nerede olduğu, duygusu; "Hesabı aç" düğmesi.
+- Ayrıca "Evine git" ve "Ofise dön" kısayolları.
+
+Kabul: takibi başlat → ajan ofisten çıkar, şehirde yürür, bir binaya girer, kamera da girer ve çıkar; ev gecesi; testler (kamera mantığı saf: hedef seçimi, geçişler), ekran görüntüleri.
+
+## Faz 7 – Kilise ve mezarlık (M) — Harita A
+
+Araştırma: kilise planları (nef, yan nef, sunak, kürsü, vaftizhane, çan kulesi), düzen ve ölçüler, ayinlerin zamanı ve sakin davranış; mezarlık düzeni (yollar, parseller, selvi, çeşme, mezar taşı biçimleri, cenaze törenlerinin akışı).
+
+- **Karar (varsayılan; camideki kuralların aynısı):** süs soyut ve geometriktir (vitray geometrik desenli); kutsal kişi ve yazı resmedilmez; davranış sakindir, konuşma balonu, oyun ve şaka yok; doğruluk önemlidir. Mezar taşlarında gerçek isim ve yazı yoktur, yalnız biçim ve simge. Korku ögeleri (hayalet vb.) yoktur.
+- **Kilise** (dış + iç): çan kulesi, ön kapı, nef ve yan neflerde sıralar, sunak, kürsü, org, mumluk, vaftizhane, vitray ışığı gün içinde döner; ayin saatinde cemaat (yaşlı, aile, çocuk), ayin dışında sessiz ziyaretçi ve bakıcı.
+- **Mezarlık**: parsel ve yollar, selviler, çeşme, bakım binası, mezar taşı çeşitleri, ziyaretçiler çiçek bırakır, bahçıvan; ara sıra sade bir cenaze töreni (araç, yürüyüş, kısa duruş).
+
+## Faz 8 – Müze (M) — Harita B başlar
+
+Araştırma: müze yerleşimi (bilet ve vestiyer, ana hol, sergi salonları, gezi yönü, vitrinler, güvenlik, mağaza ve kafe), eser tanıtım ölçüleri, ışık ve cam; tur grupları ve rehberler.
+
+- Dış tasarım (heybetli girişli bir müze) ve bir iç: karşılama, bilet, vestiyer, birkaç salon (tarih öncesi, heykel, resim, çağdaş), merkezde büyük bir sergi (iskelet ya da makine), vitrinler, bankı, rehber ve öğrenci grupları, güvenlik, mağaza ve kafe.
+- **Eserler tamamen uydurma ve kodla çizilir** (gerçek eser kopyalanmaz); açıklama levhaları kısa ve uydurma.
+- Işık: spotlar ve vitrin ışığı; gece kapalı, içeride yalnız bekçi.
+
+## Faz 9 – Şehir hastanesi (XL: iki alt faz) — Harita B
+
+Araştırma: şehir hastanesi örnekleri (çok kanatlı kompleks, acil girişi, poliklinik, yataklı servis, ameliyathane, yoğun bakım, radyoloji, eczane, otopark, ambulans yolu, helikopter pisti), hasta akışı, personel tipleri ve kıyafetleri; iç mekânda koridor ve oda düzeni.
+
+- **9a – Dış**: büyük kompleks (ana bina, kanatlar, acil girişi, ambulans bölümü, helikopter pisti, kapalı otopark, bahçe); ambulanslar, kapıda bekleyenler.
+- **9b – İç** (çok katlı, AVM gibi): kayıt ve bekleme, poliklinik koridoru ve muayene odaları, acil servis, yataklı servis odaları, ameliyathane, yoğun bakım, radyoloji, eczane, kafeterya, kat asansörleri; doktor, hemşire, hasta, ziyaretçi, hademe; rutinler (vizit, ilaç, sedye taşıma, ambulans geldi).
+- Dış ve iç **bina planından** (Faz 0) okunur.
+
+## Faz 10 – Okul içi (M) — Harita B
+
+Araştırma: okul iç düzeni (giriş, idare, koridor, sınıflar, fen laboratuvarı, kütüphane, öğretmenler odası, kantin, bahçe), zil çizelgesi, ders ve teneffüs.
+
+- Şehirdeki mevcut okul (bina türü 20) **içine girilebilir** olur (**varsayılan karar:** okul zaten şehirde olduğu için içi doğrudan ona bağlanır); haritada ayrıca gösterilmez.
+- İç: koridor ve dolaplar, sınıflar (sıralar, tahta, öğretmen, ders ve etkinlik çeşitleri), laboratuvar, kütüphane, öğretmenler odası, müdür odası, revir; zil çizelgesi (ders, teneffüs, öğle), teneffüste koridor ve bahçe dolar, hafta sonu ve gece boş.
+
+## Faz 11 – Berber ve oto galeri (M) — Harita C başlar
+
+Araştırma: berber dükkânı düzeni ve gelenekleri (koltuk, ayna, lavabo, tabure, bekleme, çay, ustanın tıraşı, ensede sıcak havlu, dönen direk), oto galeri düzeni (cam cephe, döner platform, ofis, servis köşesi, fiyat panoları, satış görüşmesi).
+
+- **Berber**: dış cephe (dönen direk animasyonu), iç: iki üç koltuk, aynalar, tarak ve makas rafı, lavabo, bekleme köşesi, çay; saç kesme, tıraş ve havlu animasyonları (yeni pozlar: makas, ustura, havlu), müşteri akışı.
+- **Oto galeri**: geniş cam cephe, içeride döner platformda araç, sıralı araçlar, satış temsilcisi ve müşteri görüşmesi, ofis, dışarıda park alanı ve pano; araçlar şehrin araç çizimlerinin iç ölçeği, **uydurma markalar**.
+
+## Faz 12 – Restoranlar: lüks ve sokak (L) — Harita C
+
+Araştırma: farklı mutfakların düzeni (Türk lokantası ve kebapçı, pide ve lahmacun, balık, pizzeria, uzak doğu (suşi ve noodle), meksika, hamburger, pastane ve kahve), lüks restoranın (şef mutfağı, garsonlar, sommelier, müzik) ve sokak lezzetlerinin (tezgâh, döner, simit, kokoreç, balık ekmek) düzeni; yemek ve tabak ölçüleri.
+
+- **Lüks restoranlar** (iki üç farklı konsept): giriş ve karşılama, masalar, bar, açık mutfak ya da cam mutfak, garsonlar, şef, müşteriler, mum ışığı, canlı müzik; her konseptin kendi mutfağı, tabakları ve dekoru.
+- **Sokak restoranları** (dört beş tezgâh ve küçük lokanta): açık tezgâh, ocak ve ızgara, sandalye ve masalar, tabela ve menü panosu; yemek yapma animasyonları.
+- Yemek ve tabaklar küçük sprite'lar (kodla); aşçı ve garson kıyafetleri (Casting'e yeni türler).
+- Çalışan akışı: sipariş → mutfak → servis → yeme → hesap.
+
+## Faz 13 – Drive-thru restoranı (M) — Harita C
+
+Araştırma: drive-thru yerleşimi (sipariş panosu ve hoparlör, ödeme ve teslim penceresi, kuyruk uzunluğu, çift şerit), mutfak akışı.
+
+- Küçük bir bina, çift şeritli sıra, menü panosu, pencereler, çıkış; mutfak içi (kızartma, ızgara, paketleme); arabalar sırayla gelir, sipariş verir, ödeme ve teslim penceresinden geçer; uydurma marka.
+
+## Faz 14 – Benzin istasyonları ve mega binalar (L: iki alt faz) — Harita C
+
+**14a – Benzin istasyonları** — Araştırma: istasyon çeşitleri, pompa adaları, tavan (kanopi), tanklar, mağaza, yıkama, elektrikli şarj.
+- **Küçük**: iki pompa, küçük mağaza. **Orta/Büyük**: 6–8 pompa, büyük mağaza (market kısmı, kafe, tuvalet), kanopi, yıkama, tırlar için ayrı şerit. Araçlar sıra olur, yakıt alır, mağazaya girer; mağaza içi (iç mekân); uydurma marka.
+
+**14b – Kurumsal mega binalar** — Araştırma: gökdelen tipleri (cam perde, kademeli, bükülmüş, çift kule ve gökyüzü köprüsü, ince iğne, otel ve ofis karışımı), taç aydınlatması, yüksek yapı yerleşimi; çok yüksek sprite'ların üretimi.
+- **Uydurma markalarla** altı yedi çok uzun (çok yüksek) bina; her biri farklı tür (teknoloji kampüsü, banka kulesi, otel, medya, enerji, holding); cephede marka yazısı (`ShearText`), gece ışığı ve tepe aydınlatması, lobi girişleri; yüksek binalar yatay "kat dilimi" olarak parça parça sprite'lanır (bellek ve hız bütçesi).
+
+## Faz 15 – Tren garı (XL) — Harita D başlar
+
+Araştırma: gerçek gar düzeni (giriş holü, bilet gişeleri ve makineleri, bilgi panoları, turnikeler, bekleme, kafe ve bakkal, tuvalet, güvenlik), yeraltı perron katları, yürüyen merdiven, asansör, merdiven ve engelli erişimi ölçüleri, perron emniyet çizgisi, tabelalar, anonslar, tren geliş gidiş çizelgesi.
+
+- **Dış**: yalnız binanın dış tasarımı; **dışarıda ray yok** (hatlar şehrin altından geçer, çizilmez).
+- **İç — iki aşama** (AVM kat sistemi gibi, giriş katı ve alt kat):
+  - **Giriş katı**: kapının devamı olan hol, gişeler ve makineler, bilgi panoları, turnikeler. Turnikelerden biraz sonra yer altına inen merdiven.
+  - **İniş düzeni 2 – 1 – 2**: sağda iki, solda iki **yürüyen merdiven**, ortada geniş düz **merdiven**; iniş yanlarında **3 – 3 asansör** (üç sağda, üç solda).
+  - **Alt kat (perron)**: tren hatları, perron numaraları, sarı emniyet çizgisi, bankı, panolar; trenler çizelgeye göre gelir ve gider (saf zaman fonksiyonu, havalimanındaki gibi), kapılar açılır, yolcu iner biner; görevliler ve anonslar (yazılı pano).
+- Yolcular: bilet alan, turnikeden geçen, yürüyen merdivende duran, asansör bekleyen, valizli, öğrenci, görevli; kuyruklar.
+
+## Faz 16 – Otogar (L) — Harita D
+
+Araştırma: Türkiye otogarlarının düzeni (perrons, firma gişeleri, bekleme, bagaj, mescit, büfe, yolcu servisleri, taksi durağı, ring seferi), otobüs çeşitleri, park ve manevra.
+
+- Havalimanı kadar büyük bir kompleks: **uydurma otobüs firmaları**, peron şeridi (bay'lar), gişeler, bekleme salonu, bagaj bölümü, mescit, büfeler, tuvalet, danışma, taksi ve servis durağı, yolcu inen biner; otobüsler çizelgeye göre gelir ve peronda durur, bagaj yüklenir, kalkar (saf zaman fonksiyonu, çarpışma yok).
+- İç (iç mekân): bekleme salonu ve gişeler; yolcular, görevliler.
+
+## Faz 17 – Vapur iskelesi ve deniz altyapısı (M) — Harita D
+
+Araştırma: İstanbul tipi vapur iskeleleri (iskele binası, kule, yolcu rampası, turnike, simitçi ve çay), vapur tipleri ve yanaşma sırası (halat, palamar, iskele köprüsü), martılar; çizelgeli sefer.
+
+- Haritaya **deniz** (şehrin sahil denizi çizimi yeniden kullanılır, `DrawSea`): bir iskele, iskele binası (bilet, turnike, bekleme, büfe), yolcu iskelesi (rampa), çay ve simit tezgâhı, balıkçılar, martılar, kediler.
+- **Vapur** (çift katlı, tek bacalı): çizelgeyle gelir, yanaşır, halat, köprü kurulur, yolcular iner biner, ayrılır (saf zaman fonksiyonu). Kaptan, tayfa, yolcular.
+
+## Faz 18 – Liman (XL: üç alt faz) — Harita D
+
+Araştırma: konteyner terminali düzeni (rıhtım, gemiden-kıyıya vinçler, saha (yard) ve yığınlar, RTG ya da straddle taşıyıcılar, reach stacker, gate (tır kapısı) ve kuyruk, gümrük, bakım atölyesi, ofisler), gemi türleri (konteyner, dökme yük, tanker, RO-RO, römorkör, kılavuz botu), konteyner boyutları (20/40 ft), renk ve hat işaretleri, personel (vinç operatörü, kilitleme, yaya güvenliği, kılavuz kaptan).
+
+- **18a – Rıhtım ve gemiler**: büyük konteyner gemisi (yüzlerce konteyner), dökme yük gemisi, tanker, römorkörler; **gemiler çizelgeyle gelir, yanaşır, yük alır verir, ayrılır** (saf zaman fonksiyonu; tek yanaşma yeri tek gemi); su, dalga, gece ışıkları.
+- **18b – Konteyner alanı**: devasa **gemi–kıyı vinçleri** (kolu iner, yük alır), saha içinde yığınlar (uydurma hatların renkli konteynerleri), **devasa konteyner taşıma makineleri** (RTG, straddle, reach stacker), konteyner çift raylı ve tekerli taşıyıcılar.
+- **18c – Kara bağlantısı ve insanlar**: tır giriş kapısı ve kuyruğu, tartı, gümrük, kamyon ve tırlar (konteyner römorklu), depolar, ofis ve kontrol kulesi, personel (vinç operatörü, işçi, güvenlik, kaptan, kılavuz) ve ortak koruyucu giyim (`Casting` yeni türler).
+- Hız: yüzlerce konteyner tek tek çizilmez; bloklar halinde sprite'lanır, hareket eden yalnız seçilen parçalardır.
+
+## Faz 19 – Hayvan motoru (L)
+
+Araştırma: hayvanat bahçesi türleri (büyük memeliler, otçullar, yırtıcılar, primatlar, kuşlar, sürüngenler, su hayvanları), her sınıfın vücut oranları ve yürüyüş döngüleri (dört ayak yürüyüşü, kuş yürüyüşü ve uçuş, sürüngen sürünmesi, yüzme), piksel hayvan çizimi referansları.
+
+- Karakter motorunun hayvan karşılığı (`src/City/Animals`, mantık + çizim ayrı): vücut sınıfları (dört ayaklı küçük, büyük, uzun boyunlu, sürüngen, kuş, yüzücü, primat), eklemler kare kare, sekiz yön, pozlar (dur, yürü, koş, ye, iç, uyu, otur), her tür tohumdan renk ve desen değişimi.
+- İlk tür grubu bu fazda çizilir (tahmini 14 tür: fil, zürafa, aslan, zebra, su aygırı, maymun, penguen, flamingo, timsah, kaplan, ayı, deve, geyik, kaplumbağa); tür listesi araştırmadan sonra kesinleşir.
+- Karakter yöneticisi benzeri bir **hayvan önizleme penceresi** (geliştirici modu).
+- Testler: kemikler uzamaz, ayaklar zemine basar, sekiz yönde dönüş.
+
+## Faz 20 – Hayvanat bahçesi (XL: iki alt faz) — Harita E
+
+Araştırma: modern hayvanat bahçelerinin yerleşimi (coğrafi bölgelendirme: Afrika savanı, Asya ormanı, kutup, tropikal yağmur ormanı, çiftlik, kuşhane, sürüngen evi, akvaryum), hayvan refahı ve gerçekçi yaşam alanları (kafes yerine hendek, cam, doğal engel), ziyaretçi yolu, kafe, hediye, küçük tren, bakım ve besleme.
+
+- **20a – Çok büyük alan**: giriş meydanı ve bilet, ana yol ve dallar, bölgeler, doğal engellerle (hendek, su, cam) ayrılmış geniş yaşam alanları; çok sayıda tür ve sürüler; bakıcılar, veteriner, besleme saatleri (saf zaman), temizlik; küçük ziyaretçi treni.
+- **20b – İç mekânlar ve ziyaretçiler**: sürüngen evi, akvaryum (balık sürüleri, camın altında), kuşhane (içeri girilen kafes), bakım binası ve klinik, hediye dükkânı, kafe; ziyaretçi grupları (aile, öğrenci turu), çocuklar ve okul geziler.
+- Hız: büyük alan, çok hayvan; hayvan sprite'ları ve yaşam alanı zemini parça parça, uzaktaki hayvanlar basit.
+
+## Faz 21 – Birleştirme, hız ve son kontrol (M)
+
+- Bütün haritalar ve ajan hayatı birlikte: hız ölçümü, bellek, açılış süresi, uzun süreli (saat saat) simülasyon testleri, "kimse sıkışıp kalmaz" taraması.
+- Belgeler: AGENTS.md ana bölümleri, depo haritası, README'ler; Türkçe metin denetimi (`missing-turkish.py`).
+- Karar: hangi yerlerin sonradan ana şehre taşınacağı (kullanıcıya).
+
+## Bağımlılıklar ve sıra
+
+```
+0 altyapı → 1 emote → 2 apartman → 3 siteler → 4 yaşam alanlarında konuşma
+                    ↘ 5 ajan hayatı (2'ye bağlı) → 6 takip kamerası
+0 → 7 kilise/mezarlık, 8 müze, 9 hastane, 10 okul içi        (birbirinden bağımsız)
+0 → 11 berber/oto, 12 restoran, 13 drive-thru, 14 benzin + mega bina
+0 → 15 tren garı, 16 otogar, 17 iskele → 18 liman              (17'deki deniz 18'e gider)
+19 hayvan motoru → 20 hayvanat bahçesi
+21 son
+```
+
+Önerilen uygulama sırası yukarıdaki numaralarla gider; Faz 5 ve 6 (ajanlar) Faz 2'den hemen sonra gelebilir, çünkü kullanıcıya doğrudan değer verir. İstenirse harita gruplarının sırası değiştirilebilir (her grup birbirinden bağımsızdır).
+
+## Onay bekleyen kararlar (varsayılanlar yazılıdır; değiştirmezsen böyle yaparım)
+
+1. **Beş yeni harita** (A–E) ve mevcut "Yeni yerler" haritası olduğu gibi kalır.
+2. **Daire ve ev içleri ana şehirdeki mevcut binalara da bağlanır** (ajan evleri için gerekli); okulun içi de şehirdeki mevcut okula bağlanır.
+3. **Kilise ve mezarlık kuralları** camideki gibi (soyut süs, figür ve yazı yok, sakin davranış, gerçek ad yok).
+4. **Hayvanlar** gerçek türlerdir, kodla çizilir; yaşam alanları kafes değil gerçekçi ve geniş; tür listesi araştırmadan sonra kesinleşir.
+5. **Markalar** tamamen uydurma; ismi internette aranır, benzerlik varsa değiştirilir.
+6. **Ajanlar** yalnızca durumlarıyla (düşünüyor, bekliyor, bitti) duygu gösterir; sohbet içeriği hiçbir yerde görünmez; her şey yereldir.
+7. **Ev ataması** hesap adından ve kullanıcı ayarlarından gelir; ayarlardan değiştirilebilir.
+
+Büyüklük işaretleri: S küçük, M orta, L büyük, XL çok büyük (iki ya da üç alt faza bölünür; her alt faz kendi commit'iyle kapanır).
