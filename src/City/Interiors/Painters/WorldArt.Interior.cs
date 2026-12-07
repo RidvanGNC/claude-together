@@ -198,7 +198,7 @@ namespace ClaudeTogether
             public virtual void Held(Px p, RoomPerson who, int fx, int fy, Facing face) { if (who.Carry != 0 && !(who.Carry == 3 && who.Walking)) Carried(p, who.Carry, fx, fy, face, who.Style); }
         }
 
-        static readonly RoomStyle bankStyle = new BankStyle(), marketStyle = new MarketStyle(), libraryStyle = new LibraryStyle(), mosqueStyle = new MosqueStyle(), policeStyle = new PoliceStyle(), gymStyle = new GymStyle(), lobbyStyle = new LobbyStyle(), gatesStyle = new GatesStyle(), mallStyle = new MallStyle(), changingStyle = new ChangingStyle(), homeStyle = new HomeStyle(), garageStyle = new GarageStyle(), churchStyle = new ChurchStyle(), museumStyle = new MuseumStyle(), hospitalStyle = new HospitalStyle(), schoolStyle = new SchoolStyle(), barberStyle = new BarberStyle(), galleryStyle = new GalleryStyle(), restaurantStyle = new RestaurantStyle(), driveStyle = new DriveStyle(), fuelStyle = new FuelStyle(), stationStyle = new StationStyle();
+        static readonly RoomStyle bankStyle = new BankStyle(), marketStyle = new MarketStyle(), libraryStyle = new LibraryStyle(), mosqueStyle = new MosqueStyle(), policeStyle = new PoliceStyle(), gymStyle = new GymStyle(), lobbyStyle = new LobbyStyle(), gatesStyle = new GatesStyle(), mallStyle = new MallStyle(), changingStyle = new ChangingStyle(), homeStyle = new HomeStyle(), garageStyle = new GarageStyle(), churchStyle = new ChurchStyle(), museumStyle = new MuseumStyle(), hospitalStyle = new HospitalStyle(), schoolStyle = new SchoolStyle(), barberStyle = new BarberStyle(), galleryStyle = new GalleryStyle(), restaurantStyle = new RestaurantStyle(), driveStyle = new DriveStyle(), fuelStyle = new FuelStyle(), stationStyle = new StationStyle(), coachStyle = new CoachStyle();
 
         static RoomStyle StyleOf(Interior r)
         {
@@ -222,6 +222,7 @@ namespace ClaudeTogether
             if (r.Kind == InteriorKind.DriveThru) return driveStyle;
             if (r.Kind == InteriorKind.FuelShop) return fuelStyle;
             if (r.Kind == InteriorKind.Station) return stationStyle;
+            if (r.Kind == InteriorKind.CoachHall) return coachStyle;
             return r.Kind == InteriorKind.Mosque ? mosqueStyle : bankStyle;
         }
 

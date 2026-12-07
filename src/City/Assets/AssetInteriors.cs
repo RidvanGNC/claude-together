@@ -50,6 +50,7 @@ namespace ClaudeTogether
             if (room == InteriorKind.DriveThru) return kind == DriveThing.ChairBack;
             if (room == InteriorKind.FuelShop) return kind == FuelThing.ChairBack;
             if (room == InteriorKind.Station) return kind == RailThing.Track || kind == RailThing.BenchBack || kind == RailThing.ChairBack;
+            if (room == InteriorKind.CoachHall) return kind == CoachThing.BenchBack || kind == CoachThing.ChairBack;
             return false;
         }
 
@@ -80,6 +81,7 @@ namespace ClaudeTogether
                 case InteriorKind.DriveThru: return DriveInterior.Make();
                 case InteriorKind.FuelShop: return FuelInterior.Make(floor);
                 case InteriorKind.Station: return StationInterior.Make(floor);
+                case InteriorKind.CoachHall: return CoachInterior.Make();
                 default: return BankInterior.Make();
             }
         }
@@ -413,6 +415,22 @@ namespace ClaudeTogether
             add(RailThing.Board, "platform-screen", "Platform screen", "Peron ekranı", null);
             add(RailThing.Vending, "vending", "Vending machine", "Otomat", null);
             add(RailThing.Help, "help-point", "Help point", "Yardım noktası", null);
+
+            room = InteriorKind.CoachHall;
+            add(CoachThing.Counter, "ticket-office", "Ticket office of a coach company", "Otobüs firması gişesi", null);
+            add(CoachThing.Bench, "waiting-bench", "Waiting bench", "Bekleme bankı", new[] { CoachThing.BenchBack });
+            add(CoachThing.Bar, "tea-bar", "Tea bar", "Çay ocağı tezgâhı", null);
+            add(CoachThing.Table, "table", "Tea table", "Çay masası", null);
+            add(CoachThing.Chair, "chair", "Tea house chair", "Çay bahçesi sandalyesi", new[] { CoachThing.ChairBack });
+            add(CoachThing.Kiosk, "newsstand", "Newsstand", "Gazete büfesi", null);
+            add(CoachThing.Info, "information-desk", "Information desk", "Danışma masası", null);
+            add(CoachThing.Machine, "ticket-machine", "Ticket machine", "Bilet makinesi", null);
+            add(CoachThing.Luggage, "left-luggage", "Left-luggage counter", "Emanet bankosu", null);
+            add(CoachThing.Shelves, "luggage-shelves", "Shelves of cases", "Bavul rafları", null);
+            add(CoachThing.Cases, "cases", "Pile of suitcases", "Bavul yığını", null);
+            add(CoachThing.Vending, "vending", "Vending machine", "Otomat", null);
+            add(CoachThing.Plant, "plant", "Plant in a pot", "Saksıda bitki", null);
+            add(CoachThing.Bin, "bin", "Litter bin", "Çöp kutusu", null);
 
             room = InteriorKind.Entrance;
             add(HomeThing.Mailboxes, "mailboxes", "Wall of mailboxes", "Posta kutuları", null);

@@ -79,6 +79,7 @@ namespace ClaudeTogether
             else if (kind == InteriorKind.Restaurant) life = new RestaurantLife(variant, 20380 + variant);
             else if (kind == InteriorKind.DriveThru) life = new DriveLife(20390);
             else if (kind == InteriorKind.FuelShop) life = new FuelLife(variant, 20400 + variant);
+            else if (kind == InteriorKind.CoachHall) life = new CoachHallLife(20420);
             else life = new BankLife(20260);
             TellPrayerTimes(life);
             life.WarmUp(90, clockNow.TimeOfDay.TotalHours - 90.0 / 3600);          // the minute and a half before now, so it ends at the present

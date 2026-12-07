@@ -26,7 +26,7 @@ namespace ClaudeTogether
 
         public override string Id { get { return "transport"; } }
         public override string Title { get { return "Transport"; } }
-        public override string Blurb { get { return "The central railway station with its platforms below and a taxi rank"; } }
+        public override string Blurb { get { return "The central railway station with its platforms below, and a coach terminal"; } }
         public override int Size { get { return Dim; } }
         public override double RoadA { get { return 31; } }
         public override int PlaceCount { get { Build(); return placeName.Count; } }
@@ -96,13 +96,14 @@ namespace ClaudeTogether
             BuildMore();
         }
 
-        // the next phase adds the coach terminal in the south
-        void BuildMore() { SouthPark(); }
+        // the south half
+        void BuildMore() { CoachTerminal(); }
 
         void StationSquare()
         {
             Fill(1, 23, 30, 31, AnnexGround.Pavement);                                  // the square in front of the station
             Fill(0, 28, 31, 29, AnnexGround.Asphalt); Fill(33, 28, Dim, 29, AnnexGround.Asphalt);       // the lane of the taxis, right across the map and over the road
+
 
             AnnexThing hall = Put(AnnexKind.StationHouse, HallI0, HallJ0, HallI1, HallJ1, 150, 0, true); hall.Enter = "station:0";
             Put(AnnexKind.StationTower, TowerI0, TowerJ0, TowerI1, TowerJ1, 214, 0, true);
@@ -126,15 +127,7 @@ namespace ClaudeTogether
             Place("Station park", 48, 15, 40);
         }
 
-        void SouthPark()
-        {
-            Fill(2, 35, 30, 62, AnnexGround.Lawn);
-            Fill(35, 35, 62, 62, AnnexGround.Lawn);
-            Trees(4, 37, 28, 60, 5, 3);
-            Trees(37, 37, 60, 60, 5, 4);
-        }
-
-        public override bool LaneBeyond(int i, int j) { return j == (int)RankJ && (i < 0 || i >= Dim); }
+        public override bool LaneBeyond(int i, int j) { return (j == (int)RankJ || j == (int)CoachShow.LaneJ) && (i < 0 || i >= Dim); }
 
         public override AnnexGround GroundAt(int i, int j)
         {
@@ -183,6 +176,9 @@ namespace ClaudeTogether
             Walk(l, Way(35, 14.6, 61, 14.6), 3, 0.35, Casting.Anybody, 9621, 8, 20);               // the park
             Walk(l, Way(47.4, 3, 47.4, 12.4), 2, 0.3, Casting.Anybody, 9631, 8, 20);
             Walk(l, Way(23.4, 25.9, 27.6, 25.9), 1, 0.25, Casting.Guard, 9641, 5, 24);             // a guard by the tower
+            Walk(l, Way(3, 34.2, 28.5, 34.2), 4, 0.6, Casting.Anybody, 9651, 0, 24);               // the street side of the terminal
+            Walk(l, Way(36, 43.8, 61, 43.8), 3, 0.55, Casting.Anybody, 9661, 6, 23);               // to the minibuses and taxis
+            Walk(l, Way(52, 44.4, 58, 44.4), 1, 0.3, Casting.Mechanic, 9671, 6, 22);               // at the depot
             return l;
         }
 

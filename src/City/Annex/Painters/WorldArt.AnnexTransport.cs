@@ -17,11 +17,12 @@ namespace ClaudeTogether
                 switch (t.Kind)
                 {
                     case AnnexKind.Tree: case AnnexKind.Bench: case AnnexKind.Lamp: case AnnexKind.FlowerBed: case AnnexKind.Fountain: SquareThing(items, g, t, seconds, f); break;
-                    default: TransportThing(items, g, t, seconds, f); break;
+                    default: if (!CoachItem(items, g, t, seconds, f)) TransportThing(items, g, t, seconds, f); break;
                 }
             }
             for (int k = 0; k < TransportShow.RoadCars; k++) SiteCarItem(items, g, TransportShow.RoadCar(k, seconds), f);
             TransportLife(items, g, seconds, f);
+            CoachLife(items, g, seconds, f);
             AnnexWalkersOf(items, g, seconds, sheet.Walkers);
         }
 

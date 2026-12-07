@@ -34,7 +34,7 @@ static class StationTests
             if (p.Kind == AnnexKind.StationTower) towers++;
             if (p.Kind == AnnexKind.StationCanopy) canopies++;
             if (p.Kind == AnnexKind.CanopyPost) posts++;
-            if (!p.Solid) continue;
+            if (!p.Solid || p.J0 >= 34) continue;                       // the south half is the coach terminal's (CoachTests)
             AnnexGround g = sheet.GroundAt((int)p.CentreI, (int)p.CentreJ);
             if (g == AnnexGround.Road || g == AnnexGround.Asphalt || g == AnnexGround.Water) road += " " + p.Kind + "@" + N(p.I0) + "," + N(p.J0);
             for (int b = a + 1; b < all.Count; b++)

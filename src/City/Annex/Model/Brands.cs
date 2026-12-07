@@ -52,6 +52,9 @@ namespace ClaudeTogether
             Add("sofra", "Sofra", BrandSector.Food, 0x8A2B1E, 0xF2E3C2, BrandMark.Bars, none + "; a plain word (a laid table) that many small eateries use; no chain, no logo copied");
             Add("ardovex", "Ardovex Holding", BrandSector.Holding, 0x1C1F24, 0xD9A441, BrandMark.Hex, none + "; nearest names: Ardova (an oil company), Ardix Holding, Ardivo, all clearly different");
             Add("tavro", "Tavro Tur", BrandSector.Bus, 0x0E7C86, 0xF5F1E3, BrandMark.Bars, none + "; nearest names: Artur Tur, Avrora Tur");
+            Add("yelvora", "Yelvora", BrandSector.Bus, 0xB3261E, 0xF6D04D, BrandMark.Triangle, none + "; searched 'Yelvora otobüs turizm': no firm, nearest is Yelken Turizm");
+            Add("menzora", "Menzora", BrandSector.Bus, 0xE8E4D8, 0xE06A1B, BrandMark.Circle, none + "; searched 'Menzora otobüs turizm': no firm of this or a close name");
+            Add("karvelin", "Karvelin", BrandSector.Bus, 0x1F6B3A, 0xF4F1E6, BrandMark.Star, none + "; searched 'Karvelin seyahat otobüs': no firm of this name");
         }
 
         static void Add(string id, string name, BrandSector sector, int main, int accent, BrandMark mark, string seen)
