@@ -129,6 +129,7 @@ namespace ClaudeTogether
                 HomePieces.Turn(front, wpx, dpx, u, v, out i, out j);
                 return new[] { oi + i, oj + j, z };
             };
+            if (piece.Group == PieceGroup.Seating) return RenderSeating(b, t);          // one scene cut into the parts (WorldArt.Pieces.Seating.cs)
             PaintHomePiece(b);
             return s.Render(true);
         }
@@ -136,7 +137,7 @@ namespace ClaudeTogether
         static string PieceKey(Interior r, RoomThing t, int state)
         {
             HomeLayout lay = r.Data as HomeLayout;
-            return "h" + t.Kind + "_" + t.Part + "_" + t.Style + "_" + (t.Seed % 16) + "_" + (int)t.Front + "_" + (lay == null ? 0 : lay.Theme) + "_" + state;
+            return "h" + t.Kind + "_" + t.Part + "_" + t.Style + "_" + (t.Seed % 16) + "_" + (int)t.Front + "_" + (lay == null ? 0 : lay.Theme) + "_" + state + SeatingKey(t, HomePieces.Get(t.Kind));
         }
 
         // which places of a piece are in use now: bit k for the place with Side k
