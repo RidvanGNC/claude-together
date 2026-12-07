@@ -45,7 +45,7 @@ namespace ClaudeTogether
 
         void Leave(Npc n)
         {
-            if (n.Out != null) { n.Out = null; if (n.Outside) { Remove(n); return; } }          // out in the city: it goes home from there
+            if (n.Out != null) { if (n.Outside) { Remove(n); return; } n.Out = null; }          // out in the city: it goes home from there
             n.Leaving = true;
             n.Presence = Presence.Away;
             n.Plan.Clear();
@@ -61,7 +61,7 @@ namespace ClaudeTogether
             if (!GoTo(n, door)) Remove(n);
         }
 
-        void Remove(Npc n) { DropFromMeeting(n); Release(n); Npcs.Remove(n); byName.Remove(n.Account); }
+        void Remove(Npc n) { DropFromMeeting(n); Release(n); Npcs.Remove(n); byName.Remove(n.Account); BecomeResident(n); }
 
         /// <summary>
         /// Somebody gets up from where they were: a kitchen chair is pushed back under the table (most of the time) or left out; a

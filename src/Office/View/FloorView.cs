@@ -339,6 +339,8 @@ namespace ClaudeTogether
             {
                 crowd = new Crowd(layout, upper, 20260);
                 crowd.WaitingOf = Waiting;
+                crowd.HomeLoad = delegate(string account) { string id; return Updates.LoadSettings().Homes.TryGetValue(account, out id) ? id : null; };
+                crowd.HomeSave = delegate(string account, string id) { AppSettings st = Updates.LoadSettings(); st.Homes[account] = id; Updates.SaveSettings(st); };
                 crowd.MayCross = delegate(int carAxis, double need) { return flow == null || CityFlow.CrossAllowed(flow.Time, carAxis, need); };       // the workers who go out wait for the lights of the city
             }
             crowd.Now = clockNow;

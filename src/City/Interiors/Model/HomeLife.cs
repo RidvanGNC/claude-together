@@ -48,6 +48,9 @@ namespace ClaudeTogether
         RoomPerson Resident(int k) { return People.Find(delegate(RoomPerson p) { return p.Role >= 0 && p.Id > 0 && p.Style == StyleOf(k) && !p.Leaving; }); }
         int StyleOf(int k) { return Key * 977 + k * 313 + 11; }
 
+        // somebody from the office who lives here sits on the sofa, reads at the shelf or eats
+        protected override string[] GuestPlaces { get { return new[] { "sofa", "shelf", "eat" }; } }
+
         protected override void Think(double dt, double hour)
         {
             for (int k = 0; k < Count; k++)

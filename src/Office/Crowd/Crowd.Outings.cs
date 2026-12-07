@@ -159,12 +159,18 @@ namespace ClaudeTogether
         /// <summary>Brings everybody who is out back in at once (the city has been made anew).</summary>
         public void EndOutings()
         {
+            ResetResidents();
             foreach (Npc n in Npcs.ToArray())
                 if (n.Out != null) { if (n.Outside) ComeHome(n); else n.Out = null; }
         }
 
         /// <summary>The workers who are in the street, going somewhere or coming back.</summary>
-        public List<Npc> Travellers() { return Npcs.FindAll(delegate(Npc n) { return n.Out != null && n.Outside && (n.Out.Phase == Outing.Going || n.Out.Phase == Outing.Returning); }); }
+        public List<Npc> Travellers()
+        {
+            List<Npc> list = Npcs.FindAll(delegate(Npc n) { return n.Out != null && n.Outside && (n.Out.Phase == Outing.Going || n.Out.Phase == Outing.Returning); });
+            list.AddRange(ResidentsWalking());
+            return list;
+        }
 
         /// <summary>The workers who are inside a building of the city.</summary>
         public List<RoomGuest> GuestsAt(InteriorKind kind, int variant)
@@ -177,6 +183,7 @@ namespace ClaudeTogether
                 RoomGuest g = new RoomGuest(); g.Name = n.Account; g.Style = n.Style; g.Since = o.Since;
                 list.Add(g);
             }
+            ResidentGuests(kind, variant, list);
             return list;
         }
     }

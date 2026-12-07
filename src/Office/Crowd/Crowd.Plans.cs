@@ -121,7 +121,7 @@ namespace ClaudeTogether
             bool idle = n.Presence == Presence.Idle;
             n.WantsTalk = false;
             bool up = upperErrands != null;
-            if (idle && OutingsOn && OutingChance > 0 && Time >= n.OutAgain && Time > 45 && OutCount < MaxOutings && MayStartOuting(n) && OutRng.NextDouble() < OutingChance) { p.Add("out"); return p; }      // out into the city
+            if (idle && OutingsOn && OutingChance > 0 && Time >= n.OutAgain && Time > 45 && OutCount < Math.Max(MaxOutings, Npcs.Count / 3) && MayStartOuting(n) && OutRng.NextDouble() < OutingChance) { p.Add("out"); return p; }      // out into the city
             // stay, meal, snack, water, toilet, vending, game, sofa, tea upstairs, ring up for a meal, read papers, carry papers on a break, listen to a talk
             double[] w = idle
                 ? new[] { 0.0, 3.2, 0.8, 0.5, 0.9, 0.4, 3.6, 0.7, up ? 0.9 : 0.0, up ? 0.4 : 0.0, up ? 0.4 : 0.0, 0.0, up ? 3.0 : 0.0 }

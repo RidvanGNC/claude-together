@@ -341,12 +341,13 @@ namespace ClaudeTogether
                 if (kv.Value == Presence.Away)
                 {
                     if (n != null && !n.Leaving) { n.AwayFor += seconds; if (n.AwayFor >= LeaveDelay) Leave(n); }
+                    else if (n == null) EnsureResident(kv.Key);
                     continue;
                 }
                 int desk;
                 if (!deskOf.TryGetValue(kv.Key, out desk) || desk < 0 || desk >= desks.Length) continue;
                 bool created = n == null;
-                if (n == null) n = first ? Seat(kv.Key, desk) : Arrive(kv.Key);
+                if (n == null) n = AdoptResident(kv.Key) ?? (first ? Seat(kv.Key, desk) : Arrive(kv.Key));
                 n.AwayFor = 0;
                 if (n.Presence == Presence.Busy && kv.Value == Presence.Idle) n.Wait = Math.Min(n.Wait, Between(2, 15));       // the work is done: it gets up from the desk soon
                 n.Presence = kv.Value;
@@ -355,6 +356,8 @@ namespace ClaudeTogether
             }
             foreach (Npc n in Npcs.ToArray())
                 if (!n.Repairman && !n.Helper && !n.Cleaner && !n.Courier && !presence.ContainsKey(n.Account) && !n.Leaving) Leave(n);
+            ForgetResidents(presence);
+            StepResidents(seconds);
             StepFloors(seconds, presence, deskOf);
             StepStaff(seconds);
             StepOrders(seconds);

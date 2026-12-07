@@ -226,7 +226,7 @@ namespace ClaudeTogether
                     if (!deskOf.ContainsKey(n.Account)) continue;
                     n.PrayedFor = prayerCall;
                     if (n.Presence == Presence.Busy && rng.NextDouble() < 0.4) continue;        // working: some go on with it
-                    if (n.Presence == Presence.Idle && OutingsOn && OutingChance > 0 && OutCount < MaxOutings && MayStartOuting(n) && OutRng.NextDouble() < 0.4)
+                    if (n.Presence == Presence.Idle && OutingsOn && OutingChance > 0 && OutCount < Math.Max(MaxOutings, Npcs.Count / 3) && MayStartOuting(n) && OutRng.NextDouble() < 0.4)
                     {
                         List<CityPlace> mosques = CityPlaces.Of(InteriorKind.Mosque);          // some of the free ones walk to the mosque of the city
                         if (mosques.Count > 0 && StartOuting(n, mosques[0], true)) continue;

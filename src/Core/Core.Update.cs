@@ -37,6 +37,7 @@ namespace ClaudeTogether
         public string PlaceName = "";
         public double Latitude, Longitude;    // rounded to two decimals
         public bool DeveloperMode;            // shows the tools for making the program (the asset manager); off for normal use
+        public Dictionary<string, string> Homes = new Dictionary<string, string>();      // the flat of the city each account's person lives in (see Crowd.Residents.cs)
         public int MapSeed;                   // which map of the city outside this computer has (0: not made yet; it is made at the first start and kept)
     }
 
@@ -223,6 +224,8 @@ namespace ClaudeTogether
                 if (d.TryGetValue("developerMode", out v) && v is bool) s.DeveloperMode = (bool)v;
                 int seed;
                 if (int.TryParse(Str(d, "mapSeed"), out seed) && seed > 0) s.MapSeed = seed;
+                Dictionary<string, object> homes = d.TryGetValue("homes", out v) ? v as Dictionary<string, object> : null;
+                if (homes != null) foreach (KeyValuePair<string, object> h in homes) if (h.Value is string) s.Homes[h.Key] = (string)h.Value;
                 s.PlaceName = Str(d, "placeName");
                 double lat, lon;
                 if (s.PlaceName.Length > 0 && double.TryParse(Str(d, "latitude"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out lat)
@@ -252,6 +255,12 @@ namespace ClaudeTogether
                 d["prayerTimes"] = s.PrayerTimes;
                 if (s.DeveloperMode) d["developerMode"] = true;
                 if (s.MapSeed > 0) d["mapSeed"] = s.MapSeed;
+                if (s.Homes != null && s.Homes.Count > 0)
+                {
+                    Dictionary<string, object> homes = new Dictionary<string, object>();
+                    foreach (KeyValuePair<string, string> h in s.Homes) homes[h.Key] = h.Value;
+                    d["homes"] = homes;
+                }
                 if (s.HasPlace)
                 {
                     d["placeName"] = s.PlaceName ?? "";
