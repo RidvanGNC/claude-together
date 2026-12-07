@@ -13,6 +13,7 @@ namespace ClaudeTogether
         public Ramp Ramp;
         public bool UseRamp, Emit, Glass, Shadow, Rough, Dither, NoOutline, Soft;      // soft: a fixed colour whose tones lie close together (people)
         public int Rgb, Bias, Edge = -1;
+        public bool Hole;                       // nothing is painted where this is the nearest thing: room for something drawn before the picture (the head of a sleeper under a blanket)
 
         public static RMat Of(Ramp r) { RMat m = new RMat(); m.Ramp = r; m.UseRamp = true; return m; }
         public static RMat Of(Ramp r, int bias) { RMat m = Of(r); m.Bias = bias; return m; }
@@ -20,6 +21,7 @@ namespace ClaudeTogether
         public static RMat Lamp(int rgb) { RMat m = new RMat(); m.Rgb = rgb; m.Emit = true; return m; }
         public static RMat Glassy(int bias) { RMat m = Of(Ramp.Glass); m.Glass = true; m.Bias = bias; return m; }
         public static RMat Shade() { RMat m = new RMat(); m.Shadow = true; return m; }
+        public static RMat Cut() { RMat m = new RMat(); m.Hole = true; m.NoOutline = true; return m; }
         public static RMat Leaf(Ramp r) { RMat m = Of(r); m.Rough = true; m.Dither = true; return m; }
     }
 
@@ -347,6 +349,7 @@ namespace ClaudeTogether
                     }
                     if (bs < 0) continue;
                     RMat m = shapes[bs].M;
+                    if (m.Hole) continue;
                     int at = py * w + px;
                     own[at] = bs;
                     if (depth != null) depth[at] = best;
