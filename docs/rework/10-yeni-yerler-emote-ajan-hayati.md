@@ -52,7 +52,7 @@ Kabul: merkez açılır, mevcut harita değişmeden çalışır, iç mekândan �
 - Testler `tests/SheetTests.cs` (18 kontrol): haritalar, plan kuralları (6 reddetme durumu), markalar. `tools/dev/sheets.ps1`: liste, harita değiştirme, haritadan binaya girip dönme, süre ölçümü. `tools/dev/annex.ps1` listeye uyarlandı.
 - Hız: ilk harita 12,8 ms/resim (eskisi gibi), boş "Yaşam" haritası 7,3 ms/resim.
 
-## Faz 1 – Duygu baloncukları (emote) ve konuşma (M)
+## Faz 1 – Duygu baloncukları (emote) ve konuşma (M) (yapıldı: çekirdek ve ofis)
 
 Araştırma: oyunlarda duygu simgeleri (yaşam simülasyonu ve çiftlik oyunlarının düşünce ve emote baloncukları), piksel simge boyutları, okunurluk ve sıklık; kültürler arası anlaşılırlık (jestler); seslendirmesiz bir "konuşmanın" ritmi (söz sırası, bekleme).
 
@@ -63,6 +63,8 @@ Araştırma: oyunlarda duygu simgeleri (yaşam simülasyonu ve çiftlik oyunlar�
 - Çizim: ofis katında (`FloorNpc.Bubble` genişler), şehirde (`WorldArt.BubbleOver`), iç mekânlarda ve yeni haritalarda ortak balon çizicisi.
 
 Kabul: aynı tohum aynı konuşmayı verir, hız sınırı çalışır, ayar kapatınca hiç balon çıkmaz, ağ isteği yok, ekran görüntüleri dört yerde (ofis, sokak, iç mekân, yeni harita).
+
+**Yapılanlar (2026-12-07):** `src/Shared/Talk` (24 duygu, `Mood`, `Talk`, `Chatter`; saf mantık, `tests/TalkTests.cs`), `src/Shared/Gfx/EmoteArt.cs` (9 x 9 simgeler, konuşma, düşünce ve bağırma balonu, açılış ve kapanış animasyonu; `tools/dev/emotes.ps1` hepsini bir levhada çizer), ofis: `Crowd.Talk.cs` (her çalışanın ruh hali; kayma, kuyruk, yemek, namaz, uyuklama, iş başladı, iş bitti, kullanıcıyı bekliyor olayları; boştaki iki çalışan aynı katta yakınsa duyguyla yanıtlaşır; kendi zar atışı olduğu için çalışanların günü değişmedi), `FloorNpc.Emoting` (masadaki çalışanın yanında, ayaktakinin başının üstünde), ayar "Duyguları konuşma baloncuklarında göster" (`AppSettings.ShowEmotes`, `Emotes.Enabled`), `tools/dev/emoteshot.ps1` ofis resmi. Ajanın duygusu yalnız durumundan gelir. Sokak, iç mekân ve yeni haritalardaki bağlama **Faz 4**'te yapılır (orada sakinler var; çatı hazır: `IChatty`, `Chatter`, `EmoteArt.Draw`).
 
 ## Faz 2 – Apartmanlar: dış tasarımlar ve daire içleri (L) — Harita A başlar
 
@@ -87,7 +89,7 @@ Araştırma: kapalı sitelerin yerleşimi (giriş kapısı ve güvenlik kulübes
 
 ## Faz 4 – Duygu ve konuşma yaşam alanlarında (yeniden kullanım, S)
 
-Faz 1'in çatısı Faz 2 ve 3'teki sakinlere bağlanır (komşular, havuz başı sohbeti, kapı önü selamlaşması). Yalnız bağlama ve ince ayar; yeni sistem yoktur.
+Faz 1'in çatısı (ofis dışındaki yerler de: sokak yürüyenleri, iç mekân kişileri, yeni haritalardaki kişiler) Faz 2 ve 3'teki sakinlere bağlanır (komşular, havuz başı sohbeti, kapı önü selamlaşması). Yalnız bağlama ve ince ayar; yeni sistem yoktur.
 
 ## Faz 5 – Ajanların şehir hayatı: evler ve "asla kaybolmama" (L)
 

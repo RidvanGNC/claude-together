@@ -16,3 +16,4 @@ src/City/Light/*.cs
 src/City/Interiors/Model/*.cs
 src/City/Annex/Model/*.cs
 src/City/People/Model/*.cs
+src/Shared/Talk/*.cs

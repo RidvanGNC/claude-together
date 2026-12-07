@@ -30,6 +30,7 @@ namespace ClaudeTogether
         public string Language = "auto";      // auto (the language of Windows), en or tr
         public int View;                      // how the office is turned: 0 to 3 quarter turns
         public bool TrackActivity;            // the hooks of the agents report what each chat is doing (off until the user switches it on)
+        public bool ShowEmotes = true;        // workers and people show their feelings in speech bubbles
         public bool Weather;                  // the weather at the user's place is shown in the windows (needs the internet; off until switched on)
         public bool PrayerTimes;              // the workers pray at the prayer times of the user's place (needs the internet; off until switched on)
         public bool HasPlace;                 // the place below was chosen
@@ -216,6 +217,7 @@ namespace ClaudeTogether
                 int view;
                 if (int.TryParse(Str(d, "view"), out view) && view >= 0 && view <= 3) s.View = view;
                 if (d.TryGetValue("trackActivity", out v) && v is bool) s.TrackActivity = (bool)v;
+                if (d.TryGetValue("emotes", out v) && v is bool) s.ShowEmotes = (bool)v;
                 if (d.TryGetValue("weather", out v) && v is bool) s.Weather = (bool)v;
                 if (d.TryGetValue("prayerTimes", out v) && v is bool) s.PrayerTimes = (bool)v;
                 if (d.TryGetValue("developerMode", out v) && v is bool) s.DeveloperMode = (bool)v;
@@ -245,6 +247,7 @@ namespace ClaudeTogether
                 d["language"] = s.Language ?? "auto";
                 d["view"] = s.View;
                 d["trackActivity"] = s.TrackActivity;
+                if (!s.ShowEmotes) d["emotes"] = false;
                 d["weather"] = s.Weather;
                 d["prayerTimes"] = s.PrayerTimes;
                 if (s.DeveloperMode) d["developerMode"] = true;

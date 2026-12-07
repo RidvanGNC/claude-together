@@ -824,6 +824,7 @@ static class FloorTests
         InteriorTests.Run(Check);
         AnnexTests.Run(Check);
         SheetTests.Run(Check);
+        TalkTests.Run(Check);
         PeopleTests.Run(Check);
     }
 }

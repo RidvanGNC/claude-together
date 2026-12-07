@@ -139,7 +139,7 @@ namespace ClaudeTogether
     }
 
     /// <summary>One little worker (or the repairman).</summary>
-    sealed class Npc
+    sealed partial class Npc
     {
         public string Account;
         public int Style;               // from the name: the same account always looks the same
@@ -369,6 +369,7 @@ namespace ClaudeTogether
             }
             PoolTurn(seconds);
             DispatchRepairman();
+            StepTalk(seconds);
             // the chairs of the kitchen slide in and out
             foreach (Spot c in errands)
                 if (c.Chair)

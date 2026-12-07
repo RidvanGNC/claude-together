@@ -161,6 +161,7 @@ namespace ClaudeTogether
             Resize += delegate { ApplyMode(); };
             Rebuild();
 
+            Emotes.Enabled = Updates.LoadSettings().ShowEmotes;
             poll = new WinTimer();
             poll.Interval = 2500;
             poll.Tick += delegate { Poll(); };
@@ -520,6 +521,13 @@ namespace ClaudeTogether
                 Work(Loc.T("Closing Claude processes..."), delegate { Core.StopAll(); return Loc.T("All Claude Desktop processes were closed."); });
             }));
             list.Add(MenuEntry.Toggle(Loc.T("Show what the agents are doing"), Updates.LoadSettings().TrackActivity, delegate { SetTracking(!Updates.LoadSettings().TrackActivity); }));
+            list.Add(MenuEntry.Toggle(Loc.T("Show feelings in speech bubbles"), Updates.LoadSettings().ShowEmotes, delegate
+            {
+                AppSettings es = Updates.LoadSettings();
+                es.ShowEmotes = !es.ShowEmotes;
+                Updates.SaveSettings(es);
+                Emotes.Enabled = es.ShowEmotes;
+            }));
             if (Online.Allowed)
             {
                 AppSettings os = Updates.LoadSettings();

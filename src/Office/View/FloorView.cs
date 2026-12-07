@@ -338,6 +338,7 @@ namespace ClaudeTogether
             if (crowd == null)
             {
                 crowd = new Crowd(layout, upper, 20260);
+                crowd.WaitingOf = Waiting;
                 crowd.MayCross = delegate(int carAxis, double need) { return flow == null || CityFlow.CrossAllowed(flow.Time, carAxis, need); };       // the workers who go out wait for the lights of the city
             }
             crowd.Now = clockNow;

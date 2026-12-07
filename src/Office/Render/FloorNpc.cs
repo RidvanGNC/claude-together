@@ -170,6 +170,17 @@ namespace ClaudeTogether
             p.R(x + 4, y + 6, 1, 1, 0xC8402C);
         }
 
+        /// <summary>The feeling a worker shows in a bubble above its head (nothing when it shows none).</summary>
+        public static void Emoting(Px p, Npc n, ViewGeo g, Layout layout)
+        {
+            if (n.Showing == Emote.None || n.ShowLeft <= 0) return;
+            int fx, fy;
+            Feet(n, g, layout, out fx, out fy);
+            bool seated = n.Pose == Pose.Work || n.Pose == Pose.Sit;
+            if (seated) EmoteArt.Draw(p, n.Showing, fx + 17, fy - 24, n.ShowAge, n.ShowLeft);      // beside a seated worker: above it the bubble would hide the monitor
+            else EmoteArt.Draw(p, n.Showing, fx, fy - 27, n.ShowAge, n.ShowLeft);
+        }
+
         /// <summary>A seated worker as seen from where the viewer is: from behind, from the front or from the side.</summary>
         static void Seated(Px p, Look c, int fx, int fy, Facing face, long ms, bool dozing, bool table)
         {

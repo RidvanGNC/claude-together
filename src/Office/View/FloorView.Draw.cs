@@ -83,6 +83,8 @@ namespace ClaudeTogether
                 if (!editing && crowd != null)
                     foreach (Npc n in crowd.Npcs)
                         if (n.Level == level && !n.Repairman && !n.Helper && !crowd.IsHidden(n) && Waiting(n.Account)) FloorNpc.Bubble(p, n, geo, level == 1 ? upper : layout, clockMs);
+                if (!editing && crowd != null)
+                    foreach (Npc n in crowd.Npcs) if (n.Level == level && !n.Outside && !crowd.IsHidden(n)) FloorNpc.Emoting(p, n, geo, level == 1 ? upper : layout);
                 g.DrawImageUnscaled(lights.Base, 0, 0);                       // the light is over the office; the interface is over the light
                 DrawFaded(g, lights.ToiletOff, lights.Toilet, 1.0 - toiletFade);
                 DrawFaded(g, lights.ToiletOn, lights.Toilet, toiletFade);
@@ -127,6 +129,7 @@ namespace ClaudeTogether
                     foreach (Npc n in crowd.Npcs) if (n.Level == 1 && n.HasTray && !n.Walking && n.At != null && n.At.Id == "dine") FloorNpc.DrawTrayOnTable(p, n);
                     foreach (Npc n in crowd.Npcs)
                         if (n.Level == 1 && !n.Helper && !crowd.IsHidden(n) && Waiting(n.Account)) FloorNpc.Bubble(p, n, geo, upper, clockMs);
+                    foreach (Npc n in crowd.Npcs) if (n.Level == 1 && !n.Outside && !crowd.IsHidden(n)) FloorNpc.Emoting(p, n, geo, upper);
                 }
                 g.DrawImageUnscaled(upperLights.Base, 0, 0);
                 DrawFade(p);
