@@ -426,7 +426,7 @@ namespace ClaudeTogether
                 // on a mattress: a flat box from the head (behind the way they face) to the feet, just above the surface, under the blanket
                 bool alongI = q.Face == Heading.East || q.Face == Heading.West;
                 int s = q.Face == Heading.East || q.Face == Heading.South ? 1 : -1;
-                double a0 = Math.Min(-0.55 * s, 0.4 * s), a1 = Math.Max(-0.55 * s, 0.4 * s), z = q.Spot.SeatZ;
+                double a0 = Math.Min(-0.8 * s, 0.4 * s), a1 = Math.Max(-0.8 * s, 0.4 * s), z = q.Spot.SeatZ;          // 0.8: as far as the drawn head reaches; a shorter box was drawn over its own blanket
                 box = alongI ? new Box3(q.I + a0, q.I + a1, q.J - 0.12, q.J + 0.12, z + 0.1, z + 0.6) : new Box3(q.I - 0.12, q.I + 0.12, q.J + a0, q.J + a1, z + 0.1, z + 0.6);
             }
             else if (k > 1 && sit) box = new Box3(q.I - 0.12, q.I + 0.12, q.J - 0.12, q.J + 0.12, q.Lift + q.Spot.SeatZ + 0.2, q.Lift + q.Spot.SeatZ + (q.Kid ? 18 : 24));
@@ -436,7 +436,7 @@ namespace ClaudeTogether
             RoomPerson who = q;
             Action<Px, int, int> paint = delegate(Px px, int fx, int fy)
             {
-                DrawFigure(px, look, pose, frame, heading, fx, fy - lift, !sit && !lying, k);
+                DrawFigure(px, look, pose, frame, heading, fx, fy - lift, !sit && !lying, k, lying);          // who lies in a bed at home has the eyes shut
                 if (who.Role == 0 && who.Ticket > 0 && !who.Leaving) { px.R(fx + 4, fy - 10, 3, 4, 0xFFFFFF); px.P(fx + 5, fy - 9, 0x303038); }        // the ticket in the hand
                 style.Held(px, who, fx, fy, face);
             };

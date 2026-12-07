@@ -23,6 +23,7 @@ namespace ClaudeTogether
         static void BedGrownUp(HomeBrush b)
         {
             double top = b.Piece.Kind == HomeThing.Bed ? 52 : 50;
+            double pelvis = b.Piece.Places[0].V, from = pelvis - 54;
             int look = b.Style % 6, pattern = BedPattern(b);
             if (b.Is("headboard")) { BedHead(b, look); return; }
             if (b.Is("footboard")) { BedFoot(b, look, top, pattern); return; }
@@ -32,12 +33,12 @@ namespace ClaudeTogether
                 BedBase(b, look, 10, b.D - 8);
                 BedMattress(b, 3, b.W - 3, 10, b.D - 8, 34, top);
                 for (int k = 0; k < b.Piece.Places.Count; k++)
-                    BedPillowAt(b, b.Piece.Places[k].U, 14, top, b.Piece.Places.Count > 1 ? 66 : 74, (b.State & (1 << k)) != 0, look == 0 || look == 2 || look == 4, pattern);
+                    BedPillowAt(b, b.Piece.Places[k].U, 24, top, b.Piece.Places.Count > 1 ? 76 : 74, (b.State & (1 << k)) != 0, look == 0 || look == 2 || look == 4, pattern);
                 return;
             }
             List<double> lying = new List<double>();
             for (int k = 0; k < b.Piece.Places.Count; k++) if ((b.State & (1 << k)) != 0) lying.Add(b.Piece.Places[k].U);
-            BedBlanket(b, top, 62, b.D - 8, 0, b.W, lying, 118, pattern, 16);
+            BedBlanket(b, top, from, b.D - 8, 0, b.W, lying, pelvis, pattern, 16);
         }
 
         static int BedPattern(HomeBrush b) { int s = b.Seed % 16; return (s + s / 6) % 6; }
@@ -99,7 +100,7 @@ namespace ClaudeTogether
 
         // The blanket from the turned back sheet at 'from' to 'to', between u0 and u1 (it hangs down 'hang' cm at both long sides). Where somebody lies (their middle
         // across the bed in 'lying', their pelvis at 'pelvis' along it) it rises over shoulders, hips, knees and feet; empty it is smooth.
-        static void BedBlanket(HomeBrush b, double top, double from, double to, double u0, double u1, List<double> lying, double pelvis, int pattern, double hang)
+        static void BedBlanket(HomeBrush b, double top, double from, double to, double u0, double u1, List<double> lying, double pelvis, int pattern, double hang, bool small = false)
         {
             double flat = top + 7, rise = 33;
             double[] alongAt = { from, pelvis - 42, pelvis + 8, pelvis + 32, pelvis + 50, pelvis + 63, pelvis + 74, pelvis + 86 };
@@ -152,7 +153,7 @@ namespace ClaudeTogether
 
             // The sleeper is drawn before the blanket. Where the head is nearer to the viewer than the cloth, the cloth is left out, so the face stays on top.
             foreach (double c in lying)
-                foreach (double v in new[] { pelvis - 82, pelvis - 74 })
+                foreach (double v in small ? new[] { pelvis - 82, pelvis - 74, pelvis - 62 } : new[] { pelvis - 82, pelvis - 74 })
                     b.Ball(RMat.Cut(), c, v, top + 17, 28);
 
             Ramp main = b.Colors.Fabric;
@@ -257,17 +258,17 @@ namespace ClaudeTogether
         static void BedPillowAt(HomeBrush b, double u, double v, double top, double wide, bool used, bool cushion, int pattern)
         {
             double a = u - wide / 2 + 3, c = u + wide / 2 - 3;
-            b.Box(b.Of(Ramp.Stone, 1), a - 1, c + 4, v + 3, v + 45, top - 1, top + 0.8);
-            BedSoft(b, b.Of(b.Colors.Linen == Ramp.White ? Ramp.White : Ramp.Cream), a, c, v, v + 40, top - 1, used ? 11 : 15);
+            b.Box(b.Of(Ramp.Stone, 1), a - 1, c + 4, v + 3, v + 57, top - 1, top + 0.8);
+            BedSoft(b, b.Of(b.Colors.Linen == Ramp.White ? Ramp.White : Ramp.Cream), a, c, v, v + 52, top - 1, used ? 11 : 15);
             // the seam of the case and a dent in the middle
             Ramp trim = b.Colors.Accent == Ramp.White || b.Colors.Accent == Ramp.Cream ? b.Colors.Fabric : b.Colors.Accent;
-            for (double x = a + 9; x <= c - 9; x += 5.5) b.Dot(Pal.C(trim, 2), x, v + 31, top + (used ? 10.5 : 14.5));
-            b.Dot(Pal.C(Ramp.Stone, 3), u - 6, v + 19, top + (used ? 11 : 15)); b.Dot(Pal.C(Ramp.Stone, 3), u, v + 21, top + (used ? 11 : 15)); b.Dot(Pal.C(Ramp.Stone, 3), u + 6, v + 19, top + (used ? 11 : 15));
+            for (double x = a + 9; x <= c - 9; x += 5.5) b.Dot(Pal.C(trim, 2), x, v + 42, top + (used ? 10.5 : 14.5));
+            b.Dot(Pal.C(Ramp.Stone, 3), u - 6, v + 25, top + (used ? 11 : 15)); b.Dot(Pal.C(Ramp.Stone, 3), u, v + 27, top + (used ? 11 : 15)); b.Dot(Pal.C(Ramp.Stone, 3), u + 6, v + 25, top + (used ? 11 : 15));
             if (used || !cushion) return;
             Ramp r = pattern % 2 == 0 ? b.Colors.Fabric : trim;
-            b.Hull(b.Of(r, -1), u - 20, v + 34, top, u + 20, v + 34, top, u - 20, v + 47, top, u + 20, v + 47, top,
-                             u - 17, v + 33, top + 22, u + 17, v + 33, top + 22, u - 17, v + 39, top + 23, u + 17, v + 39, top + 23);
-            b.Dot(Pal.C(r, 3), u, v + 45, top + 11); b.Dot(Pal.C(r, 3), u - 6, v + 45, top + 11); b.Dot(Pal.C(r, 3), u + 6, v + 45, top + 11);
+            b.Hull(b.Of(r, -1), u - 20, v + 44, top, u + 20, v + 44, top, u - 20, v + 57, top, u + 20, v + 57, top,
+                             u - 17, v + 43, top + 22, u + 17, v + 43, top + 22, u - 17, v + 49, top + 23, u + 17, v + 49, top + 23);
+            b.Dot(Pal.C(r, 3), u, v + 55, top + 11); b.Dot(Pal.C(r, 3), u - 6, v + 55, top + 11); b.Dot(Pal.C(r, 3), u + 6, v + 55, top + 11);
         }
 
         // what the mattress rests on, from the head board to the foot board
@@ -356,9 +357,40 @@ namespace ClaudeTogether
             b.S.Xf = delegate(double u, double v, double z) { return whole(u, v, z * by); };
         }
 
+        // Towards the viewer the head board is two posts and a low rail between them. It stays clearly the higher and heavier end (the foot board at the far end
+        // is low), and the heads are seen over the rail and between the posts.
+        static void BedHeadNear(HomeBrush b, int look)
+        {
+            double w = b.W;
+            bool cloth = look == 0 || look == 4, iron = look == 3, open = look == 2 || look == 3;
+            RMat post = cloth ? b.Fabric : iron ? b.Of(b.Colors.Metal, -1) : b.Wood;
+            RMat cap = cloth ? b.FabricDark : iron ? b.Metal : b.WoodLight;
+            RMat rail = cloth ? b.Fabric : iron ? b.Metal : b.Wood;
+            foreach (double u in new[] { 0.0, w - 13 })
+            {
+                b.Box(post, u, u + 13, 0, 10, 0, 82);
+                if (cloth || iron) b.Ball(cap, u + 6.5, 5, 84, 8);
+                else { b.Box(cap, u - 0.6, u + 13.6, -0.4, 10.4, 81, 88); if (look == 1) b.Ball(cap, u + 6.5, 5, 92, 5); }
+            }
+            if (open)
+            {
+                b.Box(rail, 13, w - 13, 2, 8, 57, 65);
+                b.Box(rail, 13, w - 13, 2, 8, 24, 32);
+                for (double u = 38; u < w - 30; u += 36) b.Box(post, u, u + 7, 3, 7, 31, 58);
+            }
+            else
+            {
+                b.Box(rail, 13, w - 13, 2, 8, 16, 60);
+                b.Box(cap, 13, w - 13, 0.5, 9.5, 58, 66);
+                b.Box(cloth ? b.FabricDark : b.WoodDark, w / 2 - 3, w / 2 + 3, 0.5, 2, 20, 56);
+                if (look == 4) for (double u = 20; u < w - 18; u += 12) b.Dot(Pal.C(Ramp.Yellow, 3), u, 0.2, 52);
+                if (look == 5) b.Box(b.WoodDark, 18, w - 18, 0.5, 2, 36, 40);
+            }
+        }
+
         static void BedHead(HomeBrush b, int look)
         {
-            BedCutLow(b, 0.62);
+            if (!b.SeesFront) { BedHeadNear(b, look); return; }
             double w = b.W;
             if (look == 0)
             {
@@ -502,13 +534,14 @@ namespace ClaudeTogether
 
         static void BedFoot(HomeBrush b, int look, double top, int pattern)
         {
-            double w = b.W, f = b.D - 8, d = b.D;
+            double w = b.W, f = b.D - 8, d = b.D, from = b.Piece.Places[0].V - 54;
+            if (look == 1 || look == 3) BedCutLow(b, 0.62);          // at the far end it is the low one
             if (look == 0)
             {
                 b.Box(b.Of(Ramp.Dark), 10, w - 10, f - 10, f, 0, 12);
                 b.Box(b.Wood, 0, w, f, d - 2, 12, 34);
                 b.Box(b.WoodLight, 0, w, f, d - 2, 29, 34);
-                BedFootDrape(b, top, pattern, 62, f, 16);
+                BedFootDrape(b, top, pattern, from, f, 16);
                 return;
             }
             if (look == 1)
@@ -533,7 +566,7 @@ namespace ClaudeTogether
                 b.Box(b.WoodLight, 1, w - 1, f, d - 2, 25, 34);
                 BedLeg(b, b.WoodDark, 7, f - 1, -5, 25);
                 BedLeg(b, b.WoodDark, w - 7, f - 1, 5, 25);
-                BedFootDrape(b, top, pattern, 62, f, 16);
+                BedFootDrape(b, top, pattern, from, f, 16);
                 return;
             }
             if (look == 3)
@@ -555,7 +588,7 @@ namespace ClaudeTogether
                 b.Box(b.Fabric, 1, w - 1, f, d - 2, 8, 34);
                 b.Box(b.FabricDark, 0, w, f, d - 1, 30, 34);
                 for (double u = 40; u < w - 20; u += 45) b.Box(b.FabricDark, u, u + 3, f, d - 1, 9, 30);
-                BedFootDrape(b, top, pattern, 62, f, 15);
+                BedFootDrape(b, top, pattern, from, f, 15);
                 return;
             }
             b.Box(b.Of(Ramp.Dark), 5, w - 5, f - 8, f, 0, 5);
@@ -568,7 +601,7 @@ namespace ClaudeTogether
                 b.Box(b.Metal, u + half / 2 - 10, u + half / 2 + 10, d - 1.5, d, 20, 25);
             }
             b.Box(b.WoodLight, 0, w, f, d, 31, 34);
-            BedFootDrape(b, top, pattern, 62, f, 14);
+            BedFootDrape(b, top, pattern, from, f, 14);
         }
 
         // ---------- the bunk bed ----------
@@ -579,7 +612,8 @@ namespace ClaudeTogether
             // pine, painted metal tubes, dark wood with a lamp and a shelf, and a painted one for children
             RMat post = look == 1 ? b.Of(b.Colors.Fabric, -1) : look == 3 ? b.Front_ : look == 2 ? b.WoodDark : b.Wood;
             RMat rail = look == 1 ? b.Of(b.Colors.Fabric) : look == 3 ? b.Of(b.Colors.Accent) : look == 2 ? b.Wood : b.WoodLight;
-            double w = b.W, d = b.D, thick = look == 1 ? 6 : 8;
+            double w = b.W, d = b.D, thick = look == 1 ? 6 : 8, f = d - 9, pelvis = b.Piece.Places[0].V, from = pelvis - 54;
+            RMat edge = look == 3 ? post : rail;          // the painted one keeps its second colour for the top rail only
             int pattern = (BedPattern(b) + 1) % 6;
             if (b.Is("headboard"))
             {
@@ -596,23 +630,18 @@ namespace ClaudeTogether
                     {
                         b.Box(rail, thick, w - thick, 2, 8, hi - 8, hi - 2);
                         b.Box(rail, thick, w - thick, 2, 8, lo, lo + 6);
-                        for (double u = 20; u < w - 15; u += 18) b.Box(post, u, u + 6, 3, 7, lo + 5, hi - 7);
+                        b.Box(post, w / 2 - 3, w / 2 + 3, 3, 7, lo + 5, hi - 7);
                     }
                     else
                     {
                         b.Box(post, thick, w - thick, 2, 6, lo, hi - 8);
-                        b.Box(rail, thick, w - thick, 1, 8, hi - 10, hi - 2);
-                        b.Box(rail, thick, w - thick, 1, 8, lo, lo + 7);
+                        b.Box(edge, thick, w - thick, 1, 8, hi - 10, hi - 2);
                         if (look == 3)
                         {
-                            // stars cut in the boards
-                            foreach (double u in new[] { w * 0.3, w * 0.7 })
-                            {
-                                double zz = (lo + hi) / 2 - 3;
-                                for (int k = -1; k <= 1; k++) { b.Dot(Pal.C(Ramp.Yellow, 3), u + k * 6, 6.3, zz); b.Dot(Pal.C(Ramp.Yellow, 3), u, 6.3, zz + k * 6); }
-                            }
+                            // one star on the board
+                            double zz = (lo + hi) / 2 - 5;
+                            for (int k = -1; k <= 1; k++) { b.Dot(Pal.C(Ramp.Yellow, 3), w / 2 + k * 6, 6.3, zz); b.Dot(Pal.C(Ramp.Yellow, 3), w / 2, 6.3, zz + k * 6); }
                         }
-                        else if (hi - lo > 30) for (double u = w * 0.3; u < w * 0.8; u += w * 0.2) b.Box(b.WoodDark, u, u + 3, 5, 6.8, lo + 7, hi - 10);
                     }
                 }
                 if (look == 2 && b.SeesFront)
@@ -629,18 +658,16 @@ namespace ClaudeTogether
             {
                 foreach (double u in new[] { 0.0, w - thick })
                 {
-                    b.Box(post, u, u + thick, 203, d, 0, 172);
-                    if (look == 1) b.Ball(rail, u + thick / 2, d - 4.5, 174, 5); else b.Box(rail, u - 0.5, u + thick + 0.5, 202.7, d + 0.3, 170, 176);
+                    b.Box(post, u, u + thick, f, d, 0, 172);
+                    if (look == 1) b.Ball(rail, u + thick / 2, d - 4.5, 174, 5); else b.Box(rail, u - 0.5, u + thick + 0.5, f - 0.3, d + 0.3, 170, 176);
                 }
-                b.Box(rail, thick, w - thick, 204, d - 3, 24, 34);
-                b.Box(post, thick, w - thick, 204, d - 3, 114, 126);
-                b.Box(rail, thick, 52, 204, d - 3, 150, 157);
-                b.Box(rail, thick, 52, 204, d - 3, 164, 170);
-                // the ladder: two long sides and its rungs, in front of the foot end
+                b.Box(edge, thick, w - thick, f + 1, d - 3, 24, 34);
+                b.Box(post, thick, w - thick, f + 1, d - 3, 114, 126);
+                b.Box(rail, thick, 52, f + 1, d - 3, 159, 167);
+                // the ladder: two long sides and three rungs, in front of the foot end
                 RMat ladder = look == 1 ? b.Of(b.Colors.Metal) : rail;
                 foreach (double u in new[] { 52.0, 90 }) b.Box(ladder, u, u + 7, d - 6, d, 0, look == 1 ? 168 : 160);
-                for (double z = 24; z < 132; z += 27) { b.Box(ladder, 59, 90, d - 5, d - 1, z, z + 7); b.Dot(Pal.C(Ramp.Dark, 0), 75, d - 0.5, z + 1); }
-                if (look != 1) { b.Box(post, 52, 59, d - 6, d, 154, 160); b.Box(post, 90, 97, d - 6, d, 154, 160); }
+                for (double z = 30; z < 120; z += 38) b.Box(ladder, 59, 90, d - 5, d - 1, z, z + 7);
                 return;
             }
             if (b.Is("lower"))
@@ -648,40 +675,39 @@ namespace ClaudeTogether
                 b.Shadow();
                 foreach (double u in new[] { 0.0, w - 5 })
                 {
-                    b.Box(post, u, u + 5, 9, 203, 18, 33);
-                    b.Box(rail, u - 0.3, u + 5.3, 9, 203, 28, 33);
+                    b.Box(post, u, u + 5, 9, f, 18, 33);
+                    b.Box(edge, u - 0.3, u + 5.3, 9, f, 28, 33);
                 }
-                b.Box(b.Of(Ramp.Dark, -1), 5, w - 5, 9, 203, 22, 28);
-                BedMattress(b, 4, w - 4, 9, 203, 28, 40);
-                BedPillowAt(b, b.Piece.Places[0].U, 14, 40, 70, (b.State & 1) != 0, false, pattern);
+                b.Box(b.Of(Ramp.Dark, -1), 5, w - 5, 9, f, 22, 28);
+                BedMattress(b, 4, w - 4, 9, f, 28, 40);
+                BedPillowAt(b, b.Piece.Places[0].U, 24, 40, 70, (b.State & 1) != 0, false, pattern);
                 return;
             }
             if (b.Is("upper"))
             {
-                b.Box(b.WoodDark, 4, w - 4, 9, 203, 112, 118);
+                b.Box(b.WoodDark, 4, w - 4, 9, f, 112, 118);
                 foreach (double u in new[] { 0.0, w - 6 })
                 {
-                    b.Box(post, u, u + 6, 9, 203, 112, 126);
-                    b.Box(rail, u - 0.3, u + 6.3, 9, 203, 121, 126);
+                    b.Box(post, u, u + 6, 9, f, 112, 126);
+                    b.Box(edge, u - 0.3, u + 6.3, 9, f, 121, 126);
                 }
-                BedMattress(b, 5, w - 5, 9, 203, 118, 132);
-                BedPillowAt(b, b.Piece.Places[1].U, 14, 132, 70, (b.State & 2) != 0, false, pattern);
+                BedMattress(b, 5, w - 5, 9, f, 118, 132);
+                BedPillowAt(b, b.Piece.Places[1].U, 24, 132, 70, (b.State & 2) != 0, false, pattern);
                 return;
             }
             if (b.Is("rail-left") || b.Is("rail-right"))
             {
+                // one top rail on two supports
                 double u = b.Is("rail-left") ? 1 : w - 7;
-                b.Box(rail, u, u + 6, 9, 203, 159, 166);
-                if (look == 1) { b.Box(rail, u, u + 6, 9, 203, 146, 151); }
-                else b.Box(post, u + 1, u + 5, 9, 203, 143, 150);
-                foreach (double v in new[] { 56.0, 108, 160 }) b.Box(post, u, u + 6, v, v + 6, 126, 160);
+                b.Box(rail, u, u + 6, 9, f, 159, 167);
+                foreach (double v in new[] { 80.0, 156 }) b.Box(post, u, u + 6, v, v + 7, 126, 160);
                 return;
             }
             bool up = b.Is("upper-blanket");
             List<double> lying = new List<double>();
             int place = up ? 1 : 0;
             if ((b.State & (1 << place)) != 0) lying.Add(b.Piece.Places[place].U);
-            BedBlanket(b, up ? 132 : 40, 62, 203, up ? 6 : 4, up ? w - 6 : w - 4, lying, 118, up ? (pattern + 2) % 6 : pattern, 8);
+            BedBlanket(b, up ? 132 : 40, from, f, up ? 6 : 4, up ? w - 6 : w - 4, lying, pelvis, up ? (pattern + 2) % 6 : pattern, 8);
         }
 
         // ---------- the bed of a child ----------
@@ -689,35 +715,30 @@ namespace ClaudeTogether
         static void BedForChild(HomeBrush b)
         {
             int look = b.Style % 4;
-            double w = b.W, d = b.D, f = d - 8, top = 38;
+            double w = b.W, d = b.D, f = d - 8, top = 38, pelvis = b.Piece.Places[0].V, from = pelvis - 46;
             int[] cloths = { 5, 1, 4, 3 };
             int pattern = cloths[(b.Seed % 16 + b.Seed % 16 / 4) % 4];
             Ramp paint = look == 1 ? (b.Colors.Fabric == Ramp.Blue || b.Colors.Fabric == Ramp.Sea ? Ramp.Blue : Ramp.Red) : b.Colors.Front;
             if (b.Is("roof"))
             {
                 if (look != 0) return;
-                b.Box(b.WoodLight, w / 2 - 4, w / 2 + 4, 9, f, 121, 129);
-                b.Box(b.Wood, 0, 6, 9, f, 99, 106);
-                b.Box(b.Wood, w - 6, w, 9, f, 99, 106);
-                // little flags hanging from the ridge
-                Ramp[] flags = { Ramp.Red, Ramp.Yellow, Ramp.Blue, Ramp.Green };
-                int n = 0;
-                for (double v = 24; v < f - 14; v += 22, n++)
-                    b.Hull(b.Of(flags[n % 4]), w / 2 - 2, v, 121, w / 2 + 2, v, 121, w / 2 - 2, v + 15, 121, w / 2 + 2, v + 15, 121, w / 2 - 1, v + 7, 108, w / 2 + 1, v + 7, 108);
+                // the ridge and the two eaves, heavy beams, so that the house is read at a glance
+                b.Box(b.Of(BedRoofColour(b)), w / 2 - 7, w / 2 + 7, 9, f, 149, 163);
+                b.Box(b.Of(Ramp.White), 0, 11, 9, f, 120, 132);
+                b.Box(b.Of(Ramp.White), w - 11, w, 9, f, 120, 132);
                 return;
             }
             if (b.Is("headboard"))
             {
-                BedCutLow(b, 0.68);
                 if (look == 0)
                 {
-                    foreach (double u in new[] { 0.0, w - 7 }) b.Box(b.Wood, u, u + 7, 1, 9, 0, 104);
-                    BedBar(b, b.WoodLight, 0, 100, w / 2, 121, 8, 1, 9); BedBar(b, b.WoodLight, w / 2, 121, w, 100, 8, 1, 9);
-                    b.Box(b.Front_, 7, w - 7, 3, 7, 22, 66);
-                    b.Box(b.Wood, 7, w - 7, 2, 8, 66, 72);
-                    b.Box(b.Of(Ramp.Red), w / 2 - 8, w / 2 + 8, 6, 8, 42, 56); b.Dot(Pal.C(Ramp.White, 3), w / 2, 8.3, 49);
+                    BedHouseEnd(b, 0, 9, b.SeesFront, false);
+                    double high = b.SeesFront ? 70 : 52;
+                    b.Box(b.Fabric, 11, w - 11, 3, 7, 22, high);
+                    b.Box(b.Of(Ramp.White), 11, w - 11, 2, 8, high, high + 7);
                     return;
                 }
+                BedCutLow(b, 0.72);
                 if (look == 1)
                 {
                     b.Hull(b.Of(paint), 0, 0, 8, w, 0, 8, 0, 9, 8, w, 9, 8, 0, 0, 62, w, 0, 62, 0, 9, 62, w, 9, 62, w * 0.18, 1, 78, w * 0.82, 1, 78, w * 0.18, 8, 78, w * 0.82, 8, 78);
@@ -750,12 +771,12 @@ namespace ClaudeTogether
             {
                 if (look == 0)
                 {
-                    foreach (double u in new[] { 0.0, w - 7 }) b.Box(b.Wood, u, u + 7, f, d, 0, 104);
-                    BedBar(b, b.WoodLight, 0, 100, w / 2, 121, 8, f, d); BedBar(b, b.WoodLight, w / 2, 121, w, 100, 8, f, d);
-                    b.Box(b.WoodLight, 7, w - 7, f + 1, d - 1, 20, 32);
-                    BedFootDrape(b, top, pattern, 66, f - 2, 12);
+                    BedHouseEnd(b, f, d, !b.SeesFront, true);
+                    b.Box(b.Of(Ramp.White), 11, w - 11, f + 1, d - 1, 20, 32);
+                    BedFootDrape(b, top, pattern, from, f - 2, 12);
                     return;
                 }
+                if (!b.SeesFront) BedCutLow(b, 0.8);
                 if (look == 1)
                 {
                     // the nose of the car: lamps, a grille and a number plate
@@ -788,7 +809,7 @@ namespace ClaudeTogether
                     {
                         b.Box(b.Of(paint), u, u + 7, 9, f, 10, 46);
                         b.Box(b.Of(Ramp.White), u - 0.3, u + 7.3, 9, f, 30, 36);
-                        foreach (double v in new[] { 38.0, 148 })
+                        foreach (double v in new[] { 38.0, d - 37 })
                         {
                             b.Rod(b.Of(Ramp.Dark), 'u', u - 1, 9, v, 17, 17);
                             b.Rod(b.Of(Ramp.Steel), 'u', u - 2, 11, v, 17, 7);
@@ -804,11 +825,11 @@ namespace ClaudeTogether
                     {
                         for (int k = 0; k < 2; k++)
                         {
-                            double a = 20 + k * 78;
+                            double a = 20 + k * 86;
                             foreach (double u in new[] { -0.4, w - 2.6 })
                             {
-                                b.Box(b.Of(b.Colors.Accent), u, u + 3, a, a + 66, 8, 24);
-                                b.Box(b.Of(Ramp.White), u - 0.3, u + 3.3, a + 24, a + 42, 15, 19);
+                                b.Box(b.Of(b.Colors.Accent), u, u + 3, a, a + 74, 8, 24);
+                                b.Box(b.Of(Ramp.White), u - 0.3, u + 3.3, a + 28, a + 46, 15, 19);
                             }
                         }
                     }
@@ -818,11 +839,11 @@ namespace ClaudeTogether
                     }
                     BedMattress(b, 3, w - 3, 9, f, 28, top);
                 }
-                BedPillowAt(b, b.Piece.Places[0].U, 20, top, 66, (b.State & 1) != 0, false, pattern);
+                BedPillowAt(b, b.Piece.Places[0].U, 28, top, 66, (b.State & 1) != 0, false, pattern);
                 if ((b.State & 1) == 0)
                 {
                     // a teddy bear sitting by the pillow
-                    double u = w * 0.74, v = 40;
+                    double u = w * 0.74, v = 50;
                     RMat fur = b.Of(Ramp.Orange, -1), snout = b.Of(Ramp.Cream);
                     b.Ball(fur, u, v, top + 13, 14); b.Ball(fur, u, v + 2, top + 33, 12);
                     b.Ball(fur, u - 10, v + 2, top + 43, 5); b.Ball(fur, u + 10, v + 2, top + 43, 5);
@@ -835,7 +856,35 @@ namespace ClaudeTogether
             }
             List<double> lying = new List<double>();
             if ((b.State & 1) != 0) lying.Add(b.Piece.Places[0].U);
-            BedBlanket(b, top, 66, f, look == 1 ? 7 : 0, look == 1 ? w - 7 : w, lying, 108, pattern, look == 1 ? 6 : 10);
+            BedBlanket(b, top, from, f, look == 1 ? 7 : 0, look == 1 ? w - 7 : w, lying, pelvis, pattern, look == 1 ? 6 : 10, true);
+        }
+
+        static Ramp BedRoofColour(HomeBrush b)
+        {
+            Ramp a = b.Colors.Accent;
+            return a == Ramp.White || a == Ramp.Cream || a == Ramp.Dark || a == Ramp.Sand || a == b.Colors.Fabric ? Ramp.Red : a;
+        }
+
+        // one end of the house frame: two posts and the two rafters. The end that stands at the far side gets its gable boarded, with a round window.
+        static void BedHouseEnd(HomeBrush b, double v0, double v1, bool boarded, bool foot)
+        {
+            double w = b.W;
+            foreach (double u in new[] { 0.0, w - 11 }) b.Box(b.Of(Ramp.White), u, u + 11, v0, v1, 0, 130);
+            if (boarded)
+            {
+                b.Hull(b.Fabric, 8, v0 + 2, 92, w - 8, v0 + 2, 92, 8, v0 + 2, 124, w - 8, v0 + 2, 124, w / 2, v0 + 2, 150,
+                                 8, v1 - 2, 92, w - 8, v1 - 2, 92, 8, v1 - 2, 124, w - 8, v1 - 2, 124, w / 2, v1 - 2, 150);
+                // a window with a cross in it, on the face towards the bed
+                double near = foot ? v0 : v1 - 3;
+                b.Box(b.Of(Ramp.White), w / 2 - 15, w / 2 + 15, near, near + 3, 99, 127);
+                double glass = foot ? v0 - 0.8 : v1 - 2.2;
+                b.Box(b.Night ? RMat.Lamp(Pal.WarmLight) : b.Of(Ramp.Glass), w / 2 - 10, w / 2 + 10, glass, glass + 3, 104, 122);
+                double bars = foot ? v0 - 1.6 : v1 + 1.4;
+                BedStitch(b, Pal.C(Ramp.White, 2), w / 2 - 9, bars, w / 2 + 9, bars, 113);
+                for (double zz = 105; zz <= 121; zz += 4) b.Dot(Pal.C(Ramp.White, 2), w / 2, bars, zz);
+            }
+            BedBar(b, b.Of(BedRoofColour(b)), -3, 120, w / 2, 150, 14, v0, v1);
+            BedBar(b, b.Of(BedRoofColour(b)), w / 2, 150, w + 3, 120, 14, v0, v1);
         }
 
         // ---------- the cot ----------
@@ -953,110 +1002,140 @@ namespace ClaudeTogether
 
         // ---------- the bedside table with its lamp ----------
 
+        // a straight row of single pixels: a seam or a handle that stays one pixel thin at any angle
+        static void BedStitch(HomeBrush b, int rgb, double u0, double v0, double u1, double v1, double z)
+        {
+            double len = Math.Max(Math.Abs(u1 - u0), Math.Abs(v1 - v0));
+            int n = Math.Max(1, (int)Math.Ceiling(len / 3.0));
+            for (int k = 0; k <= n; k++) b.Dot(rgb, u0 + (u1 - u0) * k / n, v0 + (v1 - v0) * k / n, z);
+        }
+
+        // a drawer front that stands out of the body, with a dark line round it and a handle
+        static void BedDrawer(HomeBrush b, RMat face, int line, double u0, double u1, double front, double z0, double z1, bool knob)
+        {
+            b.Box(face, u0, u1, front, front + 2.5, z0, z1);
+            double v = front + 3, mid = (u0 + u1) / 2, h = (z0 + z1) / 2;
+            BedStitch(b, line, u0, v, u1, v, z0 - 1);
+            BedStitch(b, line, u0, v, u1, v, z1 + 1);
+            // a short brass handle: a long dark one read as a pair of eyes
+            if (knob) b.Ball(b.Of(Ramp.White), mid, front + 3, h, 4);
+            else BedStitch(b, Pal.C(Ramp.Yellow, 1), mid - 4, v + 0.5, mid + 4, v + 0.5, h);
+        }
+
         static void BedsideTable(HomeBrush b)
         {
             int look = b.Style % 6, seed = b.Seed % 16;
-            double w = b.W, d = b.D, top = 52;
+            double w = b.W, d = b.D, top = 55;
+            // painted in the colour of the cabinet fronts: a body in the wood of the floor is only an outline on it
+            Ramp wood = b.Colors.Wood;
+            Ramp paint = look == 5 ? Ramp.White : b.Colors.Front == wood || b.Colors.Front == Ramp.Wood ? Ramp.Cream : b.Colors.Front;
+            bool light = paint == Ramp.White || paint == Ramp.Cream || paint == Ramp.Stone || paint == Ramp.Yellow;
+            Ramp playful = b.Colors.Accent == Ramp.White || b.Colors.Accent == Ramp.Dark || b.Colors.Accent == b.Colors.Fabric ? Ramp.Yellow : b.Colors.Accent;
+            int line = Pal.C(paint, 0);
+            RMat body = b.Of(paint);
+            RMat face = look == 5 ? b.Of(b.Colors.Fabric) : b.Of(paint, 1);
+            double front = d - 5;
             b.Shadow();
             if (look == 0 || look == 5)
             {
-                // two drawers on a plinth; the one for children has a colour on each
-                b.Box(b.Of(Ramp.Dark), 3, w - 3, 3, d - 5, 0, 5);
-                RMat body = look == 5 ? b.Of(Ramp.White) : b.Wood;
-                b.Box(body, 1, w - 1, 0, d - 4, 5, top - 5);
-                for (int k = 0; k < 2; k++)
-                {
-                    double z = 8 + k * 20;
-                    RMat front = look == 5 ? b.Of(k == 0 ? b.Colors.Fabric : (b.Colors.Accent == Ramp.White || b.Colors.Accent == Ramp.Dark ? Ramp.Yellow : b.Colors.Accent)) : b.WoodLight;
-                    b.Box(front, 4, w - 4, d - 4, d - 1.5, z, z + 15);
-                    if (look == 5) b.Ball(b.Of(Ramp.White), w / 2, d - 0.5, z + 8, 4.5);
-                    else for (double u = w / 2 - 5; u <= w / 2 + 5; u += 5) b.Dot(Pal.C(Ramp.Dark, 0), u, d - 1, z + 9);
-                }
-                b.Box(look == 5 ? b.Of(b.Colors.Fabric) : b.WoodDark, 0, w, 0, d - 1, top - 5, top);
-                if (look == 0) BedPanels(b, b.WoodDark, 1, w - 1, 0, d - 4, 11, top - 11);
-                else b.Box(b.Of(b.Colors.Fabric), 0.6, w - 0.6, -0.4, d - 4.4, 23, 29);          // a coloured band round the sides and back
+                // two drawers on a plinth set back; the one for children has a colour on each and round knobs
+                b.Box(b.Of(Ramp.Dark), 4, w - 4, 3, d - 8, 0, 6);
+                b.Box(body, 1, w - 1, 0, front, 6, top - 5);
+                BedDrawer(b, face, line, 5, w - 5, front, 10, 27, look == 5);
+                BedDrawer(b, look == 5 ? b.Of(playful) : face, line, 5, w - 5, front, 31, 46, look == 5);
             }
             else if (look == 1)
             {
-                // on slanting legs: a drawer above an open shelf with a book
-                BedLeg(b, b.WoodDark, 7, 7, -4, 20); BedLeg(b, b.WoodDark, w - 7, 7, 4, 20); BedLeg(b, b.WoodDark, 7, d - 9, -4, 20); BedLeg(b, b.WoodDark, w - 7, d - 9, 4, 20);
-                b.Box(b.Wood, 0, w, 0, d - 2, 18, 22);
-                b.Box(b.Of(b.Colors.Wood, -2), 1, w - 1, 0, 3, 22, 34);
-                b.Box(b.Wood, 0, 5, 0, d - 2, 22, 34); b.Box(b.Wood, w - 5, w, 0, d - 2, 22, 34);
-                b.Box(b.Of(seed % 2 == 0 ? Ramp.Red : Ramp.Blue), 10, w - 12, 8, d - 6, 22, 28);
-                b.Box(b.Of(Ramp.White), 10, w - 12, d - 6, d - 5, 23.5, 26.5);
-                b.Box(b.Wood, 0, w, 0, d - 3, 34, top - 4);
-                b.Box(b.Front_, 3, w - 3, d - 3, d - 1, 36, top - 6);
-                b.Ball(b.Metal, w / 2, d - 0.5, 41, 3.5);
-                b.Box(b.WoodLight, 0, w, 0, d, top - 4, top);
-                BedPanels(b, b.WoodDark, 0, w, 0, d - 3, 37, top - 8);
+                // on slanting legs: a drawer above an open niche with a book in it
+                BedLeg(b, b.WoodDark, 8, 8, -4, 20); BedLeg(b, b.WoodDark, w - 8, 8, 4, 20); BedLeg(b, b.WoodDark, 8, d - 11, -4, 20); BedLeg(b, b.WoodDark, w - 8, d - 11, 4, 20);
+                b.Box(body, 0, w, 0, front, 18, 23);
+                b.Box(b.Of(paint, -2), 1, w - 1, 0, 4, 23, 35);
+                b.Box(body, 0, 6, 0, front, 23, 35); b.Box(body, w - 6, w, 0, front, 23, 35);
+                b.Box(b.Of(seed % 2 == 0 ? Ramp.Red : Ramp.Blue), 12, w - 14, 10, front - 2, 23, 30);
+                b.Box(b.Of(Ramp.White), 13, w - 15, front - 2, front - 1, 24.5, 28.5);
+                b.Box(body, 0, w, 0, front, 35, top - 5);
+                BedDrawer(b, face, line, 4, w - 4, front, 37, 47, false);
             }
             else if (look == 2)
             {
-                // old style: curved legs, a carved apron and brass handles
-                foreach (double u in new[] { 2.0, w - 9 })
-                    foreach (double v in new[] { 1.0, d - 10 })
+                // old style: curved legs, a shaped apron and brass handles
+                foreach (double u in new[] { 2.0, w - 10 })
+                    foreach (double v in new[] { 1.0, d - 12 })
                     {
                         double outwards = u < w / 2 ? -3 : 3;
-                        b.Hull(b.WoodDark, u + outwards, v, 0, u + 5 + outwards, v, 0, u + outwards, v + 5, 0, u + 5 + outwards, v + 5, 0, u - outwards * 0.6, v, 8, u + 6 - outwards * 0.6, v + 6, 8, u, v, 16, u + 7, v + 7, 16, u + 7, v, 16, u, v + 7, 16);
+                        b.Hull(b.WoodDark, u + outwards, v, 0, u + 6 + outwards, v, 0, u + outwards, v + 6, 0, u + 6 + outwards, v + 6, 0, u - outwards * 0.6, v, 8, u + 7 - outwards * 0.6, v + 7, 8, u, v, 16, u + 8, v + 8, 16, u + 8, v, 16, u, v + 8, 16);
                     }
-                b.Box(b.Wood, 2, w - 2, 1, d - 4, 15, top - 4);
-                b.Hull(b.WoodDark, 7, d - 4, 15, w - 7, d - 4, 15, 7, d - 3, 15, w - 7, d - 3, 15, w * 0.4, d - 4, 10, w * 0.6, d - 4, 10, w * 0.4, d - 3, 10, w * 0.6, d - 3, 10);
+                b.Box(body, 2, w - 2, 1, front, 15, top - 5);
+                b.Hull(b.WoodDark, 9, front, 15, w - 9, front, 15, 9, front + 1.5, 15, w - 9, front + 1.5, 15, w * 0.4, front, 9, w * 0.6, front, 9, w * 0.4, front + 1.5, 9, w * 0.6, front + 1.5, 9);
                 for (int k = 0; k < 2; k++)
                 {
-                    double z = 19 + k * 15;
-                    b.Box(b.WoodLight, 5, w - 5, d - 4, d - 2, z, z + 12);
-                    b.Box(b.Of(Ramp.Yellow), w / 2 - 7, w / 2 + 7, d - 2, d - 0.8, z + 4, z + 8);
-                    b.Dot(Pal.C(Ramp.Yellow, 3), w / 2, d - 0.3, z + 2);
+                    double z = 18 + k * 16;
+                    b.Box(face, 6, w - 6, front, front + 2.5, z, z + 13);
+                    BedStitch(b, line, 6, front + 3, w - 6, front + 3, z - 1.5);
+                    BedStitch(b, Pal.C(Ramp.Yellow, 1), w / 2 - 4, front + 3.5, w / 2 + 4, front + 3.5, z + 7);
                 }
-                BedPanels(b, b.WoodDark, 2, w - 2, 1, d - 4, 21, top - 11);
-                b.Box(b.WoodDark, 0.5, w - 0.5, 0, d - 1.5, top - 6, top - 3);
-                b.Box(b.WoodLight, 0, w, 0, d - 0.5, top - 3, top);
             }
             else if (look == 3)
             {
-                // a box hung on the wall
-                b.Box(b.Front_, 0, w, 0, d - 3, 18, top - 4);
-                b.Box(b.WoodDark, -0.4, w + 0.4, -0.4, d - 2.6, 18, 22);
-                b.Box(b.WoodDark, 2, w - 2, d - 3, d - 2.4, 33, 36);
-                b.Box(b.Front_, 2, w - 2, d - 3, d - 1, 23, 33);
-                b.Box(b.Front_, 2, w - 2, d - 3, d - 1, 36, 46);
-                for (double u = w / 2 - 5; u <= w / 2 + 5; u += 5) { b.Dot(Pal.C(Ramp.Dark, 0), u, d - 0.6, 29); b.Dot(Pal.C(Ramp.Dark, 0), u, d - 0.6, 42); }
-                b.Box(b.WoodLight, 0, w, 0, d, top - 4, top);
+                // two drawers in a box hung on the wall
+                b.Box(body, 0, w, 0, front, 18, top - 5);
+                b.Box(b.WoodDark, -0.4, w + 0.4, -0.4, front + 0.4, 15, 20);
+                BedDrawer(b, face, line, 4, w - 4, front, 23, 33, false);
+                BedDrawer(b, face, line, 4, w - 4, front, 37, 47, false);
             }
-            else
+            else if (look == 4)
             {
-                // a round drum on three little feet, with a bound edge
-                double c = w / 2, e = d / 2;
-                b.Post(b.WoodDark, c - 12, e + 9, 0, 8, 3, 4); b.Post(b.WoodDark, c + 12, e + 9, 0, 8, 3, 4); b.Post(b.WoodDark, c, e - 13, 0, 8, 3, 4);
-                b.Post(b.Fabric, c, e, 7, top - 11, 19, 20);
-                b.Post(b.Metal, c, e, 13, 3, 20.5, 20.5);
-                b.Post(b.Metal, c, e, top - 12, 3, 21, 21);
-                b.Post(b.WoodLight, c, e, top - 4, 4, 22, 22);
-                b.Ball(b.Metal, c + 9, e + 18, 28, 3.5);
+                // an open table on four straight legs: a basket on the shelf below, a shallow drawer under the top
+                foreach (double u in new[] { 1.0, w - 8 })
+                    foreach (double v in new[] { 1.0, d - 10 }) b.Box(b.Of(paint, -1), u, u + 8, v, v + 8, 0, top - 5);
+                b.Box(body, 4, w - 4, 4, d - 6, 14, 19);
+                b.Box(b.Of(Ramp.Sand, -1), 14, w - 14, 10, d - 12, 19, 32);
+                b.Box(b.Of(Ramp.Sand, 1), 12, w - 12, 8, d - 10, 29, 33);
+                for (double u = 17; u < w - 14; u += 7) b.Dot(Pal.C(Ramp.Wood, 1), u, d - 11.5, 23 + ((int)(u / 7) % 2) * 3);
+                b.Box(body, 2, w - 2, 2, front - 1, 39, top - 5);
+                BedDrawer(b, face, line, 10, w - 10, front - 1, 41, 47, false);
             }
-            BedLamp(b, 15, 15, top, (seed + look) % 4);
+            if (look != 4)
+            {
+                // a seam round the two sides and the back, so that no face that can be seen is bare
+                double z = look == 1 ? 42 : 29, at = look == 2 ? 2 : look == 0 || look == 5 ? 1 : 0;
+                BedStitch(b, line, at - 0.5, 6, at - 0.5, front - 6, z);
+                BedStitch(b, line, w - at + 0.5, 6, w - at + 0.5, front - 6, z);
+                BedStitch(b, line, 7, -0.5, w - 7, -0.5, z);
+            }
+            // the top, a little wider than the body, with a dark line under its edge
+            b.Box(b.Of(paint, -2), 0, w, 0, d - 2, top - 6, top - 3);
+            b.Box(look == 5 ? b.Of(playful) : b.Of(paint, 1), -0.6, w + 0.6, -0.4, d - 0.6, top - 3, top);
+            // the shade never in the colour of the body under it
+            Ramp shade = Ramp.Cream;
+            if (light)
+            {
+                shade = b.Colors.Fabric;
+                if (shade == paint || shade == Ramp.White || shade == Ramp.Cream || shade == Ramp.Sand || shade == Ramp.Stone || shade == wood) shade = Ramp.Red;
+            }
+            if (look == 5) shade = b.Colors.Fabric == Ramp.White ? Ramp.Red : b.Colors.Fabric;
+            BedLamp(b, 20, 20, top, (seed + look) % 4, shade);
             // what lies beside the lamp: an alarm clock, a book with glasses on it, a glass of water or a telephone
             int thing = (seed + look / 2) % 4;
-            double u0 = w - 13, v0 = d - 14;
+            double u0 = w - 12, v0 = d - 14;
             if (thing == 0)
             {
                 b.Ball(b.Of(Ramp.Red), u0, v0, top + 8, 7.5);
                 b.Ball(b.Of(Ramp.White), u0 + 1, v0 + 3.5, top + 8, 5.2);
                 b.Ball(b.Of(Ramp.Steel), u0 - 5, v0, top + 16, 3); b.Ball(b.Of(Ramp.Steel), u0 + 5, v0, top + 16, 3);
-                b.Dot(Pal.C(Ramp.Dark, 0), u0 + 5, v0 + 8, top + 9); b.Dot(Pal.C(Ramp.Dark, 0), u0 + 5, v0 + 8, top + 12);
+                b.Dot(Pal.C(Ramp.Dark, 0), u0 + 5, v0 + 8, top + 9);
             }
             else if (thing == 1)
             {
-                b.Box(b.Of(Ramp.Blue), u0 - 11, u0 + 9, v0 - 8, v0 + 8, top, top + 6);
-                b.Box(b.Of(Ramp.White), u0 - 9, u0 + 10, v0 - 7, v0 + 9, top + 1.5, top + 4.5);
-                b.Box(b.Of(Ramp.Blue), u0 - 11, u0 + 9, v0 - 8, v0 + 7, top + 6, top + 7);
-                b.Dot(Pal.C(Ramp.Dark, 0), u0 - 6, v0, top + 8); b.Dot(Pal.C(Ramp.Dark, 0), u0 + 2, v0, top + 8); b.Dot(Pal.C(Ramp.Steel, 1), u0 - 2, v0, top + 8);
+                b.Box(b.Of(Ramp.Blue), u0 - 10, u0 + 9, v0 - 8, v0 + 8, top, top + 6);
+                b.Box(b.Of(Ramp.White), u0 - 8, u0 + 10, v0 - 7, v0 + 9, top + 1.5, top + 4.5);
+                b.Box(b.Of(Ramp.Blue), u0 - 10, u0 + 9, v0 - 8, v0 + 7, top + 6, top + 7);
+                b.Dot(Pal.C(Ramp.Dark, 0), u0 - 5, v0, top + 8); b.Dot(Pal.C(Ramp.Dark, 0), u0 + 3, v0, top + 8);
             }
             else if (thing == 2)
             {
-                b.Post(b.Of(Ramp.Glass, 1), u0, v0, top, 17, 5, 6.5);
-                b.Post(b.Of(Ramp.White), u0, v0, top + 11, 2, 6.7, 6.7);
+                b.Post(b.Of(Ramp.Glass, 1), u0, v0, top, 15, 5, 6.5);
+                b.Post(b.Of(Ramp.White), u0, v0, top + 10, 2, 6.7, 6.7);
             }
             else
             {
@@ -1065,60 +1144,23 @@ namespace ClaudeTogether
             }
         }
 
-        // a sunk panel on each side and on the back of a small cabinet, so that no face that can be seen is bare
-        static void BedPanels(HomeBrush b, RMat line, double u0, double u1, double v0, double v1, double z0, double z1)
+        // four lamps, each a thin stem and a shade that widens downwards (never a ball on a drum, which reads as a head on a body)
+        static void BedLamp(HomeBrush b, double u, double v, double z, int kind, Ramp shade)
         {
-            foreach (double z in new[] { z0, z1 - 3 })
-            {
-                b.Box(line, u0 - 0.4, u0, v0 + 5, v1 - 5, z, z + 3);
-                b.Box(line, u1, u1 + 0.4, v0 + 5, v1 - 5, z, z + 3);
-                b.Box(line, u0 + 6, u1 - 6, v0 - 0.4, v0, z, z + 3);
-            }
-        }
-
-        // four lamps: a drum shade on a round pot, a cone on a brass stem, a mushroom and a pleated shade on a turned foot
-        static void BedLamp(HomeBrush b, double u, double v, double z, int kind)
-        {
-            RMat lit = RMat.Lamp(Pal.LampLight), shade;
-            Ramp cloth = b.Colors.Accent == Ramp.Dark ? Ramp.Cream : b.Colors.Accent;
-            if (kind == 0)
-            {
-                b.Ball(b.Of(b.Colors.Fabric), u, v, z + 9, 10);
-                b.Post(b.Of(Ramp.Steel), u, v, z + 16, 8, 3.5, 3.5);
-                shade = b.Night ? lit : b.Of(Ramp.Cream);
-                b.Post(shade, u, v, z + 21, 17, 14, 13);
-                b.Post(b.Of(b.Colors.Fabric), u, v, z + 21, 3, 14.4, 14.3);
-            }
-            else if (kind == 1)
-            {
-                b.Post(b.Of(Ramp.Yellow, -1), u, v, z, 4, 9, 8);
-                b.Post(b.Of(Ramp.Yellow), u, v, z + 3, 22, 3.4, 3.4);
-                shade = b.Night ? lit : b.Of(cloth == Ramp.White ? Ramp.Cream : cloth);
-                b.Post(shade, u, v, z + 21, 17, 15, 8);
-                b.Post(b.Of(Ramp.Yellow), u, v, z + 37, 2, 4, 3);
-            }
-            else if (kind == 2)
-            {
-                b.Post(b.Of(Ramp.White), u, v, z, 20, 7, 4.5);
-                shade = b.Night ? lit : b.Of(b.Colors.Fabric == Ramp.Sand ? Ramp.Terra : Ramp.Orange);
-                b.Post(shade, u, v, z + 20, 5, 15, 14);
-                b.Post(shade, u, v, z + 25, 8, 14, 9);
-                b.Post(shade, u, v, z + 33, 4, 9, 4);
-                b.Dot(Pal.C(Ramp.White, 3), u + 6, v + 9, z + 29);
-            }
-            else
-            {
-                b.Post(b.WoodDark, u, v, z, 4, 8, 8); b.Ball(b.Wood, u, v, z + 9, 6.5); b.Post(b.WoodDark, u, v, z + 13, 11, 3.4, 4.5);
-                shade = b.Night ? lit : b.Of(Ramp.Sand);
-                b.Post(shade, u, v, z + 21, 17, 15, 10);
-                b.Post(b.Of(Ramp.Terra), u, v, z + 20, 3, 15.4, 14.8);
-                for (int k = 0; k < 6; k++) { double a = k * 0.45 - 0.35; b.Dot(Pal.C(Ramp.Sand, 0), u + Math.Cos(a) * 13.5, v + Math.Sin(a) * 13.5, z + 28); }
-            }
+            RMat cloth = b.Night ? RMat.Lamp(Pal.LampLight) : b.Of(shade);
+            RMat stem = kind % 2 == 0 ? b.Of(Ramp.Dark) : b.Of(Ramp.Yellow, -1);
+            b.Post(stem, u, v, z, 3.5, kind == 3 ? 10 : 8, kind == 3 ? 6 : 7);
+            b.Post(stem, u, v, z + 3, 27, 3.8, 3.8);
+            if (kind == 2) b.Ball(stem, u, v, z + 11, 5.5);
+            double low = z + 28, high = kind == 1 ? 29 : 26, wide = kind == 3 ? 25 : 23, narrow = kind == 1 ? 9 : kind == 3 ? 13 : 11;
+            b.Post(cloth, u, v, low, high, wide, narrow);
+            // the binding of the shade, in a darker tone
+            b.Post(b.Night ? RMat.Lamp(Pal.WarmLight) : b.Of(shade, -1), u, v, low, 3.5, wide + 0.5, wide - (wide - narrow) * 3.5 / high + 0.5);
             if (b.Night)
                 for (int k = 0; k < 8; k++)
                 {
                     double a = k * Math.PI / 4;
-                    b.Dot(Pal.WarmLightDeep, u + Math.Cos(a) * 13, v + Math.Sin(a) * 13, z + 0.5);
+                    b.Dot(Pal.WarmLightDeep, u + Math.Cos(a) * 15, v + Math.Sin(a) * 15, z + 0.5);
                 }
         }
     }
