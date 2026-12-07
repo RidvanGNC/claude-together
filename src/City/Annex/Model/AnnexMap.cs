@@ -8,7 +8,7 @@ namespace ClaudeTogether
     enum AnnexPlace { Clock, Shuttle, Factory, Military }
 
     /// <summary>What the ground of the map of new places is made of.</summary>
-    enum AnnexGround { Grass, Road, Pavement, Plaza, PlazaRing, Concrete, Gravel, Dirt, Asphalt, Trench, Drill, Water, Deck, Court, Path, Lawn }
+    enum AnnexGround { Grass, Road, Pavement, Plaza, PlazaRing, Concrete, Gravel, Dirt, Asphalt, Trench, Drill, Water, Deck, Court, Path, Lawn, Savanna, Sand, Ice }
 
     /// <summary>What stands on the map of new places (the numbers the painter knows).</summary>
     static class AnnexKind
@@ -31,6 +31,8 @@ namespace ClaudeTogether
         public const int Hospital = 101, Wing = 102, Canopy = 103, Helipad = 104, CarPark = 105, ParkedCar = 106;
         // trade and food (map C)
         public const int Barber = 107, BarberPole = 108, Gallery = 109, ShowCar = 110, Pylon = 111, Restaurant = 112, Stall = 113, TableSet = 114, DriveThru = 115, DriveCanopy = 116, OrderBoard = 117, DriveSign = 118, FuelShop = 119, PumpIsland = 120, FuelRoof = 121, WashBack = 122, WashFront = 123, PriceSign = 124, Charger = 125, Tower = 126, SkyBridge = 127, StationHouse = 128, StationTower = 129, StationCanopy = 130, CanopyPost = 131, TaxiSign = 132, CoachTerminal = 133, CoachCanopy = 134, CoachPost = 135, CoachDepot = 136, ParkedCoach = 137, FerryHouse = 138, Bollard = 139, Lighthouse = 140, Cat = 141, FloodMast = 142, LoadingArm = 143, ContainerStack = 144, PortFence = 145, PortWarehouse = 146, PortTower = 147, PortOffice = 148, PortBooth = 149, PortScanner = 150, Pallets = 151;
+        // the zoo (map E)
+        public const int ZooWall = 152, ZooGatePost = 153, ZooArch = 154, ZooRockWall = 155, ZooFence = 156, ZooGlass = 157, ZooLowWall = 158, ZooRail = 159, ZooBoard = 160, ZooHut = 161, ZooRock = 162, ZooAcacia = 163, ZooIce = 164, ZooFrame = 165, ZooCave = 166, ZooHouse = 167, ZooMap = 168, ZooStation = 169;
         public const int Fence = 60, Gate = 61, Watchtower = 62, Barracks = 63, Command = 64, Hangar = 65, Radome = 66, RadarHut = 67, ArmyTruck = 68, Jeep = 69, SentryBox = 70, Sandbags = 71;
     }
 

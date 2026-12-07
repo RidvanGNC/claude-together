@@ -283,6 +283,10 @@ Araştırma: modern hayvanat bahçelerinin yerleşimi (coğrafi bölgelendirme: 
 - **20b – İç mekânlar ve ziyaretçiler**: sürüngen evi, akvaryum (balık sürüleri, camın altında), kuşhane (içeri girilen kafes), bakım binası ve klinik, hediye dükkânı, kafe; ziyaretçi grupları (aile, öğrenci turu), çocuklar ve okul geziler.
 - Hız: büyük alan, çok hayvan; hayvan sprite'ları ve yaşam alanı zemini parça parça, uzaktaki hayvanlar basit.
 
+**20a yapıldı (2026-12-07):** "Hayvanat bahçesi" haritası (104 x 104): duvarlı park, kapı ve bilet kuleleri, ana yol ve iki çapraz yol, on iki yaşam alanı (savan, aslanlar, su aygırları, maymunlar, flamingolar, timsahlar, kaplanlar, ayılar, penguenler, develer, geyikler, kaplumbağalar; 14 tür, 57 hayvan), arkada kaya duvar, önde hendek, cam, çit ya da alçak duvar; ayrı ayrı havuzlar ve süs; her alanın kendi yemleme saati, bakıcılar (yırtıcıların alanına girmez), sabah tırmıklama, ziyaretçi grupları, üç duraklı küçük tren, beş hayvan evinin dışı. Her şey saniyenin saf işlevi; testler `tests/ZooTests.cs`, görüntüler `tools/dev/zoo.ps1`.
+Kaynaklar: https://www.ntu.ac.uk/news/articles/2026/12/what-makes-a-good-zoo-enclosure , https://www.pbs.org/wnet/nature/modern-zoos/2279 , https://world-architects.com/fr/architecture-news/insight/zoos-in-the-21st-century (kafes yerine hendek, cam ve kot farkı; döngü yolları), https://nationalzoo.si.edu/node/9990 , https://wondersofwildlife.org/2019/the-life-of-a-wow-zookeeper/ (bakıcının günü: kontrol, yemleme, temizlik, zenginleştirme).
+**Sınırlar:** Bölgeler iklim adlarıyla değil hayvan adlarıyla ayrılır; yaşam alanlarında kot farkı yok. Her hayvan kendi şeridinde gezer, sürü birlikte yürümez. Tren köşelerde birden döner. Uzaktaki hayvanlar için ayrı basit çizim yok (sprite'lar önbellekte, ölçülen hız yeterli). Veteriner ve evlerin içi 20b'de.
+
 ## Faz 21 – Birleştirme, hız ve son kontrol (M)
 
 - Bütün haritalar ve ajan hayatı birlikte: hız ölçümü, bellek, açılış süresi, uzun süreli (saat saat) simülasyon testleri, "kimse sıkışıp kalmaz" taraması.

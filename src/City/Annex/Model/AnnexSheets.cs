@@ -125,6 +125,7 @@ namespace ClaudeTogether
             all.Add(new CommerceSheet());
             all.Add(new TransportSheet());
             all.Add(new SeaSheet());
+            all.Add(new ZooSheet());
         }
 
         public static IList<AnnexSheet> All { get { return all; } }

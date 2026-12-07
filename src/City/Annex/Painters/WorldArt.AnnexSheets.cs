@@ -20,6 +20,7 @@ namespace ClaudeTogether
                 case "commerce": CommerceItems(items, g, seconds, f); break;
                 case "transport": TransportItems(items, g, seconds, f); break;
                 case "sea": SeaItems(items, g, seconds, f); break;
+                case "zoo": ZooItems(items, g, seconds, f); break;
                 default: break;                           // a map that has nothing built on it yet shows only its ground
             }
         }

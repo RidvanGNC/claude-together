@@ -176,6 +176,7 @@ namespace ClaudeTogether
                 if (AnnexIsMain) AnnexGroundLive(bp, g, seconds, f);
                 else if (annexSheet.Id == "sites") SitesGroundLive(bp, g, seconds, f);
                 else if (annexSheet.Id == "sea") SeaGroundLive(bp, g, seconds, f, bw, bh);
+                else if (annexSheet.Id == "zoo") ZooGroundLive(bp, g, seconds);
                 List<Item> items = new List<Item>();
                 annexHeads.Clear();
                 if (AnnexIsMain)
@@ -307,6 +308,7 @@ namespace ClaudeTogether
             else if (annexSheet.Id == "commerce") { DriveMarks(g, px); FuelMarks(g, px); }
             else if (annexSheet.Id == "transport") CoachMarks(g, px);
             else if (annexSheet.Id == "sea") SeaMarks(g, px);
+            else if (annexSheet.Id == "zoo") ZooMarks(g, px);
             FinishSprite(s, gr, px);
             annexGround = s; annexGroundKey = key;
             return s;
@@ -333,8 +335,12 @@ namespace ClaudeTogether
                 case AnnexGround.Court: ramp = Ramp.Blue; tone = ((i / 3 + j / 3) & 1) == 0 ? 1 : 2; speck = 0; specks = 3; break;
                 case AnnexGround.Path: ramp = Ramp.Sand; tone = 3; speck = 2; specks = 4; break;
                 case AnnexGround.Lawn: ramp = Ramp.Grass; tone = ((i / 2 + j) & 1) == 0 ? 2 : 3; speck = 1; specks = 8; break;
+                case AnnexGround.Savanna: ramp = Ramp.Sand; tone = City.Hash(i / 3, j / 3, 29) % 3 == 0 ? 1 : 2; speck = City.Hash(i, j, 31) % 2 == 0 ? 3 : 0; specks = 11; break;
+                case AnnexGround.Sand: ramp = Ramp.Sand; tone = 3; speck = 2; specks = 9; break;
+                case AnnexGround.Ice: ramp = Ramp.White; tone = City.Hash(i / 2, j / 2, 37) % 4 == 0 ? 2 : 3; speck = 1; specks = 3; break;
                 default: tone = City.Hash(i, j, 23) % 6 == 0 ? 1 : 2; speck = 3; specks = 6; break;
             }
+            if (annexSheet.Id == "zoo") ZooTile(i, j, ref kind, ref ramp, ref tone, ref speck, ref specks);
             g.Top(i, j, 0, 1, 1, Pal.C(ramp, tone));
             int c = Pal.C(ramp, speck);
             for (int k = 0; k < specks; k++)
