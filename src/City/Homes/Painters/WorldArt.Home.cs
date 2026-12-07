@@ -38,7 +38,7 @@ namespace ClaudeTogether
             public override Ramp Rail(Interior r) { return Ramp.Wood; }
             public override void Floor(Iso g, Interior r) { HomeFloor(g, r); }
             public override bool FarWall(Iso g, Interior r) { return r.Kind == InteriorKind.Entrance ? EntranceFarWall(g, r) : HomeFarWalls(g, r); }
-            public override bool NearWalls(List<Item> items, Iso g, InteriorLife life, double opened) { return HomeNearWalls(items, g, life, opened); }
+            public override bool NearWalls(List<Item> items, Iso g, InteriorLife life, double opened) { return life.Room.Kind == InteriorKind.Entrance ? EntranceNearWalls(items, g, life, opened) : HomeNearWalls(items, g, life, opened); }
             public override void Wall(Iso g, Interior r, WallThing w) { HomeWallThing(g, r, w); }
             public override void Live(Px p, Iso g, InteriorLife life, AnimFrame f) { HomeLive(p, g, life, f); }
 

@@ -22,7 +22,7 @@ namespace ClaudeTogether
         {
             if (roomZoom >= 0) return RoomZooms[roomZoom];
             Rectangle clip = Area.IsEmpty ? FloorArt.Building() : Area;
-            int w = (r.W + r.D) * Iso.HW + 16, h = (r.W + r.D) * Iso.HH + WallH + 20, best = 0;
+            int w = (r.W + r.D) * Iso.HW + 16, h = (r.W + r.D) * Iso.HH + WallH + 20 + (int)Math.Ceiling(r.Behind) * Iso.HH, best = 0;
             for (int k = 0; k < RoomZooms.Length; k++) if (w * RoomZooms[k] <= clip.Width && h * RoomZooms[k] <= clip.Height) best = k;
             return RoomZooms[best];
         }
@@ -81,7 +81,7 @@ namespace ClaudeTogether
         {
             clip = Area.IsEmpty ? FloorArt.Building() : Area;
             z = RoomZoomNow(r); bw = (int)Math.Ceiling(clip.Width / (double)z); bh = (int)Math.Ceiling(clip.Height / (double)z);
-            double cx = (r.W - r.D) * Iso.HW / 2.0, cy = ((r.W + r.D) * Iso.HH - WallH) / 2.0;
+            double cx = (r.W - r.D) * Iso.HW / 2.0, cy = ((r.W + r.D) * Iso.HH - WallH - (int)Math.Ceiling(r.Behind) * Iso.HH) / 2.0;      // a stairwell may rise behind the far wall
             ox = (int)Math.Round(bw / 2.0 - cx - roomPanX); oy = (int)Math.Round(bh / 2.0 - cy - roomPanY);
         }
 

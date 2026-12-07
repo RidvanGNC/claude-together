@@ -8,9 +8,15 @@ namespace ClaudeTogether
     {
         static void EntranceThings(List<HomePiece> list)
         {
-            New(list, HomeThing.Mailboxes, "mailboxes", "Wall of mailboxes", "Posta kutuları", 200, 30, 165).Part("body", 0, 200, 0, 30, 0, 165).Stand("mail", 55, 75).Stand("mail", 150, 75);
-            New(list, HomeThing.Reception, "porter-desk", "Porter's desk", "Kapıcı masası", 180, 65, 105).Part("body", 0, 180, 0, 65, 0, 105).AtWall = false;
-            New(list, HomeThing.Bench, "waiting-bench", "Bench", "Bekleme bankı", 150, 45, 45).Part("body", 0, 150, 0, 45, 0, 45).Seat("wait", 75, 20, 45, 75, 85);
+            // the porter sits behind the desk: the back of the chair, the seat and the desk are parts of their own so that the porter is between them
+            HomePiece desk = New(list, HomeThing.Reception, "porter-desk", "Porter's desk", "Kapıcı masası", 180, 125, 100);
+            desk.Part("chair-back", 66, 114, 0, 12, 0, 92).Part("chair-seat", 66, 114, 12, 50, 0, 46).Part("desk", 0, 180, 62, 125, 0, 100);
+            desk.Seat("porter", 90, 30, 47, -55, 30);
+            desk.AtWall = false;
+            desk.Variants = 4;               // one look for each design of block
+            HomePiece bench = New(list, HomeThing.Bench, "waiting-bench", "Bench", "Bekleme bankı", 150, 50, 88);
+            bench.Part("back", 0, 150, 0, 10, 0, 88).Part("seat", 0, 150, 10, 50, 0, 45).Seat("wait", 75, 26, 46, 75, 90);
+            bench.Variants = 4;
         }
     }
 }

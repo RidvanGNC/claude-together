@@ -24,7 +24,7 @@ namespace ClaudeTogether
                 case InteriorKind.Gates: return 20267;
                 case InteriorKind.Mall: return 20268;
                 case InteriorKind.Home: return 20300 + variant;
-                case InteriorKind.Entrance: return 20290 + variant;
+                case InteriorKind.Entrance: return 40000 + variant;      // the floor is in the variant (floor * 100 + design)
                 case InteriorKind.Garage: return 20310 + variant;
                 case InteriorKind.Church: return 20320;
                 case InteriorKind.Museum: return 20330;

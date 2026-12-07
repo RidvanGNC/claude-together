@@ -187,7 +187,7 @@ namespace ClaudeTogether
         {
             if (room == null || fadePhase != 0) return;
             int floor = FloorButtonAt(at);
-            if (floor >= 0) { if (floor != roomVariant) EnterRoom((room is HospitalFloor ? "hospital:" : room is StationFloor ? "station:" : "mall:") + floor); return; }
+            if (floor >= 0) { if (floor != FloorShown()) EnterRoom(FloorRoom(floor)); return; }
             RoomPortal portal = WorldArt.RoomPortalAt(room.Room, at);
             if (portal != null) { GoThrough(portal); return; }
             if (WorldArt.RoomDoorAt(room.Room, at)) GoThrough(WayIn(room.Room));     // out by the way in: into the street, or where it leads
@@ -199,7 +199,13 @@ namespace ClaudeTogether
         void GoThrough(RoomPortal portal)
         {
             if (portal == null || portal.Street) LeaveRoom();
-            else EnterRoom(portal.To.ToString().ToLowerInvariant() + ":" + portal.Variant);
+            else EnterRoom(portal.To.ToString().ToLowerInvariant() + ":" + VariantOf(portal));
+        }
+
+        // the front door of a flat of a block leads to the landing of its own floor, not always to the ground floor
+        int VariantOf(RoomPortal portal)
+        {
+            return roomKind == InteriorKind.Home && portal.To == InteriorKind.Entrance ? HomeInterior.LandingOf(roomVariant) : portal.Variant;
         }
 
         // where a door of a room leads
@@ -210,7 +216,11 @@ namespace ClaudeTogether
             if (portal.To == InteriorKind.Station) return portal.Variant == 0 ? Loc.T("To the station hall") : Loc.T("To the platforms");
             if (portal.To == InteriorKind.Changing) return Loc.T("To the changing room");
             if (portal.To == InteriorKind.Gym) return Loc.T("Back to the hall");
-            if (portal.To == InteriorKind.Entrance) return Loc.T("To the entrance");
+            if (portal.To == InteriorKind.Entrance)
+            {
+                int landing = HomeInterior.EntranceFloorOf(VariantOf(portal));
+                return landing == 0 && !(room is EntranceLife) ? Loc.T("To the entrance") : FloorName(landing);
+            }
             if (portal.To == InteriorKind.Home) return Loc.T("To the flat");
             return Loc.T(portal.To == InteriorKind.Gates ? "To the departure gates" : "To the lobby");
         }
@@ -219,15 +229,35 @@ namespace ClaudeTogether
 
         static string FloorName(int floor) { return floor == 0 ? Loc.T("Ground floor") : Loc.T("Floor {0}", floor); }
 
-        // four little buttons in the corner of the picture of the mall, the top floor first
+        // little buttons in the corner of the picture of a building with floors, the ground floor lowest; a tall block gets a second column
         Rectangle FloorButton(int floor)
         {
             Rectangle area = WorldArt.Area.IsEmpty ? FloorArt.Building() : WorldArt.Area;
-            return new Rectangle(area.X + 6, area.Bottom - 6 - (floor + 1) * (PixelUi.ButtonH + 3), 18, PixelUi.ButtonH);
+            int step = PixelUi.ButtonH + 3, column = Math.Max(1, (area.Height - 12) / step);
+            return new Rectangle(area.X + 6 + (floor / column) * 21, area.Bottom - 6 - (floor % column + 1) * step, 18, PixelUi.ButtonH);
         }
 
         // how many floors the building shown has (0 for a room that is all on one level)
-        int FloorsHere() { return room is MallFloor ? MallInterior.Floors : room is HospitalFloor ? HospitalPlan.Floors : room is StationFloor ? StationInterior.Floors : 0; }
+        int FloorsHere()
+        {
+            EntranceLife block = room as EntranceLife;
+            if (block != null) return block.Floors > 1 ? block.Floors : 0;
+            return room is MallFloor ? MallInterior.Floors : room is HospitalFloor ? HospitalPlan.Floors : room is StationFloor ? StationInterior.Floors : 0;
+        }
+
+        // the floor shown now
+        int FloorShown()
+        {
+            if (room is EntranceLife) return ((EntranceLife)room).Floor;
+            return room is MallFloor ? ((MallFloor)room).Level : room is StationFloor ? ((StationFloor)room).Level : ((HospitalFloor)room).Level;
+        }
+
+        // the name by which a floor of the building shown is entered
+        string FloorRoom(int floor)
+        {
+            if (room is EntranceLife) return "entrance:" + HomeInterior.EntranceKey(HomeInterior.EntranceDesignOf(roomVariant), floor);
+            return (room is HospitalFloor ? "hospital:" : room is StationFloor ? "station:" : "mall:") + floor;
+        }
 
         int FloorButtonAt(Point at)
         {
@@ -240,7 +270,7 @@ namespace ClaudeTogether
         {
             int n = FloorsHere();
             if (n == 0) return;
-            int level = room is MallFloor ? ((MallFloor)room).Level : room is StationFloor ? ((StationFloor)room).Level : ((HospitalFloor)room).Level;
+            int level = FloorShown();
             for (int k = 0; k < n; k++)
             {
                 Rectangle b = FloorButton(k);

@@ -135,7 +135,7 @@ static class HomeTests
         {
             Interior r = HomeInterior.Entrance(d.Id);
             foreach (RoomSpot s in r.Spots) if (!r.Walkable(s.FromI, s.FromJ) || r.Path(r.InI, r.InJ, s.FromI, s.FromJ) == null) noWay += " " + d.Id + ":" + s.Group + s.Index;
-            if (r.Portals.FindAll(delegate(RoomPortal p) { return p.To == InteriorKind.Home && p.Variant / 100 == d.Id; }).Count != 4) portals += " " + d.Id;
+            if (r.Portals.FindAll(delegate(RoomPortal p) { return p.To == InteriorKind.Home && p.Variant / 100 == d.Id; }).Count != HomeInterior.UnitsOn(d.Id, 0).Count) portals += " " + d.Id;
             for (int a = 0; a < r.Things.Count; a++)
                 for (int b = a + 1; b < r.Things.Count; b++)
                 {

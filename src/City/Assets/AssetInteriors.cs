@@ -42,6 +42,7 @@ namespace ClaudeTogether
             if (room == InteriorKind.Gym) return kind == GymThing.Court;
             if (room == InteriorKind.Mall) return kind == MallThing.Void || kind == MallThing.Partition;
             if (room == InteriorKind.Home) return kind == HomeThing.Partition;
+            if (room == InteriorKind.Entrance) return kind == HomeThing.StairRail || kind == HomeThing.StairHitUp || kind == HomeThing.StairHitDown;          // parts of the stair
             if (room == InteriorKind.Church) return kind == ChurchThing.Step || kind == ChurchThing.PewBack;
             if (room == InteriorKind.Hospital) return kind == HospitalThing.Partition;
             if (room == InteriorKind.School) return kind == SchoolThing.Partition;
@@ -71,7 +72,7 @@ namespace ClaudeTogether
                 case InteriorKind.Mall: return MallInterior.Make(floor);
                 case InteriorKind.Changing: return ChangingInterior.Make(floor);
                 case InteriorKind.Home: return HomeInterior.Showcase();
-                case InteriorKind.Entrance: return HomeInterior.Entrance(0);
+                case InteriorKind.Entrance: return HomeInterior.Entrance(HomeInterior.EntranceKey(0, floor));
                 case InteriorKind.Garage: return GarageInterior.Make(4);
                 case InteriorKind.Church: return ChurchInterior.Make();
                 case InteriorKind.Museum: return MuseumInterior.Make();
@@ -90,7 +91,7 @@ namespace ClaudeTogether
             }
         }
 
-        public static int Floors(InteriorKind room) { return room == InteriorKind.Mall ? MallInterior.Floors : (room == InteriorKind.Hospital ? HospitalPlan.Floors : (room == InteriorKind.Changing ? 2 : (room == InteriorKind.Restaurant ? RestaurantInterior.Variants : (room == InteriorKind.FuelShop ? FuelInterior.Variants : (room == InteriorKind.Station ? StationInterior.Floors : (room == InteriorKind.ZooHouse ? ZooHouseInterior.Variants : 1)))))); }          // the two changing rooms count as floors
+        public static int Floors(InteriorKind room) { return room == InteriorKind.Entrance ? HomeInterior.EntranceFloors(0) : room == InteriorKind.Mall ? MallInterior.Floors : (room == InteriorKind.Hospital ? HospitalPlan.Floors : (room == InteriorKind.Changing ? 2 : (room == InteriorKind.Restaurant ? RestaurantInterior.Variants : (room == InteriorKind.FuelShop ? FuelInterior.Variants : (room == InteriorKind.Station ? StationInterior.Floors : (room == InteriorKind.ZooHouse ? ZooHouseInterior.Variants : 1)))))); }          // the two changing rooms count as floors
 
         /// <summary>The things of a plan that make up one example of a piece: the first of its kind and, with it, whatever of its other numbers is close and in line with it (the back of this seat, not of the one beside it). Empty when the plan has none.</summary>
         public static List<RoomThing> Example(Interior plan, InteriorPiece p)
@@ -468,6 +469,10 @@ namespace ClaudeTogether
             add(HomeThing.Reception, "porter-desk", "Porter's desk", "Kapıcı masası", new[] { HomeThing.Reception });
             add(HomeThing.Bench, "waiting-bench", "Bench", "Bekleme bankı", new[] { HomeThing.Bench });
             add(HomeThing.Plant, "plant", "Potted plant", "Saksı bitkisi", null);
+            add(HomeThing.Bicycle, "bicycle", "Bicycle", "Bisiklet", null);
+            add(HomeThing.Stroller, "stroller", "Pushchair", "Bebek arabası", null);
+            add(HomeThing.Umbrellas, "umbrella-stand", "Umbrella stand", "Şemsiyelik", null);
+            add(HomeThing.Shoes, "shoes", "Shoes by a door", "Kapı önü ayakkabıları", null);
 
             room = InteriorKind.Library;
             add(LibraryThing.WallCase, "bookcase", "Tall bookcase", "Yüksek kitaplık", null);
