@@ -66,7 +66,17 @@ namespace ClaudeTogether
                 return true;
             }
 
-            public override CharacterLook Cast(RoomPerson q) { return Bathing(q, base.Cast(q)); }      // bathers: see WorldArt.Pieces.Bathroom.cs
+            public override CharacterLook Cast(RoomPerson q) { return HatOff(Bathing(q, base.Cast(q))); }      // bathers: see WorldArt.Pieces.Bathroom.cs
+
+            // indoors nobody keeps a hat, a cap or a helmet on; what is worn for modesty stays, and headphones
+            static CharacterLook HatOff(CharacterLook look)
+            {
+                HeadGear h = look.Head;
+                if (h == HeadGear.None || h == HeadGear.Headscarf || h == HeadGear.Taqiyah || h == HeadGear.Turban || h == HeadGear.Headphones) return look;
+                CharacterLook bare = look.Copy();
+                bare.Head = HeadGear.None;
+                return bare;
+            }
 
             public override int Look(RoomPerson q) { return q.Role == EntranceLife.Porter && q.Spot != null && q.Spot.Group == "porter" ? 2 : 0; }
 
