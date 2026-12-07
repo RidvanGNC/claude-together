@@ -18,7 +18,7 @@ namespace ClaudeTogether
             HomePiece s = New(list, HomeThing.Shelf, "bookshelf", "Bookshelf", "Kitaplık", 110, 36, 195).Part("body", 0, 110, 0, 36, 0, 195).Stand("shelf", 55, 74);
             s.Variants = 5; s.States = true;                          // a book is drawn out while somebody looks for one
 
-            // chest of drawers: with a plinth, on legs, classic with a runner, modern with a door
+            // chest of drawers: with a plinth, on legs, classic with brass handles, modern with a door
             HomePiece d = New(list, HomeThing.Dresser, "dresser", "Chest of drawers", "Şifonyer", 125, 50, 85).Part("body", 0, 125, 0, 50, 0, 125).Stand("dress", 62, 92);
             d.Variants = 4; d.States = true;                          // a drawer is pulled out while somebody takes something
 

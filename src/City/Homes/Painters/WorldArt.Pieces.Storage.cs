@@ -907,7 +907,7 @@ namespace ClaudeTogether
                 TopThings(85, b.Seed + 1);
             }
 
-            // three wide drawers with brass handles on bracket feet, a lace runner over the top
+            // three wide drawers with brass handles on bracket feet
             void DresserClassic(bool pulled)
             {
                 double z0 = 14, z1 = Rise;
