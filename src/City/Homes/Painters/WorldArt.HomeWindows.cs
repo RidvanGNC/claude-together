@@ -263,6 +263,7 @@ namespace ClaudeTogether
             if (m.Balcony) { BalconyBehind(c, m, k, hour); BalconyDoor(c, m, k); }
             else Joinery(c, m, k, hour);
             if (!m.Balcony) WinSillBoard(c, m, k);
+            if (dressed) CurtainsBehind(c, m, k, closed);
             if (!m.Balcony && k.Pot != 0) SillThing(c, m, k);
             if (dressed) Curtains(c, m, k, hour, closed);
             return c.ToSprite(m.North);

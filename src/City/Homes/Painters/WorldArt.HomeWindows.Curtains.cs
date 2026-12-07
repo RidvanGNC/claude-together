@@ -38,18 +38,59 @@ namespace ClaudeTogether
             foreach (int end in new[] { x0 - 2, x1 }) { p.Fill(end, end + 2, z - 1, z + 2, C(r, 2)); p.Set(end, z + 1, C(r, 3)); }
         }
 
-        // the net behind: white that lets the view through, with the lines of its folds
-        static void Net(CurtainPen p, int x0, int x1, int z0, int z1)
+        // how much white a column of a fine net lays over what is behind: nearly none, with a soft fold now and then
+        static double NetShade(int x)
         {
-            for (int z = z0; z < z1; z++)
-                for (int x = x0; x < x1; x++)
+            int n = ((x % 7) + 7) % 7;
+            return n == 2 ? 0.52 : n == 1 || n == 3 ? 0.30 : n == 5 ? 0.07 : 0.15;
+        }
+
+        // a net inside the opening, from z0 up to z1: only over what is there, so it keeps the shape of an arched window
+        static void NetInOpening(WinCanvas c, int n, int z0, int z1)
+        {
+            for (int x = 0; x < n; x++)
+                for (int z = z0; z < z1; z++)
+                    if (c.Get(x, z) != 0) c.Veil(x, z, C(Ramp.White, 3), z == z0 || z >= z1 - 2 ? 0.6 : NetShade(x));     // a hem below, a gathered head above
+        }
+
+        // at a balcony door the net is pushed to the sides, behind the drapes: two narrow straight falls, so that the door and the railing stay clear
+        static void NetAside(CurtainPen p, int from, int to, int z0, int z1)
+        {
+            for (int x = from; x < to; x++)
+                for (int z = z0; z < z1; z++)
                 {
-                    int n = ((x % 4) + 4) % 4;
-                    double t = n == 0 ? 0.50 : n == 2 ? 0.16 : 0.28;
-                    if (z == z0) t = 0.65;
-                    else if (z == z0 + 2 && x % 3 == 0) t = 0.7;                                       // a worked hem
-                    p.Veil(x, z, C(Ramp.White, 3), t);
+                    int fold = (x - from) % 3;                                   // ridges white, the hollows a little grey, so it reads on a white frame too
+                    p.Veil(x, z, C(Ramp.White, fold == 2 ? 0 : 3), z == z0 ? 0.65 : fold == 0 ? 0.6 : fold == 1 ? 0.36 : 0.3);
                 }
+        }
+
+        // a short curtain gathered on a rod across the middle of the glass, inside the frame, with a waved hem; the sill stays bare below it
+        static void CafeCurtain(WinCanvas c, WinFrame m, WinLook k)
+        {
+            int rod = m.Z0 + (m.Z1 - m.Z0) / 2 + 1;
+            Ramp cloth = k.Cloth == Ramp.Dark ? Ramp.Red : k.Cloth;
+            for (int x = 0; x < m.N; x++)
+            {
+                int fold = x % 6;
+                int tone = fold == 0 ? 2 : fold == 1 || fold == 2 ? 3 : fold == 3 ? 2 : fold == 4 ? 1 : 0;
+                int hem = m.Z0 + 1 + (fold == 1 || fold == 2 ? 0 : fold == 0 || fold == 3 ? 1 : 2);
+                for (int z = hem; z < rod; z++) c.Set(x, z, C(cloth, z == rod - 2 ? Math.Max(0, tone - 1) : tone));
+                c.Set(x, hem, C(Ramp.White, fold >= 4 ? 2 : 3));                                        // the lace along the hem
+                if (fold < 3) c.Set(x, rod + 1, C(cloth, tone));                                        // the little ruffle over the rod
+                c.Veil(x, hem - 1, 0x201810, 0.22);
+            }
+            c.Across(-1, m.N + 1, rod, C(Ramp.Yellow, 3));
+            foreach (int end in new[] { -2, m.N }) { c.Fill(end, end + 2, rod - 1, rod + 2, C(Ramp.Yellow, 2)); c.Set(end, rod + 1, C(Ramp.Yellow, 3)); }
+        }
+
+        /// <summary>What hangs inside the opening, behind whatever stands on the sill: the net, the lace and the kitchen curtain.</summary>
+        static void CurtainsBehind(WinCanvas c, WinFrame m, WinLook k, bool closed)
+        {
+            if (m.Balcony || closed) return;
+            bool drapes = k.Curtain == CurDrapes || k.Curtain == CurPleats || k.Curtain == CurEyelet;
+            if (drapes && k.Sheer) NetInOpening(c, m.N, m.Z0 + 1, m.Z1);                                // it ends at the sill
+            if (k.Curtain == CurLace) NetInOpening(c, m.N, m.Z0 + (m.Z1 - m.Z0) / 2, m.Z1);
+            if (k.Curtain == CurCafe) CafeCurtain(c, m, k);
         }
 
         // a tie in a pale colour would be lost against the wall: those are gold
@@ -107,8 +148,11 @@ namespace ClaudeTogether
                 {
                     bool lace = kind == CurLace, pleats = kind == CurPleats, rings = kind == CurEyelet;
                     if (lace) { bottom = m.Balcony ? 0 : m.Z0 - 4; cloth = Ramp.White; trim = k.Cloth; }
-                    if (k.Sheer && !closed) Net(p, 1, n - 1, toFloor ? 1 : m.Z0 - 3, top - 1);
-                    if (lace && !closed) Net(p, 0, n, low + (m.Z1 - low) / 2, top - 3);
+                    if (k.Sheer && !closed && m.Balcony && !lace)
+                    {
+                        NetAside(p, -1, 6, 1, top - 1);
+                        NetAside(p, n - 6, n + 1, 1, top - 1);
+                    }
                     if (closed)
                     {
                         int half = (x1 - x0) / 2;
@@ -216,49 +260,28 @@ namespace ClaudeTogether
 
                 case CurRoman:
                 {
+                    // wide soft folds that droop between their cords; open, they are stacked under the head
                     int head = m.Z1 + 3;
-                    int end = closed ? low : head - 9;
-                    for (int z = end; z < head - 1; z++)
-                        for (int x = -1; x < n + 1; x++)
-                        {
-                            // closed: flat with a seam at every batten; open: gathered into soft folds, each with its belly and shadow
-                            int step = (head - 2 - z) % (closed ? 6 : 3);
-                            int tone = closed ? (step == 4 ? 3 : step == 5 ? 0 : 2) : (step == 0 ? 3 : step == 1 ? 2 : 0);
-                            if (x == -1) tone = Math.Min(3, tone + 1);
-                            if (x == n) tone = Math.Max(0, tone - 1);
-                            int colour = C(cloth, tone);
-                            if ((x == 2 || x == n - 3) && tone != 0) colour = C(trim, Math.Max(1, tone));             // a ribbon down each side
-                            p.Set(x, z, colour);
-                        }
-                    // the hem sags between its cords
-                    for (int x = 3; x < n - 3; x++) p.Set(x, end - 1, C(cloth, 1));
-                    p.Across(-1, n + 1, head - 1, C(Ramp.Wood, 2)); p.Across(-1, n + 1, head, C(Ramp.Wood, 3));
-                    break;
-                }
-
-                case CurCafe:
-                {
-                    // a short gathered curtain over the lower half, checked, and a little valance on top
-                    if (m.Balcony) break;
-                    int mid = m.Z0 + (m.Z1 - m.Z0) / 2 + 1;
+                    int end = closed ? low + 1 : head - 11;
                     for (int x = -1; x < n + 1; x++)
                     {
-                        int fold = ((x % 4) + 4) % 4;
-                        int hem = m.Z0 - 1 + (fold == 3 ? 1 : 0);
-                        for (int z = hem; z < mid; z++)
+                        double across = Math.Max(0, Math.Min(1, (x - 1) / (double)Math.Max(1, n - 3)));
+                        int sag = (int)Math.Round(Math.Sin(across * Math.PI) * (closed ? 2.4 : 2.0));
+                        for (int z = end - sag; z < head - 1; z++)
                         {
-                            bool a = ((x + 20) / 2) % 2 == 0, b = (z / 2) % 2 == 0;
-                            int colour = a && b ? C(cloth, 1) : a || b ? C(cloth, 3) : C(Ramp.White, 3);
-                            if (fold == 3) colour = Pal.Shade(colour, 0.22);
-                            if (z == mid - 1) colour = C(cloth, 1);
-                            p.Set(x, z, colour);
+                            int depth = head - 2 - z - sag, tone;
+                            if (depth < 0) tone = 2;
+                            else if (closed) { int step = depth % 8; tone = step == 0 ? 0 : step == 1 ? 1 : step < 5 ? 2 : step < 7 ? 3 : 2; }
+                            else if (depth < 3) tone = depth == 0 ? 1 : 2;                                     // the flat part under the head
+                            else { int step = (depth - 3) % 4; tone = step == 0 ? 0 : step == 1 ? 2 : 3; }      // two thick rolls of cloth
+                            if (x == -1) tone = Math.Min(3, tone + 1);
+                            if (x == n) tone = Math.Max(0, tone - 1);
+                            p.Set(x, z, C(cloth, tone));
                         }
-                        int drop = fold == 1 ? 4 : fold == 3 ? 2 : 3;
-                        for (int z = m.Z1 + 2 - drop; z < m.Z1 + 2; z++) p.Set(x, z, fold == 3 ? C(cloth, 1) : C(cloth, 2));
-                        p.Set(x, m.Z1 + 2 - drop, C(Ramp.White, 3));
+                        p.Set(x, end - sag, C(trim, x == n ? 1 : 2));                                   // a bound hem
+                        p.Set(x, end - sag - 1, C(cloth, 0));
                     }
-                    Rod(p, -2, n + 2, mid, Ramp.Yellow);
-                    Rod(p, -2, n + 2, m.Z1 + 3, Ramp.Yellow);
+                    p.Across(-1, n + 1, head - 1, C(Ramp.Wood, 2)); p.Across(-1, n + 1, head, C(Ramp.Wood, 3));
                     break;
                 }
 
@@ -266,15 +289,15 @@ namespace ClaudeTogether
                 {
                     int head = m.Z1 + 4;
                     int end = m.Balcony || toFloor ? 1 : m.Z0 - 3;
-                    // open: the slats are gathered at one end, edge on, with two still hanging loose beside them
-                    int first = closed ? x0 : x1 - Math.Max(7, (x1 - x0) / 4);
+                    // broad upright slats, each with its lit and shaded edge; open, they are drawn half way back and stand a little apart
+                    int first = closed ? x0 : x0 + (x1 - x0) / 2;
                     for (int x = first; x < x1; x++)
-                        for (int z = end; z < head - 2; z++)
-                            p.Set(x, z, closed ? Fold(cloth, x - x0, 4, false) : (x - first) % 3 == 0 ? C(cloth, 1) : (x - first) % 3 == 1 ? C(cloth, 3) : C(cloth, 2));
-                    if (!closed)
-                        for (int x = first - 4; x >= first - 8 && x > x0; x -= 4)
-                            for (int z = end; z < head - 2; z++) { p.Veil(x, z, C(cloth, 3), 0.9); p.Veil(x + 1, z, C(cloth, 1), 0.6); }
-                    for (int x = x0 + 1; x < x1; x += 4) if (closed || x >= first - 8) p.Set(x, end - 1, C(Ramp.Steel, 1));        // the weights
+                    {
+                        int part = (x - first) % 4;
+                        if (!closed && part == 3 && x < x1 - 6) continue;                    // the gap between two slats
+                        for (int z = end; z < head - 2; z++) p.Set(x, z, C(cloth, part == 0 ? 3 : part == 3 ? 0 : part == 1 ? 2 : 1));
+                        if (part == 1) { p.Set(x, end - 1, C(Ramp.Steel, 1)); p.Set(x, end, C(Ramp.Steel, 3)); }                // its weight
+                    }
                     p.Fill(x0 - 1, x1 + 1, head - 2, head, C(Ramp.Steel, 2)); p.Across(x0 - 1, x1 + 1, head, C(Ramp.Steel, 3));
                     break;
                 }
