@@ -26,6 +26,8 @@ namespace ClaudeTogether
         public const int SiteWall = 85, Gatehouse = 86, Barrier = 87, Villa = 88, Garage = 89, PoolHouse = 90, Loungers = 91, Court = 92, Playground = 93, Umbrella = 94, GardenPool = 95;
         // the church and the cemetery
         public const int BellTower = 96, CemeteryGate = 97, Maintenance = 98;
+        // the museum district
+        public const int Museum = 99, Sculpture = 100;
         public const int Fence = 60, Gate = 61, Watchtower = 62, Barracks = 63, Command = 64, Hangar = 65, Radome = 66, RadarHut = 67, ArmyTruck = 68, Jeep = 69, SentryBox = 70, Sandbags = 71;
     }
 

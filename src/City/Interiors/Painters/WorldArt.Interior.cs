@@ -198,7 +198,7 @@ namespace ClaudeTogether
             public virtual void Held(Px p, RoomPerson who, int fx, int fy, Facing face) { if (who.Carry != 0 && !(who.Carry == 3 && who.Walking)) Carried(p, who.Carry, fx, fy, face, who.Style); }
         }
 
-        static readonly RoomStyle bankStyle = new BankStyle(), marketStyle = new MarketStyle(), libraryStyle = new LibraryStyle(), mosqueStyle = new MosqueStyle(), policeStyle = new PoliceStyle(), gymStyle = new GymStyle(), lobbyStyle = new LobbyStyle(), gatesStyle = new GatesStyle(), mallStyle = new MallStyle(), changingStyle = new ChangingStyle(), homeStyle = new HomeStyle(), garageStyle = new GarageStyle(), churchStyle = new ChurchStyle();
+        static readonly RoomStyle bankStyle = new BankStyle(), marketStyle = new MarketStyle(), libraryStyle = new LibraryStyle(), mosqueStyle = new MosqueStyle(), policeStyle = new PoliceStyle(), gymStyle = new GymStyle(), lobbyStyle = new LobbyStyle(), gatesStyle = new GatesStyle(), mallStyle = new MallStyle(), changingStyle = new ChangingStyle(), homeStyle = new HomeStyle(), garageStyle = new GarageStyle(), churchStyle = new ChurchStyle(), museumStyle = new MuseumStyle();
 
         static RoomStyle StyleOf(Interior r)
         {
@@ -213,6 +213,7 @@ namespace ClaudeTogether
             if (r.Kind == InteriorKind.Home || r.Kind == InteriorKind.Entrance) return homeStyle;
             if (r.Kind == InteriorKind.Garage) return garageStyle;
             if (r.Kind == InteriorKind.Church) return churchStyle;
+            if (r.Kind == InteriorKind.Museum) return museumStyle;
             return r.Kind == InteriorKind.Mosque ? mosqueStyle : bankStyle;
         }
 
@@ -319,6 +320,11 @@ namespace ClaudeTogether
             else if (what == 10)                                         // a bucket of popcorn
             {
                 p.R(fx + dx, fy - 7, 4, 4, C(Ramp.White, 3)); p.R(fx + dx + 1, fy - 7, 1, 4, C(Ramp.Red, 2)); p.R(fx + dx + 3, fy - 7, 1, 4, C(Ramp.Red, 2)); p.R(fx + dx, fy - 9, 4, 2, C(Ramp.Yellow, 3)); p.P(fx + dx + 1, fy - 10, C(Ramp.Cream, 3));
+            }
+            else if (what == 12)                                              // a small gift bag from the museum shop
+            {
+                p.R(fx + dx + 1, fy - 9, 3, 1, C(Ramp.Dark, 1)); p.P(fx + dx + 1, fy - 8, C(Ramp.Dark, 1)); p.P(fx + dx + 3, fy - 8, C(Ramp.Dark, 1));
+                p.R(fx + dx, fy - 7, 5, 6, C(Ramp.Orange, 2)); p.R(fx + dx, fy - 7, 5, 1, C(Ramp.Orange, 3)); p.R(fx + dx + 2, fy - 5, 1, 3, C(Ramp.Cream, 3));
             }
             else if (what == 8)                                               // a case on wheels, drawn along beside its owner
             {

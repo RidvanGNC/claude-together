@@ -359,6 +359,8 @@ namespace ClaudeTogether
             { "In the office: floor {0}", "Ofiste: {0}. kat" }, { "In the city, walking", "Şehirde, yürüyor" }, { "In the city: {0}", "Şehirde: {0}" }, { "At home", "Evde" },
             { "Follow", "Takip" }, { "Following", "Takipte" }, { "Nobody to follow", "Takip edilecek kimse yok" }, { "Show the home of {0}", "{0} hesabının evini göster" }, { "Stop following", "Takibi bırak" },
             { "Church and cemetery", "Kilise ve mezarlık" }, { "Church", "Kilise" }, { "Cemetery", "Mezarlık" }, { "Memorial garden", "Anı bahçesi" }, { "A church with a bell tower, a cemetery with a fountain, a memorial garden", "Çan kulesi olan bir kilise, çeşmeli bir mezarlık, bir anı bahçesi" },
+            { "Museum district", "Müze çevresi" }, { "Museum", "Müze" }, { "Sculpture garden", "Heykel bahçesi" }, { "Park", "Park" }, { "A museum with a square, a sculpture garden and a park with a pond", "Meydanlı bir müze, bir heykel bahçesi ve göletli bir park" },
+            { "PREHISTORY", "TARİH ÖNCESİ" }, { "SCULPTURE", "HEYKEL" }, { "MODERN", "ÇAĞDAŞ" },
             { "Gated sites", "Kapılı siteler" }, { "Villa park", "Villa sitesi" }, { "Townhouse court", "Sıra ev sitesi" }, { "Modern villa", "Modern villa" }, { "Classic villa", "Klasik villa" }, { "White villa", "Beyaz villa" }, { "Garage", "Garaj" }, { "Car park", "Otopark" }, { "Villa", "Villa" },
             { "Villas, blocks of flats, pools, garages and tennis courts behind gates", "Kapıların ardında villalar, apartmanlar, havuzlar, garajlar ve tenis kortları" },
             { "Switching the hooks on...", "Kancalar açılıyor..." },

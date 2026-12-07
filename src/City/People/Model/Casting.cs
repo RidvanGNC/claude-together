@@ -18,6 +18,9 @@ namespace ClaudeTogether
         /// <summary>How many different people a sort has.</summary>
         public const int Pool = 96;
 
+        /// <summary>The sort number of a child in everyday clothes (a place that has only sorts to ask for uses it).</summary>
+        public const int Kid = 99;
+
         static readonly Dictionary<long, CharacterLook> cast = new Dictionary<long, CharacterLook>();
         static readonly Dictionary<string, CharacterLook> workers = new Dictionary<string, CharacterLook>(StringComparer.OrdinalIgnoreCase);
         static int workersAt = -1;
@@ -35,6 +38,7 @@ namespace ClaudeTogether
         /// <summary>Somebody of a sort of clothes for a number.</summary>
         public static CharacterLook Of(int style, int sort)
         {
+            if (sort == Kid) return Child(style);
             int one = One(style);
             return Kept(sort, one, delegate(int seed)
             {

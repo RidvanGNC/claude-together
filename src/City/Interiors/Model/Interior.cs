@@ -5,7 +5,7 @@ using System.Collections.Generic;
 namespace ClaudeTogether
 {
     /// <summary>The buildings of the city that can be entered.</summary>
-    enum InteriorKind { Bank, Market, Library, Mosque, Police, Gym, Lobby, Gates, Mall, Changing, Home, Entrance, Garage, Church }
+    enum InteriorKind { Bank, Market, Library, Mosque, Police, Gym, Lobby, Gates, Mall, Changing, Home, Entrance, Garage, Church, Museum }
 
     /// <summary>Which way somebody looks: towards -j (the far wall on the right), +i, +j (towards the viewer) or -i.</summary>
     enum Heading { North, East, South, West }
@@ -86,7 +86,7 @@ namespace ClaudeTogether
             return t;
         }
 
-        public void Wall(int kind, bool north, double a, double b, double z0, double z1) { WallThing w = new WallThing(); w.Kind = kind; w.North = north; w.A = a; w.B = b; w.Z0 = z0; w.Z1 = z1; Walls.Add(w); }
+        public WallThing Wall(int kind, bool north, double a, double b, double z0, double z1) { WallThing w = new WallThing(); w.Kind = kind; w.North = north; w.A = a; w.B = b; w.Z0 = z0; w.Z1 = z1; Walls.Add(w); return w; }
 
         public void Portal(WallThing wall, InteriorKind to) { RoomPortal p = new RoomPortal(); p.Wall = wall; p.To = to; Portals.Add(p); }
         public void Portal(WallThing wall, InteriorKind to, int variant) { RoomPortal p = new RoomPortal(); p.Wall = wall; p.To = to; p.Variant = variant; Portals.Add(p); }

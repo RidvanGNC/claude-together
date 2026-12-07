@@ -64,6 +64,7 @@ namespace ClaudeTogether
                 case InteriorKind.Entrance: return HomeInterior.Entrance(0);
                 case InteriorKind.Garage: return GarageInterior.Make(4);
                 case InteriorKind.Church: return ChurchInterior.Make();
+                case InteriorKind.Museum: return MuseumInterior.Make();
                 default: return BankInterior.Make();
             }
         }
@@ -234,6 +235,25 @@ namespace ClaudeTogether
             add(ChurchThing.Flowers, "flowers", "Vase of flowers", "Çiçek vazosu", null);
             add(ChurchThing.Votive, "votive-stand", "Stand of small candles", "Küçük mum standı", null);
             add(ChurchThing.Offering, "offering-box", "Box for gifts", "Bağış kutusu", null);
+
+            room = InteriorKind.Museum;
+            add(MuseumThing.Skeleton, "skeleton", "Skeleton of a made-up animal", "Uydurma bir hayvanın iskeleti", null);
+            add(MuseumThing.Rope, "rope", "Rope between posts", "Direkli halat", null);
+            add(MuseumThing.Case, "display-case", "Glass display case", "Cam vitrin", null);
+            add(MuseumThing.Plinth, "plinth", "Plinth with a sculpture", "Heykel kaidesi", null);
+            add(MuseumThing.Panel, "painting-board", "Board painted on both sides", "İki yüzü resimli pano", null);
+            add(MuseumThing.Bench, "gallery-bench", "Gallery bench", "Salon bankı", null);
+            add(MuseumThing.Desk, "ticket-desk", "Ticket desk", "Bilet gişesi", null);
+            add(MuseumThing.Cloak, "cloak-counter", "Cloakroom counter", "Vestiyer tezgâhı", null);
+            add(MuseumThing.Rack, "coat-rack", "Rack of coats", "Mont askılığı", null);
+            add(MuseumThing.ShopShelf, "gift-shelf", "Shelf of gifts", "Hediye rafı", null);
+            add(MuseumThing.ShopTable, "gift-table", "Table of gifts", "Hediye masası", null);
+            add(MuseumThing.ShopCounter, "shop-counter", "Shop counter", "Mağaza kasası", null);
+            add(MuseumThing.CafeCounter, "cafe-counter", "Café counter", "Kafe tezgâhı", null);
+            add(MuseumThing.CafeTable, "cafe-table", "Café table", "Kafe masası", null);
+            add(MuseumThing.Stool, "cafe-stool", "Café stool", "Kafe taburesi", null);
+            add(MuseumThing.Machine, "gear-machine", "Machine of gears", "Dişli makinesi", null);
+            add(MuseumThing.Plant, "gallery-plant", "Plant in a pot", "Saksıda bitki", null);
 
             room = InteriorKind.Entrance;
             add(HomeThing.Mailboxes, "mailboxes", "Wall of mailboxes", "Posta kutuları", null);

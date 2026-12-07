@@ -52,6 +52,7 @@ namespace ClaudeTogether
             else if (kind == InteriorKind.Entrance) life = new EntranceLife(variant, 20290 + variant);
             else if (kind == InteriorKind.Garage) life = new GarageLife(variant, 20310 + variant);
             else if (kind == InteriorKind.Church) life = new ChurchLife(20320);
+            else if (kind == InteriorKind.Museum) life = new MuseumLife(20330);
             else life = new BankLife(20260);
             TellPrayerTimes(life);
             life.WarmUp(90, clockNow.TimeOfDay.TotalHours - 90.0 / 3600);          // the minute and a half before now, so it ends at the present
