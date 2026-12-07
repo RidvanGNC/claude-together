@@ -175,6 +175,7 @@ namespace ClaudeTogether
                 if (AnnexIsMain) AnnexGroundLive(bp, g, seconds, f);
                 else if (annexSheet.Id == "sites") SitesGroundLive(bp, g, seconds, f);
                 List<Item> items = new List<Item>();
+                annexHeads.Clear();
                 if (AnnexIsMain)
                 {
                     foreach (AnnexThing t in AnnexMap.Things)
@@ -203,6 +204,7 @@ namespace ClaudeTogether
             p.G.PixelOffsetMode = System.Drawing.Drawing2D.PixelOffsetMode.Half;
             p.G.DrawImage(annexBuf, new Rectangle(clip.X, clip.Y, (int)Math.Round(bw * z), (int)Math.Round(bh * z)), 0, 0, bw, bh, GraphicsUnit.Pixel);
             AnnexSigns(p, f, clip, ox, oy, z);
+            AnnexFeelings(p, f, clip, ox, oy, z, seconds);
             Weather(p, f);
             p.G.ResetClip();
         }
@@ -252,6 +254,7 @@ namespace ClaudeTogether
 
         static void AnnexPerson(List<Item> items, Iso g, AnnexMover m, int style, int kind)
         {
+            annexHeads.Add(new Head(style, m.I, m.J, 0, 0));
             items.Add(MkAt(g, ItemKind.Walker, m.I, m.J, delegate(Px q) { Citizen(q, style, kind, g.X(m.I, m.J), g.Y(m.I, m.J, 0), m.Di, m.Dj, m.Walked, m.Moving); }));
         }
 

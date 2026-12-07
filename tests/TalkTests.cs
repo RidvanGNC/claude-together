@@ -26,6 +26,7 @@ static class TalkTests
         Answers(Check);
         Talks(Check);
         Office(Check);
+        Places(Check);
     }
 
     static void Feelings(Action<bool, string> Check)
@@ -209,5 +210,109 @@ static class TalkTests
         s.Update(0.05, idle, desks, null);
         Check(w.Showing != Emote.None && w.ShowLeft > 0, "talk: a worker who slips shows how it feels");
         foreach (Npc n in c.Npcs) if (jumped) lx = ly;
+    }
+
+    // the people of the street, the new places and the rooms
+    static void Places(Action<bool, string> Check)
+    {
+        Emotes.Enabled = true;
+        // a pair talks at the same second the same way, each time you ask
+        int found = 0, same = 0, turns = 0, wrongSpeaker = 0, shownOverLong = 0;
+        for (int pair = 0; pair < 60; pair++)
+            for (double t = 0; t < 600; t += 0.25)
+            {
+                int w1, w2; Emote e1, e2; double a1, a2, l1, l2;
+                bool r1 = CrowdChat.Pair(pair, pair + 1000, t, out w1, out e1, out a1, out l1), r2 = CrowdChat.Pair(pair + 1000, pair, t, out w2, out e2, out a2, out l2);
+                if (r1 != r2) { wrongSpeaker++; continue; }
+                if (!r1) continue;
+                found++;
+                if (w1 == w2 && e1 == e2 && a1 == a2) same++;
+                if (w1 != pair && w1 != pair + 1000) wrongSpeaker++;
+                if (l1 > CrowdChat.TurnSeconds || a1 < 0 || l1 <= 0) shownOverLong++;
+                if (Math.Abs(a1) < 0.13) turns++;
+            }
+        Check(found > 200 && same == found && wrongSpeaker == 0 && shownOverLong == 0, "talk: two people near each other talk at a second the same way whichever is asked first (" + found + " moments)");
+        Check(turns > 40, "talk: a talk has several turns, each one a new bubble");
+
+        // the first speaker answers and the answer to a bad feeling is never a laugh
+        int laughs = 0, answers = 0;
+        for (int pair = 0; pair < 400; pair++)
+            for (double t = 0; t < 360; t += 0.4)
+            {
+                int w; Emote e; double a, l;
+                if (!CrowdChat.Pair(pair, pair + 5000, t, out w, out e, out a, out l)) continue;
+                int w0; Emote e0; double a0, l0;
+                if (!CrowdChat.Pair(pair, pair + 5000, t - 2.8, out w0, out e0, out a0, out l0) || w0 == w) continue;
+                answers++;
+                if ((e0 == Emote.Sad || e0 == Emote.Cry || e0 == Emote.Sick || e0 == Emote.Scared) && e == Emote.Laugh) laughs++;
+            }
+        Check(answers > 100 && laughs == 0, "talk: bad news is not met with a laugh in the street (" + answers + " answers)");
+
+        // alone: a feeling from time to time, never two people at the same moment all the time, and nothing at all when the feelings are off
+        int solo = 0, people = 0;
+        for (int k = 0; k < 200; k++)
+            for (double t = 0; t < 600; t += 0.5) { Emote e; double a, l; people++; if (CrowdChat.Solo(k, t, 14, out e, out a, out l)) solo++; }
+        double share = solo / (double)people;
+        Check(share > 0.01 && share < 0.12, "talk: somebody alone shows a feeling now and then (" + (share * 100).ToString("0.0") + " percent of the time)");
+        Emotes.Enabled = false;
+        int off = 0;
+        for (int k = 0; k < 50; k++)
+            for (double t = 0; t < 400; t += 0.5) { int w; Emote e; double a, l; if (CrowdChat.Solo(k, t, 14, out e, out a, out l) || CrowdChat.Pair(k, k + 1, t, out w, out e, out a, out l)) off++; }
+        List<CrowdChat.Bubble> outb = new List<CrowdChat.Bubble>();
+        CrowdChat.Bubbles(new List<int> { 1, 2 }, new List<double> { 0, 1 }, new List<double> { 0, 0 }, 50, 12, outb);
+        Emotes.Enabled = true;
+        Check(off == 0 && outb.Count == 0, "talk: with the feelings off the street and the new places are quiet");
+
+        // a crowd: near each other somebody talks within a few minutes, and nobody shows two bubbles at once
+        List<int> keys = new List<int>(); List<double> xs = new List<double>(), ys = new List<double>();
+        for (int k = 0; k < 8; k++) { keys.Add(k + 1); xs.Add(k * 10); ys.Add(0); }
+        int near = 0, doubled = 0;
+        List<CrowdChat.Bubble> bub = new List<CrowdChat.Bubble>();
+        keys.Clear(); xs.Clear(); ys.Clear();
+        for (int k = 0; k < 6; k++) { keys.Add(k + 1); xs.Add(k * 0.8); ys.Add(0); }
+        for (double t = 0; t < 900; t += 0.5)
+        {
+            CrowdChat.Bubbles(keys, xs, ys, t, 10, bub);
+            if (bub.Count > 0) near++;
+            Dictionary<int, int> count = new Dictionary<int, int>();
+            foreach (CrowdChat.Bubble b in bub) { int c; count.TryGetValue(b.Key, out c); count[b.Key] = c + 1; if (c + 1 > 1) doubled++; }
+        }
+        Check(near > 200 && doubled == 0, "talk: people standing together talk within minutes and nobody shows two bubbles at once (" + near + " moments)");
+
+        // rooms: people at their places talk in a bank and a market; the mosque stays quiet whatever happens
+        int bankSeen = 0, marketSeen = 0, mosqueSeen = 0, gymPlayers = 0;
+        BankLife bank = new BankLife(11);
+        bank.WarmUp(200, 11);
+        for (double t = 0; t < 1500; t += 0.1) { bank.Step(0.1, 11); foreach (RoomPerson p in bank.People) if (p.Showing != Emote.None) bankSeen++; }
+        MarketLife market = new MarketLife(1, 7);
+        market.WarmUp(200, 17);
+        for (double t = 0; t < 1500; t += 0.1) { market.Step(0.1, 17); foreach (RoomPerson p in market.People) if (p.Showing != Emote.None) marketSeen++; }
+        MosqueLife mosque = new MosqueLife(5);
+        mosque.WarmUp(200, 13);
+        for (double t = 0; t < 1500; t += 0.1) { mosque.Step(0.1, 13); foreach (RoomPerson p in mosque.People) if (p.Showing != Emote.None) mosqueSeen++; }
+        GymLife gym = new GymLife(3);
+        gym.WarmUp(200, 15);
+        for (double t = 0; t < 900; t += 0.1) { gym.Step(0.1, 15); foreach (RoomPerson p in gym.People) if (p.Showing != Emote.None && (p.Role == GymLife.TeamA || p.Role == GymLife.TeamB || p.Role == GymLife.Referee)) gymPlayers++; }
+        Check(bankSeen > 0 && marketSeen > 0, "talk: people in a bank and a market show feelings (" + bankSeen + ", " + marketSeen + " frames)");
+        Check(mosqueSeen == 0, "talk: nobody in the mosque ever shows a bubble");
+        Check(gymPlayers == 0, "talk: the players and the referee of the gym do not stop to talk");
+
+        // the rooms are the same every time and switch off with the setting
+        BankLife b1 = new BankLife(11), b2 = new BankLife(11);
+        b1.WarmUp(200, 11); b2.WarmUp(200, 11);
+        int diffs = 0;
+        for (double t = 0; t < 600; t += 0.1)
+        {
+            b1.Step(0.1, 11); b2.Step(0.1, 11);
+            for (int k = 0; k < b1.People.Count && k < b2.People.Count; k++) if (b1.People[k].Showing != b2.People[k].Showing) diffs++;
+        }
+        Check(diffs == 0, "talk: a room gives the same talk twice");
+        Emotes.Enabled = false;
+        BankLife q = new BankLife(11);
+        q.WarmUp(200, 11);
+        int quiet = 0;
+        for (double t = 0; t < 600; t += 0.1) { q.Step(0.1, 11); foreach (RoomPerson p in q.People) if (p.Showing != Emote.None) quiet++; }
+        Emotes.Enabled = true;
+        Check(quiet == 0, "talk: with the feelings off the people of a room show none");
     }
 }

@@ -15,6 +15,9 @@ namespace ClaudeTogether
     /// </summary>
     sealed class MosqueLife : InteriorLife
     {
+        /// <summary>The mosque keeps to calm behaviour only: no bubbles, no talk.</summary>
+        protected override bool Chatty { get { return false; } }
+
         public const int Man = 0, Woman = 1, Imam = 2, Caller = 3;
         public const double Gather = 480, After = 45;                   // seconds before the time that people begin to come, and that they sit after the prayer
         static readonly int[] Rakats = { 2, 4, 4, 3, 4 };               // the obligatory cycles of the five prayers

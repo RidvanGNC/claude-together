@@ -400,6 +400,8 @@ namespace ClaudeTogether
                     ia.Dispose();
                 }
             }));
+            int head = y - lift - (q.Kid ? 12 : 17) - (sit ? 2 : 0);
+            items.Add(Mk(ItemKind.Glow, box, x - 14, head - 22, x + 14, head, delegate(Px p) { if (who.Showing != Emote.None && !who.Leaving && who.Alpha >= 0.99) EmoteArt.Draw(p, who.Showing, x, head, who.ShowAge, who.ShowLeft); }));
             if (who.Guest != null && !who.Leaving)                  // whose worker this is: its name, in the mosque only a small pointer (the name shows under the mouse)
             {
                 bool quiet = life.Room.Kind == InteriorKind.Mosque;

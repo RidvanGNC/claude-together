@@ -61,6 +61,7 @@ namespace ClaudeTogether
                     if (was != null) p.G.Restore(was);
                 }));
             }
+            cityHeads.Clear();
             foreach (CityWalker w in f.Flow.Walkers)
             {
                 int sx = g.X(w.I, w.J), sy = g.Y(w.I, w.J, 0);
@@ -68,6 +69,7 @@ namespace ClaudeTogether
                 if (w.I < CityMap.IMin || w.I > CityMap.IMax || w.J < CityMap.JMin) continue;       // outside the map: in the tunnel or behind the hill
                 CityWalker ww = w;
                 int lift = OnBridge(w.I, w.J);
+                if (w.Alpha >= 0.99) cityHeads.Add(new Head(w.Id, w.I, w.J, sx, sy - lift - 18));
                 items.Add(MkBox(g, ItemKind.Walker, Box3.Around(w.I, w.J, 0.12, 0.12, lift, lift + 16), delegate(Px p)
                 {
                     double di = ww.Axis == 0 ? ww.Dir : 0, dj = ww.Axis == 0 ? 0 : ww.Dir;

@@ -71,6 +71,9 @@ namespace ClaudeTogether
         /// <summary>True while games are played (school hours and the evening).</summary>
         public static bool Open(double hour) { return hour >= 8.0 && hour < 21.0; }
 
+        // the players and the referee are busy with the game; only the pupils who watch talk
+        protected override bool CanTalk(RoomPerson p) { return base.CanTalk(p) && (p.Role == Spectator || p.Guest != null); }
+
         protected override double SpeedOf(RoomPerson p) { return p.Role == TeamA || p.Role == TeamB ? (p.State == "play" ? 2.4 : (p.State == "out" || p.State == "back" ? 2.2 : 1.3)) : (p.Role == Referee ? 1.4 : Speed); }
 
         protected override string[] GuestPlaces { get { return new[] { "seat" }; } }

@@ -5,7 +5,7 @@ using System.Collections.Generic;
 namespace ClaudeTogether
 {
     /// <summary>Somebody in a room.</summary>
-    sealed class RoomPerson
+    sealed class RoomPerson : IChatty
     {
         public int Id, Role, Style;
         public double I, J;
@@ -28,6 +28,17 @@ namespace ClaudeTogether
         public double Stood;                        // seconds in the same state (a guard against anybody standing for ever)
         public string Guest;                        // the account of a worker of the office who is visiting; null for the people of the room
         public bool Woman;                          // a visitor who looks a woman
+        public Mood Mood;                           // how they feel (made when the room first looks at them)
+        public Emote Showing = Emote.None;          // the feeling in the bubble now
+        public double ShowLeft, ShowAge;            // seconds it is still shown, and how long it has been shown
+        internal Func<RoomPerson, bool> Ready;      // set by the room: may this person talk now
+
+        public int ChatId { get { return Id; } }
+        public double ChatX { get { return I; } }
+        public double ChatY { get { return J; } }
+        public bool ChatReady { get { return Ready != null && Ready(this); } }
+        public Mood ChatMood { get { return Mood; } }
+        public void Say(Emote feeling, double seconds) { Showing = feeling; ShowLeft = seconds; ShowAge = 0; }
     }
 
     /// <summary>Somebody from the office who is in a building of the city: a worker of one of the accounts.</summary>
@@ -80,6 +91,49 @@ namespace ClaudeTogether
                 if (!p.Walking && p.Wait > 0) p.Wait -= dt;
                 if (p.Guest != null) ActGuest(p, dt); else Act(p, dt, hour);
             }
+            StepTalk(dt, hour);
+        }
+
+        // ---------- feelings ----------
+
+        /// <summary>Whether the people of this room may show feelings in bubbles. The mosque keeps to calm behaviour only, so it never does.</summary>
+        protected virtual bool Chatty { get { return true; } }
+
+        /// <summary>Whether somebody may talk now: standing or sitting at their place, not on their way and not busy with something that cannot be interrupted.</summary>
+        protected virtual bool CanTalk(RoomPerson p)
+        {
+            return !p.Leaving && !p.Gone && p.Alpha >= 0.99 && !p.Walking && p.Way.Count == 0 && p.Posture == 0 && (p.Spot == null || p.Arrived);
+        }
+
+        Chatter chatter;
+        readonly List<IChatty> chatMembers = new List<IChatty>();
+        Dice talkDice;
+        const double FeelingSeconds = 3.2;
+
+        void StepTalk(double dt, double hour)
+        {
+            if (chatter == null) { chatter = new Chatter(Room.W * 131 + Room.D * 17 + (int)Room.Kind); talkDice = new Dice(Room.W * 7 + (int)Room.Kind, 6203); }
+            if (!Chatty || !Emotes.Enabled)
+            {
+                foreach (RoomPerson p in People) { p.Showing = Emote.None; p.ShowLeft = 0; }
+                if (chatter.Active > 0) chatter.Step(new List<IChatty>(), dt);
+                return;
+            }
+            chatMembers.Clear();
+            foreach (RoomPerson p in People)
+            {
+                if (p.Mood == null) { p.Mood = new Mood(CrowdChat.Mix(p.Id, p.Style, (int)Room.Kind)); p.Ready = CanTalk; }
+                p.Mood.Step(dt, hour);
+                p.ShowAge += dt;
+                if (p.ShowLeft > 0) { p.ShowLeft -= dt; if (p.ShowLeft <= 0) p.Showing = Emote.None; }
+                if (p.ShowLeft <= 0 && CanTalk(p) && talkDice.Next(100000) < (int)(dt * 800))       // about once in two minutes
+                {
+                    Emote e = p.Mood.Feeling();
+                    if (e != Emote.None) p.Say(e, FeelingSeconds);
+                }
+                if (!p.Leaving && !p.Gone) chatMembers.Add(p);
+            }
+            chatter.Step(chatMembers, dt);
         }
 
         // ---------- visitors from the office ----------

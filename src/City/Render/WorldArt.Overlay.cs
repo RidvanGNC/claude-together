@@ -39,6 +39,7 @@ namespace ClaudeTogether
                 Rectangle r = d.OnRoof ? ToPicture(d.RoofX - d.Bmp.Width / 2, d.RoofY, d.Bmp.Width, 1) : ToPicture(d.Sx, d.Sy + roof, d.Bmp.Width, 1);
                 BubbleOver(p, f, d.Id, Loc.T(InteriorName(d.Kind)), r.X + r.Width / 2, r.Y + 4);
             }
+            CityFeelings(p, f);
 
         }
 
