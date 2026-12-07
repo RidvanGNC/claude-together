@@ -171,9 +171,11 @@ namespace ClaudeTogether
                 bg.Clear(Color.FromArgb(unchecked((int)0xFF000000) | Pal.C(Ramp.Grass, 1)));
                 Iso g = new Iso(bp, ox, oy);
                 Sprite ground = AnnexGroundSprite();
+                if (annexSheet.Id == "sea") SeaBackdrop(g);
                 bg.DrawImageUnscaled(ground.Bmp, ox - ground.Ax, oy - ground.Ay);
                 if (AnnexIsMain) AnnexGroundLive(bp, g, seconds, f);
                 else if (annexSheet.Id == "sites") SitesGroundLive(bp, g, seconds, f);
+                else if (annexSheet.Id == "sea") SeaGroundLive(bp, g, seconds, f, bw, bh);
                 List<Item> items = new List<Item>();
                 annexHeads.Clear();
                 if (AnnexIsMain)
@@ -272,7 +274,7 @@ namespace ClaudeTogether
                 for (int b = -margin; b < size + margin; b++)
                 {
                     if (a >= 0 && b >= 0 && a < size && b < size) continue;
-                    if (annexSheet.OnRoad(a + 0.5, b + 0.5) || annexSheet.LaneBeyond(a, b) || City.Hash(a, b, 517) % 3 == 0) continue;
+                    if (annexSheet.OnRoad(a + 0.5, b + 0.5) || annexSheet.LaneBeyond(a, b) || b + 1 > annexSheet.ShoreJ || City.Hash(a, b, 517) % 3 == 0) continue;
                     double i = a + 0.3 + (City.Hash(a, b, 518) % 40) / 100.0, j = b + 0.3 + (City.Hash(a, b, 519) % 40) / 100.0;
                     int kind = City.Hash(a, b, 520) % 5 < 2 ? 1 : 0, seed = City.Hash(a, b, 521) % 3;
                     Sprite s = GetSprite("tr:" + kind + ":" + seed, delegate { return MakeTree(kind, seed); }, true);
@@ -304,6 +306,7 @@ namespace ClaudeTogether
             else if (annexSheet.Id == "civic") CivicMarks(g, px);
             else if (annexSheet.Id == "commerce") { DriveMarks(g, px); FuelMarks(g, px); }
             else if (annexSheet.Id == "transport") CoachMarks(g, px);
+            else if (annexSheet.Id == "sea") SeaMarks(g, px);
             FinishSprite(s, gr, px);
             annexGround = s; annexGroundKey = key;
             return s;
@@ -352,7 +355,7 @@ namespace ClaudeTogether
         static void AnnexRoadMarks(Iso g, Px p)
         {
             int white = Pal.C(Ramp.White, 2), kerb = Pal.C(Ramp.Concrete, 3);
-            double a0 = annexSheet.RoadA, b0 = annexSheet.RoadB, lo = -annexSheet.Margin, hi = annexSheet.Size + annexSheet.Margin, mid = (a0 + b0) / 2;
+            double a0 = annexSheet.RoadA, b0 = annexSheet.RoadB, lo = -annexSheet.Margin, hi = annexSheet.Size + annexSheet.Margin, mid = (a0 + b0) / 2, shore = Math.Min(hi, annexSheet.ShoreJ);
             Action<double, double, double, double, int> flat = delegate(double i0, double j0, double i1, double j1, int rgb)
             {
                 g.Poly(rgb, g.Pt(i0, j0, 0), g.Pt(i1, j0, 0), g.Pt(i1, j1, 0), g.Pt(i0, j1, 0));
@@ -361,7 +364,7 @@ namespace ClaudeTogether
             {
                 if (a > a0 - 2.4 && a < b0 + 1.4) continue;
                 flat(a + 0.15, mid - 0.03, a + 0.65, mid + 0.03, white);
-                flat(mid - 0.03, a + 0.15, mid + 0.03, a + 0.65, white);
+                if (a + 0.65 < shore) flat(mid - 0.03, a + 0.15, mid + 0.03, a + 0.65, white);
             }
             // zebra stripes on the four ways into the crossing
             for (double s = a0 + 0.12; s < b0 - 0.1; s += 0.34)
@@ -375,7 +378,7 @@ namespace ClaudeTogether
             {
                 foreach (double[] span in new[] { new[] { lo, a0 }, new[] { b0, hi } })
                 {
-                    Point a = g.Pt(span[0], edge, 0), b = g.Pt(span[1], edge, 0), c = g.Pt(edge, span[0], 0), d = g.Pt(edge, span[1], 0);
+                    Point a = g.Pt(span[0], edge, 0), b = g.Pt(span[1], edge, 0), c = g.Pt(edge, span[0], 0), d = g.Pt(edge, Math.Min(shore, span[1]), 0);
                     g.Line(a.X, a.Y, b.X, b.Y, kerb, 1); g.Line(c.X, c.Y, d.X, d.Y, kerb, 1);
                 }
             }

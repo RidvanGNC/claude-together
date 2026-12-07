@@ -28,18 +28,18 @@ static class SheetTests
                 s.PlaceCentre(k, out i, out j, out h);
                 if (!s.Inside(i, j) || h <= 0 || s.PlaceName(k) == "") centres = false;
             }
-            for (int a = -s.Margin; a < s.Size + s.Margin; a++)                // the roads go on beyond the map and the map is bounded by grass
+            for (int a = -s.Margin; a < s.Size + s.Margin; a++)                // the roads go on beyond the map and the map is bounded by grass, or by water beyond a shore
                 for (int b = -s.Margin; b < s.Size + s.Margin; b++)
                 {
                     AnnexGround g = s.GroundAt(a, b);
                     if (s.OnRoad(a + 0.5, b + 0.5) && g != AnnexGround.Road) roads = false;
-                    if (!s.Inside(a + 0.5, b + 0.5) && !s.OnRoad(a + 0.5, b + 0.5) && !s.LaneBeyond(a, b) && g != AnnexGround.Grass) around = false;
+                    if (!s.Inside(a + 0.5, b + 0.5) && !s.OnRoad(a + 0.5, b + 0.5) && !s.LaneBeyond(a, b) && g != (b + 0.5 >= s.ShoreJ ? AnnexGround.Water : AnnexGround.Grass)) around = false;
                 }
             foreach (AnnexThing t in s.Things)
                 if (t.I1 <= t.I0 || t.J1 <= t.J0 || t.I0 < 0 || t.J0 < 0 || t.I1 > s.Size || t.J1 > s.Size) sound = false;
         }
         Check(sound, "sheets: every map has its own id, a name, a size of 40 to 160 tiles, a place with a sign and nothing off the map");
-        Check(centres && roads && around, "sheets: the signs stand inside their map, the roads cross and go on, and beyond the map there is only grass and the drives that leave it");
+        Check(centres && roads && around, "sheets: the signs stand inside their map, the roads cross and go on, and beyond the map there is only grass (water beyond a shore) and the drives that leave it");
         Check(AnnexSheets.Get("living").Id == "living" && AnnexSheets.Get("nowhere").Id == all[0].Id && AnnexSheets.Get("main").PlaceCount == 4, "sheets: a map is found by its id, and an unknown id gives the first");
     }
 

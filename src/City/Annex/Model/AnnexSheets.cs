@@ -40,7 +40,10 @@ namespace ClaudeTogether
         /// <summary>True where a drive or lane goes on beyond the map (it is drawn there and no tree stands in it).</summary>
         public virtual bool LaneBeyond(int i, int j) { return false; }
 
-        public bool OnRoad(double i, double j) { return (i >= RoadA && i < RoadB) || (j >= RoadA && j < RoadB); }
+        /// <summary>From this j on there is only water: the roads stop here, and no tree grows beyond.</summary>
+        public virtual double ShoreJ { get { return 1e9; } }
+
+        public bool OnRoad(double i, double j) { return j < ShoreJ && ((i >= RoadA && i < RoadB) || (j >= RoadA && j < RoadB)); }
 
         public bool Inside(double i, double j) { return i >= 0 && j >= 0 && i < Size && j < Size; }
     }
@@ -121,6 +124,7 @@ namespace ClaudeTogether
             all.Add(new CivicSheet());
             all.Add(new CommerceSheet());
             all.Add(new TransportSheet());
+            all.Add(new SeaSheet());
         }
 
         public static IList<AnnexSheet> All { get { return all; } }

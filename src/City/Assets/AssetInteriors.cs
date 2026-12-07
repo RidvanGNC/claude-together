@@ -51,6 +51,7 @@ namespace ClaudeTogether
             if (room == InteriorKind.FuelShop) return kind == FuelThing.ChairBack;
             if (room == InteriorKind.Station) return kind == RailThing.Track || kind == RailThing.BenchBack || kind == RailThing.ChairBack;
             if (room == InteriorKind.CoachHall) return kind == CoachThing.BenchBack || kind == CoachThing.ChairBack;
+            if (room == InteriorKind.Pier) return kind == PierThing.BenchBack || kind == PierThing.ChairBack;
             return false;
         }
 
@@ -82,6 +83,7 @@ namespace ClaudeTogether
                 case InteriorKind.FuelShop: return FuelInterior.Make(floor);
                 case InteriorKind.Station: return StationInterior.Make(floor);
                 case InteriorKind.CoachHall: return CoachInterior.Make();
+                case InteriorKind.Pier: return PierInterior.Make();
                 default: return BankInterior.Make();
             }
         }
@@ -431,6 +433,22 @@ namespace ClaudeTogether
             add(CoachThing.Vending, "vending", "Vending machine", "Otomat", null);
             add(CoachThing.Plant, "plant", "Plant in a pot", "Saksıda bitki", null);
             add(CoachThing.Bin, "bin", "Litter bin", "Çöp kutusu", null);
+
+            room = InteriorKind.Pier;
+            add(PierThing.Counter, "token-office", "Token office", "Jeton gişesi", null);
+            add(PierThing.Machine, "ticket-machine", "Ticket machine", "Bilet makinesi", null);
+            add(PierThing.Rail, "queue-rail", "Rail of the turnstiles", "Turnike korkuluğu", null);
+            add(PierThing.Post, "turnstile", "Turnstile", "Turnike", null);
+            add(PierThing.Bench, "waiting-bench", "Waiting bench", "Bekleme bankı", new[] { PierThing.BenchBack });
+            add(PierThing.Bar, "tea-bar", "Tea bar", "Çay ocağı tezgâhı", null);
+            add(PierThing.Table, "table", "Tea table", "Çay masası", null);
+            add(PierThing.Chair, "chair", "Tea house chair", "Çay bahçesi sandalyesi", new[] { PierThing.ChairBack });
+            add(PierThing.Kiosk, "newsstand", "Newsstand", "Gazete büfesi", null);
+            add(PierThing.Simit, "simit-cart", "Simit cart", "Simit arabası", null);
+            add(PierThing.Lifebuoy, "lifebuoy", "Lifebuoy on a stand", "Can simidi", null);
+            add(PierThing.Cat, "cat", "Cat of the pier", "İskele kedisi", null);
+            add(PierThing.Plant, "plant", "Plant in a pot", "Saksıda bitki", null);
+            add(PierThing.Bin, "bin", "Litter bin", "Çöp kutusu", null);
 
             room = InteriorKind.Entrance;
             add(HomeThing.Mailboxes, "mailboxes", "Wall of mailboxes", "Posta kutuları", null);

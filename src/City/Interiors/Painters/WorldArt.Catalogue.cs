@@ -32,6 +32,7 @@ namespace ClaudeTogether
                 case InteriorKind.FuelShop: return new FuelLife(floor, 1);
                 case InteriorKind.Station: return new StationBuilding(1).Floors[floor];
                 case InteriorKind.CoachHall: return new CoachHallLife(1);
+                case InteriorKind.Pier: return new PierLife(1);
                 case InteriorKind.Changing: return new GymLife(1).Rooms[floor];
                 case InteriorKind.Gym:
                     GymLife hall = new GymLife(1);

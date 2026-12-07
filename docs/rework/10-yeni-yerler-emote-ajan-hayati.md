@@ -232,12 +232,18 @@ Araştırma: [Balıkesir Üniversitesi otogar proje föyü](https://baunwebapi.b
 
 **Harita notu:** Ulaşım haritası doldu (kuzey gar, güney otogar). Vapur iskelesi ve liman (Faz 17 ve 18) ayrı bir deniz haritasına konacak.
 
-## Faz 17 – Vapur iskelesi ve deniz altyapısı (M) — Harita D
+## Faz 17 – Vapur iskelesi ve deniz altyapısı (M) — Harita D (yapıldı)
 
 Araştırma: İstanbul tipi vapur iskeleleri (iskele binası, kule, yolcu rampası, turnike, simitçi ve çay), vapur tipleri ve yanaşma sırası (halat, palamar, iskele köprüsü), martılar; çizelgeli sefer.
 
 - Haritaya **deniz** (şehrin sahil denizi çizimi yeniden kullanılır, `DrawSea`): bir iskele, iskele binası (bilet, turnike, bekleme, büfe), yolcu iskelesi (rampa), çay ve simit tezgâhı, balıkçılar, martılar, kediler.
 - **Vapur** (çift katlı, tek bacalı): çizelgeyle gelir, yanaşır, halat, köprü kurulur, yolcular iner biner, ayrılır (saf zaman fonksiyonu). Kaptan, tayfa, yolcular.
+
+**Yapılanlar (2026-12-07):** Yeni bir **deniz haritası** ("Deniz kıyısı", `SeaSheet`, 96 x 96): kuzeyde yol ve park, güneyde rıhtım ve deniz; batıda vapur iskelesi binası, denize uzanan ahşap iskele, babalar, çay masaları (oturanlarla), simit ve balık ekmek tezgâhı, rıhtımda olta atan balıkçılar, kayıklar, martılar, kediler, kayalıkta dönen ışıklı deniz feneri. **Vapur** (iki katlı, tek bacalı, dört uydurma hat adı) 120 saniyede bir güneyden gelir, iskelenin batı yanına yanaşır (insanları kapatmasın diye uzak yanına), halat ve köprü kurulur, 8 yolcu iner 8 yolcu biner, geri geri açılır; 06.00–23.30 arası sefer var. Kaptan köprü penceresinde, iki tayfa arka güvertede. İskele binasının içi (`InteriorKind.Pier`): jeton gişesi ve makinesi, turnikeler, bekleme bankları, çay ocağı, simit arabası, büfe, tuvalet kapısı, kalkış tabelası; pencerelerde aynı anda dışarıdaki vapur görünür. Testler: `tests/SeaTests.cs`; görüntü: `tools/dev/sea.ps1`.
+
+Araştırma kaynakları: Auckland iskele tasarım kuralları (https://AT.govt.nz/media/1991685/engineering-design-code-public-transport-ferry-infrastructure-version-2.pdf), Sydney iskele tasarım notları (https://www.transport.nsw.gov.au/system/files/media/documents/2022/wharf-upgrade-program-design-considerations-may-2015_0.pdf), TfL nehir altyapısı (https://tfl.gov.uk/cdn/static/cms/documents/river-infrastructure-guidelines.pdf), İstanbul iskeleleri (https://www.wikiwand.com/en/articles/Ferries_in_Istanbul, https://polen.itu.edu.tr/bitstream/11527/4299/1/4814.pdf). İstanbul'daki halat ve köprü sırasının ayrıntısı bulunamadı; sıra (yanaş, halat, köprü, insin, binsin) kendi kararım.
+
+**Sınırlar:** Deniz çizimi şehrin sahil denizinden alınmadı, haritaya özel yazıldı. İskele kulesi yok. Binen yolcular vapurun içinde görünmez (üst güvertedekiler ayrı kişiler). Vapur dönmez, geri geri açılır.
 
 ## Faz 18 – Liman (XL: üç alt faz) — Harita D
 

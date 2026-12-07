@@ -37,6 +37,7 @@ namespace ClaudeTogether
             if (t.Kind == AnnexKind.FuelShop) return "Station shop";
             if (t.Kind == AnnexKind.StationHouse) return "Railway station";
             if (t.Kind == AnnexKind.CoachTerminal) return "Coach terminal";
+            if (t.Kind == AnnexKind.FerryHouse) return "Ferry pier";
             return "Enter";
         }
 
