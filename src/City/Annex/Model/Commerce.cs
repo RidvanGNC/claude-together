@@ -98,7 +98,7 @@ namespace ClaudeTogether
         }
 
         // later phases add the other quarters here (restaurants, the drive-through, fuel stations, great buildings)
-        void BuildMore() { FoodStreet(); DriveStreet(); }
+        void BuildMore() { FoodStreet(); DriveStreet(); FuelStations(); }
 
         // ---------- the shopping street (north west): the barber's shop, the car gallery ----------
 

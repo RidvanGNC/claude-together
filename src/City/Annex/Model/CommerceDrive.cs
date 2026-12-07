@@ -37,7 +37,7 @@ namespace ClaudeTogether
             foreach (double i in new[] { 33.0, 37.0, 41.0 }) Spot(AnnexKind.FlowerBed, i, 56.0, 1.6, 8, (int)i);
             Trees(3, 51, 18, 55, 4, 3, -1);
             Trees(33, 58, 44, 70, 4, 4, -1);
-            Trees(3, 80, 45, 92, 4, 5, -1);
+            Trees(21, 80, 45, 92, 4, 5, -1);
             Place("Burgalo", 20, 64, 56);
         }
 

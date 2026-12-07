@@ -373,6 +373,8 @@ namespace ClaudeTogether
             { "Eatery", "Lokanta" },
             { "Drive-through", "Arabaya servis" },
             { "DRIVE-THRU", "ARABAYA SERVİS" },
+            { "Station shop", "İstasyon dükkânı" },
+            { "CAR WASH", "OTO YIKAMA" },
             { "SIMIT", "SİMİT" },
             { "FISH", "BALIK EKMEK" },
             { "GRILL", "IZGARA" },

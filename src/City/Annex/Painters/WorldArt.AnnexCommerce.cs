@@ -65,10 +65,11 @@ namespace ClaudeTogether
         {
             if (FoodItem(items, g, t, seconds, f)) return;
             if (DriveItem(items, g, t, seconds, f)) return;
+            if (FuelItem(items, g, t, seconds, f)) return;
         }
 
         // what moves besides the road cars and the walkers
-        static void CommerceLife(List<Item> items, Iso g, double seconds, AnimFrame f) { DriveCars(items, g, seconds, f); }
+        static void CommerceLife(List<Item> items, Iso g, double seconds, AnimFrame f) { DriveCars(items, g, seconds, f); FuelCars(items, g, seconds, f); }
 
         // ---------- the pole ----------
 

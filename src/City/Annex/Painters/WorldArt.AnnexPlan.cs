@@ -34,6 +34,7 @@ namespace ClaudeTogether
             if (t.Kind == AnnexKind.Gallery) return "Car gallery";
             if (t.Kind == AnnexKind.Restaurant) return t.Seed == 2 ? "Eatery" : "Restaurant";
             if (t.Kind == AnnexKind.DriveThru) return "Drive-through";
+            if (t.Kind == AnnexKind.FuelShop) return "Station shop";
             return "Enter";
         }
 

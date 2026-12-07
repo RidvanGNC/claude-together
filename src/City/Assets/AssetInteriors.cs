@@ -48,6 +48,7 @@ namespace ClaudeTogether
             if (room == InteriorKind.Barber) return kind == BarberThing.ChairBack;
             if (room == InteriorKind.Restaurant) return kind == RestaurantThing.ChairBack;
             if (room == InteriorKind.DriveThru) return kind == DriveThing.ChairBack;
+            if (room == InteriorKind.FuelShop) return kind == FuelThing.ChairBack;
             return false;
         }
 
@@ -76,11 +77,12 @@ namespace ClaudeTogether
                 case InteriorKind.Gallery: return GalleryInterior.Make();
                 case InteriorKind.Restaurant: return RestaurantInterior.Make(floor);
                 case InteriorKind.DriveThru: return DriveInterior.Make();
+                case InteriorKind.FuelShop: return FuelInterior.Make(floor);
                 default: return BankInterior.Make();
             }
         }
 
-        public static int Floors(InteriorKind room) { return room == InteriorKind.Mall ? MallInterior.Floors : (room == InteriorKind.Hospital ? HospitalPlan.Floors : (room == InteriorKind.Changing ? 2 : (room == InteriorKind.Restaurant ? RestaurantInterior.Variants : 1))); }          // the two changing rooms count as floors
+        public static int Floors(InteriorKind room) { return room == InteriorKind.Mall ? MallInterior.Floors : (room == InteriorKind.Hospital ? HospitalPlan.Floors : (room == InteriorKind.Changing ? 2 : (room == InteriorKind.Restaurant ? RestaurantInterior.Variants : (room == InteriorKind.FuelShop ? FuelInterior.Variants : 1)))); }          // the two changing rooms count as floors
 
         /// <summary>The things of a plan that make up one example of a piece: the first of its kind and, with it, whatever of its other numbers is close and in line with it (the back of this seat, not of the one beside it). Empty when the plan has none.</summary>
         public static List<RoomThing> Example(Interior plan, InteriorPiece p)
@@ -374,6 +376,18 @@ namespace ClaudeTogether
             add(DriveThing.Chair, "chair", "Red chair", "Kırmızı sandalye", new[] { DriveThing.ChairBack });
             add(DriveThing.Bin, "tray-bin", "Bin with trays on top", "Tepsili çöp kutusu", null);
             add(DriveThing.Plant, "plant", "Plant in a pot", "Saksıda bitki", null);
+
+            room = InteriorKind.FuelShop;
+            add(FuelThing.Counter, "till-counter", "Counter with tills", "Kasalı tezgâh", null);
+            add(FuelThing.Shelf, "shelf", "Shelf of packets", "Paket rafı", null);
+            add(FuelThing.Fridge, "drinks-fridge", "Glass-fronted fridge", "Cam kapaklı dolap", null);
+            add(FuelThing.Coffee, "coffee-machine", "Coffee machine", "Kahve makinesi", null);
+            add(FuelThing.CafeBar, "cafe-bar", "Café bar with cakes", "Pastalı kafe tezgâhı", null);
+            add(FuelThing.HotFood, "hot-case", "Hot-food case", "Sıcak yemek dolabı", null);
+            add(FuelThing.Table, "table", "Round table", "Yuvarlak masa", null);
+            add(FuelThing.Chair, "chair", "Café chair", "Kafe sandalyesi", new[] { FuelThing.ChairBack });
+            add(FuelThing.Rack, "snack-rack", "Snack rack", "Atıştırmalık rafı", null);
+            add(FuelThing.Plant, "plant", "Plant in a pot", "Saksıda bitki", null);
 
             room = InteriorKind.Entrance;
             add(HomeThing.Mailboxes, "mailboxes", "Wall of mailboxes", "Posta kutuları", null);
