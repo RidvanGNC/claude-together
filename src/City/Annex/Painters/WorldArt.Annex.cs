@@ -13,19 +13,37 @@ namespace ClaudeTogether
         static int annexZoom = 1;
         static double annexPanX, annexPanY;                  // how far the middle of the view is from the middle of the map (map pixels)
         static Bitmap annexBuf;
+        static AnnexSheet annexSheet = AnnexSheets.All[0];     // the map shown
         static Sprite annexGround;
         static string annexGroundKey = "";
 
         /// <summary>The signs over the four places as they were drawn (picture pixels).</summary>
-        static readonly List<KeyValuePair<Rectangle, AnnexPlace>> annexSigns = new List<KeyValuePair<Rectangle, AnnexPlace>>();
+        static readonly List<KeyValuePair<Rectangle, int>> annexSigns = new List<KeyValuePair<Rectangle, int>>();
 
         public static void ResetAnnexView() { annexZoom = 0; annexPanX = 0; annexPanY = -20; }      // one comes in seeing the whole of it
+
+        /// <summary>The map shown (see AnnexSheets).</summary>
+        public static AnnexSheet AnnexNow { get { return annexSheet; } }
+
+        /// <summary>Shows another map: the ground made for the old one is thrown away and the view starts again.</summary>
+        public static void UseAnnexSheet(string id)
+        {
+            AnnexSheet next = AnnexSheets.Get(id);
+            if (next == annexSheet) return;
+            annexSheet = next;
+            if (annexGround != null) { annexGround.Free(); annexGround = null; }
+            annexGroundKey = "";
+            annexSigns.Clear();
+            ResetAnnexView();
+        }
+
+        static bool AnnexIsMain { get { return annexSheet.Id == "main"; } }
 
         static double AnnexScale { get { return AnnexZooms[annexZoom]; } }
 
         static void ClampAnnex()
         {
-            double mx = AnnexMap.Size * Iso.HW * 0.9, my = AnnexMap.Size * Iso.HH * 0.9;
+            double mx = annexSheet.Size * Iso.HW * 0.9, my = annexSheet.Size * Iso.HH * 0.9;
             annexPanX = Math.Max(-mx, Math.Min(mx, annexPanX));
             annexPanY = Math.Max(-my - 120, Math.Min(my, annexPanY));
         }
@@ -51,20 +69,20 @@ namespace ClaudeTogether
         }
 
         /// <summary>Brings one of the places into the middle of the view, at the ordinary size.</summary>
-        public static void ShowAnnexPlace(AnnexPlace place)
+        public static void ShowAnnexPlace(int place)
         {
             double i, j, h;
-            AnnexMap.Centre(place, out i, out j, out h);
+            annexSheet.PlaceCentre(place, out i, out j, out h);
             annexZoom = 1;
             annexPanX = (i - j) * Iso.HW;
-            annexPanY = (i + j) * Iso.HH - AnnexMap.Size * Iso.HH - h * 0.4;
+            annexPanY = (i + j) * Iso.HH - annexSheet.Size * Iso.HH - h * 0.4;
             ClampAnnex();
         }
 
         /// <summary>The place whose sign is under a point of the picture, or -1.</summary>
         public static int AnnexSignAt(Point at)
         {
-            foreach (KeyValuePair<Rectangle, AnnexPlace> s in annexSigns) if (s.Key.Contains(at)) return (int)s.Value;
+            foreach (KeyValuePair<Rectangle, int> s in annexSigns) if (s.Key.Contains(at)) return s.Value;
             return -1;
         }
 
@@ -135,7 +153,7 @@ namespace ClaudeTogether
             Rectangle clip = Area.IsEmpty ? FloorArt.Building() : Area;
             double z = AnnexScale;
             int bw = (int)Math.Ceiling(clip.Width / z), bh = (int)Math.Ceiling(clip.Height / z);
-            int ox = (int)Math.Round(bw / 2.0 - annexPanX), oy = (int)Math.Round(bh / 2.0 - AnnexMap.Size * Iso.HH - annexPanY);
+            int ox = (int)Math.Round(bw / 2.0 - annexPanX), oy = (int)Math.Round(bh / 2.0 - annexSheet.Size * Iso.HH - annexPanY);
             double seconds = f.Hour * 3600.0;
             if (annexBuf == null || annexBuf.Width != bw || annexBuf.Height != bh) { if (annexBuf != null) annexBuf.Dispose(); annexBuf = new Bitmap(bw, bh, PixelFormat.Format32bppPArgb); }
             using (Graphics bg = Graphics.FromImage(annexBuf))
@@ -145,21 +163,25 @@ namespace ClaudeTogether
                 Iso g = new Iso(bp, ox, oy);
                 Sprite ground = AnnexGroundSprite();
                 bg.DrawImageUnscaled(ground.Bmp, ox - ground.Ax, oy - ground.Ay);
-                AnnexGroundLive(bp, g, seconds, f);
+                if (AnnexIsMain) AnnexGroundLive(bp, g, seconds, f);
                 List<Item> items = new List<Item>();
-                foreach (AnnexThing t in AnnexMap.Things)
+                if (AnnexIsMain)
                 {
-                    if (t.Kind < 20) SquareThing(items, g, t, seconds, f);
-                    else if (t.Kind < 40) StationThing(items, g, t, seconds, f);
-                    else if (t.Kind < 60) WorksThing(items, g, t, seconds, f);
-                    else BaseThing(items, g, t, seconds, f);
+                    foreach (AnnexThing t in AnnexMap.Things)
+                    {
+                        if (t.Kind < 20) SquareThing(items, g, t, seconds, f);
+                        else if (t.Kind < 40) StationThing(items, g, t, seconds, f);
+                        else if (t.Kind < 60) WorksThing(items, g, t, seconds, f);
+                        else BaseThing(items, g, t, seconds, f);
+                    }
+                    SquareLife(items, g, seconds, f);
+                    StationLife(items, g, seconds, f);
+                    WorksLife(items, g, seconds, f);
+                    BaseLife(items, g, seconds, f);
+                    AnnexTraffic(items, g, seconds, f);
+                    AnnexWalkers(items, g, seconds, f);
                 }
-                SquareLife(items, g, seconds, f);
-                StationLife(items, g, seconds, f);
-                WorksLife(items, g, seconds, f);
-                BaseLife(items, g, seconds, f);
-                AnnexTraffic(items, g, seconds, f);
-                AnnexWalkers(items, g, seconds, f);
+                else AnnexSheetItems(items, g, seconds, f);
                 AnnexWoods(items, g);
                 sortIn.Clear();
                 foreach (Item it in items) sortIn.Add(it);
@@ -179,18 +201,18 @@ namespace ClaudeTogether
         static void AnnexSigns(Px p, AnimFrame f, Rectangle clip, int ox, int oy, double z)
         {
             annexSigns.Clear();
-            foreach (AnnexPlace place in (AnnexPlace[])Enum.GetValues(typeof(AnnexPlace)))
+            for (int place = 0; place < annexSheet.PlaceCount; place++)
             {
                 double i, j, h;
-                AnnexMap.Centre(place, out i, out j, out h);
+                annexSheet.PlaceCentre(place, out i, out j, out h);
                 int x = clip.X + (int)Math.Round((ox + (i - j) * Iso.HW) * z), y = clip.Y + (int)Math.Round((oy + (i + j) * Iso.HH - h) * z);
-                string text = Loc.T(AnnexMap.Name(place));
+                string text = Loc.T(annexSheet.PlaceName(place));
                 int w = PixelFont.Width(text) + 11;
                 if (x + w / 2 < clip.X || x - w / 2 > clip.Right || y < clip.Y - 150 || y - 20 > clip.Bottom) continue;
                 y = Math.Max(y, clip.Y + 22);                                      // the sign of a tall place stays in the picture while the place is
                 x = Math.Max(clip.X + w / 2 + 2, Math.Min(clip.Right - w / 2 - 2, x));
-                BubbleOver(p, f, "annex:" + (int)place, text, x, y);
-                annexSigns.Add(new KeyValuePair<Rectangle, AnnexPlace>(new Rectangle(x - w / 2, y - 19, w, 19), place));
+                BubbleOver(p, f, "annex:" + place, text, x, y);
+                annexSigns.Add(new KeyValuePair<Rectangle, int>(new Rectangle(x - w / 2, y - 19, w, 19), place));
             }
         }
 
@@ -221,11 +243,12 @@ namespace ClaudeTogether
         // trees beyond the edge of the map, so that it does not end in bare grass
         static void AnnexWoods(List<Item> items, Iso g)
         {
-            for (int a = -AnnexMap.Margin; a < AnnexMap.Size + AnnexMap.Margin; a++)
-                for (int b = -AnnexMap.Margin; b < AnnexMap.Size + AnnexMap.Margin; b++)
+            int size = annexSheet.Size, margin = annexSheet.Margin;
+            for (int a = -margin; a < size + margin; a++)
+                for (int b = -margin; b < size + margin; b++)
                 {
-                    if (a >= 0 && b >= 0 && a < AnnexMap.Size && b < AnnexMap.Size) continue;
-                    if (AnnexMap.OnRoad(a + 0.5, b + 0.5) || City.Hash(a, b, 517) % 3 == 0) continue;
+                    if (a >= 0 && b >= 0 && a < size && b < size) continue;
+                    if (annexSheet.OnRoad(a + 0.5, b + 0.5) || City.Hash(a, b, 517) % 3 == 0) continue;
                     double i = a + 0.3 + (City.Hash(a, b, 518) % 40) / 100.0, j = b + 0.3 + (City.Hash(a, b, 519) % 40) / 100.0;
                     int kind = City.Hash(a, b, 520) % 5 < 2 ? 1 : 0, seed = City.Hash(a, b, 521) % 3;
                     Sprite s = GetSprite("tr:" + kind + ":" + seed, delegate { return MakeTree(kind, seed); }, true);
@@ -238,10 +261,10 @@ namespace ClaudeTogether
 
         static Sprite AnnexGroundSprite()
         {
-            string key = cacheStep + ":" + Pal.Level.ToString("0.00");
+            string key = annexSheet.Id + ":" + cacheStep + ":" + Pal.Level.ToString("0.00");
             if (annexGround != null && annexGroundKey == key) return annexGround;
             if (annexGround != null) annexGround.Free();
-            int lo = -AnnexMap.Margin, hi = AnnexMap.Size + AnnexMap.Margin;
+            int lo = -annexSheet.Margin, hi = annexSheet.Size + annexSheet.Margin;
             Iso g; Graphics gr; Px px;
             Sprite s = NewSprite((lo - hi) * Iso.HW - 4, lo * 2 * Iso.HH - 4, (hi - lo) * Iso.HW + 4, hi * 2 * Iso.HH + 4, out g, out gr, out px);
             g.Ox = s.Ax; g.Oy = s.Ay;
@@ -251,7 +274,8 @@ namespace ClaudeTogether
                     int j = sum - i;
                     if (j >= lo && j < hi) AnnexTile(g, px, i, j);
                 }
-            AnnexMarks(g, px);
+            AnnexRoadMarks(g, px);
+            if (AnnexIsMain) AnnexMarks(g, px);
             FinishSprite(s, gr, px);
             annexGround = s; annexGroundKey = key;
             return s;
@@ -259,7 +283,7 @@ namespace ClaudeTogether
 
         static void AnnexTile(Iso g, Px p, int i, int j)
         {
-            AnnexGround kind = AnnexMap.GroundAt(i, j);
+            AnnexGround kind = annexSheet.GroundAt(i, j);
             Ramp ramp = Ramp.Grass; int tone = 2, speck = 1, specks = 7;
             switch (kind)
             {
@@ -291,36 +315,47 @@ namespace ClaudeTogether
         }
 
         // what is painted on the ground: the lines of the roads and their crossings, the kerbs, the landing place, the edges of the pad
-        static void AnnexMarks(Iso g, Px p)
+        // the lines of the two crossing roads of the map shown: the dashes, the zebra stripes and the kerbs
+        static void AnnexRoadMarks(Iso g, Px p)
         {
-            int white = Pal.C(Ramp.White, 2), yellow = Pal.C(Ramp.Yellow, 2), kerb = Pal.C(Ramp.Concrete, 3);
-            double lo = -AnnexMap.Margin, hi = AnnexMap.Size + AnnexMap.Margin, mid = (AnnexMap.RoadA + AnnexMap.RoadB) / 2;
+            int white = Pal.C(Ramp.White, 2), kerb = Pal.C(Ramp.Concrete, 3);
+            double a0 = annexSheet.RoadA, b0 = annexSheet.RoadB, lo = -annexSheet.Margin, hi = annexSheet.Size + annexSheet.Margin, mid = (a0 + b0) / 2;
             Action<double, double, double, double, int> flat = delegate(double i0, double j0, double i1, double j1, int rgb)
             {
                 g.Poly(rgb, g.Pt(i0, j0, 0), g.Pt(i1, j0, 0), g.Pt(i1, j1, 0), g.Pt(i0, j1, 0));
             };
             for (double a = lo; a < hi; a += 1)
             {
-                if (a > AnnexMap.RoadA - 2.4 && a < AnnexMap.RoadB + 1.4) continue;
+                if (a > a0 - 2.4 && a < b0 + 1.4) continue;
                 flat(a + 0.15, mid - 0.03, a + 0.65, mid + 0.03, white);
                 flat(mid - 0.03, a + 0.15, mid + 0.03, a + 0.65, white);
             }
             // zebra stripes on the four ways into the crossing
-            for (double s = AnnexMap.RoadA + 0.12; s < AnnexMap.RoadB - 0.1; s += 0.34)
+            for (double s = a0 + 0.12; s < b0 - 0.1; s += 0.34)
             {
-                flat(AnnexMap.RoadA - 0.85, s, AnnexMap.RoadA - 0.15, s + 0.17, white);
-                flat(AnnexMap.RoadB + 0.15, s, AnnexMap.RoadB + 0.85, s + 0.17, white);
-                flat(s, AnnexMap.RoadA - 0.85, s + 0.17, AnnexMap.RoadA - 0.15, white);
-                flat(s, AnnexMap.RoadB + 0.15, s + 0.17, AnnexMap.RoadB + 0.85, white);
+                flat(a0 - 0.85, s, a0 - 0.15, s + 0.17, white);
+                flat(b0 + 0.15, s, b0 + 0.85, s + 0.17, white);
+                flat(s, a0 - 0.85, s + 0.17, a0 - 0.15, white);
+                flat(s, b0 + 0.15, s + 0.17, b0 + 0.85, white);
             }
-            foreach (double edge in new[] { AnnexMap.RoadA, AnnexMap.RoadB })
+            foreach (double edge in new[] { a0, b0 })
             {
-                foreach (double[] span in new[] { new[] { lo, AnnexMap.RoadA }, new[] { AnnexMap.RoadB, hi } })
+                foreach (double[] span in new[] { new[] { lo, a0 }, new[] { b0, hi } })
                 {
                     Point a = g.Pt(span[0], edge, 0), b = g.Pt(span[1], edge, 0), c = g.Pt(edge, span[0], 0), d = g.Pt(edge, span[1], 0);
                     g.Line(a.X, a.Y, b.X, b.Y, kerb, 1); g.Line(c.X, c.Y, d.X, d.Y, kerb, 1);
                 }
             }
+        }
+
+        // what is painted on the ground of the first map: the edges of the pad, the landing place, the bays
+        static void AnnexMarks(Iso g, Px p)
+        {
+            int white = Pal.C(Ramp.White, 2), yellow = Pal.C(Ramp.Yellow, 2);
+            Action<double, double, double, double, int> flat = delegate(double i0, double j0, double i1, double j1, int rgb)
+            {
+                g.Poly(rgb, g.Pt(i0, j0, 0), g.Pt(i1, j0, 0), g.Pt(i1, j1, 0), g.Pt(i0, j1, 0));
+            };
             // the pad: a yellow line round it and the dark lips of the flame trench
             Action<double, double, double, double, int> frame = delegate(double i0, double j0, double i1, double j1, int rgb)
             {

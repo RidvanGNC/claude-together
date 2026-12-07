@@ -29,7 +29,7 @@ Yeni yerler tek haritaya sığmaz (liman, hayvanat bahçesi, siteler, otogar bü
 
 Her haritanın boyutu kendi araştırma fazında belirlenir (şehir 9'luk bloklarla büyür; ek haritalar sınırlıdır, 44 x 44'ten 96 x 96'ya kadar).
 
-## Faz 0 – Altyapı: harita merkezi, iç mekândan harita'ya dönüş, bina planı (S)
+## Faz 0 – Altyapı: harita merkezi, iç mekândan harita'ya dönüş, bina planı (S) (yapıldı)
 
 Araştırma: çok parçalı izometrik haritaların bölge (district) olarak yönetimi; büyük sprite'ların parça parça üretimi; uzun (yüksek) yapıların sıralama sorunları.
 
@@ -41,6 +41,16 @@ Araştırma: çok parçalı izometrik haritaların bölge (district) olarak yön
 - Hız ölçüm aracı (`tools/dev/*perf*.ps1`) yeni haritaları da kapsar.
 
 Kabul: merkez açılır, mevcut harita değişmeden çalışır, iç mekândan çıkış aynı yere döner, testler yeşil.
+
+**Yapılanlar:**
+
+- `AnnexSheet`/`AnnexSheets` (mantık): harita kimliği, adı, boyutu, kesişen iki yol, işaretli yerler, zemin, şeyler. `MainSheet` mevcut harita (dört yer), `LivingSheet` 64 x 64'lük "Yaşam" haritasının zemini ve yolları (üstü sonraki fazlarda dolacak). Çizici gösterilen haritaya göre çalışır (`WorldArt.AnnexNow`, `UseAnnexSheet`); ilk haritanın kendine özel çizimleri yalnız onda; yeni haritaların çizimi `WorldArt.AnnexSheetItems`'ta tek bir `case`.
+- Merkez: sokaktaki *Yeni yerler* düğmesi haritaların listesini açar; haritada başlıkta *Haritalar* ve *Şehre dön* düğmeleri var; haritadan haritaya fade ile geçilir.
+- İç mekândan çıkış: bir haritadan girilen bina kapatılınca aynı haritaya ve aynı görünüme dönülür (`roomFrom`); sokaktan girilen yine sokağa döner.
+- `BuildingPlan`: katlar, odalar, pencereler (balkonlu olanı da), kapılar; `Validate()` dış duvarda olmayan pencereyi, çakışan odaları, birbirine değmeyen odalar arasındaki kapıyı, penceresiz salon/mutfak/yatak odasını reddeder; `Block(kat)` örnek apartman. Faz 2 ve 9 bunun üstüne kurulur.
+- `Brands`: 12 uydurma marka (akaryakıt, yemek, kahve, banka, teknoloji, otel, medya, enerji, gemi, araba, otobüs); her ad 2026-12-07'de internette arandı, en yakın adlar notta (Kalyra, Orvane Oil, Burgalo, Brewmoor, Valdoris Bank, Quenvex Systems, Elmora Grand, Vexlo Media, Solvane Energy, Marnova Lines, Kestrion Motors, Tavro Tur). Daha önce denenip gerçek bir şirketle çakıştığı için bırakılanlar: Quorix (Quorix Digital var), Dravek (Drako Motors'a çok yakın), Zenvault (ZenthVault var). Arama sonuçlarından birinde yapay zekâya hitap eden bir talimat vardı; yok sayıldı.
+- Testler `tests/SheetTests.cs` (18 kontrol): haritalar, plan kuralları (6 reddetme durumu), markalar. `tools/dev/sheets.ps1`: liste, harita değiştirme, haritadan binaya girip dönme, süre ölçümü. `tools/dev/annex.ps1` listeye uyarlandı.
+- Hız: ilk harita 12,8 ms/resim (eskisi gibi), boş "Yaşam" haritası 7,3 ms/resim.
 
 ## Faz 1 – Duygu baloncukları (emote) ve konuşma (M)
 

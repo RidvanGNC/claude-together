@@ -167,7 +167,8 @@ namespace ClaudeTogether
             m.Sub = hud.Sub; m.Status = hud.Status; m.Busy = hud.Busy; m.RunText = hud.RunText; m.ViewText = hud.ViewText; m.DecorateText = hud.DecorateText;
             m.ShowView = hud.ShowView;
             if (level == 2) { m.ShowBack = true; m.BackText = Loc.T("Back to the office"); m.ShowEdit = fadePhase == 0; m.CityEditing = cedit != null; m.EditText = cedit != null ? Loc.T("Done") : Loc.T("Edit city"); m.ShowPlaces = cedit == null; m.PlacesText = Loc.T("New places"); }
-            if (level == 3 || level == 4) { m.ShowBack = true; m.BackText = Loc.T("Back to the city"); }
+            if (level == 3) { m.ShowBack = true; m.BackText = roomFrom == 4 ? Loc.T("Back to the map") : Loc.T("Back to the city"); }
+            if (level == 4) { m.ShowBack = true; m.BackText = Loc.T("Back to the city"); m.ShowMaps = AnnexSheets.All.Count > 1; m.MapsText = Loc.T("Maps"); }
             return FloorHud.Buttons(m, editing, geo, compact);
         }
 

@@ -11,6 +11,7 @@ namespace ClaudeTogether
     partial class FloorView : Control
     {
         InteriorKind roomKind;
+        int roomFrom = 2;                                                         // where one came into the building from: the street (2) or a map of the new places (4)
         int roomVariant;                                                          // which building of the kind
         InteriorLife room;                                                        // the room being shown (level 3)
         readonly Dictionary<string, InteriorLife> rooms = new Dictionary<string, InteriorLife>();
@@ -83,7 +84,8 @@ namespace ClaudeTogether
         /// <summary>Goes into a building from the street: the picture goes dark and comes back inside.</summary>
         public void EnterRoom(string which)
         {
-            if (fadePhase != 0 || (level != 2 && level != 3) || cedit != null) return;      // from the street, or through a door from another room
+            if (fadePhase != 0 || (level != 2 && level != 3 && level != 4) || cedit != null) return;      // from the street or a map, or through a door from another room
+            if (level != 3) roomFrom = level;
             ChooseRoom(which);
             fadeTarget = 3;
             fadePhase = 1;
@@ -94,7 +96,7 @@ namespace ClaudeTogether
         public void LeaveRoom()
         {
             if (fadePhase != 0 || level != 3) return;
-            fadeTarget = 2;
+            fadeTarget = roomFrom;
             fadePhase = 1;
             fadeT = 0;
         }
@@ -182,9 +184,9 @@ namespace ClaudeTogether
         }
 
         // where a door of a room leads
-        static string PortalName(RoomPortal portal)
+        string PortalName(RoomPortal portal)
         {
-            if (portal == null || portal.Street) return Loc.T("Back to the city");
+            if (portal == null || portal.Street) return roomFrom == 4 ? Loc.T("Back to the map") : Loc.T("Back to the city");
             if (portal.To == InteriorKind.Mall) return FloorName(portal.Variant);
             if (portal.To == InteriorKind.Changing) return Loc.T("To the changing room");
             if (portal.To == InteriorKind.Gym) return Loc.T("Back to the hall");

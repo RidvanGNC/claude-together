@@ -37,9 +37,11 @@ Shot 'city'
 $r = Button 'places'
 Check ($r -ne $null) "the street has the button of the new places"
 Click ($r.X + [int]($r.Width / 2)) ($r.Y + [int]($r.Height / 2))
+$menu = $vt.GetField('menu', $bf).GetValue($v)          # with more than one map the button lists them: the first line is the head, the second the map of the landmarks
+$menu[1].Run.Invoke()
 $v.Simulate(1.5)
 Check $v.AtNewPlaces "the button leads there"
-Check ((Button 'places') -eq $null -and (Button 'back') -ne $null) "there the header only offers the way back"
+Check ((Button 'places') -eq $null -and (Button 'back') -ne $null -and (Button 'maps') -ne $null) "there the header offers the list of maps and the way back"
 Shot 'there'
 $pic = $vt.GetMethod('Picture').Invoke($v, $null); $w = $pic.Width; $h = $pic.Height; $pic.Dispose()
 $cx = [int]($w / 2); $cy = [int]($h / 2)

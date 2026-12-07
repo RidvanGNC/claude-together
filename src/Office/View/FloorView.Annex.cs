@@ -13,14 +13,39 @@ namespace ClaudeTogether
         /// <summary>True while the map of new places is shown.</summary>
         public bool AtNewPlaces { get { return level == 4; } }
 
-        /// <summary>Goes from the street to the map of new places: the picture goes dark and comes back there.</summary>
+        string pendingSheet;                       // the map the picture is going dark for
+
+        /// <summary>Goes from the street to the maps of new places: with one map straight there, with more the list of them opens.</summary>
         public void EnterNewPlaces()
         {
             if (fadePhase != 0 || level != 2 || cedit != null) return;
+            if (AnnexSheets.All.Count > 1) { ShowMapMenu(); return; }
+            EnterSheet(AnnexSheets.All[0].Id);
+        }
+
+        /// <summary>Goes to a map of the new places, from the street or from another map: the picture goes dark and comes back there.</summary>
+        public void EnterSheet(string id)
+        {
+            if (fadePhase != 0 || (level != 2 && level != 4) || cedit != null) return;
+            if (level == 4 && id == WorldArt.AnnexNow.Id) return;
+            pendingSheet = id;
             fadeTarget = 4;
             fadePhase = 1;
             fadeT = 0;
             CloseCardQuietly();
+        }
+
+        /// <summary>The list of the maps as a pixel menu: the one shown is ticked.</summary>
+        void ShowMapMenu()
+        {
+            List<MenuEntry> list = new List<MenuEntry>();
+            list.Add(MenuEntry.Head(Loc.T("Maps")));
+            foreach (AnnexSheet s in AnnexSheets.All)
+            {
+                string id = s.Id;
+                list.Add(MenuEntry.Toggle(Loc.T(s.Title), level == 4 && WorldArt.AnnexNow.Id == id, delegate { EnterSheet(id); }));
+            }
+            ShowMenu(list);
         }
 
         /// <summary>Goes back into the city, where one came from.</summary>
@@ -34,10 +59,15 @@ namespace ClaudeTogether
         }
 
         /// <summary>Shows the map of new places at once (for tests and screenshots).</summary>
-        public void ShowNewPlaces()
+        public void ShowNewPlaces() { ShowSheet(AnnexSheets.All[0].Id); }
+
+        /// <summary>Shows one map of the new places at once (for tests and screenshots).</summary>
+        public void ShowSheet(string id)
         {
-            if (level != 2) SetFloor(2);
+            if (level != 2 && level != 4) SetFloor(2);
+            pendingSheet = id;
             SetFloor(4);
+            pendingSheet = null;
         }
 
         void ComposeAnnex()
@@ -99,7 +129,7 @@ namespace ClaudeTogether
             if (fadePhase != 0) return;
             int place = WorldArt.AnnexSignAt(at);
             if (place < 0) return;
-            WorldArt.ShowAnnexPlace((AnnexPlace)place);
+            WorldArt.ShowAnnexPlace(place);
             Compose();
             Invalidate();
         }

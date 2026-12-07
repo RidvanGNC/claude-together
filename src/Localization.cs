@@ -385,7 +385,7 @@ namespace ClaudeTogether
             { "{0}: on the way ({1})", "{0}: yolda ({1})" },
             { "Go outside", "Dışarı çık" },
             { "Go inside", "İçeri gir" }, { "Back to the city", "Şehre dön" }, { "Bank", "Banka" },
-            { "New places", "Yeni yerler" }, { "Look closer", "Yakından bak" }, { "Clock tower", "Saat kulesi" }, { "Shuttle station", "Mekik istasyonu" },
+            { "New places", "Yeni yerler" }, { "Maps", "Haritalar" }, { "Landmarks", "Simgeler" }, { "Homes", "Yaşam alanları" }, { "Back to the map", "Haritaya dön" }, { "Look closer", "Yakından bak" }, { "Clock tower", "Saat kulesi" }, { "Shuttle station", "Mekik istasyonu" },
             { "Factories", "Fabrikalar" }, { "Military zone", "Askeri bölge" }, { "BRICK WORKS", "TUĞLA OCAĞI" }, { "MOTOR PARTS", "MOTOR PARÇA" },
             { "BISCUITS", "BİSKÜVİ" }, { "HANGAR", "HANGAR" }, { "HQ", "KARARGAH" },
             { "IGNITION", "ATEŞLEME" }, { "ROLLOUT", "TAŞINIYOR" }, { "PAD A", "RAMPA A" }, { "LIFTOFF", "KALKIŞ" },

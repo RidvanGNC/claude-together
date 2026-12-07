@@ -230,6 +230,7 @@ namespace ClaudeTogether
             {
                 if (hudHover == "back") { if (level == 3) LeaveRoom(); else if (level == 4) LeaveNewPlaces(); else LeaveWorld(); return; }
                 if (hudHover == "places") { EnterNewPlaces(); return; }
+                if (hudHover == "maps") { ShowMapMenu(); return; }
                 if (hudHover == "cityedit") { ToggleCityEdit(); return; }
                 if (HudAction != null) HudAction(hudHover);
                 return;
