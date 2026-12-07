@@ -16,6 +16,8 @@ static class PortTests
         Quay(Check);
         Ships(Check);
         Boats(Check);
+        Cranes(Check);
+        Yard(Check);
     }
 
     static void Quay(Action<bool, string> Check)
@@ -121,5 +123,136 @@ static class PortTests
         Check(never == "" && went[2], "port: two tugs push the ship and draw off; the pilot's boat comes and goes" + never);
         Check(meet == "", "port: the tugs and the pilot meet nothing" + meet);
         Check(jump == "", "port: they come from beyond the map, go there, and never jump" + jump);
+    }
+
+    // how many containers lane k has: aboard its bay, in its stack, and on the way between them
+    static int LaneCount(double t, int k)
+    {
+        int n = 0;
+        for (int index = 0; index < PortYard.ShipRows * PortYard.ShipTiers; index++) if (PortYard.ShipHas(t, 2 * k, index)) n++;
+        for (int row = 0; row < PortYard.Rows; row++) n += PortYard.YardHeight(t, k, row);
+        if (PortYard.Crane(k, t).Loaded) n++;
+        if (PortYard.Shuttle(k, t).Loaded) n++;
+        if (PortYard.YardCrane(k, t).Loaded) n++;
+        return n;
+    }
+
+    static bool Near(double a, double b) { return Math.Abs(a - b) < 0.25; }
+
+    static void Cranes(Action<bool, string> Check)
+    {
+        string count = "", jump = "", through = "", hand = "", boom = "", leg = "";
+        int moves = 0, whole = LaneCount(0, 0);
+        const double dt = 0.05;
+        for (int k = 0; k < PortYard.Lanes; k++)
+        {
+            Hoist crane = PortYard.Crane(k, 0), yard = PortYard.YardCrane(k, 0);
+            Carrier car = PortYard.Shuttle(k, 0);
+            int expect = LaneCount(0, k);
+            for (double t = dt; t < 4 * PortShow.Period; t += dt)
+            {
+                Hoist c = PortYard.Crane(k, t), y = PortYard.YardCrane(k, t);
+                Carrier a = PortYard.Shuttle(k, t);
+                string at = " lane " + k + " t " + N(t % PortShow.Period);
+                if (LaneCount(t, k) != expect && count == "") count = at + ": " + LaneCount(t, k) + " not " + expect;
+                if ((Math.Abs(c.I - crane.I) > 0.4 || Math.Abs(c.Z - crane.Z) > 5 || Math.Abs(y.I - yard.I) > 0.4 || Math.Abs(y.Z - yard.Z) > 5 || Math.Abs(a.I - car.I) > 0.3) && jump == "") jump = at;
+                // nothing that is carried or lowered goes into what stands
+                for (int row = 0; row < PortYard.ShipRows; row++)
+                {
+                    if (Math.Abs(c.I - PortYard.ShipRowI(row)) >= PortYard.BoxWide - 0.001) continue;
+                    int height = 0;
+                    for (int tier = 0; tier < PortYard.ShipTiers; tier++) if (PortYard.ShipHas(t, 2 * k, tier * PortYard.ShipRows + row)) height = tier + 1;
+                    double bottom = c.Loaded ? c.Z : c.Z + PortYard.Tier - 1, top = height == 0 ? PortYard.ShipDeck : PortYard.ShipDeck + height * PortYard.Tier - 1;
+                    if (bottom < top - 0.5 && through == "") through = at + " the great crane in row " + row + ", " + N(bottom) + " below " + N(top);
+                }
+                for (int row = 0; row < PortYard.Rows; row++)
+                {
+                    if (Math.Abs(y.I - PortYard.YardRowI(row)) >= PortYard.BoxWide - 0.001) continue;
+                    double bottom = y.Loaded ? y.Z : y.Z + PortYard.Tier - 1, top = PortYard.YardHeight(t, k, row) * PortYard.Tier - 1;
+                    if (bottom < top - 0.5 && through == "") through = at + " the yard crane in row " + row + ", " + N(bottom) + " below " + N(top);
+                }
+                if (c.I < PortYard.LandI - 0.01 && c.Z < PortYard.ShipTravel - 0.5 && c.I > SeaSheet.PortI0 - 0.3 && through == "") through = at + " lowers onto the edge of the quay";
+                // a container changes hands only where both are
+                if (c.Loaded != crane.Loaded)
+                {
+                    bool onCarrier = Near(c.I, PortYard.LandI) && Near(a.I, PortYard.LandI) && Math.Abs(c.Z - PortYard.Deck) < 4;
+                    bool onShip = c.I < SeaSheet.PortI0 && c.Z < PortYard.ShipTravel - 20;
+                    if (!onCarrier && !onShip && hand == "") hand = at + " crane at " + N(c.I) + "," + N(c.Z) + " carrier " + N(a.I);
+                    if (onCarrier && c.Loaded == a.Loaded && hand == "") hand = at + " crane and carrier both " + c.Loaded;
+                    moves++;
+                }
+                if (y.Loaded != yard.Loaded)
+                {
+                    bool onCarrier = Near(y.I, PortYard.TransferI) && Near(a.I, PortYard.TransferI) && Math.Abs(y.Z - PortYard.Deck) < 4;
+                    bool onStack = y.I > PortYard.TransferI + 0.5;
+                    if (!onCarrier && !onStack && hand == "") hand = at + " yard crane at " + N(y.I) + "," + N(y.Z) + " carrier " + N(a.I);
+                    if (onCarrier && y.Loaded == a.Loaded && hand == "") hand = at + " yard crane and carrier both " + y.Loaded;
+                }
+                if ((c.I < PortYard.WaterRailI || c.Loaded) && PortYard.BoomDown(t) < 0.999 && boom == "") boom = at + " works with the boom at " + N(PortYard.BoomDown(t));
+                crane = c; yard = y; car = a;
+            }
+        }
+        Check(whole > 20 && count == "", "port: a container is always in exactly one place: ship, crane, carrier, yard crane or stack" + count);
+        Check(jump == "", "port: cranes and carriers move without jumps" + jump);
+        Check(through == "", "port: nothing carried goes through a stack, on board or ashore" + through);
+        Check(hand == "", "port: a container changes hands only where both are" + hand);
+        Check(boom == "" && moves >= 3 * 2 * 2 * 6, "port: the booms are down while the cranes work; each takes six off and puts six back (" + moves + " changes)" + boom);
+        // the lanes keep to themselves and the legs leave room for what passes
+        for (int k = 0; k < PortYard.Lanes; k++)
+        {
+            double cj = PortYard.LaneJ(k);
+            if (PortYard.BoxDeep / 2 + 0.15 > 2.3 - 0.15 && leg == "") leg = " legs";
+            if (k > 0 && cj - PortYard.LaneJ(k - 1) < 2 * 2.45 && leg == "") leg = " lanes " + N(cj);
+        }
+        SeaSheet sheet = (SeaSheet)AnnexSheets.Get("sea");
+        foreach (AnnexThing t in sheet.Things)
+        {
+            if (!t.Solid) continue;
+            for (int k = 0; k < PortYard.Lanes; k++)
+            {
+                double cj = PortYard.LaneJ(k);
+                // the ground the carrier and the stack take, and the feet of the cranes
+                if (t.I1 > PortYard.LandI - 0.5 && t.I0 < PortYard.YardEastI && t.J1 > cj - 1.9 && t.J0 < cj + 1.9 && leg == "") leg = " " + t.Kind + " in lane " + k;
+                foreach (double i in new[] { PortYard.WaterRailI, PortYard.LandRailI, PortYard.YardWestI, PortYard.YardEastI })
+                    foreach (double j in new[] { cj - 2.3, cj + 2.3 })
+                        if (t.I0 < i + 0.13 && t.I1 > i - 0.13 && t.J0 < j + 0.14 && t.J1 > j - 0.14 && leg == "") leg = " " + t.Kind + " under a leg of lane " + k;
+            }
+        }
+        Check(leg == "", "port: the crane lanes are clear of each other and of everything that stands" + leg);
+    }
+
+    static void Yard(Action<bool, string> Check)
+    {
+        SeaSheet sheet = (SeaSheet)AnnexSheets.Get("sea");
+        string jump = "", count = "", solid = "", hand = "";
+        const double dt = 0.05;
+        Lifter m = PortYard.Straddle(0), r = PortYard.Stacker(0);
+        int places = 0;
+        for (double t = dt; t < 1200; t += dt)
+        {
+            Lifter a = PortYard.Straddle(t), b = PortYard.Stacker(t);
+            string at = " t " + N(t);
+            if ((Math.Abs(a.At - m.At) > 0.3 || Math.Abs(a.Z - m.Z) > 2 || Math.Abs(b.At - r.At) > 0.3 || Math.Abs(b.Z - r.Z) > 2) && jump == "") jump = at;
+            int stand = 0;
+            for (int s = 0; s < PortYard.StraddleSpot.Length; s++) if (PortYard.StraddleGround(t, s) >= 0) stand++;
+            if (stand + (a.Loaded ? 1 : 0) != 2 && count == "") count = at + " straddle carrier: " + stand;
+            places = (PortYard.StackerOnStack(t) ? 1 : 0) + (PortYard.StackerOnGround(t) ? 1 : 0) + (b.Loaded ? 1 : 0);
+            if (places != 1 && count == "") count = at + " reach stacker: " + places;
+            if (a.Loaded != m.Loaded && (a.Z > 1 || Math.Abs(a.At - PortYard.StraddleSpot[0]) > 0.01 && Math.Abs(a.At - PortYard.StraddleSpot[1]) > 0.01 && Math.Abs(a.At - PortYard.StraddleSpot[2]) > 0.01) && hand == "") hand = at + " straddle at " + N(a.At);
+            if (b.Loaded != r.Loaded && !(Near(b.At, PortYard.StackerAtGround) && b.Z < 1) && !(Near(b.At, PortYard.StackerAtStack) && Math.Abs(b.Z - PortYard.Tier) < 1) && hand == "") hand = at + " stacker at " + N(b.At) + "," + N(b.Z);
+            // the machines stay clear of everything that stands
+            foreach (AnnexThing thing in sheet.Things)
+            {
+                if (!thing.Solid) continue;
+                if (thing.I0 < PortYard.StraddleI + 0.8 && thing.I1 > PortYard.StraddleI - 0.8 && thing.J0 < a.At + 2.2 && thing.J1 > a.At - 2.2 && solid == "") solid = at + " straddle carrier in " + thing.Kind;
+                if (thing.I0 < b.At + 1.4 && thing.I1 > b.At - 1.0 && thing.J0 < PortYard.StackerJ + 0.75 && thing.J1 > PortYard.StackerJ - 0.75 && solid == "") solid = at + " reach stacker in " + thing.Kind;
+                double ci = b.At - PortYard.StackerReach;
+                if (b.Z < PortYard.Tier * 3 && thing.I0 < ci + 0.36 && thing.I1 > ci - 0.36 && thing.J0 < PortYard.StackerJ + 1.7 && thing.J1 > PortYard.StackerJ - 1.7 && solid == "") solid = at + " the stacker's box in " + thing.Kind;
+            }
+            m = a; r = b;
+        }
+        Check(jump == "", "port: the straddle carrier and the reach stacker move without jumps" + jump);
+        Check(count == "" && hand == "", "port: their containers are never lost or doubled, and change only on the ground or the stack" + count + hand);
+        Check(solid == "", "port: they drive clear of the stacks and masts" + solid);
     }
 }

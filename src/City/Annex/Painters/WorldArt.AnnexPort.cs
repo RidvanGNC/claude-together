@@ -14,7 +14,7 @@ namespace ClaudeTogether
 
         static void PortMarks(Iso g, Px p)
         {
-            double i0 = SeaSheet.PortI0, i1 = SeaSheet.PortI1, j0 = SeaSheet.PortJ0, j1 = SeaSheet.PortJ1, q = SeaSheet.Quay;
+            double i0 = SeaSheet.PortI0, i1 = SeaSheet.PortI1, j1 = SeaSheet.PortJ1, q = SeaSheet.Quay;
             int wall = Pal.C(Ramp.Concrete, 1), joint = Pal.C(Ramp.Concrete, 0), coping = Pal.C(Ramp.Concrete, 3), yellow = Pal.C(Ramp.Yellow, 2), dark = Pal.C(Ramp.Dark, 1);
             // the two sides one can see
             g.Poly(wall, g.Pt(i0, j1, 0), g.Pt(i1, j1, 0), g.Pt(i1, j1, -10), g.Pt(i0, j1, -10));
@@ -24,15 +24,25 @@ namespace ClaudeTogether
             g.Poly(coping, g.Pt(i0, j1 - 0.3, 0), g.Pt(i1, j1 - 0.3, 0), g.Pt(i1, j1, 0), g.Pt(i0, j1, 0));
             // the side the ships lie against: yellow and black along its edge
             for (double j = q; j < j1; j += 1.0) g.Poly(((int)j & 1) == 0 ? yellow : dark, g.Pt(i0, j, 0), g.Pt(i0 + 0.22, j, 0), g.Pt(i0 + 0.22, Math.Min(j1, j + 1), 0), g.Pt(i0, Math.Min(j1, j + 1), 0));
-            // the rails the great cranes will run on, and the lanes for what drives under them
-            foreach (double i in new[] { i0 + 1.0, i0 + 6.0 })
+            // the rails the great cranes stand on, and the guideways of the carriers
+            foreach (double i in new[] { PortYard.WaterRailI, PortYard.LandRailI })
             {
                 g.Line(g.X(i, q + 1), g.Y(i, q + 1, 0), g.X(i, j1 - 1), g.Y(i, j1 - 1, 0), Pal.C(Ramp.Steel, 1), 1);
                 g.Line(g.X(i + 0.18, q + 1), g.Y(i + 0.18, q + 1, 0), g.X(i + 0.18, j1 - 1), g.Y(i + 0.18, j1 - 1, 0), Pal.C(Ramp.Steel, 3), 1);
             }
-            foreach (double i in new[] { i0 + 7.2, i0 + 9.4, i0 + 11.6 })
-                for (double j = j0 + 1; j < j1 - 1; j += 1.6) g.Line(g.X(i, j), g.Y(i, j, 0), g.X(i, j + 0.8), g.Y(i, j + 0.8, 0), Pal.C(Ramp.White, 2), 1);
-            g.Line(g.X(i0 + 12.8, j0 + 0.5), g.Y(i0 + 12.8, j0 + 0.5, 0), g.X(i0 + 12.8, j1 - 0.5), g.Y(i0 + 12.8, j1 - 0.5, 0), yellow, 1);
+            for (int k = 0; k < PortYard.Lanes; k++)
+                foreach (double side in new[] { -1.95, 1.95 })
+                {
+                    double v = PortYard.LaneJ(k) + side;
+                    g.Line(g.X(PortYard.LandI - 0.6, v), g.Y(PortYard.LandI - 0.6, v, 0), g.X(PortYard.TransferI + 0.6, v), g.Y(PortYard.TransferI + 0.6, v, 0), yellow, 1);
+                    for (double i = PortYard.LandI + 0.4; i < PortYard.TransferI; i += 1.4) g.Poly(Pal.C(Ramp.White, 2), g.Pt(i, v - 0.06, 0), g.Pt(i + 0.14, v - 0.06, 0), g.Pt(i + 0.14, v + 0.06, 0), g.Pt(i, v + 0.06, 0));
+                }
+            // the row of the straddle carrier and its three places
+            foreach (double i in new[] { PortYard.StraddleI - 0.85, PortYard.StraddleI + 0.85 })
+                g.Line(g.X(i, q + 2), g.Y(i, q + 2, 0), g.X(i, j1 - 2), g.Y(i, j1 - 2, 0), Pal.C(Ramp.White, 2), 1);
+            foreach (double v in PortYard.StraddleSpot)
+                foreach (double end in new[] { v - PortYard.BoxDeep / 2 - 0.2, v + PortYard.BoxDeep / 2 + 0.2 })
+                    g.Line(g.X(PortYard.StraddleI - 0.5, end), g.Y(PortYard.StraddleI - 0.5, end, 0), g.X(PortYard.StraddleI + 0.5, end), g.Y(PortYard.StraddleI + 0.5, end, 0), yellow, 1);
         }
 
         // ---------- the wakes ----------
@@ -82,6 +92,13 @@ namespace ClaudeTogether
             string night = Pal.Night ? "n" : "d";
             switch (t.Kind)
             {
+                case AnnexKind.ContainerStack:
+                    {
+                        int seed = t.Seed;
+                        double wide = t.I1 - t.I0;
+                        items.Add(Standing(g, ItemKind.Prop, t, AnnexSprite("stack" + seed + ":" + wide, delegate { return MakeStack(seed, wide); }), null));
+                        return true;
+                    }
                 case AnnexKind.FloodMast:
                     items.Add(Standing(g, ItemKind.Prop, t, AnnexSprite("floodmast" + night, delegate { return MakeFloodMast(); }), delegate(Px q)
                     {
@@ -119,6 +136,7 @@ namespace ClaudeTogether
 
         static void PortItems(List<Item> items, Iso g, double seconds, AnimFrame f)
         {
+            YardItems(items, g, seconds);
             Ship s = PortShow.At(seconds);
             if (s.Visible) ShipItem(items, g, s, seconds);
             for (int k = 0; k < PortShow.Tugs; k++)
@@ -138,33 +156,62 @@ namespace ClaudeTogether
         }
 
         static readonly Ramp[] lineRamps = { Ramp.Blue, Ramp.Red, Ramp.Green, Ramp.Orange };
+        const int ShipBays = 5;
+        static double ShipBayV(int bay) { return 96 + bay * 90; }
 
         static void ShipItem(List<Item> items, Iso g, Ship s, double seconds)
         {
             string night = Pal.Night ? "n" : "d";
             int kind = s.Kind, line = s.Line;
             bool open = kind == PortShow.Bulk && s.Working;
-            Sprite hull = AnnexSprite("ship" + kind + line + (open ? "o" : "c") + night, delegate { return MakeShip(kind, line, open); });
+            Sprite hull = AnnexSprite("ship" + kind + line + (open ? "o" : "c") + night, delegate { return MakeShip(kind, line, open, false); });
+            Sprite house = AnnexSprite("shiphouse" + line + night, delegate { return MakeShip(kind, line, false, true); });
             double i0 = s.I - PortShow.Beam / 2, j0 = s.J - PortShow.Long / 2;
             int x = g.X(i0, j0), y = g.Y(i0, j0, 0);
-            long visit = PortShow.Current(seconds);
-            // the containers on deck, bay by bay from the bow
-            List<Sprite> bays = new List<Sprite>();
-            List<Point> at = new List<Point>();
-            if (kind == PortShow.Container)
+            // the containers on deck, bay by bay from the bow, a column for each row
+            bool boxes = kind == PortShow.Container;
+            Sprite[] columns = new Sprite[ShipBays * PortYard.ShipRows];
+            if (boxes)
                 for (int b = 0; b < ShipBays; b++)
-                {
-                    int bay = b, count = ShipCount(seconds, b), seed = (int)(visit % 997) * 31 + b * 7;
-                    bays.Add(AnnexSprite("bay" + line + ":" + seed + ":" + count + night, delegate { return MakeBay(line, seed, count); }));
-                    double bi = i0 + 0.5, bj = j0 + ShipBayV(bay) / 24.0;
-                    at.Add(new Point(g.X(bi, bj), g.Y(bi, bj, 32)));
-                }
+                    for (int row = 0; row < PortYard.ShipRows; row++)
+                    {
+                        int[] code = { -1, -1, -1 };
+                        for (int tier = 0; tier < PortYard.ShipTiers; tier++)
+                        {
+                            int index = tier * PortYard.ShipRows + row;
+                            if (PortYard.ShipHas(seconds, b, index)) code[tier] = PortYard.ShipColour(seconds, b, index);
+                        }
+                        columns[b * PortYard.ShipRows + row] = ColumnSprite(code[0], code[1], code[2]);
+                    }
+            // what the great cranes hold over the deck
+            Hoist[] hoists = new Hoist[PortYard.Lanes];
+            for (int k = 0; k < PortYard.Lanes; k++) hoists[k] = PortYard.Crane(k, seconds);
+            const int deckTop = PortYard.ShipDeck + PortYard.ShipTiers * PortYard.Tier;
             Ship ship = s;
             items.Add(Mk(ItemKind.Building, new Box3(i0, i0 + PortShow.Beam, j0, j0 + PortShow.Long, 0, 124), x - hull.Ax - 40, y - hull.Ay - 10, x - hull.Ax + hull.Bmp.Width + 60, y - hull.Ay + hull.Bmp.Height + 20, delegate(Px q)
             {
                 Stamp(q, hull, x, y);
-                for (int b = 0; b < bays.Count; b++) Stamp(q, bays[b], at[b].X, at[b].Y);
                 Iso qg = new Iso(q, g.Ox, g.Oy);
+                if (boxes)
+                    for (int b = 0; b < ShipBays; b++)
+                    {
+                        // a moored ship lies exactly at the berth; while it moves the cranes hold nothing over it
+                        double bj = ship.J - PortShow.Long / 2 + 4 + 3.75 * b + 0.02, bi = ship.I - PortShow.BerthI;
+                        int k = b / 2;
+                        bool low = b % 2 == 0 && ship.Moored && hoists[k].I < HoistOnShip && hoists[k].Z < deckTop;
+                        bool drawn = false;
+                        for (int row = 0; row < PortYard.ShipRows; row++)
+                        {
+                            double ci = PortYard.ShipRowI(row) + bi;
+                            if (low && !drawn && ci > hoists[k].I + 0.05) { DrawHoist(q, qg, hoists[k], PortYard.LaneJ(k), PortYard.BoomZ - 4); drawn = true; }
+                            StampColumn(q, qg, columns[b * PortYard.ShipRows + row], ci, bj, PortYard.ShipDeck);
+                        }
+                        if (low && !drawn) DrawHoist(q, qg, hoists[k], PortYard.LaneJ(k), PortYard.BoomZ - 4);
+                    }
+                if (boxes && ship.Moored)
+                    for (int k = 0; k < PortYard.Lanes; k++)
+                        if (hoists[k].I < HoistOnShip && hoists[k].Z >= deckTop) DrawHoist(q, qg, hoists[k], PortYard.LaneJ(k), PortYard.BoomZ - 4);
+                Stamp(q, house, x, y);
                 if (ship.Ropes > 0)
                     foreach (double v in new[] { 2.2, 8.0, PortShow.Long - 6.0, PortShow.Long - 1.4 })
                     {
@@ -194,52 +241,8 @@ namespace ClaudeTogether
             }
         }
 
-        const int ShipBays = 5;
-        static double ShipBayV(int bay) { return 96 + bay * 90; }
-
-        /// <summary>How many containers (of 24) stand in a bay of the ship that is in.</summary>
-        static int ShipCount(double seconds, int bay) { return 24; }
-
-        // one bay of containers: eight across, up to three high
-        static Sprite MakeBay(int line, int seed, int count)
-        {
-            const double wide = 6.0, deep = 3.6;                       // tiles
-            const int tall = 18;
-            Sprite sp = new Sprite();
-            int width = (int)((wide + deep) * Iso.HW) + 4, height = (int)((wide + deep) * Iso.HH) + 3 * tall + 6;
-            sp.Bmp = new Bitmap(width, height, PixelFormat.Format32bppPArgb);
-            sp.Ax = (int)(deep * Iso.HW) + 2; sp.Ay = 3 * tall + 3;
-            using (Graphics gr = Graphics.FromImage(sp.Bmp))
-            using (Px p = new Px(gr))
-            {
-                Iso g = new Iso(p, sp.Ax, sp.Ay);
-                for (int tier = 0; tier < 3; tier++)
-                    for (int row = 0; row < 8; row++)
-                    {
-                        if (tier * 8 + row >= count) continue;
-                        int h = City.Hash(seed, tier * 8 + row, 9971);
-                        Ramp r = h % 2 == 0 ? lineRamps[line] : (Ramp)lineRampsMixed[(h / 2) % lineRampsMixed.Length];
-                        Container(g, row * 0.75 + 0.02, 0.02, tier * tall, 0.72, deep - 0.08, tall - 1, r);
-                    }
-            }
-            sp.Step = cacheStep;
-            return sp;
-        }
-
-        static readonly int[] lineRampsMixed = { (int)Ramp.Blue, (int)Ramp.Red, (int)Ramp.Green, (int)Ramp.Orange, (int)Ramp.Slate, (int)Ramp.Terra, (int)Ramp.Cream, (int)Ramp.Sea };
-
-        // a steel box with its ribs and the doors at its near end
-        static void Container(Iso g, double i, double j, double z, double w, double d, int h, Ramp r)
-        {
-            g.Box(i, j, z, w, d, h, Pal.C(r, 2), Pal.C(r, 1), Pal.C(r, 3));
-            int rib = Pal.C(r, 0);
-            for (double b = 0.3; b < d - 0.15; b += 0.3) g.Line(g.X(i + w, j + b), g.Y(i + w, j + b, z + 2), g.X(i + w, j + b), g.Y(i + w, j + b, z + h - 2), rib, 1);
-            g.Line(g.X(i + w / 2, j + d), g.Y(i + w / 2, j + d, z + 1), g.X(i + w / 2, j + d), g.Y(i + w / 2, j + d, z + h - 1), rib, 1);
-            g.Line(g.X(i, j + d), g.Y(i, j + d, z), g.X(i + w, j + d), g.Y(i + w, j + d, z), rib, 1);
-            g.Line(g.X(i + w, j + d), g.Y(i + w, j + d, z), g.X(i + w, j), g.Y(i + w, j, z), rib, 1);
-        }
-
-        static Sprite MakeShip(int kind, int line, bool open)
+        // the hull and the deck, or (part) the house with its funnel and boats
+        static Sprite MakeShip(int kind, int line, bool open, bool part)
         {
             double w = PortShow.Beam * 24, d = PortShow.Long * 24;
             RayScene s = new RayScene();
@@ -260,78 +263,85 @@ namespace ClaudeTogether
                 }
                 s.Hull(m, flat);
             };
-            hull(keel, 0, 9, 3);
-            hull(body, 9, 28, 0);
-            hull(white, 28, 29, 0);
-            hull(deck, 29, 32, 4);
-            // the forecastle with its winches and mast
-            s.Hull(body, w / 2, 4, 30, w - 36, 42, 30, w - 6, 92, 30, 6, 92, 30, 36, 42, 30, w / 2, 4, 42, w - 36, 42, 42, w - 6, 92, 42, 6, 92, 42, 36, 42, 42);
-            s.Box(steelDark, w / 2 - 26, w / 2 - 12, 56, 70, 42, 50); s.Box(steelDark, w / 2 + 12, w / 2 + 26, 56, 70, 42, 50);
-            s.Box(steel, w / 2 - 1.4, w / 2 + 1.4, 44, 47, 42, 78);
-            s.Box(steel, w / 2 - 12, w / 2 + 12, 44.6, 46.4, 66, 68);
-            s.Sphere(RMat.Lamp(Pal.Night ? Pal.NeonWhite : 0xE0E0E0), w / 2, 45.5, 80, 2.4);
-            // what is on the main deck
-            if (kind == PortShow.Container)
+            if (!part)
             {
-                for (int b = 0; b <= ShipBays; b++) { double v = ShipBayV(b) - 3; s.Box(steelDark, 8, w - 8, v - 0.6, v + 1.2, 32, 34); }
-            }
-            else if (kind == PortShow.Bulk)
-            {
-                for (int b = 0; b < 5; b++)
+                hull(keel, 0, 9, 3);
+                hull(body, 9, 28, 0);
+                hull(white, 28, 29, 0);
+                hull(deck, 29, 32, 4);
+                // the forecastle with its winches and mast
+                s.Hull(body, w / 2, 4, 30, w - 36, 42, 30, w - 6, 92, 30, 6, 92, 30, 36, 42, 30, w / 2, 4, 42, w - 36, 42, 42, w - 6, 92, 42, 6, 92, 42, 36, 42, 42);
+                s.Box(steelDark, w / 2 - 26, w / 2 - 12, 56, 70, 42, 50); s.Box(steelDark, w / 2 + 12, w / 2 + 26, 56, 70, 42, 50);
+                s.Box(steel, w / 2 - 1.4, w / 2 + 1.4, 44, 47, 42, 78);
+                s.Box(steel, w / 2 - 12, w / 2 + 12, 44.6, 46.4, 66, 68);
+                s.Sphere(RMat.Lamp(Pal.Night ? Pal.NeonWhite : 0xE0E0E0), w / 2, 45.5, 80, 2.4);
+                // what is on the main deck
+                if (kind == PortShow.Container)
                 {
-                    double v0 = 100 + b * 90, v1 = v0 + 74;
-                    s.Box(steelDark, 30, w - 30, v0, v1, 32, 40);
-                    if (open)
+                    for (int b = 0; b <= ShipBays; b++) { double v = ShipBayV(b) - 3; s.Box(steelDark, 8, w - 8, v - 0.6, v + 1.2, 32, 34); }
+                }
+                else if (kind == PortShow.Bulk)
+                {
+                    for (int b = 0; b < 5; b++)
                     {
-                        s.Box(dark, 36, w - 36, v0 + 6, v1 - 6, 40, 40.6);
-                        s.Hull(RMat.Of(b % 2 == 0 ? Ramp.Terra : Ramp.Sand, 1), 44, v0 + 12, 40, w - 44, v0 + 12, 40, 44, v1 - 12, 40, w - 44, v1 - 12, 40, w / 2, (v0 + v1) / 2 - 8, 52, w / 2, (v0 + v1) / 2 + 8, 52);
-                        s.Box(band, 8, 26, v0 + 2, v1 - 2, 32, 46);                          // the cover, slid to one side
-                    }
-                    else
-                    {
-                        s.Box(band, 32, w - 32, v0 + 2, v1 - 2, 40, 45);
-                        for (double v = v0 + 18; v < v1 - 8; v += 18) s.Box(steel, 32, w - 32, v, v + 1.4, 45, 46);
+                        double v0 = 100 + b * 90, v1 = v0 + 74;
+                        s.Box(steelDark, 30, w - 30, v0, v1, 32, 40);
+                        if (open)
+                        {
+                            s.Box(dark, 36, w - 36, v0 + 6, v1 - 6, 40, 40.6);
+                            s.Hull(RMat.Of(b % 2 == 0 ? Ramp.Terra : Ramp.Sand, 1), 44, v0 + 12, 40, w - 44, v0 + 12, 40, 44, v1 - 12, 40, w - 44, v1 - 12, 40, w / 2, (v0 + v1) / 2 - 8, 52, w / 2, (v0 + v1) / 2 + 8, 52);
+                            s.Box(band, 8, 26, v0 + 2, v1 - 2, 32, 46);                          // the cover, slid to one side
+                        }
+                        else
+                        {
+                            s.Box(band, 32, w - 32, v0 + 2, v1 - 2, 40, 45);
+                            for (double v = v0 + 18; v < v1 - 8; v += 18) s.Box(steel, 32, w - 32, v, v + 1.4, 45, 46);
+                        }
                     }
                 }
+                else
+                {
+                    foreach (double u in new[] { w / 2 - 20, w / 2, w / 2 + 20 }) { s.Frustum(steel, 'v', u, 40, 100, 430, 3.4, 3.4, 8); for (double v = 120; v < 520; v += 50) s.Box(steelDark, u - 2, u + 2, v, v + 4, 32, 38); }
+                    for (int b = 0; b < 4; b++) foreach (double u in new[] { 36.0, w - 36 }) { double v = 150 + b * 105; s.Sphere(RMat.Of(Ramp.Cream, 2), u, v, 30, 18, 32); s.Box(whiteShade, u - 4, u + 4, v - 4, v + 4, 46, 51); }
+                    s.Box(RMat.Of(Ramp.Yellow, 2), w / 2 - 10, w - 6, 386, 402, 36, 40);                     // the manifold the arm couples to
+                    for (double v = 388; v < 400; v += 6) s.Frustum(steelDark, 'u', v, 40, w - 8, 8, 2.6, 2.6, 8);
+                    s.Box(steel, w / 2 - 6, w / 2 + 6, 120, 540, 44, 45.4);                                  // the walkway over the pipes
+                }
+                // the rail along the side towards the quay
+                for (double v = 116; v < d - 40; v += 20) s.Box(steel, w - 3.4, w - 2.2, v, v + 1.4, 32, 41);
+                s.Box(steel, w - 3.4, w - 2.4, 112, d - 40, 40, 41.2);
             }
-            else
-            {
-                foreach (double u in new[] { w / 2 - 20, w / 2, w / 2 + 20 }) { s.Frustum(steel, 'v', u, 40, 100, 430, 3.4, 3.4, 8); for (double v = 120; v < 520; v += 50) s.Box(steelDark, u - 2, u + 2, v, v + 4, 32, 38); }
-                for (int b = 0; b < 4; b++) foreach (double u in new[] { 36.0, w - 36 }) { double v = 150 + b * 105; s.Sphere(RMat.Of(Ramp.Cream, 2), u, v, 30, 18, 32); s.Box(whiteShade, u - 4, u + 4, v - 4, v + 4, 46, 51); }
-                s.Box(RMat.Of(Ramp.Yellow, 2), w / 2 - 10, w - 6, 386, 402, 36, 40);                     // the manifold the arm couples to
-                for (double v = 388; v < 400; v += 6) s.Frustum(steelDark, 'u', v, 40, w - 8, 8, 2.6, 2.6, 8);
-                s.Box(steel, w / 2 - 6, w / 2 + 6, 120, 540, 44, 45.4);                                  // the walkway over the pipes
-            }
-            // the rail along the side towards the quay
-            for (double v = 116; v < d - 40; v += 20) s.Box(steel, w - 3.4, w - 2.2, v, v + 1.4, 32, 41);
-            s.Box(steel, w - 3.4, w - 2.4, 112, d - 40, 40, 41.2);
             // the house aft: four floors, the bridge on top with its wings, the funnel behind
             double a0 = 566, a1 = 632;
-            s.Box(white, 32, w - 32, a0, a1, 32, 100);
-            for (int floor = 0; floor < 4; floor++)
+            if (part)
             {
-                double z = 38 + floor * 15;
-                s.Box(whiteShade, 28, w - 28, a0 - 2, a1 + 3, z + 10, z + 12);
-                for (double u = 40; u < w - 46; u += 15) s.Box(lit, u, u + 8, a1, a1 + 1.4, z, z + 7);
-                for (double v = a0 + 8; v < a1 - 8; v += 14) s.Box(lit, w - 32.4, w - 30.8, v, v + 7, z, z + 7);
+                s.Box(white, 32, w - 32, a0, a1, 32, 100);
+                for (int floor = 0; floor < 4; floor++)
+                {
+                    double z = 38 + floor * 15;
+                    s.Box(whiteShade, 28, w - 28, a0 - 2, a1 + 3, z + 10, z + 12);
+                    for (double u = 40; u < w - 46; u += 15) s.Box(lit, u, u + 8, a1, a1 + 1.4, z, z + 7);
+                    for (double v = a0 + 8; v < a1 - 8; v += 14) s.Box(lit, w - 32.4, w - 30.8, v, v + 7, z, z + 7);
+                }
+                s.Box(white, 8, w - 8, a0 + 6, a1 - 8, 100, 103);
+                s.Box(dark, 20, w - 20, a0 + 10, a1 - 14, 103, 112);
+                s.Box(lit, 22, w - 22, a1 - 14.6, a1 - 13, 104.4, 110.6);
+                s.Box(lit, w - 20.6, w - 19, a0 + 12, a1 - 18, 104.4, 110.6);
+                for (double u = 34; u < w - 26; u += 14) s.Box(white, u, u + 1.6, a1 - 14.8, a1 - 12.6, 103, 112);
+                s.Box(white, 16, w - 16, a0 + 6, a1 - 10, 112, 115);
+                s.Box(steel, w / 2 - 1.4, w / 2 + 1.4, a0 + 20, a0 + 23, 115, 140);
+                s.Box(steel, w / 2 - 16, w / 2 + 16, a0 + 20.6, a0 + 22.4, 128, 130);
+                s.Box(whiteShade, w / 2 - 9, w / 2 + 9, a0 + 19, a0 + 24, 136, 139);
+                s.Sphere(RMat.Lamp(Pal.NeonRed), 10, a1 - 16, 106, 2.4); s.Sphere(RMat.Lamp(Pal.NeonGreen), w - 10, a1 - 16, 106, 2.4);
+                s.Box(white, w / 2 - 24, w / 2 + 24, 640, 664, 32, 72);
+                s.Box(band, w / 2 - 22, w / 2 + 22, 642, 662, 72, 104);
+                s.Box(white, w / 2 - 22.6, w / 2 + 22.6, 641.4, 662.6, 86, 92);
+                s.Box(dark, w / 2 - 20, w / 2 + 20, 644, 660, 104, 120);
+                // lifeboats beside the house
+                foreach (double z in new[] { 52.0, 82.0 }) s.Hull(RMat.Of(Ramp.Orange, 2), w - 30, a0 + 8, z, w - 16, a0 + 16, z, w - 16, a0 + 44, z, w - 30, a0 + 52, z, w - 34, a0 + 16, z, w - 34, a0 + 44, z, w - 23, a0 + 18, z - 8, w - 23, a0 + 42, z - 8);
             }
-            s.Box(white, 8, w - 8, a0 + 6, a1 - 8, 100, 103);
-            s.Box(dark, 20, w - 20, a0 + 10, a1 - 14, 103, 112);
-            s.Box(lit, 22, w - 22, a1 - 14.6, a1 - 13, 104.4, 110.6);
-            s.Box(lit, w - 20.6, w - 19, a0 + 12, a1 - 18, 104.4, 110.6);
-            for (double u = 34; u < w - 26; u += 14) s.Box(white, u, u + 1.6, a1 - 14.8, a1 - 12.6, 103, 112);
-            s.Box(white, 16, w - 16, a0 + 6, a1 - 10, 112, 115);
-            s.Box(steel, w / 2 - 1.4, w / 2 + 1.4, a0 + 20, a0 + 23, 115, 140);
-            s.Box(steel, w / 2 - 16, w / 2 + 16, a0 + 20.6, a0 + 22.4, 128, 130);
-            s.Box(whiteShade, w / 2 - 9, w / 2 + 9, a0 + 19, a0 + 24, 136, 139);
-            s.Sphere(RMat.Lamp(Pal.NeonRed), 10, a1 - 16, 106, 2.4); s.Sphere(RMat.Lamp(Pal.NeonGreen), w - 10, a1 - 16, 106, 2.4);
-            s.Box(white, w / 2 - 24, w / 2 + 24, 640, 664, 32, 72);
-            s.Box(band, w / 2 - 22, w / 2 + 22, 642, 662, 72, 104);
-            s.Box(white, w / 2 - 22.6, w / 2 + 22.6, 641.4, 662.6, 86, 92);
-            s.Box(dark, w / 2 - 20, w / 2 + 20, 644, 660, 104, 120);
-            // lifeboats beside the house
-            foreach (double z in new[] { 52.0, 82.0 }) s.Hull(RMat.Of(Ramp.Orange, 2), w - 30, a0 + 8, z, w - 16, a0 + 16, z, w - 16, a0 + 44, z, w - 30, a0 + 52, z, w - 34, a0 + 16, z, w - 34, a0 + 44, z, w - 23, a0 + 18, z - 8, w - 23, a0 + 42, z - 8);
             Sprite sp = s.Render(true);
+            if (part) return sp;
             Brand brand = Brands.Find(PortShow.Line[line]);
             string name = brand.Name.ToUpperInvariant();
             FaceText(sp, name, w, 440 + PixelFont.Width(name), 26, 0xF4F1E6, 2, true);
