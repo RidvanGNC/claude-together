@@ -35,7 +35,6 @@ namespace ClaudeTogether
             for (double i = 53; i < 94; i += 6.5) Spot(AnnexKind.Lamp, i, 45.4, 0.4, 44, 0);
             foreach (double i in new[] { 53.0, 66.0, 81.0, 93.4 }) Spot(AnnexKind.Tree, i, 44.8, 0.8, 40, 0);
             for (double i = 53.4; i < 60; i += 2.2) Spot(AnnexKind.FlowerBed, i, 26.8, 1.6, 8, (int)i);
-            Trees(53, 3, 93, 22, 4, 2, -1);
             Place("Aurelle", 59.5, 36, 80);
             Place("Hanabe", 74, 36, 70);
             Place("Sofra", 88, 38, 60);

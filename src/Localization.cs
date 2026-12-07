@@ -375,6 +375,8 @@ namespace ClaudeTogether
             { "DRIVE-THRU", "ARABAYA SERVİS" },
             { "Station shop", "İstasyon dükkânı" },
             { "CAR WASH", "OTO YIKAMA" },
+            { "Tower district", "Gökdelenler" },
+            { "Company towers", "Şirket kuleleri" },
             { "SIMIT", "SİMİT" },
             { "FISH", "BALIK EKMEK" },
             { "GRILL", "IZGARA" },

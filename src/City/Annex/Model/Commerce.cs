@@ -98,7 +98,7 @@ namespace ClaudeTogether
         }
 
         // later phases add the other quarters here (restaurants, the drive-through, fuel stations, great buildings)
-        void BuildMore() { FoodStreet(); DriveStreet(); FuelStations(); }
+        void BuildMore() { FoodStreet(); DriveStreet(); FuelStations(); TowerDistrict(); }
 
         // ---------- the shopping street (north west): the barber's shop, the car gallery ----------
 
@@ -118,7 +118,6 @@ namespace ClaudeTogether
             foreach (double i in new[] { 10.0, 19.6 }) Spot(AnnexKind.Bench, i, 45.2, 1.2, 14, 3);
             foreach (double i in new[] { 3.5, 5.7, 21.0 }) Spot(AnnexKind.Tree, i, 44.6, 0.8, 40, 0);
             for (double i = 2.6; i < 7.5; i += 2.2) Spot(AnnexKind.FlowerBed, i, 41.0, 1.6, 8, (int)i);
-            Trees(3, 3, 45, 22, 4, 1, -1);
             Place("Barber", 13, 40, 70);
             Place("Car gallery", 33, 33, 100);
         }
@@ -174,6 +173,7 @@ namespace ClaudeTogether
             Walk(l, Way(10, 24.8, 40, 24.8), 2, 0.4, Casting.Anybody, 9501, 8, 20);               // the path behind the shops
             FoodWalkers(l);
             DriveWalkers(l);
+            TowerWalkers(l);
             return l;
         }
 

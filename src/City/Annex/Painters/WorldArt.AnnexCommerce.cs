@@ -66,6 +66,7 @@ namespace ClaudeTogether
             if (FoodItem(items, g, t, seconds, f)) return;
             if (DriveItem(items, g, t, seconds, f)) return;
             if (FuelItem(items, g, t, seconds, f)) return;
+            if (TowerItem(items, g, t, seconds, f)) return;
         }
 
         // what moves besides the road cars and the walkers
