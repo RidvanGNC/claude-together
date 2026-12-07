@@ -74,7 +74,7 @@ namespace ClaudeTogether
             KBox(b, RMat.Of(look.Front), 0, closed, 0, CupDeep, lo, hi);
             KBox(b, RMat.Of(look.Front, 1), -0.4, closed + 0.4, 0, CupDeep + 0.4, hi, hi + 1);          // the cornice
             KitchenPen pen = new KitchenPen(b.S);
-            int t = pen.Tone(FaceFront);
+            int t = pen.Tone(KitchenFaceFront);
             for (int n = 0; n < doors - (openEnd ? 1 : 0); n++)
             {
                 double a0 = Math.Round(n * each), a1 = Math.Round((n + 1) * each);
@@ -86,20 +86,20 @@ namespace ClaudeTogether
                     if (look.Door != DoorGroove)                     // the handle near the lower edge
                     {
                         double ha = leftHinge ? a1 - 2 : a0 + 2;
-                        pen.Fill(FaceFront, CupDeep, ha, ha + 1, lo + 2, lo + 5, KitchenGrip(look.Handle, look.Front, 0));
-                        pen.Fill(FaceFront, CupDeep, ha, ha + 1, lo + 1, lo + 2, KitchenGrip(look.Handle, look.Front, 1));
+                        pen.Fill(KitchenFaceFront, CupDeep, ha, ha + 1, lo + 2, lo + 5, KitchenGrip(look.Handle, look.Front, 0));
+                        pen.Fill(KitchenFaceFront, CupDeep, ha, ha + 1, lo + 1, lo + 2, KitchenGrip(look.Handle, look.Front, 1));
                     }
                     else                                             // pulled at the lower edge: a metal lip with a notch
                     {
-                        pen.Fill(FaceFront, CupDeep, a0 + 1, a1, lo + 1, lo + 2, K(Ramp.Steel, 3));
+                        pen.Fill(KitchenFaceFront, CupDeep, a0 + 1, a1, lo + 1, lo + 2, K(Ramp.Steel, 3));
                         double ha = leftHinge ? a1 - 3 : a0 + 1;
-                        pen.Fill(FaceFront, CupDeep, ha, ha + 2, lo + 1, lo + 3, K(Ramp.Steel, 0));
+                        pen.Fill(KitchenFaceFront, CupDeep, ha, ha + 2, lo + 1, lo + 3, K(Ramp.Steel, 0));
                     }
                     continue;
                 }
                 int what = seed + n;
                 double mid = Math.Round((lo + hi) / 2);
-                pen.Paint(FaceFront, CupDeep, a0, a1, lo, hi, delegate(double a, double z)
+                pen.Paint(KitchenFaceFront, CupDeep, a0, a1, lo, hi, delegate(double a, double z)
                 {
                     if (a < a0 + 1 || z >= hi - 1) return KitchenGap(look.Front, t);
                     if (a < a0 + 2 || a >= a1 - 1 || z >= hi - 2 || z < lo + 2) return K(look.Front, t);          // the frame of the door
@@ -112,11 +112,11 @@ namespace ClaudeTogether
                     if (Math.Floor(a - a0) + Math.Floor(z - lo) == 9) return K(Ramp.Glass, 2);                    // one slanting glint
                     return K(Ramp.Glass, 0);
                 });
-                pen.Fill(FaceFront, CupDeep, leftHinge ? a1 - 2 : a0 + 1, (leftHinge ? a1 - 2 : a0 + 1) + 1, lo + 2, lo + 5, KitchenGrip(look.Handle, look.Front, 0));
+                pen.Fill(KitchenFaceFront, CupDeep, leftHinge ? a1 - 2 : a0 + 1, (leftHinge ? a1 - 2 : a0 + 1) + 1, lo + 2, lo + 5, KitchenGrip(look.Handle, look.Front, 0));
             }
             // under the cupboard: a light rail
-            pen.Fill(FaceFront, CupDeep, 0, closed, lo, lo + 0.9, K(look.Front, t - 1));
-            pen.Paint(FaceRight, closed, 0, CupDeep, lo, hi, delegate(double v, double z) { return v >= CupDeep - 1 ? K(look.Front, pen.Tone(FaceRight) + 1) : -1; });
+            pen.Fill(KitchenFaceFront, CupDeep, 0, closed, lo, lo + 0.9, K(look.Front, t - 1));
+            pen.Paint(KitchenFaceRight, closed, 0, CupDeep, lo, hi, delegate(double v, double z) { return v >= CupDeep - 1 ? K(look.Front, pen.Tone(KitchenFaceRight) + 1) : -1; });
             if (!openEnd) return;
             // the open end: a back, a side, two shelves with cups and jars
             double e0 = closed, e1 = len;
@@ -139,7 +139,7 @@ namespace ClaudeTogether
             const double roof = WallH - 3, deep = 8;
             double lo = Math.Round(z0), hi = Math.Round(z1), mid = len / 2;
             KitchenPen pen = new KitchenPen(b.S);
-            int t = pen.Tone(FaceFront);
+            int t = pen.Tone(KitchenFaceFront);
             Ramp steel = look.Appliance == Ramp.Dark ? Ramp.Dark : Ramp.Steel;
             if (shape == 0)                    // a pyramid of steel with a square chimney
             {
@@ -147,12 +147,12 @@ namespace ClaudeTogether
                 KHull(b, RMat.Of(steel), 0, 0, lo + 2, len, 0, lo + 2, 0, deep, lo + 2, len, deep, lo + 2, mid - 3, 0, hi - 2, mid + 3, 0, hi - 2, mid - 3, 4, hi - 2, mid + 3, 4, hi - 2);
                 KBox(b, RMat.Of(steel), mid - 3, mid + 3, 0, 4, hi - 2, roof);
                 KBox(b, RMat.Of(steel, -1), mid - 3.3, mid + 3.3, 0, 4.3, hi + 5, hi + 6);
-                pen.Paint(FaceFront, deep, 0, len, lo, lo + 2, delegate(double a, double z)
+                pen.Paint(KitchenFaceFront, deep, 0, len, lo, lo + 2, delegate(double a, double z)
                 {
                     if (z >= lo + 1) return K(steel, 3);
                     return a >= mid - 3 && a < mid + 3 && ((int)Math.Floor(a - mid + 3)) % 2 == 0 ? K(Ramp.Dark, 1) : -1;
                 });
-                pen.Fill(FaceFront, 4, mid - 2, mid - 1, hi - 2, roof, K(steel, 3));
+                pen.Fill(KitchenFaceFront, 4, mid - 2, mid - 1, hi - 2, roof, K(steel, 3));
             }
             else if (shape == 1)               // built into a cupboard: the cupboard above, a drawn out steel lip below
             {
@@ -161,10 +161,10 @@ namespace ClaudeTogether
                 KBox(b, RMat.Of(look.Front, 1), -0.4, len + 0.4, 0, CupDeep + 0.4, hi, hi + 1);
                 KitchenLeaf(pen, CupDeep, 0, Math.Round(mid), lo + 3, hi, look, PullNone);
                 KitchenLeaf(pen, CupDeep, Math.Round(mid), len, lo + 3, hi, look, PullNone);
-                pen.Fill(FaceFront, CupDeep, mid - 2, mid - 1, lo + 4, lo + 6, KitchenGrip(look.Handle, look.Front, 0));
-                pen.Fill(FaceFront, CupDeep, mid + 2, mid + 3, lo + 4, lo + 6, KitchenGrip(look.Handle, look.Front, 0));
+                pen.Fill(KitchenFaceFront, CupDeep, mid - 2, mid - 1, lo + 4, lo + 6, KitchenGrip(look.Handle, look.Front, 0));
+                pen.Fill(KitchenFaceFront, CupDeep, mid + 2, mid + 3, lo + 4, lo + 6, KitchenGrip(look.Handle, look.Front, 0));
                 KBox(b, RMat.Of(steel), 0, len, 0, CupDeep + 2.5, lo, lo + 3);
-                pen.Paint(FaceFront, CupDeep + 2.5, 0, len, lo, lo + 3, delegate(double a, double z)
+                pen.Paint(KitchenFaceFront, CupDeep + 2.5, 0, len, lo, lo + 3, delegate(double a, double z)
                 {
                     if (z >= lo + 2) return K(steel, 3);
                     if (z >= lo + 1 && a >= 2 && a < len - 2 && ((int)Math.Floor(a)) % 2 == 0) return K(Ramp.Dark, 2);
@@ -179,7 +179,7 @@ namespace ClaudeTogether
                 KBox(b, RMat.Of(r, 1), mid - 4.6, mid + 4.6, 0, 5.1, hi, hi + 1);
                 KBox(b, RMat.Of(Ramp.Wood), -0.6, len + 0.6, 0, deep + 0.8, lo + 1, lo + 2.8);
                 KBox(b, RMat.Of(r), 0.5, len - 0.5, 0, deep - 0.5, lo, lo + 1);
-                pen.Paint(FaceFront, 4.5, mid - 4, mid + 4, hi + 2, roof - 2, delegate(double a, double z)
+                pen.Paint(KitchenFaceFront, 4.5, mid - 4, mid + 4, hi + 2, roof - 2, delegate(double a, double z)
                 {
                     bool left = a < mid - 3, right = a >= mid + 3, top = z >= roof - 3, bottom = z < hi + 3;
                     if (a < mid - 3.99 || a >= mid + 3) return right ? K(r, t + 1) : -1;
@@ -194,8 +194,8 @@ namespace ClaudeTogether
                 KBox(b, RMat.Of(Ramp.Steel), mid - 2.5, mid + 2.5, 0, 3.5, hi - 2, roof);
                 KHull(b, RMat.Of(Ramp.Dark, 1), 0, 0, lo, len, 0, lo, 0, deep, lo, len, deep, lo, 0, deep, lo + 1.5, len, deep, lo + 1.5, 0, 0, hi, len, 0, hi, 0, 3, hi, len, 3, hi);
                 KBox(b, RMat.Of(Ramp.Steel), -0.2, len + 0.2, deep - 0.5, deep + 0.4, lo, lo + 1.4);
-                pen.Fill(FaceFront, deep + 0.4, mid - 2, mid - 1, lo, lo + 1, K(Ramp.Water, 3));
-                pen.Fill(FaceFront, 3.5, mid - 1.5, mid - 0.5, hi, roof, K(Ramp.Steel, 3));
+                pen.Fill(KitchenFaceFront, deep + 0.4, mid - 2, mid - 1, lo, lo + 1, K(Ramp.Water, 3));
+                pen.Fill(KitchenFaceFront, 3.5, mid - 1.5, mid - 0.5, hi, roof, K(Ramp.Steel, 3));
             }
         }
 
