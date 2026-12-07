@@ -56,6 +56,18 @@ namespace ClaudeTogether
         static readonly Dictionary<string, Sprite> roomShells = new Dictionary<string, Sprite>();
         static string roomLight = "d";
 
+        const int RoomsKept = 8;                                       // whose pictures are held at once (day and night of a room count as two)
+
+        // the pictures of many rooms add up to hundreds of megabytes: when one more room would be too many, all are let go and made again when looked at
+        // (a tenth of a second or two). Only at the start of a picture, when nothing holds a sprite.
+        static void TrimRooms(Interior r)
+        {
+            if (roomShells.Count < RoomsKept || roomShells.ContainsKey(r.Kind.ToString() + r.Variant + roomLight)) return;
+            foreach (Sprite s in roomSprites.Values) if (s != null) s.Free();             // a thing that has no picture of its own is kept as null
+            foreach (Sprite s in roomShells.Values) s.Free();
+            roomSprites.Clear(); roomShells.Clear();
+        }
+
         static Sprite RoomSprite(string key, Func<Sprite> make)
         {
             string k = key + roomLight;
@@ -130,6 +142,7 @@ namespace ClaudeTogether
             {
                 bg.Clear(Color.FromArgb(255, 0x1C, 0x1E, 0x2A));
                 Iso g = new Iso(bp, ox, oy);
+                TrimRooms(r);
                 Sprite shell = RoomShell(r);
                 bg.DrawImageUnscaled(shell.Bmp, ox - shell.Ax, oy - shell.Ay);
                 StyleOf(r).Live(bp, g, life, f);

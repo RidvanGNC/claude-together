@@ -38,7 +38,7 @@ namespace ClaudeTogether
             {
                 if (mall == null)
                 {
-                    mall = new MallBuilding(20268);
+                    mall = new MallBuilding(RoomLives.Seed(kind, 0));
                     mall.Floors[0].WarmUp(150, clockNow.TimeOfDay.TotalHours - 150.0 / 3600);
                 }
                 return mall.Floors[Math.Max(0, Math.Min(MallInterior.Floors - 1, variant))];
@@ -47,7 +47,7 @@ namespace ClaudeTogether
             {
                 if (hospital == null)
                 {
-                    hospital = new HospitalBuilding(20340);
+                    hospital = new HospitalBuilding(RoomLives.Seed(kind, 0));
                     for (double t = 0; t < 150; t += 0.5) hospital.Step(0.5, clockNow.TimeOfDay.TotalHours - 150.0 / 3600 + t / 3600.0);
                 }
                 return hospital.Floors[Math.Max(0, Math.Min(HospitalPlan.Floors - 1, variant))];
@@ -56,33 +56,12 @@ namespace ClaudeTogether
             {
                 if (station == null)
                 {
-                    station = new StationBuilding(20410);
+                    station = new StationBuilding(RoomLives.Seed(kind, 0));
                     for (double t = 0; t < 150; t += 0.25) station.Step(0.25, clockNow.TimeOfDay.TotalHours - 150.0 / 3600 + t / 3600.0);
                 }
                 return station.Floors[Math.Max(0, Math.Min(StationInterior.Floors - 1, variant))];
             }
-            if (kind == InteriorKind.Market) life = new MarketLife(variant, 20261 + variant % 100000);
-            else if (kind == InteriorKind.Library) life = new LibraryLife(20262);
-            else if (kind == InteriorKind.Mosque) life = new MosqueLife(20263);
-            else if (kind == InteriorKind.Police) life = new PoliceLife(20264);
-            else if (kind == InteriorKind.Gym) life = new GymLife(20265);
-            else if (kind == InteriorKind.Lobby) life = new LobbyLife(20266);
-            else if (kind == InteriorKind.Gates) life = new GatesLife(20267);
-            else if (kind == InteriorKind.Home) life = new HomeLife(variant, 20300 + variant);
-            else if (kind == InteriorKind.Entrance) life = new EntranceLife(variant, 20290 + variant);
-            else if (kind == InteriorKind.Garage) life = new GarageLife(variant, 20310 + variant);
-            else if (kind == InteriorKind.Church) life = new ChurchLife(20320);
-            else if (kind == InteriorKind.Museum) life = new MuseumLife(20330);
-            else if (kind == InteriorKind.School) life = new SchoolLife(20350);
-            else if (kind == InteriorKind.Barber) life = new BarberLife(20360);
-            else if (kind == InteriorKind.Gallery) life = new GalleryLife(20370);
-            else if (kind == InteriorKind.Restaurant) life = new RestaurantLife(variant, 20380 + variant);
-            else if (kind == InteriorKind.DriveThru) life = new DriveLife(20390);
-            else if (kind == InteriorKind.FuelShop) life = new FuelLife(variant, 20400 + variant);
-            else if (kind == InteriorKind.CoachHall) life = new CoachHallLife(20420);
-            else if (kind == InteriorKind.Pier) life = new PierLife(20430);
-            else if (kind == InteriorKind.ZooHouse) life = new ZooHouseLife(variant, 20440 + variant);
-            else life = new BankLife(20260);
+            life = RoomLives.Make(kind, variant, RoomLives.Seed(kind, variant));
             TellPrayerTimes(life);
             life.WarmUp(90, clockNow.TimeOfDay.TotalHours - 90.0 / 3600);          // the minute and a half before now, so it ends at the present
             rooms[key] = life;

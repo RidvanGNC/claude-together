@@ -33,6 +33,10 @@ namespace ClaudeTogether
             AnnexSheet next = AnnexSheets.Get(id);
             if (next == annexSheet) return;
             annexSheet = next;
+            // the pictures of the old map are let go, so that many maps do not add up; they are made again when it is shown again
+            List<string> gone = new List<string>();
+            foreach (string key in sprites.Keys) if (key.StartsWith("ax:", StringComparison.Ordinal)) gone.Add(key);
+            foreach (string key in gone) { if (sprites[key] != null) sprites[key].Free(); sprites.Remove(key); }
             if (annexGround != null) { annexGround.Free(); annexGround = null; }
             annexGroundKey = "";
             annexSigns.Clear(); annexEnters.Clear();

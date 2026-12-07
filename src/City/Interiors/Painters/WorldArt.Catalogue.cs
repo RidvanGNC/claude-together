@@ -14,34 +14,12 @@ namespace ClaudeTogether
 
         static InteriorLife PieceLife(InteriorPiece p, int floor)
         {
-            switch (p.Room)
-            {
-                case InteriorKind.Market: return new MarketLife(0, 1);
-                case InteriorKind.Library: return new LibraryLife(1);
-                case InteriorKind.Mosque: return new MosqueLife(1);
-                case InteriorKind.Police: return new PoliceLife(1);
-                case InteriorKind.Lobby: return new LobbyLife(1);
-                case InteriorKind.Gates: return new GatesLife(1);
-                case InteriorKind.Mall: return new MallBuilding(1).Floors[floor];
-                case InteriorKind.Hospital: return new HospitalBuilding(1).Floors[floor];
-                case InteriorKind.School: return new SchoolLife(1);
-                case InteriorKind.Barber: return new BarberLife(1);
-                case InteriorKind.Gallery: return new GalleryLife(1);
-                case InteriorKind.Restaurant: return new RestaurantLife(floor, 1);
-                case InteriorKind.DriveThru: return new DriveLife(1);
-                case InteriorKind.FuelShop: return new FuelLife(floor, 1);
-                case InteriorKind.Station: return new StationBuilding(1).Floors[floor];
-                case InteriorKind.CoachHall: return new CoachHallLife(1);
-                case InteriorKind.Pier: return new PierLife(1);
-                case InteriorKind.ZooHouse: return new ZooHouseLife(floor, 1);
-                case InteriorKind.Changing: return new GymLife(1).Rooms[floor];
-                case InteriorKind.Gym:
-                    GymLife hall = new GymLife(1);
-                    if (p.Kind == GymThing.NetPost)                                         // the net is only there while volleyball is played
-                        for (int k = 0; k < 6000 && !hall.NetUp; k++) hall.Step(0.1, 10);
-                    return hall;
-                default: return new BankLife(1);
-            }
+            // the same room the catalogue reads the sizes from (AssetInteriors.Plan); the garage with the most bays has everything in it
+            InteriorLife life = RoomLives.Make(p.Room, p.Room == InteriorKind.Garage ? 4 : floor, 1);
+            GymLife hall = life as GymLife;
+            if (hall != null && p.Room == InteriorKind.Gym && p.Kind == GymThing.NetPost)              // the net is only there while volleyball is played
+                for (int k = 0; k < 6000 && !hall.NetUp; k++) hall.Step(0.1, 10);
+            return life;
         }
 
         static Bitmap RoomPiecePicture(InteriorPiece p)

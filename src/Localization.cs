@@ -41,6 +41,10 @@ namespace ClaudeTogether
 
         static readonly Dictionary<string, string> Turkish = new Dictionary<string, string>
         {
+            { "PLAZA", "PLAZA" },
+            { "Enter", "Gir" },
+            { "Clock tower, shuttle station, factories and a military zone", "Saat kulesi, mekik istasyonu, fabrikalar ve askerî bölge" },
+            { "Apartment blocks, gated sites with pools, a church and a cemetery", "Apartmanlar, havuzlu siteler, bir kilise ve mezarlık" },
             { "  {0} (folder link)", "  {0} (klasör bağlantısı)" },
             { "  {0} could not be shared and was copied instead (enable Windows Developer Mode and run Distribute again).", "  {0} paylaşılamadı, kopya yapıldı (Windows Geliştirici Modu'nu açıp Dağıt'ı tekrar çalıştırın)." },
             { "  {0}: previous copy set aside as {1}", "  {0}: eski kopya {1} olarak kenara alındı." },

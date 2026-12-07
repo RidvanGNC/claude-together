@@ -291,11 +291,15 @@ Kaynaklar: https://www.ntu.ac.uk/news/articles/2026/12/what-makes-a-good-zoo-enc
 Kaynaklar (bu konuda arama sonuçları zayıftı; yerleşim büyük ölçüde kendi kararımız): https://www.advanced-aquariums.com/?p=1089 , https://mjmurphy.co.nz/ProductsServices/AcrylicTunnels/tabid/304/Default.html (büyük akrilik paneller ve tüneller), https://reptilesmagazine.com/designing-and-building-a-vivarium/ (vitrin düzeni).
 **Sınırlar:** Akvaryumda cam tünel yok (duvar boyu büyük cam var). Evlerde yem saati gösterisi yalnız akvaryumda dalgıçla var; sürüngen ve kuş besleme sahnesi yok. Klinikte muayene masasındaki hayvan sırayla değişir, veteriner onunla ayrı hareket yapmaz. Odalar tek ekrana sığmayabilir (sürükleyerek gezilir). Kafede yiyecek servisi yalnız bardakla gösterilir.
 
-## Faz 21 – Birleştirme, hız ve son kontrol (M)
+## Faz 21 – Birleştirme, hız ve son kontrol (M) (yapıldı; ana şehre taşıma kararı kullanıcıda)
 
 - Bütün haritalar ve ajan hayatı birlikte: hız ölçümü, bellek, açılış süresi, uzun süreli (saat saat) simülasyon testleri, "kimse sıkışıp kalmaz" taraması.
 - Belgeler: AGENTS.md ana bölümleri, depo haritası, README'ler; Türkçe metin denetimi (`missing-turkish.py`).
 - Karar: hangi yerlerin sonradan ana şehre taşınacağı (kullanıcıya).
+
+**Yapılanlar (2026-12-07):** Bütünleme testleri (`tests/FinalTests.cs`, "final:"): şehrin, haritaların ve odaların her kapısı var olan bir odaya açılıyor (63 oda, her oda türüne ulaşılıyor); her oda günün yoğun dilimlerinden takılan, çıkamayan ya da dolup taşan olmadan geçiyor (tam gün ve gece `CT_SOAK=1` ile; bir kez tam çalıştırıldı, geçti); saat sıçrayabiliyor. Tüm yerleri tek oturumda açan ölçüm: `tools/dev/final.ps1`. Bulunan ve düzeltilenler: varlık yöneticisinde daire, apartman girişi, garaj, kilise ve müze mobilyalarının resmi yanlış odadan üretiliyordu (oda kurma tek yere, `RoomLives`, toplandı; 414 mobilyanın hepsi çiziliyor); her yeri gezince bellek 466 MB'a çıkıyordu (oda ve harita çizimlerine sınır, şimdi ~220 MB); birkaç Türkçe metin eksikti. Belgeler: README, AGENTS.md, iç mekân README'si.
+**Ölçümler (geliştirme bilgisayarı):** ofis 2 ms/kare, 95 MB; açılıştan ilk resme ~0,6 sn; haritalar 3–15 ms/kare (ilk resim 0,4–1,7 sn); odalar 2–8 ms/kare (ilk 40–250 ms).
+**Sınırlar:** Ölçümler yalnız bu bilgisayarda; gerçek pencerede uzun süreli (saatlerce açık) kullanım denenmedi. Bellek sınırı yüzünden eski bir odaya ya da haritaya dönünce ilk resim yeniden hazırlanır.
 
 ## Bağımlılıklar ve sıra
 
