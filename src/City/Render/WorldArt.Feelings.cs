@@ -42,6 +42,7 @@ namespace ClaudeTogether
         // the people of the new places: the bubbles are put on the picture over each head
         static void AnnexFeelings(Px p, AnimFrame f, Rectangle clip, int ox, int oy, double z, double seconds)
         {
+            if (annexSheet != null && annexSheet.Id == "church") { annexHeads.Clear(); return; }          // the church and the cemetery keep to calm behaviour: no bubbles
             Feel(annexHeads, seconds, f.Hour, delegate(Head h, CrowdChat.Bubble b)
             {
                 int x = clip.X + (int)Math.Round((ox + (h.I - h.J) * Iso.HW) * z), y = clip.Y + (int)Math.Round((oy + (h.I + h.J) * Iso.HH - 16) * z);

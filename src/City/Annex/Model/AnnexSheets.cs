@@ -114,6 +114,7 @@ namespace ClaudeTogether
             all.Add(new MainSheet());
             all.Add(new LivingSheet());
             all.Add(new SitesSheet());
+            all.Add(new ChurchSheet());
         }
 
         public static IList<AnnexSheet> All { get { return all; } }

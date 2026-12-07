@@ -58,6 +58,7 @@ namespace ClaudeTogether
                 case InteriorKind.Changing: return "Changing room";
                 case InteriorKind.Home: return "Flat";
                 case InteriorKind.Garage: return "Garage";
+                case InteriorKind.Church: return "Church";
                 case InteriorKind.Entrance: return "Entrance";
                 default: return "Bank";
             }

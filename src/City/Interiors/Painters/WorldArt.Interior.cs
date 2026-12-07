@@ -198,7 +198,7 @@ namespace ClaudeTogether
             public virtual void Held(Px p, RoomPerson who, int fx, int fy, Facing face) { if (who.Carry != 0 && !(who.Carry == 3 && who.Walking)) Carried(p, who.Carry, fx, fy, face, who.Style); }
         }
 
-        static readonly RoomStyle bankStyle = new BankStyle(), marketStyle = new MarketStyle(), libraryStyle = new LibraryStyle(), mosqueStyle = new MosqueStyle(), policeStyle = new PoliceStyle(), gymStyle = new GymStyle(), lobbyStyle = new LobbyStyle(), gatesStyle = new GatesStyle(), mallStyle = new MallStyle(), changingStyle = new ChangingStyle(), homeStyle = new HomeStyle(), garageStyle = new GarageStyle();
+        static readonly RoomStyle bankStyle = new BankStyle(), marketStyle = new MarketStyle(), libraryStyle = new LibraryStyle(), mosqueStyle = new MosqueStyle(), policeStyle = new PoliceStyle(), gymStyle = new GymStyle(), lobbyStyle = new LobbyStyle(), gatesStyle = new GatesStyle(), mallStyle = new MallStyle(), changingStyle = new ChangingStyle(), homeStyle = new HomeStyle(), garageStyle = new GarageStyle(), churchStyle = new ChurchStyle();
 
         static RoomStyle StyleOf(Interior r)
         {
@@ -212,6 +212,7 @@ namespace ClaudeTogether
             if (r.Kind == InteriorKind.Changing) return changingStyle;
             if (r.Kind == InteriorKind.Home || r.Kind == InteriorKind.Entrance) return homeStyle;
             if (r.Kind == InteriorKind.Garage) return garageStyle;
+            if (r.Kind == InteriorKind.Church) return churchStyle;
             return r.Kind == InteriorKind.Mosque ? mosqueStyle : bankStyle;
         }
 
@@ -409,7 +410,7 @@ namespace ClaudeTogether
             }
             if (who.Guest != null && !who.Leaving)                  // whose worker this is: its name, in the mosque only a small pointer (the name shows under the mouse)
             {
-                bool quiet = life.Room.Kind == InteriorKind.Mosque;
+                bool quiet = life.Room.Kind == InteriorKind.Mosque || life.Room.Kind == InteriorKind.Church;
                 items.Add(Mk(ItemKind.Glow, box, x - 26, y - 31, x + 26, y - 12, delegate(Px p) { if (quiet) Pointer(p, x, y - 19); else NameTag(p, x, y - (sit ? 18 : 16), who.Guest); }));
             }
         }

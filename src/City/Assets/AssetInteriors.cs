@@ -42,6 +42,7 @@ namespace ClaudeTogether
             if (room == InteriorKind.Gym) return kind == GymThing.Court;
             if (room == InteriorKind.Mall) return kind == MallThing.Void || kind == MallThing.Partition;
             if (room == InteriorKind.Home) return kind == HomeThing.Partition;
+            if (room == InteriorKind.Church) return kind == ChurchThing.Step || kind == ChurchThing.PewBack;
             return false;
         }
 
@@ -62,6 +63,7 @@ namespace ClaudeTogether
                 case InteriorKind.Home: return HomeInterior.Flat(0);
                 case InteriorKind.Entrance: return HomeInterior.Entrance(0);
                 case InteriorKind.Garage: return GarageInterior.Make(4);
+                case InteriorKind.Church: return ChurchInterior.Make();
                 default: return BankInterior.Make();
             }
         }
@@ -216,6 +218,22 @@ namespace ClaudeTogether
             add(GarageThing.Freezer, "chest-freezer", "Chest freezer", "Derin dondurucu", null);
             add(GarageThing.Mower, "lawn-mower", "Lawn mower", "Çim biçme makinesi", null);
             add(GarageThing.Barrel, "barrel", "Barrel", "Varil", null);
+
+            room = InteriorKind.Church;
+            add(ChurchThing.Pew, "pew", "Pew", "Kilise sırası", new[] { ChurchThing.PewBack });
+            add(ChurchThing.Altar, "altar", "Altar table", "Sunak masası", null);
+            add(ChurchThing.Lectern, "lectern", "Lectern", "Okuma kürsüsü", null);
+            add(ChurchThing.Pulpit, "pulpit", "Preaching pulpit", "Vaaz kürsüsü", null);
+            add(ChurchThing.Organ, "organ", "Pipe organ", "Org", null);
+            add(ChurchThing.OrganBench, "organ-bench", "Organ bench", "Org taburesi", null);
+            add(ChurchThing.CandleStand, "candle-stand", "Tall candle stand", "Yüksek mumluk", null);
+            add(ChurchThing.Font, "font", "Stone font", "Taş vaftiz teknesi", null);
+            add(ChurchThing.Pillar, "pillar", "Pillar", "Sütun", null);
+            add(ChurchThing.Rail, "rail", "Rail before the sanctuary", "Sunak korkuluğu", null);
+            add(ChurchThing.Chandelier, "chandelier", "Hanging lamp", "Sarkıt avize", null);
+            add(ChurchThing.Flowers, "flowers", "Vase of flowers", "Çiçek vazosu", null);
+            add(ChurchThing.Votive, "votive-stand", "Stand of small candles", "Küçük mum standı", null);
+            add(ChurchThing.Offering, "offering-box", "Box for gifts", "Bağış kutusu", null);
 
             room = InteriorKind.Entrance;
             add(HomeThing.Mailboxes, "mailboxes", "Wall of mailboxes", "Posta kutuları", null);

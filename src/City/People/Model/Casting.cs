@@ -141,6 +141,26 @@ namespace ClaudeTogether
             });
         }
 
+        /// <summary>The people of a church: a parishioner or a visitor in tidy clothes, the caretaker in work clothes, the priest in a long dark robe, the organist in a jacket.</summary>
+        public static CharacterLook Churchgoer(int style, int role)
+        {
+            int one = One(style);
+            return Kept(130 + role, one, delegate
+            {
+                int seed = Outfitter.SeedOf("c" + one + "." + role);
+                BodyKind body = role == 2 ? BodyKind.Man : (new Dice(seed, 5).Next(100) < 56 ? BodyKind.Woman : BodyKind.Man);
+                CharacterLook l = Outfitter.Person(seed, body);
+                Outfitter.Dress(l, seed, role == 1 ? Setting.Works : Setting.Office);
+                if (role == 2)
+                {
+                    l.Hair = HairStyle.Short; l.HairColour = 0x6E6A66;
+                    l.Top = TopKind.Robe; l.TopColour = 0x1E2026; l.Bottom = BottomKind.Trousers; l.BottomColour = 0x16181C; l.Head = HeadGear.None;
+                    l.Shoes = ShoeKind.Formal; l.ShoeColour = Wardrobe.Black;
+                }
+                return l;
+            });
+        }
+
         /// <summary>
         /// The same person as they are in the mosque: covered arms and legs, a headscarf for a woman, socks when the shoes are off. A copy; who they are stays.
         /// </summary>
