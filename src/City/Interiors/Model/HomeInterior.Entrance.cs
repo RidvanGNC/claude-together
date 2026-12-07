@@ -180,7 +180,7 @@ namespace ClaudeTogether
 
             HomePieces.Put(r, HomeThing.Plant, 0.15, 2.4, Heading.East, 1 + floor % 3);
             HomePieces.Put(r, HomeThing.Plant, 9.3, 0.15, Heading.South, 2 + floor % 2);
-            HomePieces.Put(r, HomeThing.Plant, 0.15, 5.4, Heading.East, 3 + floor % 2);
+            if (UnitsOn(d.Id, floor).Count < DoorSlots.Length) HomePieces.Put(r, HomeThing.Plant, 0.15, 5.4, Heading.East, 3 + floor % 2);          // the fourth door is there
 
             // shoes left beside some of the doors, a stroller or a bicycle on some landings
             List<int> units = UnitsOn(d.Id, floor);
@@ -188,7 +188,7 @@ namespace ClaudeTogether
             {
                 if ((units[k] * 5 + d.Id) % 3 == 0) continue;
                 bool north = DoorSlots[k][0] > 0;
-                double after = DoorSlots[k][2] + 0.12;
+                double after = k == 3 ? DoorSlots[k][1] - 0.62 : DoorSlots[k][2] + 0.12;          // beside the door, never past the end of the wall
                 RoomThing shoes = north ? r.Add(HomeThing.Shoes, after, 0.08, after + 0.5, 0.38, 4) : r.Add(HomeThing.Shoes, 0.08, after, 0.38, after + 0.5, 4);
                 shoes.Solid = false; shoes.Seed = units[k]; shoes.Style = north ? 0 : 1;
             }
