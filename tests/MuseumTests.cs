@@ -31,7 +31,7 @@ static class MuseumTests
             if (t.I0 < 0 || t.J0 < 0 || t.I1 > sheet.Size || t.J1 > sheet.Size) bad += " outside " + t.Kind + "@" + t.I0 + "," + t.J0;
             if (sheet.OnRoad(t.CentreI, t.CentreJ) || sheet.OnRoad(t.I0, t.J0) || sheet.OnRoad(t.I1, t.J1)) bad += " on a road " + t.Kind + "@" + t.I0 + "," + t.J0;
             AnnexGround g = sheet.GroundAt((int)t.CentreI, (int)t.CentreJ);
-            if (t.Solid && (g == AnnexGround.Water || g == AnnexGround.Road || g == AnnexGround.Asphalt)) bad += " on " + g + " " + t.Kind + "@" + t.I0 + "," + t.J0;
+            if (t.Solid && t.Kind != AnnexKind.ParkedCar && (g == AnnexGround.Water || g == AnnexGround.Road || g == AnnexGround.Asphalt)) bad += " on " + g + " " + t.Kind + "@" + t.I0 + "," + t.J0;
         }
         Check(bad == "", "museum: nothing stands off the map, on a road or on the water" + bad);
         string overlap = "";
@@ -62,7 +62,7 @@ static class MuseumTests
         for (double j = 25.0; j < 45.9; j += 0.5) foreach (double i in new[] { 20.6, 22.0, 23.4 }) if (!sheet.CanStand(i, j)) blocked += " " + i + "," + j;
         Check(blocked == "", "museum: the walk from the street to the museum is free" + blocked);
         // the museum and the lawn kept for the hospital
-        Check(sheet.GroundAt(70, 40) == AnnexGround.Lawn && sheet.GroundAt(70, 48) == AnnexGround.Road && sheet.GroundAt(18, 65) == AnnexGround.Water && sheet.GroundAt(23, 65) == AnnexGround.Deck, "museum: the east half is a lawn, the road runs through, the pond has a causeway");
+        Check(sheet.GroundAt(70, 60) == AnnexGround.Lawn && sheet.GroundAt(70, 48) == AnnexGround.Road && sheet.GroundAt(18, 65) == AnnexGround.Water && sheet.GroundAt(23, 65) == AnnexGround.Deck, "museum: the east half is a lawn, the road runs through, the pond has a causeway");
     }
 
     static void People(Action<bool, string> Check)

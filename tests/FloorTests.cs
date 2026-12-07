@@ -822,6 +822,7 @@ static class FloorTests
         LightTests.Run(Check);
         AirportTests.Run(Check);
         InteriorTests.Run(Check);
+        HospitalTests.Run(Check);
         MuseumTests.Run(Check);
         ChurchTests.Run(Check);
         FollowTests.Run(Check);

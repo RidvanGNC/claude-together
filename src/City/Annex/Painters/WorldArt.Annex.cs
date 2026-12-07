@@ -301,6 +301,7 @@ namespace ClaudeTogether
             AnnexRoadMarks(g, px);
             if (AnnexIsMain) AnnexMarks(g, px);
             else if (annexSheet.Id == "sites") SitesMarks(g, px);
+            else if (annexSheet.Id == "civic") CivicMarks(g, px);
             FinishSprite(s, gr, px);
             annexGround = s; annexGroundKey = key;
             return s;

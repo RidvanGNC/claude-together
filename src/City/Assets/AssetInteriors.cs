@@ -43,6 +43,7 @@ namespace ClaudeTogether
             if (room == InteriorKind.Mall) return kind == MallThing.Void || kind == MallThing.Partition;
             if (room == InteriorKind.Home) return kind == HomeThing.Partition;
             if (room == InteriorKind.Church) return kind == ChurchThing.Step || kind == ChurchThing.PewBack;
+            if (room == InteriorKind.Hospital) return kind == HospitalThing.Partition;
             return false;
         }
 
@@ -65,11 +66,12 @@ namespace ClaudeTogether
                 case InteriorKind.Garage: return GarageInterior.Make(4);
                 case InteriorKind.Church: return ChurchInterior.Make();
                 case InteriorKind.Museum: return MuseumInterior.Make();
+                case InteriorKind.Hospital: return HospitalInterior.Make(floor);
                 default: return BankInterior.Make();
             }
         }
 
-        public static int Floors(InteriorKind room) { return room == InteriorKind.Mall ? MallInterior.Floors : (room == InteriorKind.Changing ? 2 : 1); }          // the two changing rooms count as floors
+        public static int Floors(InteriorKind room) { return room == InteriorKind.Mall ? MallInterior.Floors : (room == InteriorKind.Hospital ? HospitalPlan.Floors : (room == InteriorKind.Changing ? 2 : 1)); }          // the two changing rooms count as floors
 
         /// <summary>The things of a plan that make up one example of a piece: the first of its kind and, with it, whatever of its other numbers is close and in line with it (the back of this seat, not of the one beside it). Empty when the plan has none.</summary>
         public static List<RoomThing> Example(Interior plan, InteriorPiece p)
@@ -254,6 +256,33 @@ namespace ClaudeTogether
             add(MuseumThing.Stool, "cafe-stool", "Café stool", "Kafe taburesi", null);
             add(MuseumThing.Machine, "gear-machine", "Machine of gears", "Dişli makinesi", null);
             add(MuseumThing.Plant, "gallery-plant", "Plant in a pot", "Saksıda bitki", null);
+
+            room = InteriorKind.Hospital;
+            add(HospitalThing.Desk, "desk", "Desk with a screen", "Ekranlı masa", null);
+            add(HospitalThing.Chair, "chair", "Chair", "Sandalye", null);
+            add(HospitalThing.Bed, "ward-bed", "Hospital bed", "Hastane yatağı", null);
+            add(HospitalThing.Trolley, "trolley", "Trolley bed", "Sedyeli yatak", null);
+            add(HospitalThing.Couch, "couch", "Examination couch", "Muayene yatağı", null);
+            add(HospitalThing.Scanner, "scanner", "Scanner", "Tarayıcı cihaz", null);
+            add(HospitalThing.Console, "scanner-console", "Scanner console", "Cihaz konsolu", null);
+            add(HospitalThing.Table, "operating-table", "Operating table", "Ameliyat masası", null);
+            add(HospitalThing.Lamp, "operating-lamp", "Operating lamp", "Ameliyat lambası", null);
+            add(HospitalThing.Monitor, "monitor", "Bedside monitor", "Başucu monitörü", null);
+            add(HospitalThing.Cabinet, "cabinet", "Medicine cabinet", "İlaç dolabı", null);
+            add(HospitalThing.Counter, "counter", "Counter", "Tezgâh", null);
+            add(HospitalThing.Shelf, "shelf", "Shelf of boxes", "Kutu rafı", null);
+            add(HospitalThing.Plant, "plant", "Plant in a pot", "Saksıda bitki", null);
+            add(HospitalThing.Vending, "vending", "Vending machine", "Otomat", null);
+            add(HospitalThing.CafeTable, "canteen-table", "Canteen table", "Kantin masası", null);
+            add(HospitalThing.LabBench, "lab-bench", "Laboratory bench", "Laboratuvar tezgâhı", null);
+            add(HospitalThing.Stairs, "stairs", "Stair", "Merdiven", null);
+            add(HospitalThing.Lift, "lift", "Lift", "Asansör", null);
+            add(HospitalThing.Sink, "sink", "Hand basin", "El lavabosu", null);
+            add(HospitalThing.Bench, "waiting-bench", "Waiting bench", "Bekleme bankı", null);
+            add(HospitalThing.Screen, "bed-screen", "Screen between beds", "Yatak paravanı", null);
+            add(HospitalThing.Cart, "cart", "Cart of supplies", "Malzeme arabası", null);
+            add(HospitalThing.IvStand, "drip-stand", "Drip stand", "Serum askısı", null);
+            add(HospitalThing.Dispenser, "dispenser", "Water dispenser", "Su sebili", null);
 
             room = InteriorKind.Entrance;
             add(HomeThing.Mailboxes, "mailboxes", "Wall of mailboxes", "Posta kutuları", null);

@@ -471,12 +471,14 @@ namespace ClaudeTogether
 
         // ---------- the helicopter ----------
 
-        static Sprite MakeHeli(double angle)
+        static Sprite MakeHeli(double angle) { return MakeHeli(angle, false); }
+
+        static Sprite MakeHeli(double angle, bool rescue)
         {
             RayScene s = new RayScene();
             double c = Math.Cos(angle), n = Math.Sin(angle);
             s.Xf = delegate(double u, double v, double z) { return new[] { u * c - v * n, u * n + v * c, z }; };
-            RMat body = RMat.Fix(Pal.Night ? 0x3A4430 : 0x66743E), dark = RMat.Of(Ramp.Dark, 2), glass = RMat.Glassy(0);
+            RMat body = rescue ? RMat.Fix(Pal.Night ? 0x8C9096 : 0xF0F0EC) : RMat.Fix(Pal.Night ? 0x3A4430 : 0x66743E), tailMat = rescue ? RMat.Fix(Pal.Night ? 0x6A2820 : 0xD84A2A) : body, dark = RMat.Of(Ramp.Dark, 2), glass = RMat.Glassy(0);
             foreach (double v in new[] { -7.0, 7.0 })
             {
                 s.Box(dark, -9, 12, v - 0.8, v + 0.8, 0, 1.6);
@@ -485,8 +487,8 @@ namespace ClaudeTogether
             s.Hull(body, -9, -5, 7, 8, -5.6, 7, -9, 5, 7, 8, 5.6, 7, -9, -5.6, 14, 8, -6, 13, -9, 5.6, 14, 8, 6, 13, -5, -3.6, 18, 5, -3.6, 18, -5, 3.6, 18, 5, 3.6, 18, 15, -2.4, 9, 15, 2.4, 9);
             s.Sphere(glass, 9.6, 0, 11.6, 5.4);
             foreach (double v in new[] { -6.2, 5.4 }) s.Box(glass, -3, 4, v, v + 0.8, 10, 15);
-            s.Frustum(body, 'u', 0, 13, -28, 20, 1.3, 3.4, 8);
-            s.Hull(body, -29, -0.7, 12, -24, -0.7, 12, -29, 0.7, 12, -24, 0.7, 12, -31, -0.7, 22, -28.4, -0.7, 22, -31, 0.7, 22, -28.4, 0.7, 22);
+            s.Frustum(tailMat, 'u', 0, 13, -28, 20, 1.3, 3.4, 8);
+            s.Hull(tailMat, -29, -0.7, 12, -24, -0.7, 12, -29, 0.7, 12, -24, 0.7, 12, -31, -0.7, 22, -28.4, -0.7, 22, -31, 0.7, 22, -28.4, 0.7, 22);
             s.Box(body, -23, -20, -7, 7, 12.4, 13.4);
             s.Frustum(dark, 'z', 0, 0, 18, 6.4, 1.2, 1.2, 6);
             s.Frustum(RMat.Of(Ramp.Stone, -1), 'z', 0, 0, 23, 1.6, 2.4, 2.4, 8);

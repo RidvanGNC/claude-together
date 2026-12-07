@@ -29,6 +29,7 @@ namespace ClaudeTogether
             if (t.Kind == AnnexKind.Garage) return t.Seed > 1 ? "Car park" : "Garage";
             if (t.Kind == AnnexKind.Church || t.Kind == AnnexKind.BellTower) return "Church";
             if (t.Kind == AnnexKind.Museum) return "Museum";
+            if (t.Kind == AnnexKind.Hospital) return "Hospital";
             return "Enter";
         }
 

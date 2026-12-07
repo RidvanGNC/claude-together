@@ -24,6 +24,7 @@ namespace ClaudeTogether
                     case AnnexKind.Sculpture:
                         items.Add(Standing(g, ItemKind.Prop, t, AnnexSprite("sculpt" + t.Seed, delegate { return MakeSculpture(thing.Seed); }), null));
                         break;
+                    case AnnexKind.Hospital: case AnnexKind.Wing: case AnnexKind.Canopy: case AnnexKind.CarPark: case AnnexKind.ParkedCar: HospitalThings(items, g, t, seconds, f); break;
                     case AnnexKind.Tree: case AnnexKind.Bench: case AnnexKind.Lamp: case AnnexKind.FlowerBed: case AnnexKind.Fountain: case AnnexKind.Cafe: SquareThing(items, g, t, seconds, f); break;
                 }
             }
@@ -35,6 +36,7 @@ namespace ClaudeTogether
                 Excursionist m = CivicShow.Pupil(k, seconds);
                 if (m.Visible) AnnexPerson(items, g, m.At, m.Style, m.Kind);
             }
+            HospitalShowItems(items, g, seconds, f);
             AnnexWalkersOf(items, g, seconds, sheet.Walkers);
         }
 

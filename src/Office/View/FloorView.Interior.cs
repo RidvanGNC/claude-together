@@ -16,6 +16,7 @@ namespace ClaudeTogether
         InteriorLife room;                                                        // the room being shown (level 3)
         readonly Dictionary<string, InteriorLife> rooms = new Dictionary<string, InteriorLife>();
         MallBuilding mall;                                                        // the four floors of the mall live together
+        HospitalBuilding hospital;                                                // so do the three floors of the hospital
         bool doorWanted;                                                          // the mouse is on the way out of the room
         double doorOpened;                                                        // how far that door has slid open for it, 0 to 1
         WallThing portalWanted, portalHeld;                                       // the door into another room the mouse is on, and the one that is open for it
@@ -40,6 +41,15 @@ namespace ClaudeTogether
                     mall.Floors[0].WarmUp(150, clockNow.TimeOfDay.TotalHours - 150.0 / 3600);
                 }
                 return mall.Floors[Math.Max(0, Math.Min(MallInterior.Floors - 1, variant))];
+            }
+            if (kind == InteriorKind.Hospital)
+            {
+                if (hospital == null)
+                {
+                    hospital = new HospitalBuilding(20340);
+                    for (double t = 0; t < 150; t += 0.5) hospital.Step(0.5, clockNow.TimeOfDay.TotalHours - 150.0 / 3600 + t / 3600.0);
+                }
+                return hospital.Floors[Math.Max(0, Math.Min(HospitalPlan.Floors - 1, variant))];
             }
             if (kind == InteriorKind.Market) life = new MarketLife(variant, 20261 + variant % 100000);
             else if (kind == InteriorKind.Library) life = new LibraryLife(20262);
@@ -142,6 +152,7 @@ namespace ClaudeTogether
         {
             if (room == null || crowd == null) return;
             if (room is MallFloor) mall.Floors[0].SyncGuests(Visitors(InteriorKind.Mall, 0));
+            else if (room is HospitalFloor) hospital.Floors[0].SyncGuests(Visitors(InteriorKind.Hospital, 0));
             else room.SyncGuests(Visitors(roomKind, roomVariant));
         }
 
@@ -175,7 +186,7 @@ namespace ClaudeTogether
         {
             if (room == null || fadePhase != 0) return;
             int floor = FloorButtonAt(at);
-            if (floor >= 0) { if (floor != roomVariant) EnterRoom("mall:" + floor); return; }
+            if (floor >= 0) { if (floor != roomVariant) EnterRoom((room is HospitalFloor ? "hospital:" : "mall:") + floor); return; }
             RoomPortal portal = WorldArt.RoomPortalAt(room.Room, at);
             if (portal != null) { GoThrough(portal); return; }
             if (WorldArt.RoomDoorAt(room.Room, at)) GoThrough(WayIn(room.Room));     // out by the way in: into the street, or where it leads
@@ -194,7 +205,7 @@ namespace ClaudeTogether
         string PortalName(RoomPortal portal)
         {
             if (portal == null || portal.Street) return roomFrom == 4 ? Loc.T("Back to the map") : Loc.T("Back to the city");
-            if (portal.To == InteriorKind.Mall) return FloorName(portal.Variant);
+            if (portal.To == InteriorKind.Mall || portal.To == InteriorKind.Hospital) return FloorName(portal.Variant);
             if (portal.To == InteriorKind.Changing) return Loc.T("To the changing room");
             if (portal.To == InteriorKind.Gym) return Loc.T("Back to the hall");
             if (portal.To == InteriorKind.Entrance) return Loc.T("To the entrance");
@@ -213,21 +224,25 @@ namespace ClaudeTogether
             return new Rectangle(area.X + 6, area.Bottom - 6 - (floor + 1) * (PixelUi.ButtonH + 3), 18, PixelUi.ButtonH);
         }
 
+        // how many floors the building shown has (0 for a room that is all on one level)
+        int FloorsHere() { return room is MallFloor ? MallInterior.Floors : room is HospitalFloor ? HospitalPlan.Floors : 0; }
+
         int FloorButtonAt(Point at)
         {
-            if (!(room is MallFloor)) return -1;
-            for (int k = 0; k < MallInterior.Floors; k++) if (FloorButton(k).Contains(at)) return k;
+            int n = FloorsHere();
+            for (int k = 0; k < n; k++) if (FloorButton(k).Contains(at)) return k;
             return -1;
         }
 
         void DrawFloorButtons(Px p)
         {
-            MallFloor shown = room as MallFloor;
-            if (shown == null) return;
-            for (int k = 0; k < MallInterior.Floors; k++)
+            int n = FloorsHere();
+            if (n == 0) return;
+            int level = room is MallFloor ? ((MallFloor)room).Level : ((HospitalFloor)room).Level;
+            for (int k = 0; k < n; k++)
             {
                 Rectangle b = FloorButton(k);
-                bool on = k == shown.Level;
+                bool on = k == level;
                 p.R(b.X, b.Y, b.Width, b.Height, 0x14161E);
                 p.R(b.X + 1, b.Y + 1, b.Width - 2, b.Height - 2, on ? 0xE0A040 : 0x3A3E52);
                 p.R(b.X + 1, b.Y + 1, b.Width - 2, 1, on ? 0xFFD080 : 0x5A6078);

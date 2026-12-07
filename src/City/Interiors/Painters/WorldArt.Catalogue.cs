@@ -23,6 +23,7 @@ namespace ClaudeTogether
                 case InteriorKind.Lobby: return new LobbyLife(1);
                 case InteriorKind.Gates: return new GatesLife(1);
                 case InteriorKind.Mall: return new MallBuilding(1).Floors[floor];
+                case InteriorKind.Hospital: return new HospitalBuilding(1).Floors[floor];
                 case InteriorKind.Changing: return new GymLife(1).Rooms[floor];
                 case InteriorKind.Gym:
                     GymLife hall = new GymLife(1);

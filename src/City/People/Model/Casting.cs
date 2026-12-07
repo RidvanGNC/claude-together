@@ -13,7 +13,7 @@ namespace ClaudeTogether
     {
         // the sorts of clothes the places ask for
         public const int Anybody = 0, Refuse = 1, Cleaner = 2, Guard = 3, Staff = 4, Manager = 5, Assistant = 6, Baker = 7, Butcher = 8, Police = 9, Chief = 10,
-            RedTeam = 11, BlueTeam = 12, Referee = 13, Soldier = 14, Engineer = 15, Factory = 16;
+            RedTeam = 11, BlueTeam = 12, Referee = 13, Soldier = 14, Engineer = 15, Factory = 16, Doctor = 17, Nurse = 18, Surgeon = 19, Paramedic = 20, Patient = 21, Orderly = 22;
 
         /// <summary>How many different people a sort has.</summary>
         public const int Pool = 96;
@@ -43,7 +43,7 @@ namespace ClaudeTogether
             return Kept(sort, one, delegate(int seed)
             {
                 int roll = new Dice(seed, 7).Next(100);
-                if (sort <= Anybody || sort > Factory) return Outfitter.Make(Outfitter.SeedOf("street" + one), Setting.Street);
+                if (sort <= Anybody || sort > Orderly) return Outfitter.Make(Outfitter.SeedOf("street" + one), Setting.Street);
                 BodyKind body = roll < 62 ? BodyKind.Man : BodyKind.Woman;
                 if (sort == RedTeam || sort == BlueTeam || sort == Referee || sort == Baker || sort == Butcher || sort == Refuse) body = BodyKind.Man;
                 if (sort == Cleaner) body = BodyKind.Woman;
@@ -77,6 +77,12 @@ namespace ClaudeTogether
                 case Referee: Wear(l, TopKind.Striped, 0xE8E8E4, 0x22242C); l.Shoes = ShoeKind.Sneakers; break;
                 case Soldier: Wear(l, TopKind.Uniform, 0x6A7442, 0x4E5632); l.Shoes = ShoeKind.Boots; l.ShoeColour = 0x2A2418; l.Head = HeadGear.Helmet; l.HeadColour = 0x56602E; l.Pack = 0x4A4A2C; scarf = false; break;
                 case Engineer: Wear(l, TopKind.Shirt, 0xEEF0F2, 0x5A6A84); l.Head = HeadGear.HardHat; l.HeadColour = 0xF8F8F4; scarf = false; break;
+                case Doctor: Wear(l, TopKind.Coat, 0xF4F6F8, 0x3A4458); l.Shoes = ShoeKind.Sneakers; l.ShoeColour = 0xF2F2EE; scarf = false; break;
+                case Nurse: Wear(l, TopKind.Shirt, 0x3FB0A8, 0x2E8A88); l.Shoes = ShoeKind.Sneakers; l.ShoeColour = 0xF2F2EE; break;
+                case Surgeon: Wear(l, TopKind.Shirt, 0x2E9A6A, 0x287A58); l.Head = HeadGear.Cap; l.HeadColour = 0x2E9A6A; l.Shoes = ShoeKind.Sneakers; l.ShoeColour = 0xF2F2EE; scarf = false; break;
+                case Paramedic: Wear(l, TopKind.Uniform, 0xD84A2A, 0x2A3042); l.Shoes = ShoeKind.Boots; l.Head = HeadGear.Cap; l.HeadColour = 0xD84A2A; scarf = false; break;
+                case Patient: Wear(l, TopKind.Robe, 0xB6D2E8, 0xB6D2E8); l.Shoes = ShoeKind.Socks; l.ShoeColour = 0xE8EEF2; scarf = false; break;
+                case Orderly: Wear(l, TopKind.Shirt, 0x7A90AA, 0x3A4458); l.Shoes = ShoeKind.Sneakers; scarf = false; break;
                 case Factory: Wear(l, TopKind.HiVis, 0xF08A28, 0x34405A); l.Shoes = ShoeKind.Boots; l.ShoeColour = 0x2A2418; l.Head = HeadGear.HardHat; l.HeadColour = 0xF2C230; scarf = false; break;
             }
             if (scarf && (sort == Guard || sort == Staff || sort == Manager || sort == Assistant || sort == Police || sort == Chief))

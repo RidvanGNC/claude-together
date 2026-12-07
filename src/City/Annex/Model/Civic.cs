@@ -5,10 +5,10 @@ using System.Collections.Generic;
 namespace ClaudeTogether
 {
     /// <summary>
-    /// The map of the public buildings (docs/rework/10, map B): the museum on its square with a garden of sculptures, a café terrace and a park with a pond. The hospital comes
-    /// to the east half in the next phase (the lawn there is its site). Pure logic; the ground is a grid, the things are boxes. All the art is made up and drawn in code.
+    /// The map of the public buildings (docs/rework/10, map B): the museum on its square with a garden of sculptures, a café terrace and a park with a pond. The city hospital
+    /// stands in the east half (CivicHospital.cs). Pure logic; the ground is a grid, the things are boxes. All the art is made up and drawn in code.
     /// </summary>
-    sealed class CivicSheet : AnnexSheet
+    sealed partial class CivicSheet : AnnexSheet
     {
         public const int Dim = 96;
         public const double MuseumI0 = 8, MuseumI1 = 36, MuseumJ0 = 6, MuseumJ1 = 24;
@@ -22,17 +22,18 @@ namespace ClaudeTogether
         bool built;
 
         public override string Id { get { return "civic"; } }
-        public override string Title { get { return "Museum district"; } }
-        public override string Blurb { get { return "A museum with a square, a sculpture garden and a park with a pond"; } }
+        public override string Title { get { return "Civic district"; } }
+        public override string Blurb { get { return "A museum with its park, and the city hospital with an emergency bay and a helipad"; } }
         public override int Size { get { return Dim; } }
         public override double RoadA { get { return 47; } }
-        public override int PlaceCount { get { return 3; } }
-        public override string PlaceName(int place) { return place == 0 ? "Museum" : (place == 1 ? "Sculpture garden" : "Park"); }
+        public override int PlaceCount { get { return 4; } }
+        public override string PlaceName(int place) { return place == 0 ? "Museum" : (place == 1 ? "Sculpture garden" : (place == 2 ? "Park" : "Hospital")); }
         public override void PlaceCentre(int place, out double i, out double j, out double height)
         {
             if (place == 0) { i = 12; j = 24; height = 60; }
             else if (place == 1) { i = 41; j = 17; height = 60; }
-            else { i = 23; j = 73; height = 40; }
+            else if (place == 2) { i = 23; j = 73; height = 40; }
+            else { i = 71; j = 41; height = 30; }
         }
 
         public override IList<AnnexThing> Things { get { Build(); return things; } }
@@ -158,14 +159,6 @@ namespace ClaudeTogether
             Trees(7, 57, 40, 58, 5, 20, -1); Trees(7, 76, 20, 89, 4, 21, -1); Trees(25, 76, 41, 89, 4, 22, -1); Trees(7, 62, 9, 71, 3, 23, -1); Trees(39, 62, 41, 71, 3, 24, -1);
         }
 
-        // ---------- the site kept free for the hospital (east half) ----------
-
-        void HospitalSite()
-        {
-            Fill(52, 2, 94, 46, AnnexGround.Lawn); Fill(52, 50, 94, 94, AnnexGround.Lawn);
-            Trees(53, 3, 93, 45, 6, 30, -1); Trees(53, 51, 93, 93, 6, 31, -1);
-        }
-
         public override AnnexGround GroundAt(int i, int j)
         {
             Build();
@@ -224,6 +217,7 @@ namespace ClaudeTogether
             Walk(l, Way(5, 73, 43, 73), 2, 0.5, Casting.Anybody, 7801, 8, 20);
             Walk(l, Way(5, 55, 43, 55, 43, 91, 5, 91), 2, 0.55, Casting.Anybody, 7901, 7, 21);
             Walk(l, Way(23.2, 56.0, 23.2, 61.0), 1, 0.4, Casting.Factory, 8001, 7, 16);
+            HospitalWalkers(l);
             return l;
         }
 
