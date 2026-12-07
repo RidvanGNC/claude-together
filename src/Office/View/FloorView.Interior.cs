@@ -48,6 +48,8 @@ namespace ClaudeTogether
             else if (kind == InteriorKind.Gym) life = new GymLife(20265);
             else if (kind == InteriorKind.Lobby) life = new LobbyLife(20266);
             else if (kind == InteriorKind.Gates) life = new GatesLife(20267);
+            else if (kind == InteriorKind.Home) life = new HomeLife(variant, 20300 + variant);
+            else if (kind == InteriorKind.Entrance) life = new EntranceLife(variant, 20290 + variant);
             else life = new BankLife(20260);
             TellPrayerTimes(life);
             life.WarmUp(90, clockNow.TimeOfDay.TotalHours - 90.0 / 3600);          // the minute and a half before now, so it ends at the present
@@ -190,6 +192,8 @@ namespace ClaudeTogether
             if (portal.To == InteriorKind.Mall) return FloorName(portal.Variant);
             if (portal.To == InteriorKind.Changing) return Loc.T("To the changing room");
             if (portal.To == InteriorKind.Gym) return Loc.T("Back to the hall");
+            if (portal.To == InteriorKind.Entrance) return Loc.T("To the entrance");
+            if (portal.To == InteriorKind.Home) return Loc.T("To the flat");
             return Loc.T(portal.To == InteriorKind.Gates ? "To the departure gates" : "To the lobby");
         }
 

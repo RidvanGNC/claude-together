@@ -198,7 +198,7 @@ namespace ClaudeTogether
             public virtual void Held(Px p, RoomPerson who, int fx, int fy, Facing face) { if (who.Carry != 0 && !(who.Carry == 3 && who.Walking)) Carried(p, who.Carry, fx, fy, face, who.Style); }
         }
 
-        static readonly RoomStyle bankStyle = new BankStyle(), marketStyle = new MarketStyle(), libraryStyle = new LibraryStyle(), mosqueStyle = new MosqueStyle(), policeStyle = new PoliceStyle(), gymStyle = new GymStyle(), lobbyStyle = new LobbyStyle(), gatesStyle = new GatesStyle(), mallStyle = new MallStyle(), changingStyle = new ChangingStyle();
+        static readonly RoomStyle bankStyle = new BankStyle(), marketStyle = new MarketStyle(), libraryStyle = new LibraryStyle(), mosqueStyle = new MosqueStyle(), policeStyle = new PoliceStyle(), gymStyle = new GymStyle(), lobbyStyle = new LobbyStyle(), gatesStyle = new GatesStyle(), mallStyle = new MallStyle(), changingStyle = new ChangingStyle(), homeStyle = new HomeStyle();
 
         static RoomStyle StyleOf(Interior r)
         {
@@ -210,6 +210,7 @@ namespace ClaudeTogether
             if (r.Kind == InteriorKind.Gates) return gatesStyle;
             if (r.Kind == InteriorKind.Mall) return mallStyle;
             if (r.Kind == InteriorKind.Changing) return changingStyle;
+            if (r.Kind == InteriorKind.Home || r.Kind == InteriorKind.Entrance) return homeStyle;
             return r.Kind == InteriorKind.Mosque ? mosqueStyle : bankStyle;
         }
 

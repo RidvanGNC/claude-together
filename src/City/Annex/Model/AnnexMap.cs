@@ -20,6 +20,8 @@ namespace ClaudeTogether
         // the factories
         public const int BrickHall = 40, Chimney = 41, SawtoothHall = 42, Column = 43, Tank = 44, Sphere = 45, Flare = 46, PipeRack = 47, Silo = 48, Elevator = 49, PackingHall = 50, Belt = 51, Crates = 52, ParkedTruck = 53;
         // the military zone
+        // the homes
+        public const int Apartment = 80, House = 81, Pool = 82, Church = 83, Grave = 84;
         public const int Fence = 60, Gate = 61, Watchtower = 62, Barracks = 63, Command = 64, Hangar = 65, Radome = 66, RadarHut = 67, ArmyTruck = 68, Jeep = 69, SentryBox = 70, Sandbags = 71;
     }
 
@@ -29,6 +31,7 @@ namespace ClaudeTogether
         public int Kind, Seed;
         public double I0, J0, I1, J1, Height;
         public bool Solid = true;                 // nothing else may stand where it does
+        public string Enter;                      // the room one comes into when it is clicked ("entrance:2"), or null
 
         public double CentreI { get { return (I0 + I1) / 2; } }
         public double CentreJ { get { return (J0 + J1) / 2; } }

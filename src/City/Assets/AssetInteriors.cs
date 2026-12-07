@@ -41,6 +41,7 @@ namespace ClaudeTogether
             if (room == InteriorKind.Police) return kind == PoliceThing.MirrorWall || kind == PoliceThing.Glass;
             if (room == InteriorKind.Gym) return kind == GymThing.Court;
             if (room == InteriorKind.Mall) return kind == MallThing.Void || kind == MallThing.Partition;
+            if (room == InteriorKind.Home) return kind == HomeThing.Partition;
             return false;
         }
 
@@ -58,6 +59,8 @@ namespace ClaudeTogether
                 case InteriorKind.Gates: return GatesInterior.Make();
                 case InteriorKind.Mall: return MallInterior.Make(floor);
                 case InteriorKind.Changing: return ChangingInterior.Make(floor);
+                case InteriorKind.Home: return HomeInterior.Flat(0);
+                case InteriorKind.Entrance: return HomeInterior.Entrance(0);
                 default: return BankInterior.Make();
             }
         }
@@ -179,6 +182,35 @@ namespace ClaudeTogether
             add(MarketThing.Promo, "promo", "Promotion stand", "Kampanya standı", null);
             add(MarketThing.Water, "water-bottles", "Water bottles", "Su şişeleri", null);
             add(MarketThing.Plant, "plant", "Potted plant", "Saksı bitkisi", null);
+
+            room = InteriorKind.Home;
+            add(HomeThing.Sofa, "sofa", "Sofa", "Kanepe", null);
+            add(HomeThing.Tv, "tv-unit", "Television on its unit", "Televizyon ünitesi", null);
+            add(HomeThing.CoffeeTable, "coffee-table", "Coffee table", "Orta sehpa", null);
+            add(HomeThing.Dining, "dining-table", "Dining table", "Yemek masası", null);
+            add(HomeThing.Chair, "dining-chair", "Dining chair", "Yemek sandalyesi", new[] { HomeThing.ChairBack });
+            add(HomeThing.Bed, "bed", "Bed", "Yatak", null);
+            add(HomeThing.Wardrobe, "wardrobe", "Wardrobe", "Gardırop", null);
+            add(HomeThing.Nightstand, "nightstand", "Bedside table with a lamp", "Komodin", null);
+            add(HomeThing.Stove, "cooker", "Cooker", "Ocak", null);
+            add(HomeThing.Sink, "kitchen-sink", "Kitchen sink", "Mutfak evyesi", null);
+            add(HomeThing.Fridge, "fridge", "Fridge", "Buzdolabı", null);
+            add(HomeThing.Bath, "bathtub", "Bathtub", "Küvet", null);
+            add(HomeThing.Toilet, "toilet", "Toilet", "Klozet", null);
+            add(HomeThing.Basin, "basin", "Washbasin with a mirror", "Lavabo", null);
+            add(HomeThing.Plant, "plant", "Potted plant", "Saksı bitkisi", null);
+            add(HomeThing.Shelf, "bookshelf", "Bookshelf", "Kitaplık", null);
+            add(HomeThing.Desk, "desk", "Desk with a screen", "Çalışma masası", null);
+            add(HomeThing.Armchair, "armchair", "Armchair", "Berjer koltuk", new[] { HomeThing.ArmBack });
+            add(HomeThing.Washer, "washer", "Washing machine", "Çamaşır makinesi", null);
+
+            room = InteriorKind.Entrance;
+            add(HomeThing.Mailboxes, "mailboxes", "Wall of mailboxes", "Posta kutuları", null);
+            add(HomeThing.Stairs, "stairs", "Stair", "Merdiven", null);
+            add(HomeThing.Lift, "lift", "Lift", "Asansör", null);
+            add(HomeThing.Reception, "porter-desk", "Porter's desk", "Kapıcı masası", null);
+            add(HomeThing.Bench, "waiting-bench", "Bench", "Bekleme bankı", null);
+            add(HomeThing.Plant, "plant", "Potted plant", "Saksı bitkisi", null);
 
             room = InteriorKind.Library;
             add(LibraryThing.WallCase, "bookcase", "Tall bookcase", "Yüksek kitaplık", null);

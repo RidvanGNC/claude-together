@@ -66,7 +66,7 @@ Kabul: aynı tohum aynı konuşmayı verir, hız sınırı çalışır, ayar kap
 
 **Yapılanlar (2026-12-07):** `src/Shared/Talk` (24 duygu, `Mood`, `Talk`, `Chatter`; saf mantık, `tests/TalkTests.cs`), `src/Shared/Gfx/EmoteArt.cs` (9 x 9 simgeler, konuşma, düşünce ve bağırma balonu, açılış ve kapanış animasyonu; `tools/dev/emotes.ps1` hepsini bir levhada çizer), ofis: `Crowd.Talk.cs` (her çalışanın ruh hali; kayma, kuyruk, yemek, namaz, uyuklama, iş başladı, iş bitti, kullanıcıyı bekliyor olayları; boştaki iki çalışan aynı katta yakınsa duyguyla yanıtlaşır; kendi zar atışı olduğu için çalışanların günü değişmedi), `FloorNpc.Emoting` (masadaki çalışanın yanında, ayaktakinin başının üstünde), ayar "Duyguları konuşma baloncuklarında göster" (`AppSettings.ShowEmotes`, `Emotes.Enabled`), `tools/dev/emoteshot.ps1` ofis resmi. Ajanın duygusu yalnız durumundan gelir. Sokak, iç mekân ve yeni haritalardaki bağlama **Faz 4**'te yapılır (orada sakinler var; çatı hazır: `IChatty`, `Chatter`, `EmoteArt.Draw`).
 
-## Faz 2 – Apartmanlar: dış tasarımlar ve daire içleri (L) — Harita A başlar
+## Faz 2 – Apartmanlar: dış tasarımlar ve daire içleri (L) — Harita A başlar (yapıldı)
 
 Araştırma: Türkiye'de ve dünyada apartman tipleri (çok katlı blok, rezidans, kule, eski sıra apartman), kat planları (1+1, 2+1, 3+1, dubleks, çatı katı), merdiven boşluğu, asansör, kapıcı dairesi, posta kutuları, otopark ve sığınak katı, cephede pencere ve balkon düzeni ile iç oda düzeni arasındaki ilişki; ev eşyası ve yerleşim ölçüleri.
 
@@ -76,6 +76,8 @@ Araştırma: Türkiye'de ve dünyada apartman tipleri (çok katlı blok, rezidan
 - Sakinlerin günü: uyanma, kahvaltı, çıkış, dönüş, akşam yemeği, televizyon, uyku (gece pencerede ışık).
 - Dış ve iç uyum testi: cephedeki pencere sayısı ve yerleri ile odaların pencereleri birebir.
 - **Karar (varsayılan evet):** aynı daire içleri ana şehirdeki mevcut daire ve ev binalarına da bağlanır; ajan evleri (Faz 5) bunun üstüne kurulur.
+
+**Yapılanlar (2026-12-07):** `Apartments` (dört tasarım: sıvalı blok 5 kat, tuğla sıra apartman 4 kat, kule 9 kat, bahçeli rezidans 6 kat; hepsi `BuildingPlan.Block` ailesinden, farklı yükseklik, cephe, çatı: sivri çatı ve bacalar, cam lobi, çatı bahçesi). `WorldArt.AnnexPlan.cs`: bina plandan çizilir (planın pencereleri cephede, balkonlar, giriş kapısı ve sundurma); Evler haritasında (`LivingSheet`) dört blok, üstlerinde "içeri gir" balonu (`AnnexThing.Enter`, `WorldArt.AnnexEnterAt`). İç mekân: `HomeInterior.Flat(anahtar)` planın bir birimini (daire) alır, odaları alçak duvarlarla ayırır (planın kapılarında açıklık), uzak duvarlara planın pencerelerini koyar, odaya göre döşer (salon, mutfak, yatak odası, banyo, hol; aşağıdaki yeni `InteriorKind.Home`), `HomeInterior.Entrance(tasarım)` bina girişi (posta kutuları, merdiven, asansör, kapıcı, banklar, zemin kat dairelerine kapılar; merdiven ve asansör üst katlara götürür), `HomeLife` (sakinler: uyku, kahvaltı, çıkış ve dönüş, yemek, televizyon, banyo, yatağa gidiş; yaşlı evde kalır; oda ilk bakıldığında insanlar saatin gösterdiği yerde), `EntranceLife` (komşular). Ana şehirdeki daire blokları (bina türü 1) aynı girişlere açılır. Testler: `tests/HomeTests.cs` ("homes:"), resimler: `tools/dev/homes.ps1`. Not: daire iç duvarları "bebek evi" gibi alçak çizilir (üst duvarlar kesik); yakın duvarlardaki pencereler planda var ama resimde yalnız iki uzak duvar görünür.
 
 ## Faz 3 – Havuzlu güvenli siteler (L) — Harita A
 

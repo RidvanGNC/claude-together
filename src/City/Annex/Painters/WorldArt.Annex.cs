@@ -19,6 +19,8 @@ namespace ClaudeTogether
 
         /// <summary>The signs over the four places as they were drawn (picture pixels).</summary>
         static readonly List<KeyValuePair<Rectangle, int>> annexSigns = new List<KeyValuePair<Rectangle, int>>();
+        /// <summary>The bubbles over the buildings one can go into, as they were drawn (picture pixels), with the room each leads to.</summary>
+        static readonly List<KeyValuePair<Rectangle, string>> annexEnters = new List<KeyValuePair<Rectangle, string>>();
 
         public static void ResetAnnexView() { annexZoom = 0; annexPanX = 0; annexPanY = -20; }      // one comes in seeing the whole of it
 
@@ -33,7 +35,7 @@ namespace ClaudeTogether
             annexSheet = next;
             if (annexGround != null) { annexGround.Free(); annexGround = null; }
             annexGroundKey = "";
-            annexSigns.Clear();
+            annexSigns.Clear(); annexEnters.Clear();
             ResetAnnexView();
         }
 
@@ -80,6 +82,13 @@ namespace ClaudeTogether
         }
 
         /// <summary>The place whose sign is under a point of the picture, or -1.</summary>
+        /// <summary>The room that the bubble under a point of the picture leads to ("entrance:2"), or null.</summary>
+        public static string AnnexEnterAt(Point at)
+        {
+            foreach (KeyValuePair<Rectangle, string> e in annexEnters) if (e.Key.Contains(at)) return e.Value;
+            return null;
+        }
+
         public static int AnnexSignAt(Point at)
         {
             foreach (KeyValuePair<Rectangle, int> s in annexSigns) if (s.Key.Contains(at)) return s.Value;
@@ -201,6 +210,17 @@ namespace ClaudeTogether
         static void AnnexSigns(Px p, AnimFrame f, Rectangle clip, int ox, int oy, double z)
         {
             annexSigns.Clear();
+            annexEnters.Clear();
+            foreach (AnnexThing t in annexSheet.Things)
+            {
+                if (t.Enter == null) continue;
+                int x = clip.X + (int)Math.Round((ox + (t.CentreI - t.CentreJ) * Iso.HW) * z), y = clip.Y + (int)Math.Round((oy + (t.CentreI + t.CentreJ) * Iso.HH - t.Height) * z);
+                string text = Loc.T(AnnexEnterName(t));
+                int w = PixelFont.Width(text) + 11;
+                if (x + w / 2 < clip.X || x - w / 2 > clip.Right || y < clip.Y - 150 || y - 20 > clip.Bottom) continue;
+                BubbleOver(p, f, "annexin:" + t.Enter, text, x, y);
+                annexEnters.Add(new KeyValuePair<Rectangle, string>(new Rectangle(x - w / 2, y - 19, w, 19), t.Enter));
+            }
             for (int place = 0; place < annexSheet.PlaceCount; place++)
             {
                 double i, j, h;

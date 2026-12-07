@@ -72,7 +72,24 @@ namespace ClaudeTogether
         public override int PlaceCount { get { return 1; } }
         public override string PlaceName(int place) { return "Homes"; }
         public override void PlaceCentre(int place, out double i, out double j, out double height) { i = 32; j = 32; height = 60; }
-        public override IList<AnnexThing> Things { get { return things; } }
+        public override IList<AnnexThing> Things { get { if (!built) Build(); return things; } }
+        bool built;
+
+        void Build()
+        {
+            built = true;
+            // the four blocks of flats, one in each quarter, their fronts to the roads
+            double[][] at = { new[] { 9.0, 12.0 }, new[] { 41.0, 12.0 }, new[] { 9.0, 44.0 }, new[] { 41.0, 44.0 } };
+            for (int k = 0; k < Apartments.All.Length; k++)
+            {
+                ApartmentDesign d = Apartments.All[k];
+                AnnexThing t = new AnnexThing();
+                t.Kind = AnnexKind.Apartment; t.Seed = d.Id;
+                t.I0 = at[k][0]; t.J0 = at[k][1]; t.I1 = t.I0 + d.Plan.Width; t.J1 = t.J0 + d.Plan.Depth; t.Height = d.Plan.Height + 8;
+                t.Enter = "entrance:" + d.Id;
+                things.Add(t);
+            }
+        }
 
         public override AnnexGround GroundAt(int i, int j)
         {

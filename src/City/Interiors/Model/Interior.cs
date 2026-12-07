@@ -5,7 +5,7 @@ using System.Collections.Generic;
 namespace ClaudeTogether
 {
     /// <summary>The buildings of the city that can be entered.</summary>
-    enum InteriorKind { Bank, Market, Library, Mosque, Police, Gym, Lobby, Gates, Mall, Changing }
+    enum InteriorKind { Bank, Market, Library, Mosque, Police, Gym, Lobby, Gates, Mall, Changing, Home, Entrance }
 
     /// <summary>Which way somebody looks: towards -j (the far wall on the right), +i, +j (towards the viewer) or -i.</summary>
     enum Heading { North, East, South, West }
@@ -62,6 +62,7 @@ namespace ClaudeTogether
 
         public InteriorKind Kind;
         public int Variant;                                   // which building of this kind: the colours and the goods differ
+        public object Data;                                   // what a kind of room keeps for its painter (the rooms of a flat, say)
         public int W, D;
         public double DoorFrom, DoorTo;                       // the gap in the front wall (along i at j = D)
         public readonly List<RoomThing> Things = new List<RoomThing>();
@@ -92,6 +93,7 @@ namespace ClaudeTogether
         public void Portal(RoomThing thing, InteriorKind to, int variant) { RoomPortal p = new RoomPortal(); p.Thing = thing; p.To = to; p.Variant = variant; Portals.Add(p); }
         public void StreetPortal(WallThing wall) { RoomPortal p = new RoomPortal(); p.Wall = wall; p.Street = true; Portals.Add(p); }
         public void DoorPortal(InteriorKind to) { RoomPortal p = new RoomPortal(); p.Door = true; p.To = to; Portals.Add(p); }
+        public void DoorPortal(InteriorKind to, int variant) { RoomPortal p = new RoomPortal(); p.Door = true; p.To = to; p.Variant = variant; Portals.Add(p); }
 
         public RoomSpot Spot(string group, double i, double j, double fromI, double fromJ, Heading face, bool sit)
         {

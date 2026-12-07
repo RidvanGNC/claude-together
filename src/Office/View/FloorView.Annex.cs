@@ -93,6 +93,8 @@ namespace ClaudeTogether
         // the sign of a place under a point of the picture, as the name its bubble is highlighted by
         static string SignAt(Point at)
         {
+            string enter = WorldArt.AnnexEnterAt(at);
+            if (enter != null) return "annexin:" + enter;
             int place = WorldArt.AnnexSignAt(at);
             return place < 0 ? null : "annex:" + place;
         }
@@ -120,13 +122,15 @@ namespace ClaudeTogether
             string hot = fadePhase == 0 && menu == null ? SignAt(at) : null;
             if (hot != worldHover) { worldHover = hot; Compose(); Invalidate(); }
             Cursor = hot != null ? Cursors.Hand : Cursors.Default;
-            string text = hot != null ? Loc.T("Look closer") : "";
+            string text = hot != null ? (hot.StartsWith("annexin:") ? Loc.T("Go inside") : Loc.T("Look closer")) : "";
             if (text != tipText) { tipText = text; tip.SetToolTip(this, text); }
         }
 
         void AnnexClick(Point at)
         {
             if (fadePhase != 0) return;
+            string enter = WorldArt.AnnexEnterAt(at);
+            if (enter != null) { EnterRoom(enter); return; }
             int place = WorldArt.AnnexSignAt(at);
             if (place < 0) return;
             WorldArt.ShowAnnexPlace(place);

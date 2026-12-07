@@ -24,9 +24,10 @@ namespace ClaudeTogether
         /// <summary>Which inside a building of the city has, if any: every bank looks the same inside, every market is its own.</summary>
         public static bool InsideOf(CityBuilding b, out InteriorKind kind, out int variant)
         {
-            variant = b.Kind == 3 ? b.Seed & 0x7fffffff : 0;
+            variant = b.Kind == 3 ? b.Seed & 0x7fffffff : (b.Kind == 1 ? (b.Seed & 0x7fffffff) % Apartments.All.Length : 0);
             switch (b.Kind)
             {
+                case 1: kind = InteriorKind.Entrance; return true;       // the blocks of flats of the city lead into the same entrances and flats as those of the map of homes
                 case 3: kind = InteriorKind.Market; return true;
                 case 5: kind = InteriorKind.Bank; return true;
                 case 6: kind = InteriorKind.Mosque; return true;

@@ -354,6 +354,7 @@ namespace ClaudeTogether
             { "Claude gets its own window. ChatGPT runs in Codex, in a terminal.", "Claude kendi penceresini alır. ChatGPT, Codex olarak bir terminalde çalışır." },
             { "A terminal opens where you sign in to '{0}' with your ChatGPT account.", "'{0}' için ChatGPT hesabınızla giriş yapacağınız bir terminal açılır." },
             { "Show what the agents are doing", "Ajanların ne yaptığını göster" },
+            { "To the entrance", "Girişe" }, { "To the flat", "Daireye" }, { "Flat", "Daire" }, { "Entrance", "Giriş" }, { "Plaster block", "Sıvalı apartman" }, { "Brick terrace", "Tuğla sıra apartman" }, { "Tower block", "Kule apartman" }, { "Garden residence", "Bahçeli rezidans" },
             { "Show feelings in speech bubbles", "Duyguları konuşma baloncuklarında göster" },
             { "Switching the hooks on...", "Kancalar açılıyor..." },
             { "Switching the hooks off...", "Kancalar kapatılıyor..." },
