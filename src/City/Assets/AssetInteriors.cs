@@ -473,6 +473,7 @@ namespace ClaudeTogether
             add(HomeThing.Stroller, "stroller", "Pushchair", "Bebek arabası", null);
             add(HomeThing.Umbrellas, "umbrella-stand", "Umbrella stand", "Şemsiyelik", null);
             add(HomeThing.Shoes, "shoes", "Shoes by a door", "Kapı önü ayakkabıları", null);
+            add(HomeThing.ShoeRack, "shoe-rack", "Shoe rack", "Ayakkabılık", null);
 
             room = InteriorKind.Library;
             add(LibraryThing.WallCase, "bookcase", "Tall bookcase", "Yüksek kitaplık", null);

@@ -8,7 +8,7 @@ namespace ClaudeTogether
     static partial class HomeThing
     {
         // things
-        public const int StairHitUp = 340, StairHitDown = 341, StairRail = 342, Bicycle = 343, Stroller = 344, Umbrellas = 345, Shoes = 346;
+        public const int StairHitUp = 340, StairHitDown = 341, StairRail = 342, Bicycle = 343, Stroller = 344, Umbrellas = 345, Shoes = 346, ShoeRack = 347;
         // on the walls
         public const int KeyBoard = 540, MeterBox = 541, Extinguisher = 542, Sconce = 543, FloorSign = 544, CallPanel = 545, HallClock = 546;
     }
@@ -18,16 +18,23 @@ namespace ClaudeTogether
         // ---------- the entrance of a block and the landings above it ----------
         //
         // One layout for every floor of every block. The stair stands in a recess BEHIND the far wall on the right (j < 0): a first flight that goes away from the hall,
-        // a half landing, a second flight along the back of the recess that climbs to the right, and on the floors above the ground a well with the flight to the floor
+        // a half landing, a second flight right of it that climbs away again, and on the floors above the ground a well with the flight to the floor
         // below. The lift is a recess beside it. The flats of a floor are read from the plan (one to four of them).
 
-        public const int EntranceW = 13, EntranceD = 8, LandingD = 6;       // a landing above is not as deep as the hall
+        public const int EntranceW = 13, EntranceD = 8, LandingW = 10, LandingD = 4;          // a landing above is small: the doors, the stair, the lift and room to pass
 
         /// <summary>The recess of the stair along the far wall (tiles), how deep it is behind the wall and how high its walls stand (pixels).</summary>
-        public const double StairA = 2.0, StairB = 5.6, StairDepth = 2.9, StairWallH = 64;
+        public const double StairA = 2.0, StairB = 5.6, StairDepth = 3.4, StairWallH = 64;
+        /// <summary>The wall on the right of the recess is cut low (pixels), so that the flight that climbs to the right is seen.</summary>
+        public const double StairSideH = 34;
         /// <summary>The first flight: its width, where it starts and ends behind the wall, and the height of the half landing (pixels).</summary>
         public const double FlightWide = 1.5, FlightFrom = 0.1, FlightTo = 2.1, LandingZ = 28.8;
         public const int FlightSteps = 8;
+        /// <summary>The second flight, right of the half landing, goes away again like the first: from where along the far wall to the right end of the recess, from
+        /// how far behind the wall to its back (tiles), the number of its steps and the height of one (pixels).</summary>
+        public const double SecondA = StairA + FlightWide + 0.42, SecondFrom = FlightTo - 0.2, SecondRise = 6;
+        public const int SecondSteps = 5;
+        public const double SecondRun = (StairDepth - SecondFrom) / SecondSteps;
         /// <summary>The well of the flight down: from (WellA, WellFrom) to (WellB, WellTo) behind the wall.</summary>
         public const double WellA = 3.6, WellB = 5.5, WellFrom = 0.25, WellTo = 1.9;
         /// <summary>The middle of the way up and of the way down (along the far wall).</summary>
@@ -63,7 +70,8 @@ namespace ClaudeTogether
         }
 
         /// <summary>Where the doors of the flats are, one after the other: on the far wall on the right (true) or on the left, from where to where.</summary>
-        static readonly double[][] DoorSlots = { new[] { 1, 0.45, 1.3 }, new[] { 1, 7.75, 8.6 }, new[] { 0, 0.55, 1.4 }, new[] { 0, 4.95, 5.8 } };
+        static readonly double[][] HallDoors = { new[] { 1, 0.45, 1.3 }, new[] { 1, 7.75, 8.6 }, new[] { 0, 0.55, 1.4 }, new[] { 0, 4.95, 5.8 } };
+        static readonly double[][] LandingDoors = { new[] { 1, 0.45, 1.3 }, new[] { 1, 7.75, 8.6 }, new[] { 0, 0.5, 1.35 }, new[] { 0, 2.55, 3.4 } };
 
         /// <summary>The entrance hall of a block (floor 0) or the landing of a floor above: the stair, the lift and the doors of the flats of that floor.</summary>
         public static Interior Entrance(int variant)
@@ -74,8 +82,8 @@ namespace ClaudeTogether
             floor = Math.Max(0, Math.Min(floors - 1, floor));
             bool ground = floor == 0, top = floor == floors - 1;
             Interior r = new Interior();
-            r.Kind = InteriorKind.Entrance; r.Variant = EntranceKey(design, floor); r.W = EntranceW; r.D = ground ? EntranceD : LandingD;
-            r.DoorFrom = ground ? 6.0 : EntranceW / 2.0; r.DoorTo = ground ? 8.4 : EntranceW / 2.0;
+            r.Kind = InteriorKind.Entrance; r.Variant = EntranceKey(design, floor); r.W = ground ? EntranceW : LandingW; r.D = ground ? EntranceD : LandingD;
+            r.DoorFrom = ground ? 6.0 : LandingW / 2.0; r.DoorTo = ground ? 8.4 : LandingW / 2.0;
             r.Behind = StairDepth;
             HomeLayout lay = new HomeLayout(); lay.Design = design; lay.Entrance = true; lay.Seed = design * 31 + 7 + floor; r.Data = lay;
             HomeRoom hall = new HomeRoom(); hall.Kind = PlanRoomKind.Lobby; hall.Name = "Entrance"; hall.I0 = 0; hall.J0 = 0; hall.I1 = r.W; hall.J1 = r.D; lay.Rooms.Add(hall);
@@ -85,10 +93,11 @@ namespace ClaudeTogether
 
             // the doors of the flats of this floor
             List<int> units = UnitsOn(design, floor);
-            for (int k = 0; k < units.Count && k < DoorSlots.Length; k++)
+            double[][] slots = ground ? HallDoors : LandingDoors;
+            for (int k = 0; k < units.Count && k < slots.Length; k++)
             {
-                bool north = DoorSlots[k][0] > 0;
-                WallThing door = r.Wall(HomeThing.Door, north, DoorSlots[k][1], DoorSlots[k][2], 0, HomeScale.Px(HomeScale.DoorTopCm));
+                bool north = slots[k][0] > 0;
+                WallThing door = r.Wall(HomeThing.Door, north, slots[k][1], slots[k][2], 0, HomeScale.Px(HomeScale.DoorTopCm));
                 door.Seed = units[k];
                 r.Portal(door, InteriorKind.Home, Apartments.Key(design, units[k]));
                 double mid = (door.A + door.B) / 2;
@@ -122,8 +131,8 @@ namespace ClaudeTogether
             rail.Solid = false; rail.Style = up ? (down ? 1 : 0) : 2; rail.Seed = rail.Style;
             if (up)
             {
-                // the banister of the second flight, high behind the first
-                RoomThing second = r.Add(HomeThing.StairRail, StairA + FlightWide + 0.1, -FlightTo - 0.07, 5.0, -FlightTo - 0.01, LandingZ + 36);
+                // the banister of the second flight, on its left side
+                RoomThing second = r.Add(HomeThing.StairRail, SecondA - 0.1, -StairDepth + 0.04, SecondA - 0.01, -SecondFrom, LandingZ + SecondRise * SecondSteps + 16);
                 second.Z0 = LandingZ; second.Solid = false;
             }
         }
@@ -164,36 +173,42 @@ namespace ClaudeTogether
 
             HomePieces.Put(r, HomeThing.Plant, 9.3, 0.15, Heading.South, 1);
             HomePieces.Put(r, HomeThing.Plant, 0.15, 7.35, Heading.South, 2);
-            RoomThing bike = r.Add(HomeThing.Bicycle, 12.45, 3.0, 12.85, 4.15, 17); bike.Style = d.Id; bike.Seed = d.Id;
-            RoomThing pram = r.Add(HomeThing.Stroller, 12.1, 5.4, 12.75, 6.0, 17); pram.Style = d.Id; pram.Seed = d.Id;
+            RoomThing bike = r.Add(HomeThing.Bicycle, 12.35, 2.9, 12.85, 4.5, 23); bike.Style = d.Id; bike.Seed = d.Id;
+            RoomThing pram = r.Add(HomeThing.Stroller, 12.0, 5.25, 12.85, 6.05, 23); pram.Style = d.Id; pram.Seed = d.Id;
             RoomThing stand = r.Add(HomeThing.Umbrellas, 8.65, 7.45, 9.0, 7.8, 14); stand.Style = d.Id; stand.Seed = d.Id;
         }
 
-        // a landing above the ground: the number of the floor, windows, and what stands outside the doors
+        // a small landing above the ground: the number of the floor, a window where the left wall is free, the cupboard of the meters over a shoe rack, plants,
+        // shoes beside some of the doors, and on some floors a pushchair or a bicycle at the side
         static void Landing(Interior r, ApartmentDesign d, int floor)
         {
-            WallThing sign = r.Wall(HomeThing.FloorSign, false, 3.85, 4.65, 22, 40); sign.Seed = floor;
-            r.Wall(HomeThing.Window, false, 1.95, 3.45, HomeScale.Px(HomeScale.SillCm), HomeScale.Px(HomeScale.WindowTopCm));
-            r.Wall(HomeThing.Window, true, 9.7, 11.5, HomeScale.Px(HomeScale.SillCm), HomeScale.Px(HomeScale.WindowTopCm));
-            r.Wall(HomeThing.MeterBox, true, 12.0, 12.75, 12, 32);
-            r.Wall(HomeThing.Sconce, true, 8.95, 9.25, 31, 40);
-
-            HomePieces.Put(r, HomeThing.Plant, 0.15, 2.4, Heading.East, 1 + floor % 3);
-            HomePieces.Put(r, HomeThing.Plant, 9.3, 0.15, Heading.South, 2 + floor % 2);
-            if (UnitsOn(d.Id, floor).Count < DoorSlots.Length) HomePieces.Put(r, HomeThing.Plant, 0.15, 5.4, Heading.East, 3 + floor % 2);          // the fourth door is there
-
-            // shoes left beside some of the doors, a stroller or a bicycle on some landings
             List<int> units = UnitsOn(d.Id, floor);
-            for (int k = 0; k < units.Count && k < DoorSlots.Length; k++)
+            int doors = Math.Min(units.Count, LandingDoors.Length);
+            // the left wall: its doors (the third and the fourth flat), else a window
+            double signAt = doors >= 4 ? 1.55 : doors == 3 ? 1.65 : 2.6;
+            WallThing sign = r.Wall(HomeThing.FloorSign, false, signAt, signAt + (doors >= 4 ? 0.65 : 0.8), 22, 40); sign.Seed = floor;
+            if (doors <= 2) r.Wall(HomeThing.Window, false, 0.55, 2.15, HomeScale.Px(HomeScale.SillCm), HomeScale.Px(HomeScale.WindowTopCm));
+            else if (doors == 3) r.Wall(HomeThing.Window, false, 2.7, 3.75, HomeScale.Px(HomeScale.SillCm), HomeScale.Px(HomeScale.WindowTopCm));
+
+            // the right end of the far wall
+            r.Wall(HomeThing.MeterBox, true, 8.95, 9.7, 17, 33);
+            r.Wall(HomeThing.Sconce, true, 9.18, 9.48, 36, 45);
+            RoomThing rack = r.Add(HomeThing.ShoeRack, 8.95, 0.08, 9.85, 0.45, 14); rack.Style = d.Id + floor; rack.Seed = rack.Style;
+
+            if (doors < 4) HomePieces.Put(r, HomeThing.Plant, 0.15, 3.35, Heading.East, 1 + floor % 3);          // else the fourth door is there
+            HomePieces.Put(r, HomeThing.Plant, 9.35, 3.35, Heading.South, 2 + floor % 2);
+
+            // shoes left beside some of the doors (the second door has the rack)
+            for (int k = 0; k < doors; k++)
             {
-                if ((units[k] * 5 + d.Id) % 3 == 0) continue;
-                bool north = DoorSlots[k][0] > 0;
-                double after = k == 3 ? DoorSlots[k][1] - 0.62 : DoorSlots[k][2] + 0.12;          // beside the door, never past the end of the wall
+                if (k == 1 || (units[k] * 5 + d.Id) % 3 == 0) continue;
+                bool north = LandingDoors[k][0] > 0;
+                double after = LandingDoors[k][2] + 0.1;
                 RoomThing shoes = north ? r.Add(HomeThing.Shoes, after, 0.08, after + 0.5, 0.38, 4) : r.Add(HomeThing.Shoes, 0.08, after, 0.38, after + 0.5, 4);
                 shoes.Solid = false; shoes.Seed = units[k]; shoes.Style = north ? 0 : 1;
             }
-            if (floor % 2 == 1) { RoomThing pram = r.Add(HomeThing.Stroller, 12.1, 3.8, 12.75, 4.4, 17); pram.Style = d.Id + floor; pram.Seed = pram.Style; }
-            else { RoomThing bike = r.Add(HomeThing.Bicycle, 12.45, 3.0, 12.85, 4.15, 17); bike.Style = d.Id + floor; bike.Seed = bike.Style; }
+            if (floor % 2 == 1) { RoomThing pram = r.Add(HomeThing.Stroller, 9.05, 1.45, 9.9, 2.25, 23); pram.Style = d.Id + floor; pram.Seed = pram.Style; }
+            else { RoomThing bike = r.Add(HomeThing.Bicycle, 9.4, 1.3, 9.9, 2.9, 23); bike.Style = d.Id + floor; bike.Seed = bike.Style; }
         }
     }
 }

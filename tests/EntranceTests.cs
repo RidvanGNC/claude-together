@@ -134,7 +134,7 @@ static class EntranceTests
                         if (p.Role == EntranceLife.Porter) continue;
                         neighbours++;
                         if (p.Lift > 6) onStair++;
-                        if (p.Lift < -12 || p.Lift > HomeInterior.LandingZ + 12) heights += " " + variant + ":" + p.Lift.ToString("0");
+                        if (p.Lift < -12 || p.Lift > HomeInterior.LandingZ + 3 * HomeInterior.SecondRise + 1) heights += " " + variant + ":" + p.Lift.ToString("0");
                         if (!since.ContainsKey(p)) since[p] = t;
                         else if (t - since[p] > 200) { stuck += " " + variant + " " + p.State; since[p] = t; }
                         if (p.Walking && !p.Leaving && p.Spot != null && p.J > 0 && !life.Room.Walkable(p.I, p.J) && Math.Abs(p.I - p.Spot.I) + Math.Abs(p.J - p.Spot.J) > 1.2) through += " " + variant + " " + p.I.ToString("0.0") + "," + p.J.ToString("0.0");

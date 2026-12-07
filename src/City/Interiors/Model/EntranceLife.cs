@@ -136,14 +136,15 @@ namespace ClaudeTogether
             return p;
         }
 
-        // from the foot of the first flight to somewhere up the second, where one goes out of sight
+        // from the foot of the first flight over the half landing to somewhere up the second, where one goes out of sight
         static List<double[]> UpPath()
         {
-            double i = HomeInterior.UpI, landing = -(HomeInterior.FlightTo + HomeInterior.StairDepth) / 2;
+            double i = HomeInterior.UpI, turn = -(HomeInterior.FlightTo + 0.3), second = (HomeInterior.SecondA + HomeInterior.StairB) / 2;
             return new List<double[]>
             {
-                new[] { i, -HomeInterior.FlightFrom, 0.0 }, new[] { i, -HomeInterior.FlightTo, HomeInterior.LandingZ }, new[] { i, landing, HomeInterior.LandingZ },
-                new[] { HomeInterior.StairA + HomeInterior.FlightWide, landing, HomeInterior.LandingZ }, new[] { HomeInterior.StairA + HomeInterior.FlightWide + 0.7, landing, HomeInterior.LandingZ + 10 }
+                new[] { i, -HomeInterior.FlightFrom, 0.0 }, new[] { i, -HomeInterior.FlightTo, HomeInterior.LandingZ }, new[] { i, turn, HomeInterior.LandingZ },
+                new[] { second, -HomeInterior.SecondFrom, HomeInterior.LandingZ },
+                new[] { second, -(HomeInterior.SecondFrom + 3 * HomeInterior.SecondRun), HomeInterior.LandingZ + 3 * HomeInterior.SecondRise }
             };
         }
 

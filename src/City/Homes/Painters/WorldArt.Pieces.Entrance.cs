@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.Drawing;
+using System.Drawing.Imaging;
 
 namespace ClaudeTogether
 {
@@ -305,11 +306,10 @@ namespace ClaudeTogether
             WallPatch(g, w, a - 0.04, b + 0.04, 0, 1.5, C(Ramp.Stone, 2));
             // the number on a plate above the door
             string number = (w.Seed + 1).ToString();
-            double wide = (PixelFont.Width(number) + 4) / 24.0;
-            WallPatch(g, w, mid - wide / 2 - 0.03, mid + wide / 2 + 0.03, h + 4, h + 12, C(Ramp.Dark, 2));
-            WallPatch(g, w, mid - wide / 2, mid + wide / 2, h + 5, h + 11, C(Ramp.Yellow, 3));
-            WallThing plate = new WallThing(); plate.North = w.North; plate.A = mid - wide / 2; plate.B = mid + wide / 2; plate.Z1 = h + 11;
-            OnWall(g, plate, number, 2, 1, C(Ramp.Dark, 0), 1);
+            double wide = (number.Length * 8 + 2) / 24.0;
+            WallPatch(g, w, mid - wide / 2 - 0.03, mid + wide / 2 + 0.03, h + 3, h + 16, C(Ramp.Dark, 2));
+            WallPatch(g, w, mid - wide / 2, mid + wide / 2, h + 4, h + 15, C(Ramp.Yellow, 3));
+            BigNumber(g, w, number, mid, h + 9.5, 2, 2, C(Ramp.Dark, 0));
             // the bell beside it
             double bell = w.North ? b + 0.2 : a - 0.2;
             WallPatch(g, w, bell - 0.05, bell + 0.05, 19, 23, C(Ramp.White, 3));
@@ -319,24 +319,23 @@ namespace ClaudeTogether
         // ---------- what hangs on the walls ----------
 
         // large figures for the number of a floor, in the face of the wall (rows of three pixels, five rows)
-        static readonly string[] Figures = { "111101101101111", "010110010010111", "111001111100111", "111001111001111", "101101111001001", "111100111001111", "111100111101111", "111001001010010", "111101111101111", "111101111001111" };
+        static readonly string[] Figures = { "111101101101111", "010110010010111", "111001111100111", "111001111001111", "101101111001001", "111100111001111", "111100111101111", "111001001001001", "111101111101111", "111101111001111" };
 
-        static void BigNumber(Iso g, WallThing w, string text, double top, int rgb)
+        // the figures are laid pixel column by pixel column with the slope of the wall, so that their holes stay open; middle is where along the wall and how high
+        static void BigNumber(Iso g, WallThing w, string text, double s, double middle, int cellWide, int cellHigh, int rgb)
         {
-            const double cell = 2.0 / 24;                                         // a pixel of a figure is two pixels wide and two high
-            double wide = (text.Length * 4 - 1) * cell, from = (w.A + w.B) / 2 - wide / 2;
+            Point c = w.North ? g.Pt(s, 0, middle) : g.Pt(0, s, middle);
+            int wide = (text.Length * 4 - 1) * cellWide, left = c.X - wide / 2, top = c.Y - 5 * cellHigh / 2;
             for (int n = 0; n < text.Length; n++)
             {
                 if (text[n] < '0' || text[n] > '9') continue;
                 string f = Figures[text[n] - '0'];
-                for (int y = 0; y < 5; y++)
-                    for (int x = 0; x < 3; x++)
-                    {
-                        if (f[y * 3 + x] != '1') continue;
-                        double along = (n * 4 + x) * cell;
-                        double s0 = w.North ? from + along : from + wide - along - cell;          // read from left to right on either wall
-                        WallPatch(g, w, s0, s0 + cell, top - y * 2 - 2, top - y * 2, rgb);
-                    }
+                for (int x = 0; x < 3 * cellWide; x++)
+                {
+                    int px = left + n * 4 * cellWide + x, off = px - c.X, shear = (int)Math.Floor((w.North ? off : -off) / 2.0);
+                    for (int y = 0; y < 5; y++)
+                        if (f[y * 3 + x / cellWide] == '1') g.P.R(px, top + y * cellHigh + shear, 1, cellHigh, rgb);
+                }
             }
         }
 
@@ -473,7 +472,7 @@ namespace ClaudeTogether
                 {
                     WallPatch(g, w, w.A - 0.04, w.B + 0.04, w.Z0 - 1, w.Z1 + 1, C(Ramp.Dark, 2));
                     WallPatch(g, w, w.A, w.B, w.Z0, w.Z1, C(k.Id == 3 ? Ramp.Slate : (k.Id == 1 ? Ramp.Green : Ramp.Blue), 1));
-                    BigNumber(g, w, w.Seed.ToString(), w.Z1 - 3, C(Ramp.White, 3));
+                    BigNumber(g, w, w.Seed.ToString(), mid, w.Z0 + 10.5, w.Seed < 10 ? 3 : 2, 2, C(Ramp.White, 3));
                     line(w.A + 0.08, w.Z0 + 2.5, w.B - 0.08, w.Z0 + 2.5, C(Ramp.Yellow, 2));
                     return true;
                 }
@@ -702,6 +701,7 @@ namespace ClaudeTogether
                 case HomeThing.Stroller: return MakeStroller(t);
                 case HomeThing.Umbrellas: return MakeUmbrellas(t);
                 case HomeThing.Shoes: return MakeShoes(t);
+                case HomeThing.ShoeRack: return MakeShoeRack(t);
                 default:
                 {
                     RayScene s = new RayScene();
@@ -764,69 +764,96 @@ namespace ClaudeTogether
             s.Hull(m, pts.ToArray());
         }
 
-        // a wheel seen from its side (the +u face): tyre, rim, spokes and hub
-        static void Wheel(RayScene s, double u, double v, double z, double radius)
-        {
-            for (int n = 0; n < 24; n++)
-            {
-                double a0 = n * Math.PI / 12, a1 = (n + 1) * Math.PI / 12;
-                Strut(s, RMat.Of(Ramp.Dark, 1), u, v + radius * Math.Cos(a0), z + radius * Math.Sin(a0), u, v + radius * Math.Cos(a1), z + radius * Math.Sin(a1), 1.1);
-            }
-            s.Box(RMat.Of(Ramp.Steel, 1), u - 0.8, u + 1.2, v - 0.9, v + 0.9, z - 0.9, z + 0.9);
-            for (int n = 0; n < 8; n++)
-            {
-                double a = n * Math.PI / 4 + 0.4;
-                s.Dot(Pal.C(Ramp.Steel, 2), u, v + radius * 0.45 * Math.Cos(a), z + radius * 0.45 * Math.Sin(a));
-            }
-        }
-
-        // a bicycle leaning at the wall, its length along j
+        // a bicycle leaning at the side, its length along j, painted line by line so that the two wheels, the frame, the saddle and the handlebar stay clear
         static Sprite MakeBicycle(RoomThing t)
         {
-            RayScene s = new RayScene(); s.LaterWins = true;
-            double len = (t.J1 - t.J0) * 24 + 2, u = 5;
+            int wide = (int)Math.Round((t.I1 - t.I0) * 24), deep = (int)Math.Round((t.J1 - t.J0) * 24);
+            const int high = 28, edge = 5;
+            Sprite sp = new Sprite();
+            sp.Bmp = new Bitmap(wide + deep + edge * 2, (wide + deep) / 2 + high + edge * 2, PixelFormat.Format32bppPArgb);
+            sp.Ax = deep + edge; sp.Ay = high + edge;
             Ramp[] paint = { Ramp.Red, Ramp.Blue, Ramp.Green, Ramp.Orange, Ramp.Sea };
-            RMat frame = RMat.Of(paint[Math.Abs(t.Seed) % paint.Length], 0), dark = RMat.Of(Ramp.Dark, 1), steel = RMat.Of(Ramp.Steel);
-            s.Shadow(u, len / 2, 3.5, len / 2);
-            double rear = 6.4, front = len - 6.4, hub = 6.4;
-            Wheel(s, u, rear, hub, 6);
-            Wheel(s, u, front, hub, 6);
-            double crankV = len * 0.45, crankZ = 5, seatV = len * 0.34, headV = len * 0.7;
-            Strut(s, frame, u + 1, rear, hub, u + 1, crankV, crankZ, 0.9);
-            Strut(s, frame, u + 1, rear, hub, u + 1, seatV, 13, 0.9);
-            Strut(s, frame, u + 1, crankV, crankZ, u + 1, seatV - 0.5, 15, 1.1);
-            Strut(s, frame, u + 1, crankV, crankZ, u + 1, headV, 12.5, 1.1);
-            Strut(s, frame, u + 1, seatV, 13, u + 1, headV - 0.4, 13.8, 0.9);
-            Strut(s, frame, u + 1, headV - 0.6, 15, u + 1, headV + 0.8, 11, 1.2);
-            Strut(s, steel, u + 1, headV + 0.8, 11, u + 1, front, hub, 0.9);
-            Strut(s, steel, u + 1, headV - 0.6, 15, u + 1, headV - 1, 18, 0.9);
-            s.Box(dark, u - 2, u + 3.4, headV - 1.8, headV - 0.4, 17.4, 18.6);                                    // handlebar
-            s.Box(dark, u - 0.4, u + 2.2, seatV - 3.2, seatV + 1.8, 15, 16.6);                                   // saddle
-            s.Box(dark, u + 1, u + 3.4, crankV - 1, crankV + 1, crankZ - 3, crankZ - 2);                          // pedal
-            s.Box(steel, u + 1, u + 2.2, crankV - 0.6, crankV + 0.6, crankZ - 2.6, crankZ);
-            s.Box(RMat.Lamp(0xF8E8B0), u + 1, u + 2, headV + 0.6, headV + 2, 14.4, 15.8);
-            return s.Render(false);
+            Ramp frame = paint[Math.Abs(t.Seed) % paint.Length];
+            using (Graphics gr = Graphics.FromImage(sp.Bmp))
+            using (Px p = new Px(gr))
+            {
+                Iso g = new Iso(p, sp.Ax, sp.Ay);
+                double u = wide / 2.0, len = deep;
+                const double radius = 8.4;
+                // a place in the upright plane of the bicycle: how far along it and how high
+                Func<double, double, Point> at = delegate(double v, double z) { return g.Pt(u / 24, v / 24, z); };
+                Action<double, double, double, double, int, int> bar = delegate(double v0, double z0, double v1, double z1, int rgb, int th) { Point a = at(v0, z0), b = at(v1, z1); g.Line(a.X, a.Y, b.X, b.Y, rgb, th); };
+                // the shadow on the floor
+                Glaze(gr, 0x10081C, 55, g.Pt((u - 5) / 24, 2.0 / 24, 0), g.Pt((u + 3) / 24, 2.0 / 24, 0), g.Pt((u + 3) / 24, (len - 2) / 24, 0), g.Pt((u - 5) / 24, (len - 2) / 24, 0));
+
+                double front = radius + 0.5, rear = len - radius - 0.5, hub = radius + 0.5;            // the front wheel at the far end
+                foreach (double v in new[] { front, rear })
+                {
+                    Action<double, int, int> ring = delegate(double rr, int rgb, int th)
+                    {
+                        for (int n = 0; n < 28; n++)
+                        {
+                            double a0 = n * Math.PI / 14, a1 = (n + 1) * Math.PI / 14;
+                            bar(v + rr * Math.Cos(a0), hub + rr * Math.Sin(a0), v + rr * Math.Cos(a1), hub + rr * Math.Sin(a1), rgb, th);
+                        }
+                    };
+                    for (int n = 0; n < 4; n++) { double a = n * Math.PI / 4 + 0.35; bar(v - 6 * Math.Cos(a), hub - 6 * Math.Sin(a), v + 6 * Math.Cos(a), hub + 6 * Math.Sin(a), C(Ramp.Steel, 1), 1); }
+                    ring(radius - 1.8, C(Ramp.Steel, 3), 1);                        // the rim
+                    ring(radius, C(Ramp.Dark, 1), 2);                               // the tyre
+                    Point h = at(v, hub); p.R(h.X - 1, h.Y - 1, 3, 3, C(Ramp.Dark, 2)); p.R(h.X, h.Y, 1, 1, C(Ramp.Steel, 3));
+                }
+                // the frame: v runs from the front wheel (small) to the back wheel (large)
+                double crankV = len * 0.54, crankZ = 7.5, seatV = len * 0.66, seatZ = 19.5, headV = len * 0.3, headZ = 19;
+                // the stays to the back wheel are thin, the three tubes of the middle and the head thicker: an open frame, so that the triangle is seen
+                bar(rear, hub, crankV, crankZ, C(frame, 1), 1);
+                bar(rear, hub, seatV, seatZ - 1, C(frame, 1), 1);
+                bar(crankV, crankZ, seatV, seatZ + 0.5, C(frame, 2), 2);
+                bar(crankV, crankZ, headV + 0.8, headZ - 3.5, C(frame, 2), 2);
+                bar(seatV, seatZ - 1, headV, headZ - 0.5, C(frame, 3), 2);
+                bar(headV - 0.4, headZ + 1, headV + 1.2, headZ - 5, C(frame, 1), 2);
+                bar(headV + 1.2, headZ - 5, front, hub, C(Ramp.Steel, 0), 3); bar(headV + 1.2, headZ - 5, front, hub, C(Ramp.Steel, 3), 1);          // the fork
+                // the saddle on its pin
+                bar(seatV, seatZ, seatV + 0.6, seatZ + 3, C(Ramp.Steel, 2), 1);
+                Point seat = at(seatV + 0.8, seatZ + 3.5);
+                p.R(seat.X - 4, seat.Y - 1, 8, 2, C(Ramp.Dark, 1)); p.R(seat.X - 4, seat.Y + 1, 4, 1, C(Ramp.Dark, 1)); p.R(seat.X - 3, seat.Y - 2, 5, 1, C(Ramp.Wood, 2));
+                // the stem, and the handlebar across with its grips
+                bar(headV - 0.4, headZ + 1, headV - 1, headZ + 5, C(Ramp.Steel, 2), 2);
+                Point l = g.Pt((u - 4.5) / 24, (headV - 1) / 24, headZ + 5), r0 = g.Pt((u + 4.5) / 24, (headV - 1) / 24, headZ + 5);
+                g.Line(l.X, l.Y, r0.X, r0.Y, C(Ramp.Dark, 1), 2);
+                p.R(l.X - 2, l.Y - 1, 3, 3, C(Ramp.Wood, 1)); p.R(r0.X, r0.Y - 1, 3, 3, C(Ramp.Wood, 1));
+                // the chain, the chain wheel and the crank with its pedals
+                bar(crankV, crankZ + 1.6, rear, hub + 1, C(Ramp.Dark, 3), 1);
+                bar(crankV, crankZ - 2, rear, hub - 1, C(Ramp.Dark, 3), 1);
+                Point c = at(crankV, crankZ); p.R(c.X - 2, c.Y - 2, 5, 5, C(Ramp.Dark, 2)); p.R(c.X - 1, c.Y - 1, 3, 3, C(Ramp.Steel, 2));
+                bar(crankV - 1.8, crankZ - 3.5, crankV + 1.8, crankZ + 3.5, C(Ramp.Steel, 3), 1);
+                foreach (double[] k in new[] { new[] { crankV - 1.8, crankZ - 3.5 }, new[] { crankV + 1.8, crankZ + 3.5 } }) { Point q = at(k[0], k[1]); p.R(q.X - 2, q.Y, 4, 2, C(Ramp.Dark, 1)); }
+                // a lamp at the front
+                Point lamp = at(headV - 2.5, headZ - 1); p.R(lamp.X, lamp.Y - 1, 3, 3, Pal.LampLight);
+            }
+            return sp;
         }
 
-        // a pushchair: small wheels, a frame, the tub with its hood and the handle
+        // a pushchair: wheels, a crossed frame, the tub with its hood and the handle
         static Sprite MakeStroller(RoomThing t)
         {
+            const double big = 1.3;
             RayScene s = new RayScene(); s.LaterWins = true;
-            double w = (t.I1 - t.I0) * 24, d = (t.J1 - t.J0) * 24;
+            s.Xf = delegate(double a, double b, double z) { return new[] { a * big, b * big, z * big }; };
+            double w = (t.I1 - t.I0) * 24 / big, d = (t.J1 - t.J0) * 24 / big;
             Ramp[] cloth = { Ramp.Blue, Ramp.Terra, Ramp.Green, Ramp.Slate };
             Ramp c = cloth[Math.Abs(t.Seed) % cloth.Length];
             RMat steel = RMat.Of(Ramp.Steel), dark = RMat.Of(Ramp.Dark, 1);
-            s.Shadow(w / 2, d / 2, w / 2, d / 2);
             foreach (double u in new[] { 3.0, w - 3 })
-                foreach (double v in new[] { 2.6, d - 2.6 })
+                foreach (double v in new[] { 2.4, d - 2.4 })
                 {
-                    s.Frustum(dark, 'u', v, 2.4, u - 1, 2, 2.4, 2.4, 10);
-                    s.Box(RMat.Of(Ramp.Steel, 1), u + 0.9, u + 1.6, v - 0.6, v + 0.6, 1.8, 3);
+                    s.Box(dark, u - 2.6, u + 2.6, v - 1, v + 1, 1.2, 4);
+                    s.Box(dark, u - 1.4, u + 1.4, v - 1, v + 1, 0, 5.2);
+                    s.Box(RMat.Of(Ramp.Steel, 1), u - 0.8, u + 0.8, v - 1.2, v + 1.2, 1.8, 3.4);
                 }
-            foreach (double v in new[] { 3.0, d - 3 })
+            foreach (double v in new[] { 2.4, d - 2.4 })
             {
-                Strut(s, steel, 3, v, 3, w - 5, v, 8, 1);
-                Strut(s, steel, w - 3, v, 3, 5, v, 8, 1);
+                Strut(s, steel, 3, v, 3, w - 5, v, 8, 1.1);
+                Strut(s, steel, w - 3, v, 3, 5, v, 8, 1.1);
             }
             s.Hull(RMat.Of(c), 2, 1.5, 11, w - 2, 1.5, 11, 2, d - 1.5, 11, w - 2, d - 1.5, 11, 4, 3, 7, w - 4, 3, 7, 4, d - 3, 7, w - 4, d - 3, 7);
             s.Box(RMat.Of(c, 1), 1.8, w - 1.8, 1.3, d - 1.3, 11, 12);
@@ -834,9 +861,39 @@ namespace ClaudeTogether
             // the hood at the left end, and the handle behind it
             s.Hull(RMat.Of(c, -1), 2, 1.5, 12, 2, d - 1.5, 12, 8, 1.5, 12, 8, d - 1.5, 12, 3, 2, 17, 3, d - 2, 17, 6.5, 2, 16, 6.5, d - 2, 16);
             s.Box(RMat.Of(c, 0), 7.2, 8.2, 1.6, d - 1.6, 12, 15);
-            Strut(s, steel, 2.4, 2.4, 11, 0.4, 2.4, 17, 1);
-            Strut(s, steel, 2.4, d - 2.4, 11, 0.4, d - 2.4, 17, 1);
+            Strut(s, steel, 2.4, 2.4, 11, 0.4, 2.4, 17, 1.1);
+            Strut(s, steel, 2.4, d - 2.4, 11, 0.4, d - 2.4, 17, 1.1);
             s.Box(dark, -0.2, 1.2, 2, d - 2, 16.6, 18);
+            return s.Render(true);
+        }
+
+        // a low open rack for shoes: two shelves and a top, with pairs on each
+        static Sprite MakeShoeRack(RoomThing t)
+        {
+            RayScene s = new RayScene(); s.LaterWins = true; s.Creases = true;
+            double w = (t.I1 - t.I0) * 24, d = (t.J1 - t.J0) * 24;
+            RMat wood = RMat.Of(Ramp.Wood), side = RMat.Of(Ramp.Wood, -1), back = RMat.Of(Ramp.Wood, -2);
+            s.Box(back, 0, w, 0, 1, 0, 13);
+            s.Box(side, 0, 1.4, 0, d, 0, 14);
+            s.Box(side, w - 1.4, w, 0, d, 0, 14);
+            s.Box(wood, 0, w, 0, d, 1.2, 2.4);
+            s.Box(wood, 0, w, 0, d, 7.2, 8.4);
+            s.Box(RMat.Of(Ramp.Wood, 1), -0.4, w + 0.4, 0, d + 0.6, 13.2, 14.8);
+            Ramp[] leather = { Ramp.Dark, Ramp.Red, Ramp.Blue, Ramp.White, Ramp.Sand };
+            for (int shelf = 0; shelf < 2; shelf++)
+                for (int pair = 0; pair < 2; pair++)
+                {
+                    Ramp c = leather[(Math.Abs(t.Seed) + shelf * 3 + pair) % leather.Length];
+                    double u = 2.4 + pair * (w - 3) / 2, z = shelf == 0 ? 2.4 : 8.4;
+                    for (int shoe = 0; shoe < 2; shoe++)
+                    {
+                        double a = u + shoe * 4;
+                        s.Box(RMat.Of(c, 0), a, a + 3, 2, d - 0.4, z, z + 2);
+                        s.Box(RMat.Of(c, 1), a, a + 3, 2, d - 3, z + 2, z + 3.6);
+                    }
+                }
+            // a bowl on top
+            s.Box(RMat.Of(Ramp.Sea, 1), w / 2 - 3, w / 2 + 3, d / 2 - 2, d / 2 + 2, 14.8, 16.4);
             return s.Render(true);
         }
 

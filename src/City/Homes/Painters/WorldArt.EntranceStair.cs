@@ -13,8 +13,6 @@ namespace ClaudeTogether
 
         const double StairRise = HomeInterior.LandingZ / HomeInterior.FlightSteps;
         const double WellDeep = 15;                                      // how far down the well of the flight below is drawn (pixels)
-        const double SecondRun = 10, SecondRise = 5.2;                   // the steps of the second flight
-        const int SecondSteps = 5;
 
         static RMat Darkened(Ramp r, int tone, double dark) { return RMat.Fix(Outdoor.Mix(Pal.Raw(r, tone), 0x16121C, Math.Max(0, Math.Min(0.92, dark)))); }
 
@@ -66,10 +64,11 @@ namespace ClaudeTogether
             RMat left = RMat.Of(k.Wall), back = RMat.Of(k.Wall), cap = RMat.Of(k.Trim, 0), dado = RMat.Of(k.Dado, k.DadoBias + 1);
             s.Box(left, a - 4, a, 0, deep + 4, -WellDeep, high);
             s.Box(back, a - 4, b + 4, deep, deep + 4, -WellDeep, high);
-            s.Box(RMat.Of(k.Wall, 1), b, b + 4, 0, deep + 4, -WellDeep, high);
+            double low = HomeInterior.StairSideH;                       // the right wall is cut low, so that one looks over it at the flight that climbs
+            s.Box(RMat.Of(k.Wall, 1), b, b + 4, 0, deep, -WellDeep, low);
             s.Box(cap, a - 4.5, a + 0.5, 0, deep + 4.5, high, high + 2);
             s.Box(cap, a - 4.5, b + 4.5, deep - 0.5, deep + 4.5, high, high + 2);
-            s.Box(cap, b - 0.5, b + 4.5, 0, deep + 4.5, high, high + 2);
+            s.Box(cap, b - 0.5, b + 4.5, 0, deep, low, low + 2);
 
             // the dado of the recess climbs with the stair
             if (up)
@@ -128,18 +127,20 @@ namespace ClaudeTogether
                 // the half landing
                 s.Box(RMat.Of(k.Riser, -1), a, b, to, deep, land - 4, land - 1.4);
                 s.Box(RMat.Of(k.Tread), a, b, to, deep, land - 1.4, land);
-                s.Box(RMat.Of(k.Nosing, 1), a + wide, b, to - 0.6, to + 1.2, land - 1.4, land);
                 if (k.Runner) s.Box(RMat.Of(Ramp.Red, -1), a + 8, a + wide - 8, to, deep - 8, land - 1.3, land + 0.3);
-                // the second flight, along the back, up and to the right into the dark
-                double run2 = SecondRun;
-                for (int n = 0; n < SecondSteps; n++)
+                // the second flight, right of the half landing: up and away again, like the first, so that its risers and treads are seen; it is lost in the dark
+                double s0 = HomeInterior.SecondA * 24, sFrom = HomeInterior.SecondFrom * 24, run2 = HomeInterior.SecondRun * 24, rise2 = HomeInterior.SecondRise;
+                for (int n = 0; n < HomeInterior.SecondSteps; n++)
                 {
-                    double u0 = a + wide + n * run2, u1 = n == SecondSteps - 1 ? b : u0 + run2, top = land + (n + 1) * SecondRise, dim = n * 0.22;      // the top is lost in the dark
-                    s.Box(Darkened(k.Riser, 1, dim), u0, u1, to, deep, land - 4 + n * (SecondRise - 0.8), top - 1);
-                    s.Box(Darkened(k.Tread, 3, dim), u0, u1, to - 0.4, deep, top - 1, top);
-                    s.Box(Darkened(k.Nosing, 1, dim), u0, u0 + 1.2, to - 0.4, deep, top - 0.8, top + 0.2);
-                    if (k.Runner) s.Box(Darkened(Ramp.Red, 1, dim), u0 + 1.2, u1, to + 5, deep - 5, top - 0.7, top + 0.3);
+                    double v0 = sFrom + n * run2, top = land + (n + 1) * rise2, dim = Math.Max(0, n - 1) * 0.15;
+                    s.Box(Darkened(k.Riser, k.Riser == Ramp.Terra ? 1 : 0, dim), s0, b, v0, deep, land, top - 1.4);          // the riser and the side
+                    s.Box(Darkened(k.Tread, 3, dim), s0 - 0.5, b, v0, v0 + run2, top - 1.4, top);                            // the tread
+                    s.Box(Darkened(k.Nosing, k.Nosing == Ramp.White ? 3 : 2, dim), s0 - 0.5, b, v0 - 1, v0 + 1, top - 1.6, top + 0.1);     // its front edge
+                    if (k.Runner) s.Box(Darkened(Ramp.Red, 1, dim), s0 + 9, b - 9, v0 - 1.1, v0 + run2, top - 1, top + 0.35);
                 }
+                // the dark at the head of the flight, where it goes on into the floor above
+                double head = land + HomeInterior.SecondSteps * rise2;
+                s.Box(RMat.Fix(0x1A1622), s0, b, deep - 0.8, deep + 0.4, head, high);
                 // the handrail on the left wall, with its brackets
                 RMat rail = RMat.Of(k.Rail, k.RailBias);
                 s.Hull(rail, a + 0.5, from - 1, 13, a + 2.4, from - 1, 13, a + 0.5, from - 1, 14.8, a + 2.4, from - 1, 14.8,
@@ -275,20 +276,23 @@ namespace ClaudeTogether
             return s.Render(true);
         }
 
-        // the banister before the second flight, high at the back
+        // the banister on the left side of the second flight: it climbs away with the steps
         static Sprite MakeSecondRail(Interior r, RoomThing t, EntranceLook k)
         {
             RayScene s = new RayScene(); s.LaterWins = true;
-            double len = (t.I1 - t.I0) * 24, land = HomeInterior.LandingZ, run = SecondRun, rise = SecondRise;
+            double len = (t.J1 - t.J0) * 24, land = HomeInterior.LandingZ, run = HomeInterior.SecondRun * 24, rise = HomeInterior.SecondRise;
             RMat post = RMat.Of(k.Metal, k.MetalBias), rail = RMat.Of(k.Rail, k.RailBias);
-            for (int n = 0; n * run < len - 2; n++)
+            // local v runs towards the hall: the foot of the flight is at v = len, its head near v = 0
+            Func<double, double> line = delegate(double v) { return land + rise * ((len - v) / run + 0.5) + 13; };
+            for (int n = 0; n < HomeInterior.SecondSteps; n++)
             {
-                double u = n * run + 2.6, z = land + (n + 1) * rise;
-                if (k.Glassy && n % 2 == 1) continue;
-                s.Box(post, u, u + 1.2, 0.3, 1.5, z, z + 13);
+                double v = len - n * run - run / 2 - 0.7;
+                if (v < 0.5 || (k.Glassy && n % 2 == 1)) continue;
+                s.Box(post, 0.4, 1.8, v, v + 1.4, land + (n + 1) * rise, line(v) + 0.5);
             }
-            double end = len / run * rise;
-            s.Hull(rail, 0, 0, land + 14, 0, 2, land + 14, 0, 0, land + 15.8, 0, 2, land + 15.8, len, 0, land + end + 14, len, 2, land + end + 14, len, 0, land + end + 15.8, len, 2, land + end + 15.8);
+            SlopedBar(s, rail, 0, 2.4, 1, line(1), len - 1, line(len - 1), 2.2);
+            s.Box(post, 0, 2.6, len - 3, len, land, line(len - 1) + 4);                                                        // the post at its foot
+            s.Sphere(RMat.Of(k.Knob, 1), 1.3, len - 1.5, line(len - 1) + 5.4, 1.9);
             return s.Render(true);
         }
 
