@@ -41,8 +41,8 @@ namespace ClaudeTogether
             arm.Variants = 5; arm.States = true;
 
             // a pouffe has no back: whoever sits on it turns to the viewer, whichever way it was put down
-            HomePiece puff = New(list, HomeThing.Pouffe, "pouffe", "Pouffe", "Puf", 72, 72, 42)
-                .Part("body", 0, 72, 0, 72, 0, SeatBox).Seat("sofa", 36, 45, SeatTop, 36, 117);
+            HomePiece puff = New(list, HomeThing.Pouffe, "pouffe", "Pouffe", "Puf", 92, 92, 42)           // wide enough to be seen round whoever sits on it
+                .Part("body", 0, 92, 0, 92, 0, SeatBox).Seat("sofa", 46, 42, SeatTop, 46, 137);
             puff.AtWall = false; puff.Variants = 5; puff.States = true; puff.TurnsToViewer = true;
 
             // a divan along the wall: a wooden bench with a mattress, a row of square cushions and a bolster at each end
