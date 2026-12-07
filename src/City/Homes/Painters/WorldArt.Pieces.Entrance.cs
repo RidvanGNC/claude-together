@@ -446,7 +446,10 @@ namespace ClaudeTogether
                     g.P.R(x - 1, y - 14, 2, 2, C(Ramp.Dark, 3)); g.P.R(x - 3, y - 15, 5, 1, C(Ramp.Dark, 2));
                     g.P.R(x + 2, y - 14, 2, 1, C(Ramp.Dark, 1)); g.P.R(x + 3, y - 13, 1, 7, C(Ramp.Dark, 1));
                     g.P.R(x - 2, y - 7, 4, 3, C(Ramp.White, 3));
-                    g.P.R(x - 3, y - 23, 6, 6, C(Ramp.Red, 2)); g.P.R(x - 1, y - 22, 2, 4, C(Ramp.White, 3)); g.P.R(x, y - 23, 1, 1, C(Ramp.White, 3));
+                    // the sign: a white bottle with its lever and hose on a red plate
+                    g.P.R(x - 4, y - 25, 9, 9, C(Ramp.Red, 2));
+                    g.P.R(x - 2, y - 24, 3, 1, C(Ramp.White, 3)); g.P.R(x - 1, y - 23, 1, 1, C(Ramp.White, 3)); g.P.R(x - 2, y - 22, 3, 5, C(Ramp.White, 3));
+                    g.P.R(x + 1, y - 23, 2, 1, C(Ramp.White, 3)); g.P.R(x + 2, y - 22, 1, 3, C(Ramp.White, 3));
                     return true;
                 }
                 case HomeThing.Sconce:                  // a wall lamp: its plate, arm and glass bowl (the glow is drawn every picture)
@@ -458,6 +461,8 @@ namespace ClaudeTogether
                     g.P.R(p.X, p.Y - 3, 1, 3, C(brass, 1));                                                   // the arm
                     g.P.R(p.X - 3, p.Y - 4, 7, 1, C(brass, 2));                                               // the cup
                     int glass = lit ? Pal.LampLight : C(Ramp.White, 3), shade = lit ? Pal.WarmLightDeep : C(Ramp.Concrete, 2);
+                    int edge = C(Ramp.Stone, 1);                                                              // an outline, so the bowl shows on a pale wall too
+                    g.P.R(p.X - 6, p.Y - 7, 13, 3, edge); g.P.R(p.X - 5, p.Y - 9, 11, 2, edge); g.P.R(p.X - 4, p.Y - 11, 9, 2, edge); g.P.R(p.X - 2, p.Y - 12, 5, 1, edge);
                     g.P.R(p.X - 5, p.Y - 6, 11, 2, glass); g.P.R(p.X - 4, p.Y - 8, 9, 2, glass); g.P.R(p.X - 3, p.Y - 10, 7, 2, glass); g.P.R(p.X - 1, p.Y - 11, 3, 1, glass);
                     g.P.R(p.X + 3, p.Y - 8, 2, 4, shade); g.P.R(p.X + 4, p.Y - 6, 2, 2, shade);
                     g.P.R(p.X - 6, p.Y - 4, 13, 1, C(brass, 1));
