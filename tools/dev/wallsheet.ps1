@@ -33,7 +33,9 @@ function Save-Room($room, [string]$name, [scriptblock]$people) {
 
 $kinds = $asm.GetType('ClaudeTogether.PlanRoomKind')
 $variant = 8000
-foreach ($pair in @(@('Living', 'LivingWalls'), @('Bedroom', 'BedroomWalls'), @('Kitchen', 'KitchenWalls'), @('Bath', 'BathWalls'), @('Hall', 'HallWalls'))) {
+$put = $asm.GetType('ClaudeTogether.HomePieces').GetMethod('Put', $bf)
+$south = [Enum]::Parse($asm.GetType('ClaudeTogether.Heading'), 'South')
+foreach ($pair in @(@('Living', 'LivingWalls', 'living'), @('Bedroom', 'BedroomWalls', 'bedroom'), @('Bedroom', 'ChildWalls', 'child'), @('Kitchen', 'KitchenWalls', 'kitchen'), @('Bath', 'BathWalls', 'bath'), @('Hall', 'HallWalls', 'hall'))) {
   $list = $wa.GetField($pair[1], $bf).GetValue($null)
   # two rows of rooms, so that the sheet is not too wide: the first along the far wall on the right, the rest along the left one
   $n = $list.Length; $top = [int][Math]::Ceiling($n / 2.0)
@@ -45,11 +47,13 @@ foreach ($pair in @(@('Living', 'LivingWalls'), @('Bedroom', 'BedroomWalls'), @(
     $h = New-Of 'HomeRoom'; $h.Kind = [Enum]::Parse($kinds, $pair[0]); $h.Wall = if ($k -eq 0) { $n } else { $k }
     if ($k -lt $top) { $h.I0 = $k * 3; $h.I1 = $k * 3 + 3; $h.J0 = 0; $h.J1 = 3 } else { $h.I0 = 0; $h.I1 = 3; $h.J0 = ($k - $top) * 3 + 3; $h.J1 = $h.J0 + 3 }
     $lay.Rooms.Add($h)
+    # a toy chest makes it a child's room (HomeThing.ToyChest)
+    if ($pair[2] -eq 'child') { [void]$put.Invoke($null, [object[]]@($r, [int]47, [double]($h.I0 + 1.2), [double]($h.J0 + 1.2), $south, [int]$k)) }
     # a low wall before each room, to see its finish on a low wall too
     [void]$r.Add(20, $h.I0 + 0.4, $h.J1 - 0.06, $h.I1, $h.J1 + 0.06, 12)
     [void]$r.Add(20, $h.I1 - 0.06, $h.J0, $h.I1 + 0.06, $h.J1 - 0.7, 12)
   }
-  Save-Room $r ("finishes-" + $pair[0].ToLower()) $null
+  Save-Room $r ("finishes-" + $pair[2]) $null
 }
 
 $flat = $asm.GetType('ClaudeTogether.HomeInterior').GetMethod('Flat', $bf)

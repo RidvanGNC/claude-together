@@ -25,16 +25,16 @@ namespace ClaudeTogether
             public int Rail;                               // the moulding on top of the foot
             public int Skirt;                              // the skirting board
 
-            /// <summary>The colour at column c and height z of a wall that is <paramref name="top"/> pixels high under its cornice or cap.</summary>
-            public int At(int c, int z, int top)
+            /// <summary>The colour at column c and height z of a wall that is <paramref name="top"/> pixels high under its cornice or cap and steps by s (see Upright).</summary>
+            public int At(int c, int z, int top, int s)
             {
-                if (Foot <= 0) return Pattern(Look, c, z, top, Base, Motif, Third);
+                if (Foot <= 0) return Pattern(Look, c, z, top, s, Base, Motif, Third);
                 int foot = Math.Min(Foot, top);
-                if (z < foot) return Pattern(Look, c, z, foot, Base, Motif, Third);
+                if (z < foot) return Pattern(Look, c, z, foot, s, Base, Motif, Third);
                 if (z == foot) return Pal.Shade(Rail, 0.25);
                 if (z == foot + 1) return Pal.Light(Rail, 0.25);
                 if (z == foot + 2) return Pal.Shade(Upper, 0.12);
-                return Pattern(UpperLook, c, z, top, Upper, UpperMotif, UpperMotif);
+                return Pattern(UpperLook, c, z, top, s, Upper, UpperMotif, UpperMotif);
             }
         }
 
@@ -48,14 +48,88 @@ namespace ClaudeTogether
             }
         }
 
-        // the half widths of the damask palmette from its foot to its tip: stem, two leaves, a bud (-1 only the stem)
-        static readonly int[] DamaskShape = { 0, 0, 1, -1, 3, 2, -1, 1, 3, 2, 1, 0 };
+        // Ornaments of the wallpapers, the top row first, one character a pixel. They hang upright on the slanting wall (see Upright), so each reads the
+        // same from both sides on the screen. '#' the first colour, 'o' the third, 'y' a yellow centre, 'g' the third (leaves).
+        static readonly string[] DamaskArt =
+        {
+            ".....#.....",
+            "....###....",
+            "....#o#....",
+            ".....#.....",
+            ".#..###..#.",
+            "###.#o#.###",
+            "##.##o##.##",
+            "##..#o#..##",
+            ".##.###.##.",
+            "..#######..",
+            "....ooo....",
+            "..#######..",
+            ".##.###.##.",
+            ".#...#...#.",
+            ".....#....."
+        };
 
-        static readonly int[] BalloonShape = { 0, 0, 1, 2, 2, 2, 2, 1, 0 };
+        static readonly string[] FlowerArt =
+        {
+            "...###...",
+            ".#.###.#.",
+            "####.####",
+            ".##yyy##.",
+            "###yyy###",
+            ".##yyy##.",
+            "####.####",
+            ".#.###.#.",
+            "...###...",
+            "....g....",
+            ".gg.g.gg.",
+            "..ggggg..",
+            "....g...."
+        };
 
-        static int Pattern(WallLook look, int c, int z, int top, int b, int m, int t)
+        static readonly string[] BalloonArt =
+        {
+            "..###..",
+            ".#####.",
+            "#o#####",
+            "#o#####",
+            "#######",
+            "#######",
+            ".#####.",
+            "..###..",
+            "...#..."
+        };
+
+        // Where a pixel of a slanting wall lies from the middle of an ornament that hangs upright there: x to the right, y up, as seen on the screen.
+        // Ornaments stand in columns `apart` pixels wide, every second one at the height zB instead of zA. s is +1 where the wall steps down to the
+        // right (one pixel every two columns), -1 where it steps up.
+        static void Upright(int c, int z, int s, int apart, int zA, int zB, out int x, out int y, out int column)
+        {
+            column = c / apart;
+            int mid = column * apart + apart / 2;
+            x = c - mid;
+            y = z - (column % 2 == 0 ? zA : zB) - s * (c / 2 - mid / 2);
+        }
+
+        static char ArtAt(string[] art, int x, int y)                  // x from the middle, y from the middle upwards
+        {
+            int cx = x + art[0].Length / 2, cy = art.Length / 2 - y;
+            return cy < 0 || cy >= art.Length || cx < 0 || cx >= art[0].Length ? '.' : art[cy][cx];
+        }
+
+        // where the main vein of a slab of marble runs at height y: straight pieces between points that wander up and to the right
+        static double VeinAt(int seed, int y)
+        {
+            int k = y / 6;
+            double a = 3 + seed % 9 + k * 4 + WallHash(seed % 1009, k) % 5 - 2, b = 3 + seed % 9 + (k + 1) * 4 + WallHash(seed % 1009, k + 1) % 5 - 2;
+            return a + (b - a) * (y % 6) / 6.0;
+        }
+
+        static int Pattern(WallLook look, int c, int z, int top, int s, int b, int m, int t)
         {
             if (c < 0) c = 0;
+            // a low wall is too low for an ornament: only a small sprig repeats on it
+            if (top < 20 && (look == WallLook.Damask || look == WallLook.Floral || look == WallLook.Scallop || look == WallLook.Balloons))
+                return (c % 12 >= 5 && c % 12 < 7 && z >= 4 && z <= 7) || (c % 12 >= 3 && c % 12 < 9 && (z == 5 || z == 6)) ? Outdoor.Mix(b, m, 0.8) : b;
             switch (look)
             {
                 case WallLook.Pinstripe:
@@ -67,33 +141,54 @@ namespace ClaudeTogether
                     }
                 case WallLook.Damask:
                     {
-                        // a net of pointed ovals with a palmette in each; every second column half a step higher
-                        int col = c / 16, zz = z + (col % 2) * 12, x = c % 16 - 8, y = zz % 24, ax = Math.Abs(x);
-                        if (y >= 6 && y < 18)
+                        // one even row of palmettes, each in its pointed frame, and between two frames a small lozenge above and below
+                        int x, y, column;
+                        Upright(c, z, s, 24, 24, 24, out x, out y, out column);
+                        int ax = Math.Abs(x), far = Math.Abs(y);
+                        char k = ArtAt(DamaskArt, x, y);
+                        if (k != '.') return k == 'o' ? t : m;
+                        if (far <= 12)
                         {
-                            int w = DamaskShape[y - 6];
-                            if (w < 0 ? ax == 0 || ax == 3 : ax <= w) return m;
+                            int here = (int)Math.Round(9.4 * Math.Cos(Math.PI * far / 24)), next = far == 12 ? 0 : (int)Math.Round(9.4 * Math.Cos(Math.PI * (far + 1) / 24)) + 1;
+                            if (ax <= here && ax >= Math.Min(here, next)) return Outdoor.Mix(b, m, 0.8);          // the frame, closed where it steps
                         }
-                        if ((y == 0 || y == 1 || y == 23) && ax <= 1) return t;
-                        double net = 4 - 4 * Math.Cos(y * Math.PI / 12);
-                        return Math.Abs(ax - net) < 0.6 ? Outdoor.Mix(b, m, 0.55) : b;
+                        int bx, by, between;
+                        Upright(c + 12, z, s, 24, 0, 0, out bx, out by, out between);
+                        by -= by >= 24 ? 36 : 12;
+                        int d = Math.Abs(bx) + Math.Abs(by);
+                        if (d == 3) return Outdoor.Mix(b, m, 0.8);
+                        return d == 0 ? t : b;
                     }
                 case WallLook.Floral:
                     {
-                        int col = c / 14, zz = z + (col % 2) * 7, x = c % 14 - 6, y = zz % 14 - 6;
-                        if ((x == 0 || x == 1) && (y == 0 || y == 1)) return Pal.Light(t, 0.25);
-                        if (((x == 0 || x == 1) && (y == 2 || y == 3 || y == -1 || y == -2)) || ((y == 0 || y == 1) && (x == -2 || x == -1 || x == 2 || x == 3))) return m;
-                        if ((x == -4 && y == -3) || (x == -3 && y == -3) || (x == -3 && y == -4) || (x == 4 && y == 4) || (x == 5 && y == 4) || (x == 4 && y == 5)) return t;
-                        return b;
+                        // blossoms with their leaves, high and low in turn, two whole ones in each column (none cut by the cornice or the skirting)
+                        int x, y, column;
+                        Upright(c, z, s, 18, 0, 0, out x, out y, out column);
+                        int low = column % 2 == 0 ? 18 : 9, high = column % 2 == 0 ? 38 : 29;
+                        y -= y >= (low + high) / 2 ? high : low;
+                        char k = ArtAt(FlowerArt, x, y);
+                        if (k == '#') return m;
+                        if (k == 'g') return t;
+                        return k == 'y' ? Outdoor.Mix(C(Ramp.Yellow, 2), b, 0.1) : b;
                     }
                 case WallLook.Scallop:
                     {
-                        // rows of small fans, each row half a fan to the side
-                        int row = z / 6, x = (c + (row % 2) * 6) % 12 - 6, y = z % 6;
-                        double d = Math.Sqrt(x * x + y * y);
-                        if (d > 6.4) { int dx = 6 - Math.Abs(x), dy = y + 6; d = Math.Sqrt(dx * dx + dy * dy); }
-                        if (d > 5.3 && d <= 6.4) return m;
-                        return d > 2.4 && d <= 3.4 ? t : b;
+                        // open hand fans, high and low in turn: an arched leaf with ribs, on bare sticks that meet in a rivet
+                        int x, y, column;
+                        Upright(c, z, s, 28, 0, 0, out x, out y, out column);
+                        y -= column % 2 == 0 ? (y >= 21 ? 25 : 5) : (y >= 29 ? 33 : 16);
+                        if (Math.Abs(x) <= 1 && y >= -1 && y <= 0) return t;                                  // the rivet
+                        double d = Math.Sqrt(x * x + y * y), turn = Math.Atan2(Math.Abs(x), y) * 180 / Math.PI;  // from straight up
+                        if (y < 0 || d > 12.4 || turn > 80) return b;
+                        if (d > 11.2 || (d > 5.6 && turn > 74)) return t;                                    // the rim and the two guards
+                        if (d > 6.6)
+                        {
+                            double rib = Math.Min(Math.Abs(turn - 25), Math.Min(turn, Math.Abs(turn - 50)));
+                            return d * Math.Sin(rib * Math.PI / 180) < 0.55 ? Outdoor.Mix(m, t, 0.7) : m;
+                        }
+                        if (d > 5.6) return t;                                                                // where the leaf is fixed
+                        double stick = Math.Min(turn, Math.Min(Math.Abs(turn - 40), Math.Abs(turn - 76)));
+                        return d * Math.Sin(stick * Math.PI / 180) < 0.6 ? t : b;
                     }
                 case WallLook.Diamonds:
                     {
@@ -106,28 +201,36 @@ namespace ClaudeTogether
                     }
                 case WallLook.Balloons:
                     {
-                        int col = c / 18, zz = z + (col % 2) * 10, row = zz / 20, x = c % 18 - 8, y = zz % 20;
-                        int ax = x < 0 ? -x : x - 1;                              // two columns share the middle
-                        if (y >= 9 && y < 18 && ax <= BalloonShape[y - 9])
+                        int x, y, column;
+                        Upright(c, z, s, 18, 31, 20, out x, out y, out column);
+                        char k = ArtAt(BalloonArt, x, y);
+                        if (k != '.')
                         {
-                            int h = WallHash(col, row) % 3, body = h == 0 ? m : (h == 1 ? t : Outdoor.Mix(m, t, 0.5));
-                            if (y == 9) return Pal.Shade(body, 0.2);                          // the knot
-                            return (y == 15 || y == 14) && x == -1 ? Pal.Light(body, 0.45) : body;
+                            int h = WallHash(column, 5) % 3, body = h == 0 ? m : (h == 1 ? t : Outdoor.Mix(m, t, 0.5));
+                            return k == 'o' ? Pal.Light(body, 0.45) : (y == -4 ? Pal.Shade(body, 0.2) : body);
                         }
-                        if (y >= 2 && y < 9 && x == (y < 6 ? 1 : 0)) return Pal.Shade(b, 0.28);        // the string
-                        return b;
+                        return y <= -5 && y >= -12 && x == (y >= -8 ? 0 : 1) ? Pal.Shade(b, 0.28) : b;     // the string
                     }
                 case WallLook.Dots:
                     {
-                        int col = c / 10, zz = z + (col % 2) * 5, x = c % 10, y = zz % 10;
-                        return x >= 3 && x < 6 && y >= 4 && y < 6 ? m : (x == 4 && (y == 3 || y == 6) ? m : b);
+                        // round dots, high and low in turn; they too hang upright, so they stay round on the slanting wall
+                        int x, y, column;
+                        Upright(c, z, s, 10, 0, 5, out x, out y, out column);
+                        y = ((y % 10) + 10) % 10;
+                        // the height on the wall of the middle of this dot, the same for all its pixels: a dot is whole or not there at all
+                        int whole = z - y + 4 - s * (c / 2 - (column * 10 + 5) / 2);
+                        if (x < -2 || x > 1 || y < 3 || y > 6 || whole < 5 || whole > top - 4) return b;
+                        return (x == -2 || x == 1) && (y == 3 || y == 6) ? b : m;
                     }
                 case WallLook.Weave:
                     {
-                        if (z % 3 == 0 && WallHash(c / 2, z) % 3 == 0) return m;
-                        if (z % 3 == 1 && WallHash(c / 2, z) % 4 == 0) return t;
-                        if (c % 4 < 2 && WallHash(c / 2, z / 4) % 5 == 0) return Outdoor.Mix(b, m, 0.5);
-                        return b;
+                        // basket weave: squares of strands lying across and standing up, in turn
+                        bool across = (c / 8 + z / 8) % 2 == 0;
+                        int along = across ? c % 8 : z % 8, over = (across ? z : c) % 4;
+                        if (over == 0) return m;                                       // the gap between two strands
+                        int face = over == 2 ? t : b;
+                        if (along == 0 || along == 7) return Outdoor.Mix(face, m, 0.65);        // it dips under at both ends
+                        return across ? face : Pal.Shade(face, 0.05);
                     }
                 case WallLook.Brick:
                     {
@@ -217,16 +320,18 @@ namespace ClaudeTogether
                     }
                 case WallLook.Marble:
                     {
-                        int k = c / 30, row = z / 23, x = c % 30, y = z % 23, seed = WallHash(k, row);
-                        if (x == 0 || y == 0) return Pal.Shade(b, 0.14);
-                        // one vein wandering up across the slab, with a side branch; both fade out in places
-                        int path = 3 + seed % 14 + y / 2 + WallHash(seed % 977, y / 3) % 5;
-                        int branch = path + (y - 8 - seed % 7);
-                        if (x >= path && x < path + 2) return WallHash(seed % 991, y / 4) % 3 == 0 ? Outdoor.Mix(b, m, 0.35) : Outdoor.Mix(b, m, 0.8);
-                        if (x == path + 2 || x == path - 1) return Outdoor.Mix(b, m, 0.25);
-                        if (y > 8 + seed % 7 && y < 19 && x >= branch && x < branch + 2) return Outdoor.Mix(b, m, 0.5);
-                        if (WallHash(c / 3, z / 2) % 19 == 0) return Outdoor.Mix(b, t, 0.3);          // faint clouds
-                        return y == 22 || x == 1 ? Pal.Light(b, 0.2) : b;
+                        int k = c / 32, row = z / 23, x = c % 32, y = z % 23, seed = WallHash(k, row);
+                        if (x == 0 || y == 0) return Pal.Shade(b, 0.2);
+                        // a strong vein across the slab with its soft edge, a branch leaving it, a warm vein beside it and clouds
+                        double d = x - VeinAt(seed, y);
+                        if (d >= -1 && d < 1) return m;
+                        if (d >= -3 && d < 2) return Outdoor.Mix(b, m, 0.35);
+                        int from = 5 + seed % 6;                                       // the branch forks off flatter and thins out
+                        double fork = x - (VeinAt(seed, from) + (y - from) * 1.7);
+                        if (y > from && y < from + 9 && fork >= -1 && fork < (y < from + 4 ? 1 : 0)) return Outdoor.Mix(b, m, y < from + 6 ? 0.8 : 0.5);
+                        if (y < 16 && Math.Abs(d - 11) < 0.9) return Outdoor.Mix(b, t, 0.8);
+                        if (WallHash((c + z) / 5, (z * 2 - c + 400) / 7) % 7 == 0) return Outdoor.Mix(b, m, 0.1);
+                        return y == 22 || x == 1 ? Pal.Light(b, 0.25) : b;
                     }
                 default: return b;
             }
@@ -268,8 +373,8 @@ namespace ClaudeTogether
                 case 4: { int petrol = Outdoor.Mix(C(Ramp.Sea, 1), C(Ramp.Slate, 2), 0.35); return Finish(WallLook.Paint, petrol, petrol, petrol, trim); }
                 case 5: return Finish(WallLook.Pinstripe, Outdoor.Mix(sky, white, 0.55), Outdoor.Mix(C(Ramp.Blue, 3), white, 0.5), white, trim);
                 case 6: return Finish(WallLook.Stripe, cream, Outdoor.Mix(sand, C(Ramp.Sand, 2), 0.75), Outdoor.Mix(C(Ramp.Terra, 3), cream, 0.55), walnut);
-                case 7: { int olive = Outdoor.Mix(C(Ramp.Grass, 2), cream, 0.55); return Finish(WallLook.Damask, olive, Outdoor.Mix(olive, cream, 0.42), Outdoor.Mix(olive, C(Ramp.Yellow, 2), 0.3), walnut); }
-                case 8: { int wine = Outdoor.Mix(C(Ramp.Red, 2), C(Ramp.Cream, 2), 0.38); return Finish(WallLook.Damask, wine, Outdoor.Mix(wine, C(Ramp.Red, 1), 0.42), Outdoor.Mix(wine, C(Ramp.Yellow, 2), 0.32), dark); }
+                case 7: { int olive = Outdoor.Mix(C(Ramp.Grass, 2), cream, 0.55); return Finish(WallLook.Damask, olive, Outdoor.Mix(olive, cream, 0.62), Outdoor.Mix(olive, C(Ramp.Yellow, 2), 0.6), walnut); }
+                case 8: { int wine = Outdoor.Mix(C(Ramp.Red, 2), C(Ramp.Cream, 2), 0.38); return Finish(WallLook.Damask, wine, Outdoor.Mix(wine, C(Ramp.Red, 0), 0.5), Outdoor.Mix(wine, C(Ramp.Yellow, 2), 0.55), dark); }
                 case 9: return Finish(WallLook.Floral, cream, Outdoor.Mix(C(Ramp.Red, 3), cream, 0.35), Outdoor.Mix(C(Ramp.Leaf, 3), cream, 0.3), trim);
                 case 10: return Finish(WallLook.Floral, Outdoor.Mix(white, sky, 0.3), Outdoor.Mix(C(Ramp.Blue, 3), white, 0.25), Outdoor.Mix(C(Ramp.Sea, 3), white, 0.25), trim);
                 case 11: return Finish(WallLook.Scallop, sage, Outdoor.Mix(sage, white, 0.6), Outdoor.Mix(sage, C(Ramp.Leaf, 2), 0.55), walnut);
@@ -289,22 +394,37 @@ namespace ClaudeTogether
                 case 25: return Finish(WallLook.SquareTile, Outdoor.Mix(white, C(Ramp.White, 2), 0.35), grout, Outdoor.Mix(C(Ramp.Blue, 3), white, 0.35), C(Ramp.Stone, 2));
                 case 26: return Footed(WallLook.SquareTile, mint, Outdoor.Mix(mint, white, 0.55), C(Ramp.Sea, 2), 23, C(Ramp.Sea, 2), white, WallLook.Paint, white, C(Ramp.Sea, 1));
                 case 27: return Finish(WallLook.Mosaic, Outdoor.Mix(C(Ramp.Glass, 3), white, 0.25), Outdoor.Mix(C(Ramp.Sea, 3), white, 0.2), Outdoor.Mix(C(Ramp.Water, 2), white, 0.15), C(Ramp.Water, 1));
-                case 28: return Finish(WallLook.Marble, Outdoor.Mix(white, C(Ramp.Cream, 3), 0.25), C(Ramp.Stone, 2), C(Ramp.Sand, 1), C(Ramp.Stone, 1));
+                case 28: return Finish(WallLook.Marble, Outdoor.Mix(white, C(Ramp.Cream, 3), 0.25), C(Ramp.Stone, 1), C(Ramp.Sand, 1), C(Ramp.Stone, 1));
                 case 29: { int green = Outdoor.Mix(C(Ramp.Green, 3), white, 0.5); return Finish(WallLook.Subway, green, Outdoor.Mix(white, green, 0.25), Outdoor.Mix(green, C(Ramp.Green, 2), 0.35), C(Ramp.Green, 1)); }
                 default: return Footed(WallLook.SquareTile, Outdoor.Mix(C(Ramp.Terra, 3), cream, 0.3), cream, C(Ramp.Terra, 1), 23, C(Ramp.Terra, 2), cream, WallLook.Paint, cream, C(Ramp.Terra, 0));
             }
         }
 
         static readonly int[] LivingWalls = { 0, 7, 6, 18, 21, 16, 11, 15, 1, 8, 22, 12, 4 };
-        static readonly int[] BedroomWalls = { 9, 2, 5, 3, 13, 10, 20, 1, 19, 14, 15, 12 };
+        static readonly int[] BedroomWalls = { 9, 2, 5, 3, 10, 20, 1, 19, 15, 12 };
+        static readonly int[] ChildWalls = { 13, 14, 20, 10 };
         static readonly int[] KitchenWalls = { 23, 24, 30, 29, 17, 20, 0 };
         static readonly int[] BathWalls = { 25, 27, 26, 28, 29 };
         static readonly int[] HallWalls = { 0, 19, 6, 18, 22, 15, 1 };
 
-        // the finish of a room: HomeRoom.Wall (modulo the choice for its kind), shifted by the flat so that flats differ
-        static int WallPresetOf(HomeLayout lay, HomeRoom h)
+        // a child's room is told by what stands in it: a cot, a bunk bed or a toy chest, and no double bed
+        static bool ChildRoom(Interior r, HomeRoom h)
         {
-            int[] list = h.Kind == PlanRoomKind.Living ? LivingWalls : h.Kind == PlanRoomKind.Bedroom ? BedroomWalls : h.Kind == PlanRoomKind.Kitchen ? KitchenWalls
+            if (h.Kind != PlanRoomKind.Bedroom) return false;
+            bool child = false;
+            foreach (RoomThing t in r.Things)
+            {
+                if (t.CI < h.I0 || t.CI >= h.I1 || t.CJ < h.J0 || t.CJ >= h.J1) continue;
+                if (t.Kind == HomeThing.Bed) return false;
+                if (t.Kind == HomeThing.Crib || t.Kind == HomeThing.BunkBed || t.Kind == HomeThing.ToyChest) child = true;
+            }
+            return child;
+        }
+
+        // the finish of a room: HomeRoom.Wall (modulo the choice for its kind), shifted by the flat so that flats differ
+        static int WallPresetOf(Interior r, HomeLayout lay, HomeRoom h)
+        {
+            int[] list = h.Kind == PlanRoomKind.Living ? LivingWalls : h.Kind == PlanRoomKind.Bedroom ? (ChildRoom(r, h) ? ChildWalls : BedroomWalls) : h.Kind == PlanRoomKind.Kitchen ? KitchenWalls
                 : h.Kind == PlanRoomKind.Bath ? BathWalls : HallWalls;
             int n = Math.Abs(h.Wall) + Math.Abs(lay.Theme) + Math.Abs(lay.Design) * 3;
             if (h.Wall == 0)                                          // two rooms of a kind still differ when nobody chose
@@ -312,7 +432,7 @@ namespace ClaudeTogether
             return list[n % list.Length];
         }
 
-        static WallFinish WallOf(HomeLayout lay, HomeRoom h) { return h == null ? WallPreset(0) : WallPreset(WallPresetOf(lay, h)); }
+        static WallFinish WallOf(Interior r, HomeLayout lay, HomeRoom h) { return h == null ? WallPreset(0) : WallPreset(WallPresetOf(r, lay, h)); }
 
         static HomeRoom RoomAt(HomeLayout lay, double i, double j)
         {
@@ -356,7 +476,7 @@ namespace ClaudeTogether
                 foreach (HomeRoom h in lay.Rooms)
                     if (north ? h.J0 < 0.01 && along >= h.I0 && along < h.I1 : h.I0 < 0.01 && along >= h.J0 && along < h.J1) { room[c] = h; break; }
                 if (c > 0 && room[c] == room[c - 1]) { start[c] = start[c - 1]; finish[c] = finish[c - 1]; }
-                else { start[c] = c; finish[c] = room[c] == null ? plain : WallOf(lay, room[c]); }
+                else { start[c] = c; finish[c] = room[c] == null ? plain : WallOf(r, lay, room[c]); }
             }
             int top = WallH - Cornice;
             int corniceLight = Trim(3), corniceMid = Trim(2), corniceDark = Trim(1);
@@ -373,7 +493,7 @@ namespace ClaudeTogether
                 else if (z < 3) col = z == 2 ? Pal.Light(f.Skirt, 0.3) : (z == 0 ? Pal.Shade(f.Skirt, 0.3) : f.Skirt);
                 else
                 {
-                    col = f.At(c - start[c], z, top);
+                    col = f.At(c - (start[c] & ~1), z, top, north ? 1 : -1);            // from an even column, where the wall steps down
                     if (z == top - 1) col = Pal.Shade(col, 0.2);            // the shadow under the cornice
                     else if (z == top - 2) col = Pal.Shade(col, 0.09);
                     else if (z == 3) col = Pal.Shade(col, 0.07);
@@ -752,13 +872,13 @@ namespace ClaudeTogether
                 {
                     HomeRoom room = side == 1 ? RoomAt(lay, u / 24, (b.V1 + 1.5) / 24) : RoomAt(lay, (b.U1 + 1.5) / 24, v / 24);
                     WallFinish f = plain;
-                    if (room != null && !finishes.TryGetValue(room, out f)) { f = WallOf(lay, room); finishes[room] = f; }
+                    if (room != null && !finishes.TryGetValue(room, out f)) { f = WallOf(r, lay, room); finishes[room] = f; }
                     if (z >= LowHigh - 2) col = z == LowHigh - 2 ? capLine : capFront;
                     else if (z < 2) col = z == 0 ? Pal.Shade(f.Skirt, 0.35) : f.Skirt;
                     else
                     {
                         int c = side == 1 ? (int)Math.Floor(u - (room == null ? 0 : room.I0 * 24)) : (int)Math.Floor((room == null ? 0 : room.J1 * 24) - v);
-                        col = f.At(c, z, LowHigh - 2);
+                        col = f.At(c, z, LowHigh - 2, side == 1 ? 1 : -1);
                         if (z == LowHigh - 3) col = Pal.Shade(col, 0.16);
                     }
                     if (side == 2) col = Pal.Shade(col, 0.14);
