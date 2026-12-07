@@ -34,6 +34,7 @@ namespace ClaudeTogether
                 case 7: kind = InteriorKind.Police; return true;
                 case 18: kind = InteriorKind.Library; return true;
                 case 21: kind = InteriorKind.Gym; return true;
+                case 20: kind = InteriorKind.School; return true;       // the school of the campus
                 case 29: kind = InteriorKind.Lobby; return true;
                 case 26: kind = InteriorKind.Gates; return true;
                 case 15: kind = InteriorKind.Mall; return true;

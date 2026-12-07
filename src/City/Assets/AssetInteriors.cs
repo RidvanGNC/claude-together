@@ -44,6 +44,7 @@ namespace ClaudeTogether
             if (room == InteriorKind.Home) return kind == HomeThing.Partition;
             if (room == InteriorKind.Church) return kind == ChurchThing.Step || kind == ChurchThing.PewBack;
             if (room == InteriorKind.Hospital) return kind == HospitalThing.Partition;
+            if (room == InteriorKind.School) return kind == SchoolThing.Partition;
             return false;
         }
 
@@ -67,6 +68,7 @@ namespace ClaudeTogether
                 case InteriorKind.Church: return ChurchInterior.Make();
                 case InteriorKind.Museum: return MuseumInterior.Make();
                 case InteriorKind.Hospital: return HospitalInterior.Make(floor);
+                case InteriorKind.School: return SchoolInterior.Make();
                 default: return BankInterior.Make();
             }
         }
@@ -283,6 +285,29 @@ namespace ClaudeTogether
             add(HospitalThing.Cart, "cart", "Cart of supplies", "Malzeme arabası", null);
             add(HospitalThing.IvStand, "drip-stand", "Drip stand", "Serum askısı", null);
             add(HospitalThing.Dispenser, "dispenser", "Water dispenser", "Su sebili", null);
+
+            room = InteriorKind.School;
+            add(SchoolThing.Desk, "pupil-desk", "Double desk for two pupils", "İki öğrencilik sıra", null);
+            add(SchoolThing.Chair, "pupil-chair", "Pupil's chair", "Öğrenci sandalyesi", null);
+            add(SchoolThing.TeacherDesk, "teacher-desk", "Teacher's desk", "Öğretmen masası", null);
+            add(SchoolThing.Cupboard, "cupboard", "Tall cupboard", "Boy dolabı", null);
+            add(SchoolThing.Locker, "lockers", "Row of lockers", "Dolap sırası", null);
+            add(SchoolThing.Bench, "corridor-bench", "Corridor bench", "Koridor bankı", null);
+            add(SchoolThing.Table, "table", "Table", "Masa", null);
+            add(SchoolThing.LabBench, "lab-bench", "Laboratory bench", "Laboratuvar tezgâhı", null);
+            add(SchoolThing.Stool, "lab-stool", "Laboratory stool", "Laboratuvar taburesi", null);
+            add(SchoolThing.Shelf, "bookshelf", "Wall bookshelf", "Duvar kitaplığı", null);
+            add(SchoolThing.Stack, "book-stack", "Row of bookshelves", "Kitap rafı sırası", null);
+            add(SchoolThing.Counter, "counter", "Counter", "Tezgâh", null);
+            add(SchoolThing.Couch, "couch", "Examination couch", "Muayene yatağı", null);
+            add(SchoolThing.Plant, "plant", "Plant in a pot", "Saksıda bitki", null);
+            add(SchoolThing.Fountain, "drinking-fountain", "Drinking fountain", "Çeşme", null);
+            add(SchoolThing.Coffee, "coffee-corner", "Coffee corner", "Kahve köşesi", null);
+            add(SchoolThing.Trophy, "trophy-case", "Case of cups", "Kupa dolabı", null);
+            add(SchoolThing.Bin, "bin", "Waste bin", "Çöp kutusu", null);
+            add(SchoolThing.Scale, "scale", "Scale with a height rod", "Boy ölçerli baskül", null);
+            add(SchoolThing.DemoBench, "demo-bench", "Demonstration bench", "Gösteri tezgâhı", null);
+            add(SchoolThing.ReturnBox, "book-return", "Box for returned books", "Kitap iade kutusu", null);
 
             room = InteriorKind.Entrance;
             add(HomeThing.Mailboxes, "mailboxes", "Wall of mailboxes", "Posta kutuları", null);
