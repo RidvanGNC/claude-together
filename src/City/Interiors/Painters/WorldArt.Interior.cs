@@ -120,7 +120,8 @@ namespace ClaudeTogether
             Iso g = new Iso(null, ox, oy);
             double a = r.DoorFrom, b = r.DoorTo, out_ = (r.SideDoor ? r.W : r.D) + 0.1, in_ = (r.SideDoor ? r.W : r.D) - 0.8;
             Func<double, double, double, Point> on = delegate(double along, double across, double up) { return r.SideDoor ? g.Pt(across, along, up) : g.Pt(along, across, up); };
-            Point[] outline = { on(a, in_, 0), on(b, in_, 0), on(b, out_, 0), on(b, out_, 30), on(a, out_, 30), on(a, out_, 0) };
+            double top = r.Kind == InteriorKind.Home ? 36 : 30;       // the front door of a flat stands higher than the glass doors
+            Point[] outline = { on(a, in_, 0), on(b, in_, 0), on(b, out_, 0), on(b, out_, top), on(a, out_, top), on(a, out_, 0) };
             for (int k = 0; k < outline.Length; k++) outline[k] = new Point(clip.X + outline[k].X * z, clip.Y + outline[k].Y * z);
             using (System.Drawing.Drawing2D.GraphicsPath path = new System.Drawing.Drawing2D.GraphicsPath()) { path.AddPolygon(outline); return path.IsVisible(at); }
         }
