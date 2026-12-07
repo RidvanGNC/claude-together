@@ -33,6 +33,8 @@ namespace ClaudeTogether
             int number = w.Length > 1 ? int.Parse(w[1], System.Globalization.CultureInfo.InvariantCulture) : 0;
             PreviewLife life;
             if (w[0] == "piece") life = PieceRoom(number, people);
+            else if (w[0] == "windows") life = new PreviewLife(WindowShowroom(number));          // WorldArt.HomeWindows.cs
+            else if (w[0] == "garage") life = new PreviewLife(GarageInterior.Make(number));      // garages share the windows of homes
             else
             {
                 Interior r = w[0] == "entrance" ? HomeInterior.Entrance(number) : HomeInterior.Flat(number);
