@@ -262,7 +262,7 @@ Araştırma: konteyner terminali düzeni (rıhtım, gemiden-kıyıya vinçler, s
 
 Araştırma kaynakları: liman terminali düzeni ve ekipman (https://porteconomicsmanagement.org/pemp/contents/part6/container-terminal-design-equipment/), gemi–kıyı vinci (https://en.wikipedia.org/wiki/Container_crane), kılavuz ve römorkörle yanaşma (https://www.marineinsight.com/a-detailed-explanation-of-how-a-ship-is-manoeuvered-to-a-port/, https://pla.co.uk/sites/default/files/2024-11/PLA-Ship-Towage-Code-of-Practice.pdf), personel ve koruyucu giyim (https://hsa.ie/your_industry/docks/hazards_in_ports_and_docks/container_terminals/).
 
-## Faz 19 – Hayvan motoru (L)
+## Faz 19 – Hayvan motoru (L) (yapıldı)
 
 Araştırma: hayvanat bahçesi türleri (büyük memeliler, otçullar, yırtıcılar, primatlar, kuşlar, sürüngenler, su hayvanları), her sınıfın vücut oranları ve yürüyüş döngüleri (dört ayak yürüyüşü, kuş yürüyüşü ve uçuş, sürüngen sürünmesi, yüzme), piksel hayvan çizimi referansları.
 
@@ -270,6 +270,10 @@ Araştırma: hayvanat bahçesi türleri (büyük memeliler, otçullar, yırtıc�
 - İlk tür grubu bu fazda çizilir (tahmini 14 tür: fil, zürafa, aslan, zebra, su aygırı, maymun, penguen, flamingo, timsah, kaplan, ayı, deve, geyik, kaplumbağa); tür listesi araştırmadan sonra kesinleşir.
 - Karakter yöneticisi benzeri bir **hayvan önizleme penceresi** (geliştirici modu).
 - Testler: kemikler uzamaz, ayaklar zemine basar, sekiz yönde dönüş.
+
+**Yapılanlar (2026-12-07):** `src/City/Animals` (mantık `Model`, çizim `Painters`). 14 tür (fil, zürafa, aslan, zebra, su aygırı, maymun, penguen, flamingo, timsah, kaplan, ayı, deve, geyik, kaplumbağa), dokuz vücut sınıfı, sekiz yön, sekiz poz (dur, yürü, koş, ye, iç, uyu, otur, yüz). İki kemikli bacaklar boy değiştirmez; yürüyüşte dört ayaklılar sırayla basar (en az iki ayak yerde), zürafa ve deve rahvana yakın, koşuda çapraz çiftler. Her sayıdan boy ve ton farkı, dişi/erkek (aslan yelesi, geyik boynuzu) ve yavru. Geliştirici modunda "Hayvan önizleme" penceresi; `tools/dev/animals.ps1`; `tests/AnimalTests.cs`. Araştırma: yürüyüş sırası ([vanat.ahc.umn.edu/mGaits](https://vanat.ahc.umn.edu/mGaits/), [Gait](https://www.wikipedia.org/wiki/Gait)), boy oranları ([discoverwildlife](https://www.discoverwildlife.com/animal-facts/tallest-animals), yaklaşık değerler).
+
+**Sınırlar:** Uçan kuş yok (kuşhane kuşları Faz 20'de ayrı ve basit çizilecek), balık ve sürüngen evi hayvanları da orada. Boylar insana göre yaklaşık. Pozlar arasında geçiş karesi yok. Su aygırı ve ayının bacakları gövdenin altında çok az görünür.
 
 ## Faz 20 – Hayvanat bahçesi (XL: iki alt faz) — Harita E
 
