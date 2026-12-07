@@ -98,7 +98,7 @@ namespace ClaudeTogether
         }
 
         // later phases add the other quarters here (restaurants, the drive-through, fuel stations, great buildings)
-        void BuildMore() { FoodStreet(); }
+        void BuildMore() { FoodStreet(); DriveStreet(); }
 
         // ---------- the shopping street (north west): the barber's shop, the car gallery ----------
 
@@ -173,6 +173,7 @@ namespace ClaudeTogether
             Walk(l, Way(14.0, 45.0, 15.6, 45.0), 1, 0.05, Casting.Barber, 9401, 9, 20);            // the barber in front of his door
             Walk(l, Way(10, 24.8, 40, 24.8), 2, 0.4, Casting.Anybody, 9501, 8, 20);               // the path behind the shops
             FoodWalkers(l);
+            DriveWalkers(l);
             return l;
         }
 

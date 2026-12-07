@@ -371,6 +371,8 @@ namespace ClaudeTogether
             { "Stirring a pan", "Tavayı karıştırıyor" },
             { "Restaurant", "Restoran" },
             { "Eatery", "Lokanta" },
+            { "Drive-through", "Arabaya servis" },
+            { "DRIVE-THRU", "ARABAYA SERVİS" },
             { "SIMIT", "SİMİT" },
             { "FISH", "BALIK EKMEK" },
             { "GRILL", "IZGARA" },

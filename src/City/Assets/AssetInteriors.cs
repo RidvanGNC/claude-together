@@ -47,6 +47,7 @@ namespace ClaudeTogether
             if (room == InteriorKind.School) return kind == SchoolThing.Partition;
             if (room == InteriorKind.Barber) return kind == BarberThing.ChairBack;
             if (room == InteriorKind.Restaurant) return kind == RestaurantThing.ChairBack;
+            if (room == InteriorKind.DriveThru) return kind == DriveThing.ChairBack;
             return false;
         }
 
@@ -74,6 +75,7 @@ namespace ClaudeTogether
                 case InteriorKind.Barber: return BarberInterior.Make();
                 case InteriorKind.Gallery: return GalleryInterior.Make();
                 case InteriorKind.Restaurant: return RestaurantInterior.Make(floor);
+                case InteriorKind.DriveThru: return DriveInterior.Make();
                 default: return BankInterior.Make();
             }
         }
@@ -359,6 +361,19 @@ namespace ClaudeTogether
             add(RestaurantThing.Sushi, "sushi-counter", "Sushi counter with a glass case", "Camlı suşi tezgâhı", null);
             add(RestaurantThing.Grill, "grill", "Charcoal grill", "Mangal", null);
             add(RestaurantThing.Wine, "wine-rack", "Rack of bottles", "Şişe rafı", null);
+
+            room = InteriorKind.DriveThru;
+            add(DriveThing.Fryer, "fryer", "Fryer with a basket", "Sepetli fritöz", null);
+            add(DriveThing.Grill, "flat-grill", "Flat grill with a hood", "Davlumbazlı ızgara plakası", null);
+            add(DriveThing.Fridge, "fridge", "Tall fridge", "Boy buzdolabı", null);
+            add(DriveThing.Drinks, "drinks-machine", "Drinks machine", "İçecek makinesi", null);
+            add(DriveThing.Prep, "prep-table", "Prep table with heat lamps", "Isıtıcı lambalı hazırlık tezgâhı", null);
+            add(DriveThing.Hatch, "serving-window", "Serving window to the cars", "Arabaya servis penceresi", null);
+            add(DriveThing.Counter, "order-counter", "Order counter with tills", "Kasalı sipariş tezgâhı", null);
+            add(DriveThing.Table, "table", "Small table", "Küçük masa", null);
+            add(DriveThing.Chair, "chair", "Red chair", "Kırmızı sandalye", new[] { DriveThing.ChairBack });
+            add(DriveThing.Bin, "tray-bin", "Bin with trays on top", "Tepsili çöp kutusu", null);
+            add(DriveThing.Plant, "plant", "Plant in a pot", "Saksıda bitki", null);
 
             room = InteriorKind.Entrance;
             add(HomeThing.Mailboxes, "mailboxes", "Wall of mailboxes", "Posta kutuları", null);

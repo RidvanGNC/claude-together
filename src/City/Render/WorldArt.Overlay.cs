@@ -64,6 +64,7 @@ namespace ClaudeTogether
                 case InteriorKind.School: return "School";
                 case InteriorKind.Barber: return "Barber";
                 case InteriorKind.Gallery: return "Car gallery";
+                case InteriorKind.DriveThru: return "Drive-through";
                 case InteriorKind.Restaurant: return "Restaurant";
                 case InteriorKind.Entrance: return "Entrance";
                 default: return "Bank";

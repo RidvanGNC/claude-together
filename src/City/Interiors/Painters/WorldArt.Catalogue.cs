@@ -28,6 +28,7 @@ namespace ClaudeTogether
                 case InteriorKind.Barber: return new BarberLife(1);
                 case InteriorKind.Gallery: return new GalleryLife(1);
                 case InteriorKind.Restaurant: return new RestaurantLife(floor, 1);
+                case InteriorKind.DriveThru: return new DriveLife(1);
                 case InteriorKind.Changing: return new GymLife(1).Rooms[floor];
                 case InteriorKind.Gym:
                     GymLife hall = new GymLife(1);
