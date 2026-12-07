@@ -35,6 +35,7 @@ namespace ClaudeTogether
             if (w[0] == "piece") life = PieceRoom(number, people);
             else if (w[0] == "windows") life = new PreviewLife(WindowShowroom(number));          // WorldArt.HomeWindows.cs
             else if (w[0] == "garage") life = new PreviewLife(GarageInterior.Make(number));      // garages share the windows of homes
+            else if (w[0] == "kitchen") life = KitchenPreview(number, people);      // a test kitchen with the wall things (WorldArt.Pieces.KitchenWall.cs)
             else
             {
                 Interior r = w[0] == "entrance" ? HomeInterior.Entrance(number) : HomeInterior.Flat(number);
