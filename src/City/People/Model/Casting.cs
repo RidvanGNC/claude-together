@@ -13,7 +13,7 @@ namespace ClaudeTogether
     {
         // the sorts of clothes the places ask for
         public const int Anybody = 0, Refuse = 1, Cleaner = 2, Guard = 3, Staff = 4, Manager = 5, Assistant = 6, Baker = 7, Butcher = 8, Police = 9, Chief = 10,
-            RedTeam = 11, BlueTeam = 12, Referee = 13, Soldier = 14, Engineer = 15, Factory = 16, Doctor = 17, Nurse = 18, Surgeon = 19, Paramedic = 20, Patient = 21, Orderly = 22, Barber = 23, Mechanic = 24, Salesman = 25, Cook = 26, Waiter = 27;
+            RedTeam = 11, BlueTeam = 12, Referee = 13, Soldier = 14, Engineer = 15, Factory = 16, Doctor = 17, Nurse = 18, Surgeon = 19, Paramedic = 20, Patient = 21, Orderly = 22, Barber = 23, Mechanic = 24, Salesman = 25, Cook = 26, Waiter = 27, Docker = 28, Seafarer = 29;
 
         /// <summary>How many different people a sort has.</summary>
         public const int Pool = 96;
@@ -43,7 +43,7 @@ namespace ClaudeTogether
             return Kept(sort, one, delegate(int seed)
             {
                 int roll = new Dice(seed, 7).Next(100);
-                if (sort <= Anybody || sort > Waiter) return Outfitter.Make(Outfitter.SeedOf("street" + one), Setting.Street);
+                if (sort <= Anybody || sort > Seafarer) return Outfitter.Make(Outfitter.SeedOf("street" + one), Setting.Street);
                 BodyKind body = roll < 62 ? BodyKind.Man : BodyKind.Woman;
                 if (sort == RedTeam || sort == BlueTeam || sort == Referee || sort == Baker || sort == Butcher || sort == Refuse) body = BodyKind.Man;
                 if (sort == Cleaner) body = BodyKind.Woman;
@@ -88,6 +88,8 @@ namespace ClaudeTogether
                 case Salesman: Wear(l, TopKind.Jacket, 0x2A3550, 0x222838); l.Shoes = ShoeKind.Formal; break;
                 case Cook: Wear(l, TopKind.Coat, 0xF6F6F0, 0x3A3F52); l.Head = HeadGear.ChefHat; l.HeadColour = 0xF6F6F0; l.Shoes = ShoeKind.Sneakers; l.ShoeColour = 0xF2F2EE; scarf = false; break;
                 case Waiter: Wear(l, TopKind.Shirt, 0xF2F2EE, 0x1E2230); l.Shoes = ShoeKind.Formal; break;
+                case Docker: Wear(l, TopKind.HiVis, 0xC8E03A, 0x2E3446); l.Shoes = ShoeKind.Boots; l.ShoeColour = 0x2A2418; l.Head = HeadGear.HardHat; l.HeadColour = 0xF8F8F4; scarf = false; break;
+                case Seafarer: Wear(l, TopKind.Uniform, 0x1C2440, 0x1A1E30); l.Shoes = ShoeKind.Formal; l.Head = HeadGear.PeakCap; l.HeadColour = 0xF4F6F8; l.Trim = 0xFFD24A; scarf = false; break;
                 case Factory: Wear(l, TopKind.HiVis, 0xF08A28, 0x34405A); l.Shoes = ShoeKind.Boots; l.ShoeColour = 0x2A2418; l.Head = HeadGear.HardHat; l.HeadColour = 0xF2C230; scarf = false; break;
             }
             if (scarf && (sort == Guard || sort == Staff || sort == Manager || sort == Assistant || sort == Police || sort == Chief))

@@ -14,6 +14,7 @@ namespace ClaudeTogether
 
         static void PortMarks(Iso g, Px p)
         {
+            PortLaneMarks(g);
             double i0 = SeaSheet.PortI0, i1 = SeaSheet.PortI1, j1 = SeaSheet.PortJ1, q = SeaSheet.Quay;
             int wall = Pal.C(Ramp.Concrete, 1), joint = Pal.C(Ramp.Concrete, 0), coping = Pal.C(Ramp.Concrete, 3), yellow = Pal.C(Ramp.Yellow, 2), dark = Pal.C(Ramp.Dark, 1);
             // the two sides one can see
@@ -90,13 +91,14 @@ namespace ClaudeTogether
         {
             AnnexThing thing = t;
             string night = Pal.Night ? "n" : "d";
+            if (PortLandItem(items, g, t, seconds, f)) return true;
             switch (t.Kind)
             {
                 case AnnexKind.ContainerStack:
                     {
                         int seed = t.Seed;
                         double wide = t.I1 - t.I0;
-                        items.Add(Standing(g, ItemKind.Prop, t, AnnexSprite("stack" + seed + ":" + wide, delegate { return MakeStack(seed, wide); }), null));
+                        items.Add(Standing(g, ItemKind.Prop, t, AnnexSprite("stack" + seed + ":" + wide + (Pal.Night ? "n" : "d"), delegate { return MakeStack(seed, wide); }), null));
                         return true;
                     }
                 case AnnexKind.FloodMast:
@@ -137,6 +139,7 @@ namespace ClaudeTogether
         static void PortItems(List<Item> items, Iso g, double seconds, AnimFrame f)
         {
             YardItems(items, g, seconds);
+            PortLandItems(items, g, seconds, f);
             Ship s = PortShow.At(seconds);
             if (s.Visible) ShipItem(items, g, s, seconds);
             for (int k = 0; k < PortShow.Tugs; k++)

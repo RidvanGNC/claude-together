@@ -28,7 +28,7 @@ namespace ClaudeTogether
         // containers one on another; a code below 0 is a gap
         static Sprite ColumnSprite(int c0, int c1, int c2)
         {
-            return AnnexSprite("boxes:" + c0 + "," + c1 + "," + c2, delegate
+            return AnnexSprite("boxes:" + c0 + "," + c1 + "," + c2 + (Pal.Night ? "n" : "d"), delegate
             {
                 int[] codes = { c0, c1, c2 };
                 const double w = PortYard.BoxWide, d = PortYard.BoxDeep;

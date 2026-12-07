@@ -804,6 +804,8 @@ namespace ClaudeTogether
             { "Landing stage", "Yanaşma iskelesi" },
             { "Lighthouse", "Deniz feneri" },
             { "Cargo port", "Yük limanı" },
+            { "CUSTOMS", "GÜMRÜK" },
+            { "PORT OFFICE", "LİMAN İDARESİ" },
             { "FERRY PIER", "VAPUR İSKELESİ" },
             { "THE ISLANDS", "ADALAR" },
             { "FAR SHORE", "KARŞI KIYI" },

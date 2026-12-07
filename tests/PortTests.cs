@@ -18,6 +18,7 @@ static class PortTests
         Boats(Check);
         Cranes(Check);
         Yard(Check);
+        Landward(Check);
     }
 
     static void Quay(Action<bool, string> Check)
@@ -254,5 +255,67 @@ static class PortTests
         Check(jump == "", "port: the straddle carrier and the reach stacker move without jumps" + jump);
         Check(count == "" && hand == "", "port: their containers are never lost or doubled, and change only on the ground or the stack" + count + hand);
         Check(solid == "", "port: they drive clear of the stacks and masts" + solid);
+    }
+
+    static void Landward(Action<bool, string> Check)
+    {
+        SeaSheet sheet = (SeaSheet)AnnexSheets.Get("sea");
+        string meet = "", solid = "", jump = "", barrier = "", off = "", fork = "";
+        const double dt = 0.05;
+        PortLorry[] last = new PortLorry[PortGate.Stations];
+        bool containers = false, closed = false;
+        for (double t = 0; t < 12 * PortGate.Period; t += dt)
+        {
+            List<double[]> parts = new List<double[]>();
+            string at = " t " + N(t);
+            for (int age = 0; age < PortGate.Stations; age++)
+            {
+                PortLorry l = PortGate.Lorry(age, t);
+                if (!l.Visible) continue;
+                if (l.Container) containers = true; else closed = true;
+                double[] cab = PortGate.Footprint(l.I, l.J, l.Heading, PortGate.CabLong), trailer = PortGate.Footprint(l.TrailerI, l.TrailerJ, l.TrailerHeading, PortGate.TrailerLong);
+                foreach (double[] part in new[] { cab, trailer })
+                {
+                    foreach (double[] other in parts) if (Meet(part, other) && meet == "") meet = at + " age " + age + " at " + N(part[0]) + "," + N(part[2]);
+                    foreach (AnnexThing thing in sheet.Things)
+                        if (thing.Solid && Meet(part, new[] { thing.I0, thing.I1, thing.J0, thing.J1 }) && solid == "") solid = at + " a lorry in " + thing.Kind + " at " + N(part[0]) + "," + N(part[2]);
+                    // at the second turn a trailer swings a little south of the land's old edge, onto the quay's concrete, short of the crane rails
+                    if ((part[3] > SeaSheet.Quay + 1 || part[0] < SeaSheet.PortI0) && off == "") off = at + " off the lorries' ground at " + N(part[0]) + "," + N(part[3]);
+                    if (part[0] < PortGate.GateI && part[1] > PortGate.GateI && Math.Abs((part[2] + part[3]) / 2 - PortGate.InJ) < 0.5 && PortGate.InBarrier(t) < 0.95 && barrier == "") barrier = at + " the way in: " + N(PortGate.InBarrier(t));
+                    if (part[0] < PortGate.ExitI && part[1] > PortGate.ExitI && Math.Abs((part[2] + part[3]) / 2 - PortGate.OutJ) < 0.5 && PortGate.OutBarrier(t) < 0.95 && barrier == "") barrier = at + " the way out: " + N(PortGate.OutBarrier(t));
+                }
+                parts.Add(cab); parts.Add(trailer);
+                // the same lorry a moment ago: of the same age, or one age younger when a new period began
+                bool turned = Math.Floor(t / PortGate.Period) != Math.Floor((t - dt) / PortGate.Period);
+                int before = turned ? age - 1 : age;
+                if (t > dt && before >= 0 && last[before].Visible)
+                    if (Math.Abs(l.I - last[before].I) + Math.Abs(l.J - last[before].J) + Math.Abs(l.TrailerI - last[before].TrailerI) + Math.Abs(l.TrailerJ - last[before].TrailerJ) > 0.5 && jump == "") jump = at + " age " + age;
+                // a lorry comes and goes beyond the east edge only
+                if ((age == 0 && !l.Moving || age == PortGate.Stations - 1 && t % PortGate.Period > PortGate.Period - dt) && Math.Min(cab[0], trailer[0]) < SeaSheet.Dim && off == "") off = at + " seen to come or go at " + N(l.I);
+            }
+            for (int age = 0; age < PortGate.Stations; age++) last[age] = PortGate.Lorry(age, t);
+            double fi; int way; bool loaded;
+            PortGate.Forklift(t, out fi, out way, out loaded);
+            double[] lift = { fi - 0.75, fi + 0.75, PortGate.DockJ - 0.32, PortGate.DockJ + 0.32 };
+            foreach (double[] part in parts) if (Meet(lift, part) && fork == "") fork = at + " meets a lorry";
+            foreach (AnnexThing thing in sheet.Things) if (thing.Solid && Meet(lift, new[] { thing.I0, thing.I1, thing.J0, thing.J1 }) && fork == "") fork = at + " meets " + thing.Kind + " at " + N(fi);
+        }
+        Check(containers && closed && meet == "", "port: lorries with containers and with closed bodies, never one into another" + meet);
+        Check(solid == "", "port: the lorries drive clear of the buildings, the fence and the posts" + solid);
+        Check(jump == "" && off == "", "port: they come and go beyond the east edge and never jump" + jump + off);
+        Check(barrier == "", "port: the barriers are up when a lorry goes through" + barrier);
+        Check(fork == "", "port: the forklift keeps to its strip beside the lorry" + fork);
+        string stand = "";
+        foreach (AnnexWalker w in sheet.Walkers)
+            for (double t = 43200; t < 43500; t += 1.0)
+            {
+                AnnexMover m = w.At(t);
+                if (SeaSheet.OnPort(m.I, m.J) && !sheet.CanStand(m.I, m.J) && stand == "") stand = " at " + N(m.I) + "," + N(m.J);
+            }
+        int port = 0;
+        foreach (AnnexWalker w in sheet.Walkers) if (w.Kind == Casting.Docker || w.Kind == Casting.Seafarer) port++;
+        Check(port >= 10 && stand == "", "port: dockers and ships' officers, none inside anything (" + port + ")" + stand);
+        CharacterLook docker = Casting.Of(1, Casting.Docker), officer = Casting.Of(1, Casting.Seafarer);
+        Check(docker.Top == TopKind.HiVis && docker.Head == HeadGear.HardHat && officer.Head == HeadGear.PeakCap, "port: dockers wear high visibility and hard hats; officers their caps");
     }
 }

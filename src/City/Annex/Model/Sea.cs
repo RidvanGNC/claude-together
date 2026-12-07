@@ -102,6 +102,7 @@ namespace ClaudeTogether
         {
             Fill(27, 32, PortI0, (int)Quay, AnnexGround.Pavement);
             PortGround();
+            PortLandward();
             Trees(30, 3, 94, 20, 4, 3);
         }
 
@@ -140,6 +141,7 @@ namespace ClaudeTogether
             if (i < 0 || j < 0 || i >= Dim || j >= Dim)
             {
                 if (j + 0.5 >= Quay) return AnnexGround.Water;
+                if (LaneBeyond(i, j)) return AnnexGround.Asphalt;
                 return OnRoad(i + 0.5, j + 0.5) ? AnnexGround.Road : AnnexGround.Grass;
             }
             return ground[i, j];
@@ -176,11 +178,15 @@ namespace ClaudeTogether
             Build();
             List<AnnexWalker> l = new List<AnnexWalker>();
             Walk(l, Way(1.4, 29.2, 22.4, 29.2), 4, 0.55, Casting.Anybody, 9801, 6, 23);             // across the square
-            Walk(l, Way(28, 35.2, 60, 35.2), 5, 0.4, Casting.Anybody, 9811, 7, 23);                 // the promenade
-            Walk(l, Way(28, 27.5, 70, 27.5), 3, 0.7, Casting.Anybody, 9821, 6, 23);                 // the pavement
+            Walk(l, Way(28, 35.2, 54.6, 35.2), 5, 0.4, Casting.Anybody, 9811, 7, 23);                 // the promenade
+            Walk(l, Way(28, 27.5, 54.6, 27.5), 3, 0.7, Casting.Anybody, 9821, 6, 23);                 // the pavement
             Walk(l, Way(17.4, 40.6, 17.4, 52.0), 2, 0.3, Casting.Anybody, 9831, 7, 22);              // strolling on the pier
+            PortWalkers(l);
             return l;
         }
+
+        // the lorries' road goes on beyond the east edge
+        public override bool LaneBeyond(int i, int j) { return i >= Dim && (j == 29 || j == 30 || j == 38 || j == 39); }
 
         /// <summary>True when somebody may stand at (i, j): on the map, on land or the pier, not inside something solid.</summary>
         public bool CanStand(double i, double j)

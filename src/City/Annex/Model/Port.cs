@@ -18,7 +18,8 @@ namespace ClaudeTogether
             Fill(PortI0, PortJ0, PortI1, PortJ1, AnnexGround.Concrete);
             // the bollards the ships make fast to, the floodlights, and the arm that fills the tankers
             for (double j = PortShow.StopJ - 15; j <= PortShow.StopJ + 15.1; j += 5) Put(AnnexKind.Bollard, PortI0 + 0.25, j - 0.2, PortI0 + 0.65, j + 0.2, 9, 1, true);
-            foreach (double j in new[] { 30.5, 53.0, 78.0 }) Put(AnnexKind.FloodMast, 79.2, j - 0.3, 79.8, j + 0.3, 160, 0, true);
+            foreach (double j in new[] { 53.0, 78.0 }) Put(AnnexKind.FloodMast, 79.2, j - 0.3, 79.8, j + 0.3, 160, 0, true);
+            Put(AnnexKind.FloodMast, 75.1, 34.2, 75.7, 34.8, 160, 0, true);
             Put(AnnexKind.LoadingArm, PortI0 + 0.9, PortShow.StopJ + 1.9, PortI0 + 1.9, PortShow.StopJ + 2.9, 70, 0, true);
             // the stacks that wait: two rows of blocks east of the yard, and the one the reach stacker works at in the south
             for (int block = 0; block < 8; block++)
