@@ -485,7 +485,7 @@ namespace ClaudeTogether
             int x0 = m.G0, x1 = m.G1, z0 = m.B0, z1 = m.B1, w = x1 - x0, h = z1 - z0;
             bool brass = f == Ramp.Wood || f == Ramp.Green;
             c.Fill(0, m.N, 0, 2, C(Ramp.Stone, 3)); c.Across(0, m.N, 0, C(Ramp.Stone, 1));            // the stone threshold
-            c.Across(-2, m.N + 2, -1, C(Ramp.Stone, 1));                                             // its front, down to the floor
+            c.Fill(-2, m.N + 2, -2, 0, C(Ramp.Stone, 1));   // its front, down over the foot of the wall wherever the half pixels of the slope fall
             c.Up(x0, z0, z1, mid); c.Up(x1 - 1, z0, z1, mid); c.Across(x0, x1, z1 - 1, lo);
             switch (k.Door)
             {
