@@ -198,7 +198,7 @@ namespace ClaudeTogether
             public virtual void Held(Px p, RoomPerson who, int fx, int fy, Facing face) { if (who.Carry != 0 && !(who.Carry == 3 && who.Walking)) Carried(p, who.Carry, fx, fy, face, who.Style); }
         }
 
-        static readonly RoomStyle bankStyle = new BankStyle(), marketStyle = new MarketStyle(), libraryStyle = new LibraryStyle(), mosqueStyle = new MosqueStyle(), policeStyle = new PoliceStyle(), gymStyle = new GymStyle(), lobbyStyle = new LobbyStyle(), gatesStyle = new GatesStyle(), mallStyle = new MallStyle(), changingStyle = new ChangingStyle(), homeStyle = new HomeStyle(), garageStyle = new GarageStyle(), churchStyle = new ChurchStyle(), museumStyle = new MuseumStyle(), hospitalStyle = new HospitalStyle(), schoolStyle = new SchoolStyle(), barberStyle = new BarberStyle(), galleryStyle = new GalleryStyle();
+        static readonly RoomStyle bankStyle = new BankStyle(), marketStyle = new MarketStyle(), libraryStyle = new LibraryStyle(), mosqueStyle = new MosqueStyle(), policeStyle = new PoliceStyle(), gymStyle = new GymStyle(), lobbyStyle = new LobbyStyle(), gatesStyle = new GatesStyle(), mallStyle = new MallStyle(), changingStyle = new ChangingStyle(), homeStyle = new HomeStyle(), garageStyle = new GarageStyle(), churchStyle = new ChurchStyle(), museumStyle = new MuseumStyle(), hospitalStyle = new HospitalStyle(), schoolStyle = new SchoolStyle(), barberStyle = new BarberStyle(), galleryStyle = new GalleryStyle(), restaurantStyle = new RestaurantStyle();
 
         static RoomStyle StyleOf(Interior r)
         {
@@ -218,6 +218,7 @@ namespace ClaudeTogether
             if (r.Kind == InteriorKind.School) return schoolStyle;
             if (r.Kind == InteriorKind.Barber) return barberStyle;
             if (r.Kind == InteriorKind.Gallery) return galleryStyle;
+            if (r.Kind == InteriorKind.Restaurant) return restaurantStyle;
             return r.Kind == InteriorKind.Mosque ? mosqueStyle : bankStyle;
         }
 

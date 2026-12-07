@@ -140,7 +140,7 @@ static class PeopleTests
     static readonly BodyKind[] Kinds = { BodyKind.Man, BodyKind.Woman, BodyKind.Child };
     static readonly PoseKind[] All = (PoseKind[])Enum.GetValues(typeof(PoseKind));
     // the poses that stand or sit on the feet: kneeling, lying and swimming rest on something else
-    static readonly PoseKind[] OnTheFeet = { PoseKind.Stand, PoseKind.Walk, PoseKind.Run, PoseKind.Sit, PoseKind.Carry, PoseKind.Cheer, PoseKind.Fold, PoseKind.ArmsUp, PoseKind.Whistle, PoseKind.Clap, PoseKind.Scarf, PoseKind.Scissors, PoseKind.Razor, PoseKind.Towel };
+    static readonly PoseKind[] OnTheFeet = { PoseKind.Stand, PoseKind.Walk, PoseKind.Run, PoseKind.Sit, PoseKind.Carry, PoseKind.Cheer, PoseKind.Fold, PoseKind.ArmsUp, PoseKind.Whistle, PoseKind.Clap, PoseKind.Scarf, PoseKind.Scissors, PoseKind.Razor, PoseKind.Towel, PoseKind.Stir };
 
     static double Far(P3 a, P3 b) { return (a - b).Length; }
 

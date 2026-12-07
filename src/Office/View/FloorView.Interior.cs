@@ -66,6 +66,7 @@ namespace ClaudeTogether
             else if (kind == InteriorKind.School) life = new SchoolLife(20350);
             else if (kind == InteriorKind.Barber) life = new BarberLife(20360);
             else if (kind == InteriorKind.Gallery) life = new GalleryLife(20370);
+            else if (kind == InteriorKind.Restaurant) life = new RestaurantLife(variant, 20380 + variant);
             else life = new BankLife(20260);
             TellPrayerTimes(life);
             life.WarmUp(90, clockNow.TimeOfDay.TotalHours - 90.0 / 3600);          // the minute and a half before now, so it ends at the present

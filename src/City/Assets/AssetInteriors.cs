@@ -46,6 +46,7 @@ namespace ClaudeTogether
             if (room == InteriorKind.Hospital) return kind == HospitalThing.Partition;
             if (room == InteriorKind.School) return kind == SchoolThing.Partition;
             if (room == InteriorKind.Barber) return kind == BarberThing.ChairBack;
+            if (room == InteriorKind.Restaurant) return kind == RestaurantThing.ChairBack;
             return false;
         }
 
@@ -72,11 +73,12 @@ namespace ClaudeTogether
                 case InteriorKind.School: return SchoolInterior.Make();
                 case InteriorKind.Barber: return BarberInterior.Make();
                 case InteriorKind.Gallery: return GalleryInterior.Make();
+                case InteriorKind.Restaurant: return RestaurantInterior.Make(floor);
                 default: return BankInterior.Make();
             }
         }
 
-        public static int Floors(InteriorKind room) { return room == InteriorKind.Mall ? MallInterior.Floors : (room == InteriorKind.Hospital ? HospitalPlan.Floors : (room == InteriorKind.Changing ? 2 : 1)); }          // the two changing rooms count as floors
+        public static int Floors(InteriorKind room) { return room == InteriorKind.Mall ? MallInterior.Floors : (room == InteriorKind.Hospital ? HospitalPlan.Floors : (room == InteriorKind.Changing ? 2 : (room == InteriorKind.Restaurant ? RestaurantInterior.Variants : 1))); }          // the two changing rooms count as floors
 
         /// <summary>The things of a plan that make up one example of a piece: the first of its kind and, with it, whatever of its other numbers is close and in line with it (the back of this seat, not of the one beside it). Empty when the plan has none.</summary>
         public static List<RoomThing> Example(Interior plan, InteriorPiece p)
@@ -340,6 +342,23 @@ namespace ClaudeTogether
             add(GalleryThing.Rack, "brochure-rack", "Brochure rack", "Broşür rafı", null);
             add(GalleryThing.Plant, "plant", "Plant in a pot", "Saksıda bitki", null);
             add(GalleryThing.Coffee, "coffee-corner", "Coffee corner", "Kahve köşesi", null);
+
+            room = InteriorKind.Restaurant;
+            add(RestaurantThing.Table, "table", "Table with a cloth", "Örtülü masa", null);
+            add(RestaurantThing.Chair, "chair", "Dining chair", "Yemek sandalyesi", new[] { RestaurantThing.ChairBack });
+            add(RestaurantThing.Bar, "bar", "Bar counter", "Bar tezgâhı", null);
+            add(RestaurantThing.Stool, "bar-stool", "Bar stool", "Bar taburesi", null);
+            add(RestaurantThing.Pass, "pass", "Pass with heat lamps", "Isıtıcı lambalı servis tezgâhı", null);
+            add(RestaurantThing.Stove, "stove", "Stove with a hood", "Davlumbazlı ocak", null);
+            add(RestaurantThing.Fridge, "fridge", "Tall fridge", "Boy buzdolabı", null);
+            add(RestaurantThing.Host, "host-stand", "Host's stand", "Karşılama kürsüsü", null);
+            add(RestaurantThing.Piano, "grand-piano", "Grand piano", "Kuyruklu piyano", null);
+            add(RestaurantThing.PianoBench, "piano-bench", "Piano bench", "Piyano taburesi", null);
+            add(RestaurantThing.Plant, "plant", "Plant in a pot", "Saksıda bitki", null);
+            add(RestaurantThing.Cashier, "cashier", "Cashier's desk", "Kasa masası", null);
+            add(RestaurantThing.Sushi, "sushi-counter", "Sushi counter with a glass case", "Camlı suşi tezgâhı", null);
+            add(RestaurantThing.Grill, "grill", "Charcoal grill", "Mangal", null);
+            add(RestaurantThing.Wine, "wine-rack", "Rack of bottles", "Şişe rafı", null);
 
             room = InteriorKind.Entrance;
             add(HomeThing.Mailboxes, "mailboxes", "Wall of mailboxes", "Posta kutuları", null);

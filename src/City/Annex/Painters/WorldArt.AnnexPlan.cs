@@ -32,6 +32,7 @@ namespace ClaudeTogether
             if (t.Kind == AnnexKind.Hospital) return "Hospital";
             if (t.Kind == AnnexKind.Barber) return "Barber";
             if (t.Kind == AnnexKind.Gallery) return "Car gallery";
+            if (t.Kind == AnnexKind.Restaurant) return t.Seed == 2 ? "Eatery" : "Restaurant";
             return "Enter";
         }
 

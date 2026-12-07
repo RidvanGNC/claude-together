@@ -98,8 +98,7 @@ namespace ClaudeTogether
         }
 
         // later phases add the other quarters here (restaurants, the drive-through, fuel stations, great buildings)
-        partial void MoreQuarters();
-        void BuildMore() { MoreQuarters(); }
+        void BuildMore() { FoodStreet(); }
 
         // ---------- the shopping street (north west): the barber's shop, the car gallery ----------
 
@@ -173,11 +172,9 @@ namespace ClaudeTogether
             Walk(l, Way(25.5, 41.2, 41.5, 41.2), 1, 0.25, Casting.Salesman, 9301, 9, 19);          // the salesman who shows them
             Walk(l, Way(14.0, 45.0, 15.6, 45.0), 1, 0.05, Casting.Barber, 9401, 9, 20);            // the barber in front of his door
             Walk(l, Way(10, 24.8, 40, 24.8), 2, 0.4, Casting.Anybody, 9501, 8, 20);               // the path behind the shops
-            MoreWalkers(l);
+            FoodWalkers(l);
             return l;
         }
-
-        partial void MoreWalkers(List<AnnexWalker> list);
 
         /// <summary>True when somebody may stand at (i, j): not in water, on a road, or inside something solid.</summary>
         public bool CanStand(double i, double j)

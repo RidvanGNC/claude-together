@@ -61,8 +61,7 @@ namespace ClaudeTogether
         }
 
         // later phases of the map paint their things here
-        static partial void CommerceMoreItems(List<Item> items, Iso g, AnnexThing t, double seconds, AnimFrame f);
-        static void CommerceMore(List<Item> items, Iso g, AnnexThing t, double seconds, AnimFrame f) { CommerceMoreItems(items, g, t, seconds, f); }
+        static void CommerceMore(List<Item> items, Iso g, AnnexThing t, double seconds, AnimFrame f) { if (FoodItem(items, g, t, seconds, f)) return; }
         static partial void CommerceLifeItems(List<Item> items, Iso g, double seconds, AnimFrame f);
         static void CommerceLife(List<Item> items, Iso g, double seconds, AnimFrame f) { CommerceLifeItems(items, g, seconds, f); }
 

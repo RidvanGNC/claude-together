@@ -8,9 +8,9 @@ namespace ClaudeTogether
 
     /// <summary>
     /// What a body is doing. Every pose is a short loop of frames. Prayer: Fold (standing, hands folded), Bow, Prostrate, Kneel and its two greetings. The beach: Lie
-    /// (on the back), SitUp (on the ground, legs out), Dig, Swim (only what is above the water). The stands of a game: Clap and Scarf (both on a seat), ArmsUp, Whistle. The barber: Scissors (scissors and a comb at the customer's head), Razor, Towel (a towel held in both hands).
+    /// (on the back), SitUp (on the ground, legs out), Dig, Swim (only what is above the water). The stands of a game: Clap and Scarf (both on a seat), ArmsUp, Whistle. The cook: Stir (a spoon in a pan). The barber: Scissors (scissors and a comb at the customer's head), Razor, Towel (a towel held in both hands).
     /// </summary>
-    enum PoseKind { Stand, Walk, Run, Sit, Carry, Cheer, Fold, Bow, Prostrate, Kneel, KneelRight, KneelLeft, Lie, SitUp, Dig, Swim, Clap, Scarf, ArmsUp, Whistle, Scissors, Razor, Towel }
+    enum PoseKind { Stand, Walk, Run, Sit, Carry, Cheer, Fold, Bow, Prostrate, Kneel, KneelRight, KneelLeft, Lie, SitUp, Dig, Swim, Clap, Scarf, ArmsUp, Whistle, Scissors, Razor, Towel, Stir }
 
     /// <summary>A place in the frame of a body, in the pixels of the city: u forward, v to its right, z up from the ground under it.</summary>
     struct P3
@@ -88,7 +88,7 @@ namespace ClaudeTogether
                 case PoseKind.Walk: case PoseKind.Run: case PoseKind.Carry: return 8;
                 case PoseKind.Cheer: return 6;
                 case PoseKind.Stand: case PoseKind.Swim: return 4;
-                case PoseKind.Dig: case PoseKind.Clap: case PoseKind.Scarf: case PoseKind.Scissors: return 2;
+                case PoseKind.Dig: case PoseKind.Clap: case PoseKind.Scarf: case PoseKind.Scissors: case PoseKind.Stir: return 2;
                 default: return 1;
             }
         }
@@ -109,7 +109,7 @@ namespace ClaudeTogether
                 case PoseKind.Dig: return 0.52;
                 case PoseKind.Clap: return 0.44;
                 case PoseKind.Scarf: return 0.66;
-                case PoseKind.Scissors: return 0.5;
+                case PoseKind.Scissors: case PoseKind.Stir: return 0.5;
                 default: return 2.6;
             }
         }
@@ -202,6 +202,10 @@ namespace ClaudeTogether
                 case PoseKind.Razor:                                             // the razor at the cheek, the other hand holding the face
                     raise[1] = 88; fold[1] = 92; out_[1] = 6;
                     raise[0] = 62; fold[0] = 70; out_[0] = -16;
+                    break;
+                case PoseKind.Stir:                                              // the right hand stirs a pan held out by the left
+                    raise[1] = 58; fold[1] = t < 0.5 ? 66 : 82; out_[1] = t < 0.5 ? 4 : 14;
+                    raise[0] = 50; fold[0] = 60; out_[0] = -10;
                     break;
                 case PoseKind.Towel:                                             // both hands hold a towel up before the chest
                     raise[0] = raise[1] = 66; fold[0] = fold[1] = 88; out_[0] = out_[1] = -8;

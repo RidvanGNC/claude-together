@@ -47,6 +47,9 @@ namespace ClaudeTogether
             Add("kestrion", "Kestrion Motors", BrandSector.Cars, 0x8C1C13, 0xBFC0C0, BrandMark.Triangle, none + "; nearest names: Kestrels Motor Company (a used car dealer), Kepler Motors");
             Add("valtessa", "Valtessa", BrandSector.Beauty, 0x7A1F2B, 0xE9E2D0, BrandMark.Ring, none + "; searched for 'Valtessa barber shop': only unrelated shops with other names");
             Add("dorvane", "Dorvane Auto", BrandSector.Cars, 0x1F4E79, 0xD8D8D8, BrandMark.Hex, none + "; searched for 'Dorvane auto gallery car dealer': no dealer of this name, only others called Auto Gallery");
+            Add("aurelle", "Aurelle", BrandSector.Food, 0x2A2438, 0xD8B86A, BrandMark.Diamond, none + "; searched for 'Aurelle restaurant chain': no chain, only a family inn in France with a similar family name");
+            Add("hanabe", "Hanabe", BrandSector.Food, 0x1C2B2E, 0xC8503A, BrandMark.Circle, none + "; searched for 'Hanabe restaurant japanese': no chain, only Hanabi, Hanabishi and Hanano (other names)");
+            Add("sofra", "Sofra", BrandSector.Food, 0x8A2B1E, 0xF2E3C2, BrandMark.Bars, none + "; a plain word (a laid table) that many small eateries use; no chain, no logo copied");
             Add("tavro", "Tavro Tur", BrandSector.Bus, 0x0E7C86, 0xF5F1E3, BrandMark.Bars, none + "; nearest names: Artur Tur, Avrora Tur");
         }
 
