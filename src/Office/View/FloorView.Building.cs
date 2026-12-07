@@ -31,6 +31,7 @@ namespace ClaudeTogether
         /// <summary>Goes out through the front door: the picture goes dark and comes back in the street.</summary>
         public void EnterWorld()
         {
+            UserNav();
             if (editing || fadePhase != 0 || level != 0) return;
             fadeTarget = 2;
             fadePhase = 1;
@@ -41,6 +42,7 @@ namespace ClaudeTogether
         /// <summary>Goes back into the office from the street.</summary>
         public void LeaveWorld()
         {
+            UserNav();
             if (fadePhase != 0 || level != 2) return;
             fadeTarget = 0;
             fadePhase = 1;
@@ -83,6 +85,7 @@ namespace ClaudeTogether
         /// <summary>Takes the elevator to the other floor: the picture goes dark, the floor changes, the picture comes back.</summary>
         public void UseElevator()
         {
+            UserNav();
             if (editing || fadePhase != 0) return;
             fadeTarget = 1 - level;
             fadePhase = 1;
@@ -140,7 +143,7 @@ namespace ClaudeTogether
                 if (level == 0) { rotBeforeStairs = rot; if (rot != 0) SetRotation(0); }
                 int from = level;
                 level = to;
-                if (to == 2) { if (from < 3) WorldArt.ResetPan(); FitWorld(); }       // coming out of a building or back from the new places, the city stays where it was
+                if (to == 2) { if (from < 3) { int zoomWas = WorldArt.ZoomStep; WorldArt.ResetPan(); if (following != null) WorldArt.ZoomStep = zoomWas; } FitWorld(); }       // coming out of a building or back from the new places, the city stays where it was
                 if (to == 4)
                 {
                     if (pendingSheet != null) { WorldArt.UseAnnexSheet(pendingSheet); pendingSheet = null; if (from != 3) WorldArt.ResetAnnexView(); }

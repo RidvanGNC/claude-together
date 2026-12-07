@@ -98,7 +98,7 @@ namespace ClaudeTogether
             if (level == 4 && panning && e.Button == MouseButtons.Left) { AnnexMove(e); return; }
             if (level == 2 && panning && e.Button == MouseButtons.Left)
             {
-                if (!panMoved && (Math.Abs(mouseLogical.Value.X - panStart.X) > 3 || Math.Abs(mouseLogical.Value.Y - panStart.Y) > 3)) panMoved = true;
+                if (!panMoved && (Math.Abs(mouseLogical.Value.X - panStart.X) > 3 || Math.Abs(mouseLogical.Value.Y - panStart.Y) > 3)) { panMoved = true; UserNav(); }
                 if (panMoved)
                 {
                     WorldArt.Drag(mouseLogical.Value.X - panLast.X, mouseLogical.Value.Y - panLast.Y);
@@ -231,6 +231,7 @@ namespace ClaudeTogether
                 if (hudHover == "back") { if (level == 3) LeaveRoom(); else if (level == 4) LeaveNewPlaces(); else LeaveWorld(); return; }
                 if (hudHover == "places") { EnterNewPlaces(); return; }
                 if (hudHover == "maps") { ShowMapMenu(); return; }
+                if (hudHover == "follow") { ShowFollowMenu(); return; }
                 if (hudHover == "cityedit") { ToggleCityEdit(); return; }
                 if (HudAction != null) HudAction(hudHover);
                 return;

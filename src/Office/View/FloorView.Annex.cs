@@ -26,6 +26,7 @@ namespace ClaudeTogether
         /// <summary>Goes to a map of the new places, from the street or from another map: the picture goes dark and comes back there.</summary>
         public void EnterSheet(string id)
         {
+            UserNav();
             if (fadePhase != 0 || (level != 2 && level != 4) || cedit != null) return;
             if (level == 4 && id == WorldArt.AnnexNow.Id) return;
             pendingSheet = id;
@@ -51,6 +52,7 @@ namespace ClaudeTogether
         /// <summary>Goes back into the city, where one came from.</summary>
         public void LeaveNewPlaces()
         {
+            UserNav();
             if (fadePhase != 0 || level != 4) return;
             fadeTarget = 2;
             fadePhase = 1;
@@ -104,7 +106,7 @@ namespace ClaudeTogether
             Point at = mouseLogical.Value;
             if (panning && e.Button == MouseButtons.Left)
             {
-                if (!panMoved && (Math.Abs(at.X - panStart.X) > 3 || Math.Abs(at.Y - panStart.Y) > 3)) panMoved = true;
+                if (!panMoved && (Math.Abs(at.X - panStart.X) > 3 || Math.Abs(at.Y - panStart.Y) > 3)) { panMoved = true; UserNav(); }
                 if (panMoved)
                 {
                     WorldArt.DragAnnex(at.X - panLast.X, at.Y - panLast.Y);

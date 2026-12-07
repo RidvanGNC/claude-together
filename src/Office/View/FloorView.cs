@@ -162,10 +162,12 @@ namespace ClaudeTogether
 
         List<HudButton> HudButtons()
         {
+            hud.ShowFollow = crowd != null && accounts != null && accounts.Count > 0 && !compact && cedit == null;
+            hud.FollowText = following != null ? Loc.T("Following") : Loc.T("Follow");
             if (level == 0) return FloorHud.Buttons(hud, editing, geo, compact);
             HudModel m = new HudModel();             // upstairs there is nothing to decorate and the view cannot be turned
             m.Sub = hud.Sub; m.Status = hud.Status; m.Busy = hud.Busy; m.RunText = hud.RunText; m.ViewText = hud.ViewText; m.DecorateText = hud.DecorateText;
-            m.ShowView = hud.ShowView;
+            m.ShowView = hud.ShowView; m.ShowFollow = hud.ShowFollow; m.FollowText = hud.FollowText;
             if (level == 2) { m.ShowBack = true; m.BackText = Loc.T("Back to the office"); m.ShowEdit = fadePhase == 0; m.CityEditing = cedit != null; m.EditText = cedit != null ? Loc.T("Done") : Loc.T("Edit city"); m.ShowPlaces = cedit == null; m.PlacesText = Loc.T("New places"); }
             if (level == 3) { m.ShowBack = true; m.BackText = roomFrom == 4 ? Loc.T("Back to the map") : Loc.T("Back to the city"); }
             if (level == 4) { m.ShowBack = true; m.BackText = Loc.T("Back to the city"); m.ShowMaps = AnnexSheets.All.Count > 1; m.MapsText = Loc.T("Maps"); }
@@ -277,6 +279,7 @@ namespace ClaudeTogether
         {
             StepCrowd(seconds);
             StepCity(seconds);
+            StepFollow(seconds);
             StepRoom(seconds);
             StepPrayer();
             StepFade(seconds);
@@ -425,6 +428,7 @@ namespace ClaudeTogether
             f.Level = Daylight.Level(f.Hour);
             f.Warmth = Daylight.Warmth(f.Hour);
             f.Doors = doors;
+            f.Following = following;
             f.Active = active;
             f.Traffic = Traffic.At(f.Epoch);
             f.Sky = weather != null ? weather.Sky : Sky.Clear;
@@ -554,7 +558,7 @@ namespace ClaudeTogether
             if (a == null) { card = null; return; }
             cardAnchor = anchor;
             int hover = card != null && card.Account == account ? card.Hover : 0;
-            card = AgentCard.Place(a.Name, anchor, geo.W, geo.H, ChatsOf(a.Name), tracking, CardOpenText(a));
+            card = AgentCard.Place(a.Name, anchor, geo.W, geo.H, ChatsOf(a.Name), tracking, CardOpenText(a), crowd != null ? crowd.WhereIs(a.Name).Text() : "", Loc.T("Follow"));
             card.Hover = hover;
         }
 
@@ -608,6 +612,7 @@ namespace ClaudeTogether
             string name = card.Account;
             Account a = accounts.FirstOrDefault(x => x.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
             CloseCard();
+            if (b == 3) { Follow(name); return; }
             if (b == 1 && a != null && Act != null) Act(a, StateOf(a) == CardState.NeedLogin ? "login" : "open");
         }
 

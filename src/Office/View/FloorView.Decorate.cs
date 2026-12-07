@@ -310,6 +310,7 @@ namespace ClaudeTogether
             base.OnKeyDown(e);
             if (menu != null) { if (e.KeyCode == Keys.Escape) CloseMenu(); return; }
             if (card != null && e.KeyCode == Keys.Escape) { CloseCard(); return; }
+            if (following != null && e.KeyCode == Keys.Escape) { StopFollow(); return; }
             if (cedit != null && level == 2) { CityEditKey(e); return; }
             if (level == 3) { if (e.KeyCode == Keys.Escape) LeaveRoom(); return; }
             if (level == 4) { if (e.KeyCode == Keys.Escape) LeaveNewPlaces(); return; }

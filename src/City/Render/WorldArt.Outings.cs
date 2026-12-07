@@ -37,6 +37,11 @@ namespace ClaudeTogether
                 Box3 box = Box3.Around(i, j, 0.12, 0.12, OnBridge(i, j), OnBridge(i, j) + 16);
                 items.Add(MkBox(g, ItemKind.Walker, box, delegate(Px p) { Walker(p, look, x, y, di, dj, walked, pose); }));
                 items.Add(Mk(ItemKind.Glow, box, x - 26, y - 29, x + 26, y - 16, delegate(Px p) { NameTag(p, x, y - 17, who.Account); }));
+                if (f.Following != null && f.Following.Equals(n.Account, StringComparison.OrdinalIgnoreCase))
+                {
+                    long ms = f.Ms;
+                    items.Add(Mk(ItemKind.Glow, box, x - 8, y - 46, x + 8, y - 30, delegate(Px p) { FollowMark(p, x, y - 29, ms); }));
+                }
             }
         }
 

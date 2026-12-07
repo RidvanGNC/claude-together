@@ -170,6 +170,15 @@ namespace ClaudeTogether
             p.R(x + 4, y + 6, 1, 1, 0xC8402C);
         }
 
+        /// <summary>The gold arrow over the worker the camera follows.</summary>
+        public static void FollowMark(Px p, Npc n, ViewGeo g, Layout layout, long ms)
+        {
+            int fx, fy;
+            Feet(n, g, layout, out fx, out fy);
+            bool seated = n.Pose == Pose.Work || n.Pose == Pose.Sit;
+            WorldArt.FollowMark(p, fx, fy - (seated ? 34 : 33), ms);
+        }
+
         /// <summary>The feeling a worker shows in a bubble above its head (nothing when it shows none).</summary>
         public static void Emoting(Px p, Npc n, ViewGeo g, Layout layout)
         {

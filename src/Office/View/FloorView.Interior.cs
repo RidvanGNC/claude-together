@@ -87,6 +87,7 @@ namespace ClaudeTogether
         /// <summary>Goes into a building from the street: the picture goes dark and comes back inside.</summary>
         public void EnterRoom(string which)
         {
+            UserNav();
             if (fadePhase != 0 || (level != 2 && level != 3 && level != 4) || cedit != null) return;      // from the street or a map, or through a door from another room
             if (level != 3) roomFrom = level;
             ChooseRoom(which);
@@ -98,6 +99,7 @@ namespace ClaudeTogether
         /// <summary>Goes back out into the street, where one came from.</summary>
         public void LeaveRoom()
         {
+            UserNav();
             if (fadePhase != 0 || level != 3) return;
             fadeTarget = roomFrom;
             fadePhase = 1;
@@ -236,7 +238,7 @@ namespace ClaudeTogether
         {
             if (panning && e.Button == MouseButtons.Left)
             {
-                if (!panMoved && (Math.Abs(mouseLogical.Value.X - panStart.X) > 3 || Math.Abs(mouseLogical.Value.Y - panStart.Y) > 3)) panMoved = true;
+                if (!panMoved && (Math.Abs(mouseLogical.Value.X - panStart.X) > 3 || Math.Abs(mouseLogical.Value.Y - panStart.Y) > 3)) { panMoved = true; UserNav(); }
                 if (panMoved)
                 {
                     WorldArt.DragRoom(room.Room, mouseLogical.Value.X - panLast.X, mouseLogical.Value.Y - panLast.Y);

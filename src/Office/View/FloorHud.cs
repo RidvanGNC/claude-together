@@ -20,6 +20,8 @@ namespace ClaudeTogether
         public string PlacesText = "";
         public bool ShowMaps;                 // on a map of the new places: the button that lists the maps
         public string MapsText = "";
+        public bool ShowFollow;               // everywhere: the button that lists the people to follow
+        public string FollowText = "";
     }
 
     sealed class HudButton
@@ -65,6 +67,7 @@ namespace ClaudeTogether
                 if (m.ShowEdit) { HudButton b = new HudButton(); b.Id = "cityedit"; b.Text = Clean(m.EditText); order.Add(b); }
                 if (m.ShowPlaces) { HudButton b = new HudButton(); b.Id = "places"; b.Text = Clean(m.PlacesText); order.Add(b); }
                 if (m.ShowMaps) { HudButton b = new HudButton(); b.Id = "maps"; b.Text = Clean(m.MapsText); order.Add(b); }
+                if (m.ShowFollow) { HudButton b = new HudButton(); b.Id = "follow"; b.Text = Clean(m.FollowText); order.Add(b); }
                 if (m.ShowRotate) { HudButton r = new HudButton(); r.Id = "rotate"; r.Rotate = true; r.Text = ""; order.Add(r); }
                 if (m.ShowView && !compact) { HudButton v = new HudButton(); v.Id = "view"; v.Text = Clean(m.ViewText); order.Add(v); }
                 if (m.ShowDecorate && !compact) { HudButton d = new HudButton(); d.Id = "decorate"; d.Text = Clean(m.DecorateText); order.Add(d); }

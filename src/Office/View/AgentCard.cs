@@ -15,8 +15,9 @@ namespace ClaudeTogether
         const int TextChars = 41;              // characters that fit beside the dot of a chat
 
         public string Account = "";
-        public Rectangle Box, OpenButton, CloseButton;
-        /// <summary>0 nothing, 1 the open button, 2 the close button.</summary>
+        public Rectangle Box, OpenButton, CloseButton, FollowButton;
+        public string Where = "", FollowText = "";
+        /// <summary>0 nothing, 1 the open button, 2 the close button, 3 the follow button.</summary>
         public int Hover;
 
         static int HeaderH { get { return PixelUi.TextH + 5; } }
@@ -29,14 +30,14 @@ namespace ClaudeTogether
         }
 
         /// <summary>Makes the card for an account next to a place (the worker), inside a picture of the given size.</summary>
-        public static AgentCard Place(string account, Rectangle anchor, int pictureW, int pictureH, List<ChatState> chats, bool tracking, string openText)
+        public static AgentCard Place(string account, Rectangle anchor, int pictureW, int pictureH, List<ChatState> chats, bool tracking, string openText, string where, string followText)
         {
             AgentCard c = new AgentCard();
-            c.Account = account;
+            c.Account = account; c.Where = where ?? ""; c.FollowText = followText ?? "";
             List<string> note = Note(chats, tracking);
             int shown = chats == null ? 0 : Math.Min(chats.Count, MaxChats);
             int body = note != null ? note.Count * NoteH : shown * ChatH + (chats != null && chats.Count > MaxChats ? NoteH : 0);
-            int h = Pad + HeaderH + 3 + body + 3 + PixelUi.ButtonH + Pad;
+            int h = Pad + HeaderH + 3 + (c.Where.Length > 0 ? NoteH + 2 : 0) + body + 3 + PixelUi.ButtonH + Pad;
             int x = anchor.Right + 4;
             if (x + Width > pictureW - 2) x = anchor.X - 4 - Width;
             x = Math.Max(2, Math.Min(pictureW - Width - 2, x));
@@ -47,6 +48,8 @@ namespace ClaudeTogether
             c.OpenButton = new Rectangle(c.Box.X + Pad, by, ow, PixelUi.ButtonH);
             int cw = Math.Max(40, PixelUi.ButtonWidth(Loc.T("Close"), false));
             c.CloseButton = new Rectangle(c.Box.Right - Pad - cw, by, cw, PixelUi.ButtonH);
+            int fw = Math.Max(46, PixelUi.ButtonWidth(c.FollowText, false));
+            c.FollowButton = new Rectangle(c.OpenButton.Right + 4, by, fw, PixelUi.ButtonH);
             return c;
         }
 
@@ -54,6 +57,7 @@ namespace ClaudeTogether
         {
             if (OpenButton.Contains(at)) return 1;
             if (CloseButton.Contains(at)) return 2;
+            if (FollowButton.Contains(at)) return 3;
             return 0;
         }
 
@@ -79,6 +83,7 @@ namespace ClaudeTogether
             y += HeaderH;
             p.R(Box.X + Pad, y - 3, Box.Width - 2 * Pad, 1, 0x4A3B33);
             y += 3;
+            if (Where.Length > 0) { PixelUi.Text(p, PixelUi.Fit(Where, TextChars), x, y, PixelUi.Gold); y += NoteH + 2; }
 
             List<string> note = Note(chats, tracking);
             if (note != null)
@@ -107,6 +112,7 @@ namespace ClaudeTogether
                 if (chats.Count > MaxChats) PixelUi.Text(p, Loc.T("{0} more chats", chats.Count - MaxChats), x + 6, y, PixelUi.Muted);
             }
             PixelUi.Button(p, OpenButton, openText, PixelStyle.Primary, Hover == 1, true, false);
+            PixelUi.Button(p, FollowButton, FollowText, PixelStyle.Secondary, Hover == 3, true, false);
             PixelUi.Button(p, CloseButton, Loc.T("Close"), PixelStyle.Secondary, Hover == 2, true, false);
         }
     }

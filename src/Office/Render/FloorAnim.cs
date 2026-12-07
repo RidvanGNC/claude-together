@@ -30,6 +30,7 @@ namespace ClaudeTogether
         public TruckPose Truck;                 // the garbage truck, when it is there
         public TripPose Trip;                   // the cleaner on her way to the dumpster
         public List<Npc> Travellers;            // the workers of the office who are out in the street
+        public string Following;                // the account the camera follows (its person gets a mark), or null
         public double RoomDoor;                 // inside a building: how far the mouse has opened the way out, 0 shut to 1 open
         public WallThing PortalHover;           // inside a building: the door into another room the mouse holds open,
         public double PortalOpen;               // and how far

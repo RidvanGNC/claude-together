@@ -85,6 +85,11 @@ namespace ClaudeTogether
                         if (n.Level == level && !n.Repairman && !n.Helper && !crowd.IsHidden(n) && Waiting(n.Account)) FloorNpc.Bubble(p, n, geo, level == 1 ? upper : layout, clockMs);
                 if (!editing && crowd != null)
                     foreach (Npc n in crowd.Npcs) if (n.Level == level && !n.Outside && !crowd.IsHidden(n)) FloorNpc.Emoting(p, n, geo, level == 1 ? upper : layout);
+                if (!editing && crowd != null && following != null)
+                {
+                    Npc fw = crowd.Find(following);
+                    if (fw != null && fw.Level == level && !fw.Outside && !crowd.IsHidden(fw)) FloorNpc.FollowMark(p, fw, geo, level == 1 ? upper : layout, clockMs);
+                }
                 g.DrawImageUnscaled(lights.Base, 0, 0);                       // the light is over the office; the interface is over the light
                 DrawFaded(g, lights.ToiletOff, lights.Toilet, 1.0 - toiletFade);
                 DrawFaded(g, lights.ToiletOn, lights.Toilet, toiletFade);
