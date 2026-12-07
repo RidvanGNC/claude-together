@@ -43,6 +43,7 @@ namespace ClaudeTogether
         public double U, V, TopCm, FromU, FromV;
         public bool Sit, Lie;
         public int Side;                      // which of the places of the piece (bit of the state the painter is told)
+        public int Turn;                      // quarter turns, clockwise seen from above, from the way it would look by itself (somebody lying along a bath)
     }
 
     enum PieceGroup { Seating, Beds, Storage, Kitchen, Tables, Bathroom, Living, Entrance }
@@ -172,7 +173,8 @@ namespace ClaudeTogether
                 double ai, aj, fi, fj;
                 Turn(used, p.Width, p.Depth, q.U, q.V, out ai, out aj);
                 Turn(used, p.Width, p.Depth, q.FromU, q.FromV, out fi, out fj);
-                RoomSpot s = r.Spot(q.Group, i + HomeScale.Tiles(ai), j + HomeScale.Tiles(aj), i + HomeScale.Tiles(fi), j + HomeScale.Tiles(fj), q.Sit || q.Lie ? used : Opposite(used), q.Sit);
+                Heading look = (Heading)((((int)(q.Sit || q.Lie ? used : Opposite(used)) + q.Turn) % 4 + 4) % 4);
+                RoomSpot s = r.Spot(q.Group, i + HomeScale.Tiles(ai), j + HomeScale.Tiles(aj), i + HomeScale.Tiles(fi), j + HomeScale.Tiles(fj), look, q.Sit);
                 s.SeatZ = HomeScale.Px(q.TopCm); s.Lie = q.Lie; s.Side = q.Side; s.Owner = things.Count > 0 ? things[0] : null;
             }
             return things;

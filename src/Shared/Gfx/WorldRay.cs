@@ -14,6 +14,8 @@ namespace ClaudeTogether
         public bool UseRamp, Emit, Glass, Shadow, Rough, Dither, NoOutline, Soft;      // soft: a fixed colour whose tones lie close together (people)
         public int Rgb, Bias, Edge = -1;
         public bool Hole;                       // nothing is painted where this is the nearest thing: room for something drawn before the picture (the head of a sleeper under a blanket)
+        public int Alpha;                       // 1 to 254: the surface is see-through (glass); 0: solid
+        public bool Ghost;                      // hides and bounds like a solid but is not painted: for a thing cut into parts that are drawn one by one
 
         public static RMat Of(Ramp r) { RMat m = new RMat(); m.Ramp = r; m.UseRamp = true; return m; }
         public static RMat Of(Ramp r, int bias) { RMat m = Of(r); m.Bias = bias; return m; }
@@ -409,6 +411,18 @@ namespace ClaudeTogether
                 double dy = sy + 0.5 + Z0, dx = sx + 0.5;
                 double far = ((dx + 2 * dy) * 0.5 - d[0] + (2 * dy - dx) * 0.5 - d[1] + Z0 - d[2]) / 3;          // how far along the ray of that pixel the place lies
                 if (depth[at] >= far - 1.7) pix[at] = unchecked((int)0xFF000000) | (int)d[3];
+            }
+            // see-through surfaces keep their colour at a part of its strength; ghosts are taken out again (they only took part in hiding and outlines)
+            for (int k = 0; k < pix.Length; k++)
+            {
+                if (own[k] < 0) continue;
+                RMat m = shapes[own[k]].M;
+                if (m.Ghost) { pix[k] = 0; continue; }
+                if (m.Alpha > 0 && m.Alpha < 255 && (pix[k] >> 24) != 0)
+                {
+                    int c = pix[k], a = m.Alpha;
+                    pix[k] = (a << 24) | ((((c >> 16) & 255) * a / 255) << 16) | ((((c >> 8) & 255) * a / 255) << 8) | ((c & 255) * a / 255);
+                }
             }
             if (Ring != 0)
             {

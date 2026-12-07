@@ -36,6 +36,10 @@ namespace ClaudeTogether
             else if (w[0] == "windows") life = new PreviewLife(WindowShowroom(number));          // WorldArt.HomeWindows.cs
             else if (w[0] == "garage") life = new PreviewLife(GarageInterior.Make(number));      // garages share the windows of homes
             else if (w[0] == "kitchen") life = KitchenPreview(number, people);      // a test kitchen with the wall things (WorldArt.Pieces.KitchenWall.cs)
+            else if (w[0] == "wall")
+                // wall:<kind>:<low cm>:<top cm>:<width cm>: the thing on both far walls with the seeds 0 to 11
+                life = WallRoom(number, double.Parse(w[2], System.Globalization.CultureInfo.InvariantCulture), double.Parse(w[3], System.Globalization.CultureInfo.InvariantCulture),
+                                double.Parse(w[4], System.Globalization.CultureInfo.InvariantCulture), people);
             else
             {
                 Interior r = w[0] == "entrance" ? HomeInterior.Entrance(number) : HomeInterior.Flat(number);
@@ -50,6 +54,23 @@ namespace ClaudeTogether
             HomeLayout lay = life.Room.Data as HomeLayout;
             if (lay != null && theme >= 0) lay.Theme = theme;
             return PreviewPicture(life, hour, Math.Max(1, zoom));
+        }
+
+        static PreviewLife WallRoom(int kind, double lowCm, double topCm, double widthCm, int people)
+        {
+            Interior r = new Interior();
+            r.Kind = InteriorKind.Home; r.Variant = 9500 + kind; r.W = 8; r.D = 8;
+            HomeLayout lay = new HomeLayout(); r.Data = lay;
+            HomeRoom h = new HomeRoom(); h.Kind = PlanRoomKind.Living; h.I1 = r.W; h.J1 = r.D; lay.Rooms.Add(h);
+            double wide = HomeScale.Tiles(widthCm);
+            for (int k = 0; k < 12; k++)
+            {
+                double a = 0.35 + (k % 6) * 1.25;
+                r.Wall(kind, k < 6, a, a + wide, HomeScale.Px(lowCm), HomeScale.Px(topCm)).Seed = k;
+            }
+            PreviewLife life = new PreviewLife(r);
+            if (people >= 1) life.Stand(1.2, 1.1, Heading.South, 3);
+            return life;
         }
 
         static PreviewLife PieceRoom(int kind, int people)
