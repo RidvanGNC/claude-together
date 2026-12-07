@@ -37,7 +37,7 @@ namespace ClaudeTogether
                 Of(DoorRaised, Ramp.Cream, Ramp.Yellow, TopGranite, Ramp.Slate, Ramp.Yellow, Ramp.Steel, Ramp.Terra),
                 Of(DoorGroove, Ramp.White, Ramp.Steel, TopMarble, Ramp.White, Ramp.Steel, Ramp.Steel, Ramp.Blue),
                 Of(DoorFlat, Ramp.Slate, Ramp.White, TopWood, Ramp.Sand, Ramp.Dark, Ramp.Dark, Ramp.Slate),
-                Of(DoorBead, Ramp.Green, Ramp.Dark, TopWood, Ramp.Wood, Ramp.Steel, Ramp.White, Ramp.Cream),
+                Of(DoorBead, Ramp.Green, Ramp.Yellow, TopWood, Ramp.Wood, Ramp.Steel, Ramp.White, Ramp.Cream),
                 Of(DoorRaised, Ramp.Wood, Ramp.Yellow, TopGranite, Ramp.Stone, Ramp.Yellow, Ramp.Cream, Ramp.Red),
                 Of(DoorFlat, Ramp.Stone, Ramp.White, TopGranite, Ramp.Dark, Ramp.Steel, Ramp.Steel, Ramp.Dark),
                 Of(DoorRetro, Ramp.Sea, Ramp.White, TopFormica, Ramp.Cream, Ramp.Steel, Ramp.Cream, Ramp.Red)
@@ -206,14 +206,15 @@ namespace ClaudeTogether
 
         static bool KitchenPale(Ramp r) { return r == Ramp.White || r == Ramp.Cream || r == Ramp.Stone || r == Ramp.Sand; }
 
-        // the line between two doors: strong enough to be seen on white as well as on wood
-        static int KitchenSeam(Ramp front, int tone) { return K(front, KitchenPale(front) ? tone - 2 : tone - 1); }
+        // the shade of a moulding (a pale front needs a deeper one than its ramp gives) and the gap round a door
+        static int KitchenShadow(Ramp front, int tone) { int c = K(front, Math.Max(0, tone - 1)); return KitchenPale(front) ? Pal.Shade(c, 0.14) : c; }
+        static int KitchenGap(Ramp front, int tone) { return Pal.Shade(K(front, 0), tone >= 2 ? (KitchenPale(front) ? 0.18 : 0.1) : 0.34); }
 
         // handles stand out from their front: dark metal on pale doors, bright on dark ones (0 the grip, 1 its shade)
         static int KitchenGrip(Ramp metal, Ramp front, int part)
         {
             if (metal == Ramp.Yellow) return K(Ramp.Yellow, KitchenPale(front) ? (part == 0 ? 1 : 0) : (part == 0 ? 3 : 1));
-            if (KitchenPale(front)) return K(Ramp.Steel, part == 0 ? 0 : 1);
+            if (KitchenPale(front) && front != Ramp.Stone) return K(Ramp.Steel, part == 0 ? 0 : 1);       // grey stone fronts take bright handles, apart from their gaps
             return K(metal == Ramp.Dark ? Ramp.Dark : Ramp.White, metal == Ramp.Dark ? (part == 0 ? 0 : 1) : (part == 0 ? 3 : 1));
         }
 
@@ -221,61 +222,67 @@ namespace ClaudeTogether
 
         const int PullNone = 0, PullDrawer = 1, PullRight = 2, PullLeft = 3, PullLong = 4;
 
-        // one door or drawer front in [a0, a1] x [z0, z1] of the face at v: gap lines, the profile of the style and its handle
+        // one door or drawer front in [a0, a1] x [z0, z1] of the face at v. Every leaf has a dark gap on its left and above it, so that doors can be counted;
+        // the profile of the style lies inside that, and the handle says where it opens.
         static void KitchenLeaf(KitchenPen pen, double v, double a0, double a1, double z0, double z1, KitchenLook look, int pull)
         {
             int t = pen.Tone(FaceFront);
             Ramp f = look.Front;
             double w = a1 - a0, h = z1 - z0;
-            bool panel = w >= 4.9 && h >= 4.9 && (look.Door == DoorShaker || look.Door == DoorRaised);
-            int gap = K(f, t - 1), lightLine = K(f, t + 1), deep = t >= 2 ? K(f, t - 2) : K(Ramp.Dark, 3), seam = KitchenSeam(f, t);
+            int line = KitchenGap(f, t), shade = KitchenShadow(f, t), light = K(f, t + 1), body = K(f, t);
+            int door = look.Door;
+            bool framed = w >= 4.9 && h >= 4.9 && (door == DoorShaker || door == DoorRaised || door == DoorBead);
             pen.Paint(FaceFront, v, a0, a1, z0, z1, delegate(double a, double z)
             {
-                if (a < a0 + 1) return seam;
-                if (z >= z1 - 1) return seam;
-                if (panel)
+                double x = a - a0, y = z - z0;
+                if (x < 1 || y >= h - 1) return line;
+                if (door == DoorGroove && y >= h - 2) return K(Ramp.Steel, 3);                 // the metal lip one pulls at
+                if (door == DoorRetro && h >= 5 && y >= h - 2) return K(Ramp.White, 3);        // a chrome strip (on low drawers it would only make stripes)
+                if (framed)
                 {
-                    double ia0 = a0 + 2, ia1 = a1 - 1, iz0 = z0 + 1, iz1 = z1 - 2;
-                    if (a >= ia0 && a < ia1 && z >= iz0 && z < iz1)
-                    {
-                        bool left = a < ia0 + 1, top = z >= iz1 - 1, right = a >= ia1 - 1, bottom = z < iz0 + 1;
-                        if (left || top) return look.Door == DoorShaker ? gap : lightLine;
-                        if (right || bottom) return look.Door == DoorShaker ? lightLine : gap;
-                    }
+                    double x1 = w - 1, y1 = h - 2;
+                    if (x < 2 || x >= x1 || y < 1 || y >= y1) return body;                      // the frame of the door
+                    bool upperLeft = x < 3 || y >= y1 - 1, lowerRight = x >= x1 - 1 || y < 2;
+                    if (upperLeft) return door == DoorRaised ? light : shade;
+                    if (lowerRight && door != DoorBead) return door == DoorRaised ? shade : light;      // boards get no second line
+                    if (door == DoorBead && (int)Math.Floor(x) % 4 == 3) return Pal.Shade(body, 0.1);    // boards: few and faint
+                    return body;
                 }
-                if (look.Door == DoorBead && h >= 4 && (((int)Math.Floor(a - a0)) % 3) == 0) return gap;
-                if (look.Door == DoorGroove && z >= z1 - 2) return deep;
-                if (look.Door == DoorRetro && z >= z1 - 2 && z1 - z0 > 2.5) return K(Ramp.White, 3);
-                if (look.Door == DoorRetro && z >= z1 - 3 && z1 - z0 > 4) return gap;
-                if (f == Ramp.Wood && ((int)Math.Floor(a) * 5 + (int)Math.Floor(z) * 3) % 13 == 0) return gap;
-                return K(f, t);
+                if (h < 5) return body;                                                          // a drawer: the gaps and the handle say enough
+                if (x < 2 || y >= h - 2) return light;                                           // a slab catches the light on two edges
+                if (y < 1) return shade;
+                return body;
             });
-            if (pull == PullNone || look.Door == DoorGroove) return;
-            int metal = KitchenGrip(look.Handle, f, 0), metalDark = KitchenGrip(look.Handle, f, 1), shade = look.Door == DoorBead ? metalDark : gap;
+            if (pull == PullNone) return;
             double ha, hz;
+            if (door == DoorGroove)
+            {
+                if (pull == PullDrawer)
+                {
+                    ha = Math.Floor((a0 + a1) / 2 - 1);                                        // a drawer: a notch in the middle of its lip
+                    pen.Fill(FaceFront, v, ha, ha + 3, z1 - 2, z1 - 1, K(Ramp.Steel, 0));
+                    return;
+                }
+                if (h < 6) return;
+                ha = pull == PullLeft ? a0 + 1 : a1 - 3;                                       // a notch in the lip at the side that opens
+                pen.Fill(FaceFront, v, ha, ha + 2, z1 - 4, z1 - 2, K(Ramp.Steel, 0));
+                return;
+            }
+            int metal = KitchenGrip(look.Handle, f, 0), cast = KitchenGrip(look.Handle, f, 1);
             if (pull == PullDrawer)
             {
-                double len = look.Door == DoorShaker || look.Door == DoorRaised ? 2 : Math.Min(4, Math.Floor(w / 2));
+                double len = Math.Max(2, Math.Min(4, Math.Floor(w / 2) - 1));
+                if (w >= 10) len = 4;
                 ha = Math.Floor((a0 + a1) / 2 - len / 2 + 0.5); hz = Math.Floor(z0 + (h - 1) / 2);
-                if (look.Door == DoorRetro) hz = z0 + Math.Max(0, h - 4);
                 pen.Fill(FaceFront, v, ha, ha + len, hz, hz + 1, metal);
-                if (hz - 1 >= z0) pen.Fill(FaceFront, v, ha, ha + len, hz - 1, hz, shade);
+                if (h >= 5) pen.Fill(FaceFront, v, ha, ha + len, hz - 1, hz, shade);    // on a low drawer a shadow would fill it with stripes
                 return;
             }
             ha = pull == PullLeft ? a0 + 2 : a1 - 2;
-            if (look.Door == DoorShaker || look.Door == DoorRaised)
-            {
-                hz = Math.Max(z0, z1 - 4);
-                pen.Fill(FaceFront, v, ha, ha + 1, hz, hz + 1, metal);
-                pen.Fill(FaceFront, v, ha, ha + 1, hz - 1, hz, metalDark);
-            }
-            else
-            {
-                double len = pull == PullLong ? h - 3 : Math.Min(3, h - 2);
-                hz = z1 - 2 - len;
-                pen.Fill(FaceFront, v, ha, ha + 1, hz, hz + len, metal);
-                pen.Fill(FaceFront, v, ha + 1, ha + 2, hz - 1, hz + len - 1, shade);
-            }
+            double tall = pull == PullLong ? h - 4 : Math.Min(3, h - 2);
+            hz = z1 - 2 - tall;
+            pen.Fill(FaceFront, v, ha, ha + 1, hz, hz + tall, metal);
+            pen.Fill(FaceFront, v, ha, ha + 1, hz - 1, hz, cast);
         }
 
         // ---------- the run: plinth, carcass, worktop, upstand ----------
@@ -315,13 +322,10 @@ namespace ClaudeTogether
                         int vein = (iu + 2 * iv + salt * 3) % 13;
                         if (vein == 0 || (vein == 1 && iv % 3 == 0)) return K(Ramp.Stone, 3);
                         return K(Ramp.White, 3);
-                    case TopGranite:
-                        int h = City.Hash(iu, iv, salt) % 11;
-                        if (h == 0) return K(Ramp.Stone, 3);
-                        if (h == 1) return K(top, 1);
-                        return K(top, top == Ramp.Dark ? 3 : 2);
+                    case TopGranite:                                            // polished: only a faint grain
+                        int stone = K(top, top == Ramp.Dark ? 3 : 2);
+                        return City.Hash(iu, iv, salt) % 13 == 0 ? Pal.Light(stone, 0.1) : stone;
                     default:
-                        if (City.Hash(iu, iv, salt + 1) % 17 == 0) return K(look.Enamel, 3);
                         return K(top, 3);
                 }
             });
@@ -356,11 +360,11 @@ namespace ClaudeTogether
                 int t = pen.Tone(face);
                 pen.Paint(face, face == FaceRight ? w + Bleed : -Bleed, 0, FaceV, Kick, TopLow, delegate(double v, double z)
                 {
-                    if (v >= FaceV - 1) return KitchenSeam(look.Front, t);
-                    if (z >= TopLow - 1) return K(look.Front, t - 1);
+                    if (v >= FaceV - 1) return KitchenGap(look.Front, t);
+                    if (z >= TopLow - 1) return KitchenShadow(look.Front, t);
                     if (v >= 1 && v < FaceV - 2 && z >= Kick + 1 && z < TopLow - 2)
                     {
-                        if (v < 2 || z >= TopLow - 3) return K(look.Front, t - 1);
+                        if (v < 2 || z >= TopLow - 3) return KitchenShadow(look.Front, t);
                         if (v >= FaceV - 3 || z < Kick + 2) return K(look.Front, t + 1);
                     }
                     return -1;
@@ -377,142 +381,135 @@ namespace ClaudeTogether
 
         // ---------- things that stand on a worktop (their foot at height z) ----------
 
-        static void KitchenBoard(HomeBrush b, double u, double v, double z, int seed)
+        static bool KitchenDarkTop(KitchenLook look) { return look.Top == Ramp.Dark || look.Top == Ramp.Slate || look.Top == Ramp.Stone; }
+
+        // a colour for a thing on this worktop: nothing dark on a dark one, nothing pale on a pale one
+        static Ramp KitchenSeen(KitchenLook look, Ramp wanted)
         {
-            // a dark board on a pale worktop, a pale one on a dark one
-            Ramp top = KitchenLookOf(b.Colors).Top;
-            KBox(b, RMat.Of(top == Ramp.Sand || top == Ramp.White || top == Ramp.Cream ? Ramp.Wood : Ramp.Sand), u - 2.5, u + 2.5, v - 2, v + 2, z, z + 1);
-            if (seed % 2 == 0)
+            if (KitchenDarkTop(look)) return wanted == Ramp.Dark || wanted == Ramp.Slate || wanted == Ramp.Stone || wanted == Ramp.Steel ? Ramp.White : wanted;
+            if (wanted == Ramp.White || wanted == Ramp.Cream || wanted == Ramp.Sand) return look.Enamel == Ramp.Cream || look.Enamel == Ramp.White ? Ramp.Red : (look.Enamel == Ramp.Dark ? Ramp.Slate : look.Enamel);
+            return wanted;
+        }
+
+        // a cutting board with a loaf and the slice cut from it
+        static void KitchenBoard(HomeBrush b, KitchenLook look, double u, double v, double z)
+        {
+            Ramp board = look.Top == Ramp.Sand || look.Top == Ramp.White || look.Top == Ramp.Cream ? Ramp.Wood : Ramp.Sand;
+            KBox(b, RMat.Of(board), u - 3.6, u + 3.6, v - 2.4, v + 2.4, z, z + 1);
+            RMat crust = RMat.Of(Ramp.Orange, -1);                                    // a golden crust, apart from either board
+            KHull(b, crust, u - 3, v - 1.2, z + 1, u + 0.8, v - 1.2, z + 1, u - 3, v + 1.2, z + 1, u + 0.8, v + 1.2, z + 1,
+                     u - 3.2, v - 1.5, z + 2.4, u + 1, v - 1.5, z + 2.4, u - 3.2, v + 1.5, z + 2.4, u + 1, v + 1.5, z + 2.4,
+                     u - 2.5, v - 0.6, z + 3.6, u + 0.3, v - 0.6, z + 3.6, u - 2.5, v + 0.6, z + 3.6, u + 0.3, v + 0.6, z + 3.6);       // a loaf
+            foreach (double du in new[] { -2.0, -0.5 }) KBox(b, RMat.Of(Ramp.Cream), u + du, u + du + 0.7, v - 0.7, v + 0.7, z + 3.6, z + 4);      // the cuts in the crust
+            KBox(b, RMat.Of(Ramp.Cream), u + 2, u + 3, v - 1.2, v + 1.2, z + 1, z + 3);                                                // the slice
+            KBox(b, crust, u + 2, u + 3, v - 1.2, v + 1.2, z + 3, z + 3.6);
+        }
+
+        static void KitchenKnives(HomeBrush b, KitchenLook look, double u, double v, double z)
+        {
+            Ramp wood = KitchenDarkTop(look) || look.Top == Ramp.Wood ? Ramp.Sand : Ramp.Wood;
+            KHull(b, RMat.Of(wood, -1), u - 2, v - 1.8, z, u + 2, v - 1.8, z, u - 2, v + 1.8, z, u + 2, v + 1.8, z, u - 2, v - 1.8, z + 5.4, u + 2, v - 1.8, z + 5.4, u - 2, v + 0.8, z + 3.4, u + 2, v + 0.8, z + 3.4);
+            foreach (double du in new[] { -1.3, 0.1, 1.5 })
             {
-                KHull(b, RMat.Of(Ramp.Orange, -1), u - 1.8, v - 1, z + 1, u + 1.2, v - 1, z + 1, u - 1.8, v + 0.6, z + 1, u + 1.2, v + 0.6, z + 1, u - 1.2, v - 0.4, z + 2.8, u + 0.6, v - 0.4, z + 2.8);   // a loaf
-                b.S.Dot(K(Ramp.Cream, 3), u - 0.6, v - 0.2, z + 2.8); b.S.Dot(K(Ramp.Cream, 3), u + 0.4, v - 0.2, z + 2.8);
-            }
-            else
-            {
-                KBall(b, RMat.Of(Ramp.Red), u - 1, v - 0.4, z + 2, 1.1); KBall(b, RMat.Of(Ramp.Red), u + 0.6, v + 0.6, z + 1.9, 1.0);
-                b.S.Dot(K(Ramp.Green, 3), u - 1, v - 0.4, z + 3.1);
-                KBox(b, RMat.Of(Ramp.White), u + 0.4, u + 2.4, v - 1.6, v - 0.8, z + 1, z + 1.9);
-                KBox(b, RMat.Of(Ramp.Dark), u + 2.4, u + 3.2, v - 1.6, v - 0.8, z + 1, z + 1.9);
+                KBox(b, RMat.Of(Ramp.White), u + du - 0.5, u + du + 0.4, v - 1.4, v - 0.2, z + 4.4, z + 5.6);          // the steel under each grip
+                KBox(b, RMat.Of(Ramp.Dark, 2), u + du - 0.5, u + du + 0.4, v - 1.4, v - 0.2, z + 5.6, z + 8);
             }
         }
 
-        static void KitchenKnives(HomeBrush b, double u, double v, double z)
-        {
-            KHull(b, RMat.Of(Ramp.Wood, -1), u - 1.5, v - 1.4, z, u + 1.5, v - 1.4, z, u - 1.5, v + 1.6, z, u + 1.5, v + 1.6, z, u - 1.5, v - 1.4, z + 5, u + 1.5, v - 1.4, z + 5, u - 1.5, v + 0.4, z + 3.4, u + 1.5, v + 0.4, z + 3.4);
-            foreach (double du in new[] { -0.9, 0.9 })
-            {
-                KBox(b, RMat.Of(Ramp.Dark, 1), u + du - 0.5, u + du + 0.5, v - 1.2, v - 0.2, z + 4.4, z + 7);
-                b.S.Dot(K(Ramp.Steel, 3), u + du, v - 0.7, z + 7);
-            }
-        }
-
+        // a jar with a pale label round it and a lid
         static void KitchenJar(HomeBrush b, double u, double v, double z, double high, Ramp content)
         {
-            KRound(b, RMat.Of(content), 'z', u, v, z, high, 1.4, 1.4, 8);
-            KRound(b, RMat.Of(Ramp.Slate, 1), 'z', u, v, z + high, 1.2, 1.15, 1.15, 8);
-            b.S.Dot(K(Ramp.White, 3), u - 0.2, v + 1.25, z + high - 0.8);
-            b.S.Dot(K(Ramp.White, 3), u - 0.2, v + 1.25, z + high - 1.8);
+            double band = z + Math.Max(0.8, high * 0.3);
+            KRound(b, RMat.Of(content), 'z', u, v, z, high, 1.5, 1.5, 8);
+            KRound(b, RMat.Of(content == Ramp.White || content == Ramp.Cream ? Ramp.Wood : Ramp.White), 'z', u, v, band, 1.1, 1.6, 1.6, 8);
+            KRound(b, RMat.Of(content == Ramp.Wood || content == Ramp.Sand ? Ramp.Steel : Ramp.Sand), 'z', u, v, z + high, 1.2, 1.2, 1.2, 8);
+        }
+
+        // three canisters of one set, the tallest first
+        static void KitchenCanisters(HomeBrush b, KitchenLook look, double z)
+        {
+            Ramp r = KitchenSeen(look, look.Enamel == Ramp.Dark ? Ramp.White : look.Enamel);
+            KitchenJar(b, 2.1, 3.2, z, 5.2, r); KitchenJar(b, 6.1, 3.2, z, 4.2, r); KitchenJar(b, 10.1, 3.2, z, 3.2, r);
         }
 
         static void KitchenKettle(HomeBrush b, double u, double v, double z, Ramp body)
         {
-            KRound(b, RMat.Of(Ramp.Dark, 2), 'z', u, v, z, 0.8, 1.9, 1.9, 10);
-            KRound(b, RMat.Of(body), 'z', u, v, z + 0.8, 3.2, 2.0, 1.3, 10);
-            KRound(b, RMat.Of(Ramp.Dark, 2), 'z', u, v, z + 4, 0.9, 0.7, 0.5, 8);
-            KHull(b, RMat.Of(body, -1), u + 1.4, v - 0.5, z + 2.2, u + 1.4, v + 0.5, z + 2.2, u + 3.2, v - 0.4, z + 4, u + 3.2, v + 0.4, z + 4, u + 1.4, v - 0.5, z + 3.4, u + 1.4, v + 0.5, z + 3.4);     // spout
-            KBox(b, RMat.Of(Ramp.Dark, 1), u - 3, u - 1.8, v - 0.5, v + 0.5, z + 1.2, z + 4.8);                                                                                           // handle
-            KBox(b, RMat.Of(Ramp.Dark, 1), u - 2.4, u - 0.8, v - 0.5, v + 0.5, z + 4.0, z + 4.8);
+            KRound(b, RMat.Of(Ramp.Steel), 'z', u, v, z, 0.9, 2.5, 2.5, 12);
+            KRound(b, RMat.Of(body), 'z', u, v, z + 0.9, 4, 2.6, 1.7, 12);
+            KRound(b, RMat.Of(Ramp.Dark, 2), 'z', u, v, z + 4.9, 1.1, 0.9, 0.6, 8);
+            KHull(b, RMat.Of(body, -1), u + 1.8, v - 0.6, z + 2.6, u + 1.8, v + 0.6, z + 2.6, u + 4.1, v - 0.4, z + 5, u + 4.1, v + 0.4, z + 5, u + 1.8, v - 0.6, z + 4.2, u + 1.8, v + 0.6, z + 4.2);     // spout
+            KBox(b, RMat.Of(Ramp.Dark, 1), u - 3.8, u - 2.4, v - 0.5, v + 0.5, z + 1.4, z + 6);                                                                                             // handle
+            KBox(b, RMat.Of(Ramp.Dark, 1), u - 2.4, u - 1, v - 0.5, v + 0.5, z + 4.8, z + 6);
         }
 
         static void KitchenToaster(HomeBrush b, double u, double v, double z, Ramp body)
         {
-            KHull(b, RMat.Of(body), u - 2.2, v - 1.4, z, u + 2.2, v - 1.4, z, u - 2.2, v + 1.4, z, u + 2.2, v + 1.4, z,
-                     u - 2.2, v - 1.4, z + 2.6, u + 2.2, v - 1.4, z + 2.6, u - 2.2, v + 1.4, z + 2.6, u + 2.2, v + 1.4, z + 2.6, u - 1.6, v - 0.9, z + 3.4, u + 1.6, v - 0.9, z + 3.4, u - 1.6, v + 0.9, z + 3.4, u + 1.6, v + 0.9, z + 3.4);
-            KitchenPen pen = new KitchenPen(b.S);
-            pen.Paint(FaceTop, z + 3.4, u - 1.6, u + 1.6, v - 0.9, v + 0.9, delegate(double x, double y) { return Math.Abs(y - v) < 0.5 ? K(Ramp.Dark, 0) : -1; });
-            KBox(b, RMat.Of(Ramp.Sand, -1), u - 1.2, u + 0.4, v - 0.5, v + 0.5, z + 3.4, z + 4.6);                  // a slice of bread
-            b.S.Dot(K(Ramp.Dark, 1), u + 2.2, v, z + 1.6); b.S.Dot(K(Ramp.Dark, 1), u + 2.2, v, z + 2.2);
-        }
-
-        static void KitchenBreadBin(HomeBrush b, double u, double v, double z, Ramp body)
-        {
-            KHull(b, RMat.Of(body), u - 3, v - 1.8, z, u + 3, v - 1.8, z, u - 3, v + 1.8, z, u + 3, v + 1.8, z, u - 3, v - 1.8, z + 3.8, u + 3, v - 1.8, z + 3.8,
-                     u - 3, v + 0.4, z + 3.8, u + 3, v + 0.4, z + 3.8, u - 3, v + 1.8, z + 2.2, u + 3, v + 1.8, z + 2.2);
-            KitchenPen pen = new KitchenPen(b.S);
-            kitchenSolids.RemoveAt(kitchenSolids.Count - 1);               // the face painted lies inside the box round the slanting lid
-            pen.Paint(FaceFront, v + 1.8, u - 2, u + 2, z + 0.5, z + 2, delegate(double x, double y) { return y >= z + 1 && y < z + 2 && Math.Abs(x - u) < 1.2 ? K(Ramp.Dark, 2) : -1; });
+            KBox(b, RMat.Of(Ramp.Dark, 2), u - 3, u + 3, v - 1.7, v + 1.7, z, z + 0.8);                            // its feet
+            KBox(b, RMat.Of(body), u - 3.3, u + 3.3, v - 2, v + 2, z + 0.8, z + 4.4);
+            KBox(b, RMat.Of(Ramp.White), u - 2.7, u + 2.7, v - 1.5, v + 1.5, z + 4.4, z + 5.2);                    // the chrome top
+            KBox(b, RMat.Of(Ramp.Sand), u - 1.9, u + 1.9, v - 0.6, v + 0.6, z + 5.2, z + 7);                       // a slice of bread: crumb
+            KBox(b, RMat.Of(Ramp.Wood, 1), u - 1.9, u + 1.9, v - 0.6, v + 0.6, z + 7, z + 7.9);                    // and crust
+            KBox(b, RMat.Of(Ramp.Dark, 2), u + 3.3, u + 4.3, v - 0.7, v + 0.7, z + 2.2, z + 3.4);                  // the lever
+            new KitchenPen(b.S).Fill(FaceFront, v + 2, u - 1.8, u - 0.6, z + 1.8, z + 3, K(Ramp.White, 3));        // the dial
         }
 
         static void KitchenFruit(HomeBrush b, double u, double v, double z, Ramp bowl)
         {
-            KRound(b, RMat.Of(bowl), 'z', u, v, z, 1.8, 1.4, 2.8, 10);
-            KBall(b, RMat.Of(Ramp.Red), u - 1.3, v, z + 2.4, 1.15);
-            KBall(b, RMat.Of(Ramp.Yellow), u + 1.2, v - 0.4, z + 2.3, 1.15);
-            KBall(b, RMat.Of(Ramp.Orange), u, v + 1.1, z + 2.2, 1.15);
-            KBall(b, RMat.Of(Ramp.Green), u + 0.1, v - 0.7, z + 3.0, 1.1);
-            b.S.Dot(K(Ramp.Wood, 0), u + 0.1, v - 0.7, z + 4.1);
+            KRound(b, RMat.Of(bowl), 'z', u, v, z, 2.2, 1.8, 3.6, 12);
+            KBall(b, RMat.Of(Ramp.Yellow), u + 1.5, v - 0.9, z + 3.1, 1.6);
+            KBall(b, RMat.Of(Ramp.Green), u - 0.2, v - 1.3, z + 3.6, 1.5);
+            KBall(b, RMat.Of(Ramp.Red), u - 1.5, v + 0.5, z + 3.1, 1.7);
+            KBall(b, RMat.Of(Ramp.Orange), u + 0.8, v + 1.2, z + 3, 1.6);
         }
 
         static void KitchenCoffee(HomeBrush b, double u, double v, double z, Ramp body)
         {
-            KBox(b, RMat.Of(body), u - 2, u + 2, v - 2, v + 0.2, z, z + 6);                     // the tower
-            KBox(b, RMat.Of(body, -1), u - 2, u + 2, v + 0.2, v + 2, z + 4, z + 6);              // the head
-            KBox(b, RMat.Of(Ramp.Dark, 2), u - 2, u + 2, v + 0.2, v + 2.4, z, z + 0.9);          // the drip tray
-            KRound(b, RMat.Of(Ramp.White), 'z', u, v + 1.3, z + 0.9, 2, 0.9, 1.05, 8);          // the cup
-            b.S.Dot(K(Ramp.Wood, 0), u, v + 1.3, z + 2.9);
-            KBox(b, RMat.Of(Ramp.Steel), u - 0.5, u + 0.5, v + 0.8, v + 1.8, z + 3.1, z + 4);
-            b.S.Dot(K(Ramp.Red, 3), u - 1, v + 2, z + 5); b.S.Dot(K(Ramp.Steel, 3), u + 1, v + 2, z + 5);
-        }
-
-        static void KitchenUtensils(HomeBrush b, double u, double v, double z, Ramp crock)
-        {
-            KBox(b, RMat.Of(Ramp.Wood, 1), u - 1.4, u - 0.6, v - 0.4, v + 0.4, z + 2, z + 5.8);
-            KBall(b, RMat.Of(Ramp.Wood, 1), u - 1.1, v, z + 6, 0.9);
-            KBox(b, RMat.Of(Ramp.Steel), u + 0.2, u + 1, v - 0.6, v + 0.2, z + 2, z + 6.4);
-            KBox(b, RMat.Of(Ramp.Dark, 2), u - 0.2, u + 1.6, v - 0.6, v + 0.2, z + 5.4, z + 7.2);
-            KBox(b, RMat.Of(Ramp.Red), u - 0.5, u + 0.4, v + 0.4, v + 1.1, z + 2, z + 5.2);
-            KRound(b, RMat.Of(crock), 'z', u, v, z, 3.2, 1.6, 1.8, 8);
-            b.S.Dot(K(crock, 3), u, v + 1.7, z + 2.4);
+            KBox(b, RMat.Of(body), u - 2.6, u + 2.6, v - 2.2, v + 0.2, z, z + 7.4);             // the tower
+            KBox(b, RMat.Of(body), u - 2.6, u + 2.6, v + 0.2, v + 2.4, z + 4.8, z + 7.4);        // the head
+            KBox(b, RMat.Of(Ramp.Steel), u - 2.6, u + 2.6, v + 0.2, v + 2.8, z, z + 1);          // the drip tray
+            KRound(b, RMat.Of(body == Ramp.White ? Ramp.Red : Ramp.White), 'z', u, v + 1.5, z + 1, 2.4, 1.1, 1.3, 8);
+            KBox(b, RMat.Of(Ramp.Dark, 2), u - 0.7, u + 0.7, v + 0.9, v + 2.1, z + 3.8, z + 4.8);
+            KBox(b, RMat.Of(Ramp.Steel), u - 1.8, u + 1.8, v + 2.4, v + 2.8, z + 5.6, z + 6.6);  // the panel
         }
 
         static void KitchenHerbs(HomeBrush b, double u, double v, double z)
         {
-            KRound(b, RMat.Of(Ramp.Terra), 'z', u, v, z, 2.4, 1.2, 1.7, 8);
-            KRound(b, RMat.Of(Ramp.Terra, 1), 'z', u, v, z + 2.4, 0.7, 1.9, 1.9, 8);
+            KRound(b, RMat.Of(Ramp.Terra), 'z', u, v, z, 2.4, 1.3, 1.9, 8);
+            KRound(b, RMat.Of(Ramp.Terra, 1), 'z', u, v, z + 2.4, 0.8, 2.1, 2.1, 8);
             RMat leaf = RMat.Leaf(Ramp.Leaf);
-            KBall(b, leaf, u - 0.8, v, z + 4.2, 1.5); KBall(b, leaf, u + 0.8, v - 0.3, z + 4.8, 1.5); KBall(b, leaf, u + 0.1, v + 0.4, z + 5.6, 1.2);
+            KBall(b, leaf, u - 0.9, v, z + 4.4, 1.7); KBall(b, leaf, u + 0.9, v - 0.3, z + 5, 1.6); KBall(b, leaf, u + 0.1, v + 0.4, z + 5.9, 1.3);
         }
 
+        // plates drying in a wire rack
         static void KitchenRack(HomeBrush b, double u, double v, double z)
         {
-            KBox(b, RMat.Of(Ramp.Steel), u - 2.2, u + 2.2, v - 2, v + 2, z, z + 0.7);
-            foreach (double du in new[] { -1.4, 0.4 })
-            {
-                KRound(b, RMat.Of(Ramp.White), 'u', v, z + 3, u + du, 1, 2.3, 2.3, 10);
-                b.S.Dot(K(Ramp.Blue, 3), u + du + 1, v, z + 3);
-            }
-            KBox(b, RMat.Of(Ramp.Steel, -1), u - 2.2, u - 1.8, v + 1.6, v + 2, z, z + 2.4);
-            KBox(b, RMat.Of(Ramp.Steel, -1), u + 1.8, u + 2.2, v + 1.6, v + 2, z, z + 2.4);
+            KBox(b, RMat.Of(Ramp.Steel, -1), u - 2.4, u + 2.4, v - 2.2, v + 2.2, z, z + 0.8);
+            for (int n = 0; n < 3; n++)          // three thin plates on edge, white and coloured in turn, so that they can be told apart
+                KRound(b, RMat.Of(n == 1 ? Ramp.Blue : Ramp.White), 'u', v, z + 2.8, u - 2.1 + n * 1.8, 0.7, 2.3, 2.3, 12);
+            KBox(b, RMat.Of(Ramp.Steel, -1), u - 2.4, u - 1.9, v + 1.7, v + 2.2, z, z + 2.6);
+            KBox(b, RMat.Of(Ramp.Steel, -1), u + 1.9, u + 2.4, v + 1.7, v + 2.2, z, z + 2.6);
         }
 
-        // which things stand on a counter
-        static void KitchenOnTop(HomeBrush b, KitchenLook look, int set)
+        const int OnNothing = 0, OnKnives = 1, OnCanisters = 2, OnKettle = 3, OnFruit = 4, OnCoffee = 5, OnBoard = 6, OnToaster = 7, OnHerbs = 8;
+
+        // what stands on a counter, by its style (two rounds of eight): one thing at most, and often none, so that each is seen for what it is
+        static readonly int[] KitchenOnCounter = { OnKnives, OnNothing, OnKettle, OnNothing, OnToaster, OnFruit, OnNothing, OnBoard,
+                                                   OnCanisters, OnNothing, OnNothing, OnCoffee, OnNothing, OnBoard, OnHerbs, OnNothing };
+
+        static void KitchenOnTop(HomeBrush b, KitchenLook look, int what)
         {
             double z = RunH;
-            switch (set)
+            Ramp enamel = look.Enamel == Ramp.Dark ? Ramp.White : look.Enamel;
+            switch (what)
             {
-                case 0: KitchenKnives(b, 2.4, 3.2, z); KitchenBoard(b, 8, 5.4, z, 1); break;
-                case 1: KitchenJar(b, 2.4, 3, z, 4.2, Ramp.Orange); KitchenJar(b, 5.8, 3, z, 3.2, Ramp.Brick); KitchenJar(b, 9, 3, z, 2.6, Ramp.Green); break;
-                case 2: KitchenKettle(b, 4, 4.4, z, look.Enamel); KitchenToaster(b, 9, 3.4, z, look.Enamel == Ramp.Dark ? Ramp.Steel : Ramp.White); break;
-                case 3: KitchenFruit(b, 6, 5, z, look.Front == Ramp.Cream ? Ramp.Wood : Ramp.Cream); break;
-                case 4: KitchenCoffee(b, 4.2, 3.4, z, look.Appliance == Ramp.White ? Ramp.Dark : look.Appliance); KitchenJar(b, 9, 3, z, 2.6, Ramp.Wood); break;
-                case 5: KitchenBreadBin(b, 4, 3.2, z, look.Enamel == Ramp.Cream ? Ramp.Wood : look.Enamel); KitchenUtensils(b, 9.4, 3, z, Ramp.White); break;
-                case 6: KitchenHerbs(b, 2.8, 3.4, z); KitchenJar(b, 6.8, 2.8, z, 3.4, Ramp.Yellow); KitchenJar(b, 9.8, 2.8, z, 2.4, Ramp.Blue); break;
-                case 7: KitchenUtensils(b, 2.6, 3, z, Ramp.White); KitchenBoard(b, 8, 5, z, 0); break;
-                case 8: KitchenRack(b, 6, 4, z); break;
-                case 9: KitchenBoard(b, 5.4, 5.2, z, 0); KitchenJar(b, 10, 2.6, z, 3.4, Ramp.Terra); break;
-                case 10: KitchenKettle(b, 8, 3.6, z, Ramp.Steel); KitchenHerbs(b, 2.6, 3.2, z); break;
-                case 11: KitchenToaster(b, 4.4, 3.6, z, look.Enamel); KitchenFruit(b, 9, 6, z, Ramp.White); break;
+                case OnKnives: KitchenKnives(b, look, 4.4, 3.6, z); break;
+                case OnCanisters: KitchenCanisters(b, look, z); break;
+                case OnKettle: KitchenKettle(b, 6, 4.4, z, KitchenSeen(look, enamel)); break;
+                case OnFruit: KitchenFruit(b, 6, 5, z, KitchenSeen(look, Ramp.Cream)); break;
+                case OnCoffee: KitchenCoffee(b, 5.6, 3.6, z, KitchenSeen(look, look.Appliance == Ramp.White ? Ramp.Red : look.Appliance)); break;
+                case OnBoard: KitchenBoard(b, look, 6, 5, z); break;
+                case OnToaster: KitchenToaster(b, 5.6, 4.2, z, KitchenSeen(look, enamel)); break;
+                case OnHerbs: KitchenHerbs(b, 4.4, 4, z); break;
             }
         }
 
@@ -531,11 +528,10 @@ namespace ClaudeTogether
             KBox(b, Flat(look.Front), 1, w - 1, 2, FaceV, TopLow - 1, TopLow);
             // a basket and pots below, jars and plates above
             KBox(b, RMat.Of(Ramp.Sand, -1), 2, 6, 4, 8.4, Kick + 1, Kick + 3.6);
-            pen.Paint(FaceFront, 8.4, 2, 6, Kick + 1, Kick + 3.6, delegate(double a, double z) { return ((int)Math.Floor(a) + (int)Math.Floor(z)) % 2 == 0 ? K(Ramp.Wood, 2) : K(Ramp.Sand, 1); });
+            pen.Paint(FaceFront, 8.4, 2, 6, Kick + 1, Kick + 3.6, delegate(double a, double z) { return z >= Kick + 2.6 ? K(Ramp.Wood, 3) : ((int)Math.Floor(z - Kick) % 2 == 0 ? K(Ramp.Wood, 2) : K(Ramp.Sand, 1)); });
             KRound(b, RMat.Of(Ramp.Steel), 'z', 8.6, 6, Kick + 1, 2.6, 1.9, 1.9, 8);
             KBox(b, RMat.Of(Ramp.Dark, 2), 10.2, 11, 5.6, 6.4, Kick + 2.4, Kick + 3.2);
             KRound(b, RMat.Of(Ramp.White), 'z', 3.4, 6.4, 8, 1.4, 2, 2, 10);
-            b.S.Dot(K(Ramp.Blue, 2), 3.4, 8.4, 8.6);
             KRound(b, RMat.Of(Ramp.Brick), 'z', 7, 6, 8, 2.6, 1.1, 1.1, 8);
             KRound(b, RMat.Of(Ramp.Yellow), 'z', 9.4, 6, 8, 2.0, 1.0, 1.0, 8);
             pen.Paint(FaceFront, FaceV, 0, w, Kick, TopLow, delegate(double a, double z) { return z >= TopLow - 0.9 || z < Kick + 0.9 ? K(look.Front, pen.Tone(FaceFront)) : -1; });
@@ -578,8 +574,7 @@ namespace ClaudeTogether
                 if (towel) pen.Paint(FaceFront, FaceV + 1, 3, 7, 4, 9, delegate(double a, double z) { return z < 5 || (z >= 6 && z < 7) ? K(Ramp.White, 3) : -1; });
             }
             KitchenTopSlab(b, look, -Bleed, w + Bleed, 0, RunD);
-            int more = (b.Seed % 16) / 8;
-            KitchenOnTop(b, look, more == 0 ? s : (s < 4 ? 8 + s : (s + 5) % 8));
+            KitchenOnTop(b, look, KitchenOnCounter[s % 8 + 8 * ((b.Seed % 16) / 8)]);
             KitchenUpstand(b, pen, look, w);
             KitchenTopFace(pen, look, w, RunD, null, s);
         }
@@ -606,7 +601,8 @@ namespace ClaudeTogether
                     if (d < 0.85) return K(Ramp.Stone, 1);
                     if ((Math.Abs(du) < 0.55 && Math.Abs(dv) < r) || (Math.Abs(dv) < 0.55 && Math.Abs(du) < r)) return K(Ramp.Dark, 1);
                 }
-                // the glass carries a slanting glint
+                // the glass has a steel trim and a slanting glint
+                if (kind == 1 && (u < 1.4 || u >= 10.6 || v < 1.6 || v >= 8.4)) return K(Ramp.Steel, 3);
                 if (kind == 1) return Math.Abs(u - v - 3.5) < 0.6 ? K(Ramp.Dark, 3) : K(Ramp.Dark, 0);
                 return u < 1.4 || u >= 10.6 || v < 1.6 || v >= 8.4 ? K(plate, 2) : K(plate, 3);
             });
@@ -625,13 +621,13 @@ namespace ClaudeTogether
             KBox(b, RMat.Of(Ramp.Dark, 1), u - 3.4, u - 2, v - 0.5, v + 0.5, z + 2.8, z + 3.8);
             KBox(b, RMat.Of(Ramp.Dark, 1), u + 2, u + 3.4, v - 0.5, v + 0.5, z + 2.8, z + 3.8);
             KRound(b, RMat.Of(Ramp.Brick), 'z', u, v, z + 4, 0.4, 1.8, 1.8, 10);                  // what is in it
-            b.S.Dot(K(Ramp.Green, 3), u - 0.8, v, z + 4.4); b.S.Dot(K(Ramp.Orange, 3), u + 0.8, v + 0.4, z + 4.4); b.S.Dot(K(Ramp.Yellow, 3), u, v - 0.8, z + 4.4);
-            b.S.Dot(K(Ramp.White, 3), u - 1, v + 2.2, z + 3); b.S.Dot(K(Ramp.White, 3), u - 1, v + 2.2, z + 2);
+            KBox(b, RMat.Of(Ramp.Wood, 1), u + 0.2, u + 1, v - 1.2, v - 0.4, z + 4.4, z + 7);       // the spoon
             // a frying pan on the back burner
             double fu = KitchenBurners[3][0], fv = KitchenBurners[3][1];
             KRound(b, RMat.Of(Ramp.Dark, 2), 'z', fu, fv, z + 0.3, 1.2, 1.9, 2.3, 10);
             KBox(b, RMat.Of(Ramp.Wood, -1), fu + 2, fu + 4.4, fv - 0.5, fv + 0.5, z + 0.8, z + 1.6);
-            b.S.Dot(K(Ramp.White, 3), fu - 0.6, fv, z + 1.5); b.S.Dot(K(Ramp.Yellow, 2), fu, fv, z + 1.5); b.S.Dot(K(Ramp.White, 3), fu + 0.6, fv + 0.4, z + 1.5);
+            KRound(b, RMat.Of(Ramp.White), 'z', fu, fv, z + 1.5, 0.3, 1.5, 1.5, 10);                // an egg
+            KBall(b, RMat.Of(Ramp.Yellow), fu, fv, z + 1.9, 0.7);
             // seen from behind, the steam is part of the picture (towards the viewer it is drawn moving, under the picture)
             if (!pen.Sees(FaceFront))
             {
@@ -706,7 +702,7 @@ namespace ClaudeTogether
             // the hob in the worktop
             KitchenTopSlab(b, look, -Bleed, w + Bleed, 0, RunD);
             if (on) KitchenPot(b, pen, RunH, s != 1, look.Enamel == Ramp.Dark ? Ramp.Steel : look.Enamel);
-            else if (s == 3) KitchenKettle(b, KitchenBurners[3][0] - 0.2, KitchenBurners[3][1] + 0.4, RunH, look.Enamel == Ramp.Dark ? Ramp.Steel : look.Enamel);
+            else if (s == 3) KitchenKettle(b, KitchenBurners[3][0] - 0.4, KitchenBurners[3][1] + 0.8, RunH, look.Enamel == Ramp.Dark ? Ramp.White : look.Enamel);
             KitchenUpstand(b, pen, look, w);
             KitchenTopFace(pen, look, w, RunD, delegate(double u, double v) { return u >= 0.6 && u < 11.4 && v >= 0.8 && v < 9.2; }, 3);
             KitchenHob(pen, RunH, s == 1 ? 1 : 0, on, s == 3 ? Ramp.Steel : (look.Appliance == Ramp.Dark ? Ramp.Slate : Ramp.Steel));
@@ -764,7 +760,9 @@ namespace ClaudeTogether
                              : new[] { new[] { 1.0, 8.5, 2.0, 8.5 } };
             // the fireclay of a farmhouse sink is cream where the doors are white, so that it stands apart from them
             Ramp clay = look.Front == Ramp.White ? Ramp.Cream : Ramp.White;
-            Ramp basin = s == 2 ? clay : (s == 3 ? Ramp.Slate : Ramp.Steel);
+            // the stone sink is grey on a pale worktop and white on a dark one, so that its edge is always seen
+            Ramp stone = KitchenDarkTop(look) ? Ramp.White : Ramp.Stone;
+            Ramp basin = s == 2 ? clay : (s == 3 ? stone : Ramp.Steel);
             KitchenShade(b, w);
             KBox(b, Flat(Ramp.Dark, 1), -Bleed, w + Bleed, 0, 8, 0, Kick);
             KBox(b, Flat(look.Front), -Bleed, w + Bleed, 0, FaceV, Kick, BowlFloor);
@@ -785,23 +783,22 @@ namespace ClaudeTogether
             KitchenTopSlab(b, look, -Bleed, w + Bleed, v1, RunD);
             // the tap: an upright, a neck over the bowl and the spout; a lever beside it
             double tu = s == 3 ? 9.5 : (s == 2 ? 7 : (s == 1 ? 7 : 5));
-            RMat tap = RMat.Of(look.Tap, look.Tap == Ramp.Dark ? 1 : 0);
+            Ramp metal = look.Tap == Ramp.Steel || (look.Tap == Ramp.Dark && (s == 3 || KitchenDarkTop(look))) ? Ramp.White : look.Tap;       // chrome is bright
+            RMat tap = RMat.Of(metal, metal == Ramp.Dark ? 1 : (metal == Ramp.Yellow ? -1 : 0));
             KBox(b, tap, tu - 1, tu + 1, 0.4, 2.2, RunH, RunH + 1.4);
-            KBox(b, tap, tu - 0.7, tu + 0.7, 0.7, 1.9, RunH + 1.4, RunH + 7);
-            KBox(b, tap, tu - 0.7, tu + 0.7, 1.9, 5.6, RunH + 6, RunH + 7.4);
-            KBox(b, tap, tu - 0.7, tu + 0.7, 4.2, 5.6, RunH + 4.4, RunH + 6);
-            KBox(b, tap, tu + 0.7, tu + 2.6, 0.8, 1.8, RunH + 2.2, RunH + 3.4);
-            b.S.Dot(K(Ramp.White, 3), tu, 1.9, RunH + 5); b.S.Dot(K(Ramp.White, 3), tu, 1.9, RunH + 4);
+            KBox(b, tap, tu - 0.5, tu + 0.5, 0.8, 1.8, RunH + 1.4, RunH + 7.4);
+            KBox(b, tap, tu - 0.5, tu + 0.5, 1.8, 5.4, RunH + 6.4, RunH + 7.4);
+            KBox(b, tap, tu - 0.5, tu + 0.5, 4.4, 5.4, RunH + 5, RunH + 6.4);
+            KBox(b, tap, tu + 0.5, tu + 2.4, 0.8, 1.8, RunH + 2.4, RunH + 3.2);
             if (on)
             {
-                KBox(b, RMat.Lamp(0xCFEAFF), tu - 0.5, tu + 0.5, 4.4, 5.4, BowlFloor, RunH + 4.4);
-                b.S.Dot(0xFFFFFF, tu - 1.4, 4.8, BowlFloor + 0.4); b.S.Dot(0xFFFFFF, tu + 1.4, 4.8, BowlFloor + 0.4);
+                KBox(b, RMat.Lamp(0xCFEAFF), tu - 0.4, tu + 0.4, 4.5, 5.3, BowlFloor, RunH + 5);
+                
             }
-            // soap and a sponge on the rim, plates in a drainer
+            // soap on the rim, plates in a drainer
             double su = s == 3 ? 5.6 : (s == 2 || s == 1 ? 11 : 11.6);
-            KRound(b, RMat.Of(b.Colors.Accent == Ramp.Dark ? Ramp.Sea : b.Colors.Accent), 'z', su, 1.2, RunH, 2.6, 0.9, 0.9, 8);
-            KBox(b, RMat.Of(Ramp.White), su - 0.5, su + 0.5, 0.8, 1.8, RunH + 2.6, RunH + 3.8);
-            KBox(b, RMat.Of(Ramp.Yellow), su - 4 < 0 ? su + 1.6 : su + (s == 3 ? 0 : -9), su - 4 < 0 ? su + 3.4 : su + (s == 3 ? 1.8 : -7.2), 0.4, 1.6, RunH, RunH + 1);
+            KRound(b, RMat.Of(b.Colors.Accent == Ramp.Dark ? Ramp.Sea : b.Colors.Accent), 'z', su, 1.4, RunH, 3, 1.1, 1.1, 8);
+            KBox(b, RMat.Of(Ramp.White), su - 0.5, su + 0.5, 1, 2.4, RunH + 3, RunH + 4.2);
             if (s == 0 && (b.Seed % 16) / 4 % 2 == 0) KitchenRack(b, 11.8, 5.2, RunH);
             if (s == 2) KBox(b, RMat.Of(clay), 1, 13, FaceV - 0.2, RunD, 7, RunH);       // the apron of a farmhouse sink
             // the fronts below
@@ -828,7 +825,11 @@ namespace ClaudeTogether
             foreach (double[] bw in bowls)
             {
                 double a0 = bw[0], a1 = bw[1], c0 = bw[2], c1 = bw[3];
-                int wallL = K(basin, 1), wallR = K(basin, 0), floor = K(basin, 2);
+                // a stone bowl, grey or white, is a clearly darker hole inside its pale rim
+                bool grey = basin == Ramp.Stone, white = s == 3 && !grey;
+                int wallL = grey ? K(Ramp.Stone, 0) : K(basin, white ? 0 : 1);
+                int wallR = grey ? K(Ramp.Dark, 3) : (white ? K(Ramp.Stone, 1) : K(basin, 0));
+                int floor = K(basin, grey || white ? 1 : 2);
                 int water = K(Ramp.Water, 2), waterLight = K(Ramp.Water, 3);
                 pen.Paint(FaceTop, BowlFloor, a0, a1, c0, c1, delegate(double u, double v)
                 {
@@ -841,7 +842,7 @@ namespace ClaudeTogether
                         return water;
                     }
                     if (Math.Abs(u - cu) < 0.9 && Math.Abs(v - cv) < 0.9) return K(Ramp.Dark, 2);       // the drain
-                    if (Math.Abs(u - cu) < 1.8 && Math.Abs(v - cv) < 1.8) return K(basin, basin == Ramp.White ? 2 : 1);
+                    if (Math.Abs(u - cu) < 1.8 && Math.Abs(v - cv) < 1.8) return K(basin, basin == Ramp.White && !white ? 2 : (white ? 0 : 1));
                     return floor;
                 });
                 foreach (double[] side in new[] { new[] { (double)FaceFront, c0 }, new[] { (double)FaceBack, c1 }, new[] { (double)FaceRight, a0 }, new[] { (double)FaceLeft, a1 } })
@@ -877,11 +878,11 @@ namespace ClaudeTogether
             if (s == 0 || s == 3)
             {
                 double d0 = s == 0 ? 9.8 : 0.6, d1 = s == 0 ? 13.4 : 4.4;
-                Ramp drain = s == 3 ? Ramp.Slate : Ramp.Steel;
+                Ramp drain = s == 3 ? stone : Ramp.Steel;
                 pen.Paint(FaceTop, RunH, d0, d1, 1.6, 8.8, delegate(double u, double v)
                 {
                     if (u < d0 + 0.5 || u >= d1 - 0.5 || v < 2.2 || v >= 8.2) return K(drain, 3);                 // its raised edge
-                    return K(drain, (u - d0 + 0.5) % 2 < 0.9 ? 1 : 2);                                         // grooves running to the front
+                    return K(drain, (u - d0 + 0.5) % 2 < 0.9 ? (s == 3 ? 2 : 1) : (s == 3 ? 3 : 2));                                         // grooves running to the front
                 });
             }
             KitchenUpstand(b, pen, look, w);
@@ -953,27 +954,16 @@ namespace ClaudeTogether
                 // the water and ice hatch
                 pen.Paint(FaceFront, face, 1, 3.2, 15, 22, delegate(double a, double z) { return z >= 21 ? K(Ramp.Dark, 3) : (z >= 20 ? K(Ramp.Water, 3) : (z < 16 ? K(Ramp.Steel, 1) : K(Ramp.Dark, 1))); });
             }
-            // magnets and a note
+            // a drawing held by a magnet
             int k = b.Seed % 16;
-            if (s != 4)
+            if (s == 0 || s == 3)
             {
-                double mu = s == 2 ? 8.8 : (s == 3 ? 5 : 2), mz = s == 3 ? 15 : 20;
-                if (s == 0 || s == 3)
-                {
-                    pen.Fill(FaceFront, face, mu, mu + 3, mz - 4, mz, K(Ramp.White, 3));                    // a note
-                    pen.Fill(FaceFront, face, mu, mu + 2, mz - 2, mz - 1, K(Ramp.Blue, 2));
-                    pen.Fill(FaceFront, face, mu, mu + 3, mz - 3.9, mz - 3, K(Ramp.Stone, 2));
-                    pen.Fill(FaceFront, face, mu + 1, mu + 2, mz, mz + 1, K(Ramp.Red, 3));
-                }
-                Ramp[] mags = { Ramp.Red, Ramp.Yellow, Ramp.Green, Ramp.Blue, Ramp.Orange };
-                for (int n = 0; n < 3; n++)
-                {
-                    double a = mu + (n * 2 + k) % (s == 2 ? 2 : 5), z = mz + 2 + (n * 3 + k) % 6;
-                    pen.Fill(FaceFront, face, a, a + 1, z, z + 1, K(mags[(n + k) % mags.Length], 3));
-                    pen.Fill(FaceFront, face, a, a + 1, z - 1, z, K(mags[(n + k) % mags.Length], 1));
-                }
+                double mu = s == 3 ? 5 : 2.5, mz = s == 3 ? 15 : 21;
+                pen.Fill(FaceFront, face, mu, mu + 4, mz - 5, mz, K(Ramp.White, 3));
+                pen.Fill(FaceFront, face, mu + 1, mu + 3, mz - 4, mz - 2, K(k % 2 == 0 ? Ramp.Blue : Ramp.Green, 2));
+                pen.Fill(FaceFront, face, mu + 1, mu + 3, mz, mz + 1, K(Ramp.Red, 3));
             }
-            else
+            else if (s == 4)
             {
                 for (int n = 0; n < 3; n++) pen.Fill(FaceFront, face, 3, w - 3, h - 4 - n * 1.5, h - 3.5 - n * 1.5, K(body, t - 1));
             }
@@ -996,16 +986,7 @@ namespace ClaudeTogether
                 if (a >= 2 && a < w - 2 && ((int)Math.Floor(z)) % 3 == 0 && z < h - 4) return K(Ramp.Dark, 3);
                 return a < 2 || a >= w - 2 ? K(body, tb - 1) : -1;
             });
-            // something kept on top
-            if (s != 4)
-            {
-                if (k % 3 == 0)
-                {
-                    KBox(b, RMat.Of(Ramp.Sand, -1), 2, 9, 2, 8, h, h + 3);
-                    pen.Paint(FaceFront, 8, 2, 9, h, h + 3, delegate(double a, double z) { return z >= h + 2 ? K(Ramp.Sand, 2) : (((int)Math.Floor(a)) % 2 == 0 ? K(Ramp.Wood, 2) : -1); });
-                }
-                else if (k % 3 == 1) KitchenHerbs(b, 4, 5, h);
-            }
+            if (s != 4 && k % 4 == 0) KitchenHerbs(b, 4.4, 5, h);          // a pot kept on top
         }
 
         // the fridge of the fifties: round shoulders, one tall door, a chrome lever
@@ -1046,60 +1027,29 @@ namespace ClaudeTogether
             KitchenPen pen = new KitchenPen(b.S);
             int s = b.Style, t = pen.Tone(FaceFront);
             Ramp body = s == 0 ? look.Front : (s == 1 ? Ramp.Steel : Ramp.White);
+            Ramp panel = s == 2 ? Ramp.Stone : Ramp.Dark;
             KitchenShade(b, w);
             KBox(b, Flat(Ramp.Dark, 1), -Bleed, w + Bleed, 0, 8, 0, Kick);
             KBox(b, Flat(body), -Bleed, w + Bleed, 0, FaceV, Kick, TopLow);
-            Ramp strip = s == 1 ? Ramp.Dark : (s == 2 ? Ramp.Stone : Ramp.Steel);
+            KBox(b, RMat.Of(KitchenPale(body) || body == Ramp.Steel ? Ramp.Slate : Ramp.White), 1.4, w - 0.6, FaceV, FaceV + 0.9, 6, 7.2);      // the handle
             pen.Paint(FaceFront, FaceV, 0, w, Kick, TopLow, delegate(double a, double z)
             {
-                if (a < 1) return K(body, t - 1);
-                if (z >= 9 && z < TopLow)
-                {
-                    if (z >= TopLow - 1) return K(strip, 1);
-                    return K(strip, strip == Ramp.Dark ? 2 : t);
-                }
-                if (z >= 8 && z < 9) return K(body, t - 1);
-                if (s == 0)                                             // behind a door of the kitchen
-                {
-                    if (look.Door != DoorFlat && look.Door != DoorGroove && a >= 2 && a < w - 1 && z >= 3 && z < 7)
-                    {
-                        if (a < 3 || z >= 6) return K(body, t - 1);
-                        if (a >= w - 2 || z < 4) return K(body, t + 1);
-                    }
-                    if (z >= 7 && z < 8 && a >= 3 && a < 7) return K(look.Handle, 3);
-                }
-                else
-                {
-                    if (z >= 6.5 && z < 7.5 && a >= 2 && a < w - 1) return K(Ramp.White, 3);          // the handle
-                    if (z >= 5.5 && z < 6.5 && a >= 2 && a < w - 1) return K(body, t - 1);
-                    if (z >= Kick + 1 && z < Kick + 2 && a >= 3 && a < w - 2 && ((int)Math.Floor(a)) % 2 == 0) return K(body, t - 1);
-                    if (a < 2) return K(body, t + 1);
-                }
+                if (a < 1 || z >= TopLow - 1) return KitchenGap(body, t);
+                if (z >= 8) return K(panel, panel == Ramp.Dark ? 2 : 1);                  // the control panel
+                if (z >= 7) return KitchenShadow(body, t);
+                if (z >= 5 && z < 6) return KitchenShadow(body, t);                       // what the handle casts
+                if (a < 2) return K(body, t + 1);
+                if (s != 0 && z >= Kick + 1 && z < Kick + 2 && a >= 3 && a < w - 2) return K(Ramp.Dark, 3);          // the vent
+                if (z < Kick + 1) return KitchenShadow(body, t);
                 return K(body, t);
             });
-            if (s == 1)
-            {
-                pen.Fill(FaceFront, FaceV, 2, 5, 10, 11, K(Ramp.Dark, 0));
-                pen.Fill(FaceFront, FaceV, 6, 7, 10, 11, K(Ramp.Steel, 3)); pen.Fill(FaceFront, FaceV, 8, 9, 10, 11, K(Ramp.Steel, 3));
-            }
-            else if (s == 2)
-            {
-                pen.Fill(FaceFront, FaceV, 2, 3, 10, 11, K(Ramp.Dark, 1));
-                pen.Fill(FaceFront, FaceV, 4, 5, 10, 11, K(Ramp.White, 3));
-                pen.Fill(FaceFront, FaceV, 6, 7, 10, 11, K(Ramp.White, 3));
-                pen.Fill(FaceFront, FaceV, 8, 9, 10, 11, K(Ramp.Green, 2));
-            }
-            else
-            {
-                pen.Fill(FaceFront, FaceV, 7, 8, 10, 11, K(Ramp.Green, 3));
-                pen.Fill(FaceFront, FaceV, 2, 5, 10, 11, K(Ramp.Dark, 2));
-            }
+            pen.Fill(FaceFront, FaceV, 2, 4, 9, 10, 0x50E090);                             // the lamp
+            pen.Fill(FaceFront, FaceV, 5, 8, 9, 10, K(Ramp.Water, 3));                     // the time left
             KitchenCarcassSides(pen, look.With(body), w);
             KitchenTopSlab(b, look, -Bleed, w + Bleed, 0, RunD);
             int k = (b.Seed % 16) % 4;
             if (k == 0) KitchenRack(b, 5, 4, RunH);
-            else if (k == 1) { KitchenJar(b, 3, 3, RunH, 3.4, Ramp.Brick); KitchenJar(b, 6.4, 3, RunH, 2.6, Ramp.Yellow); }
-            else if (k == 2) KitchenHerbs(b, 4, 3.6, RunH);
+            else if (k == 2) KitchenHerbs(b, 4, 4, RunH);
             KitchenUpstand(b, pen, look, w);
             KitchenTopFace(pen, look, w, RunD, null, 7);
         }
@@ -1197,30 +1147,19 @@ namespace ClaudeTogether
                     foreach (int side in new[] { FaceRight, FaceLeft })
                         pen.Paint(side, side == FaceRight ? w : 0, 0, d, 0, RunH, delegate(double v, double z) { return ((int)Math.Floor(v) + (int)Math.Floor(z) * 2) % 13 == 0 ? K(Ramp.Stone, 2) : -1; });
             }
-            // on top: a bowl of fruit, a vase and the board where the cooking is done
-            KitchenFruit(b, 19.5, 5.5, RunH, look.Front == Ramp.Cream ? Ramp.Wood : Ramp.Cream);
-            if (s % 2 == 0)
-            {
-                KRound(b, RMat.Of(look.Enamel), 'z', 4, 4.5, RunH, 3.4, 1.4, 0.9, 8);
-                KBall(b, RMat.Leaf(Ramp.Leaf), 4, 4.5, RunH + 4.6, 1.5);
-                b.S.Dot(K(Ramp.Red, 3), 3.4, 5.6, RunH + 5.4); b.S.Dot(K(Ramp.Yellow, 3), 4.8, 5.6, RunH + 4.6); b.S.Dot(K(Ramp.White, 3), 4.2, 5.2, RunH + 6);
-            }
-            else KitchenJar(b, 3.6, 4, RunH, 3.6, Ramp.Cream);
-            KBox(b, RMat.Of(look.Top == Ramp.Sand || look.Top == Ramp.Wood ? Ramp.White : Ramp.Sand), 8.5, 15.5, 8, 12.4, RunH, RunH + 1);
-            if (on)
-            {
-                // chopping: slices, half a carrot and the knife
-                KRound(b, RMat.Of(Ramp.Orange), 'u', 10.4, RunH + 1.8, 9, 2.8, 0.8, 1.1, 8);
-                KBall(b, RMat.Of(Ramp.Green), 9.2, 10.4, RunH + 1.8, 1.0);
-                foreach (double[] c in new[] { new[] { 12.6, 10.0 }, new[] { 13.4, 11.2 }, new[] { 12.0, 11.4 } }) KBox(b, RMat.Of(Ramp.Orange, 1), c[0], c[0] + 0.9, c[1], c[1] + 0.9, RunH + 1, RunH + 1.8);
-                KBox(b, RMat.Of(Ramp.White), 13, 14, 8.6, 11.4, RunH + 1.8, RunH + 3);
-                KBox(b, RMat.Of(Ramp.Dark, 2), 13, 14, 11.4, 13, RunH + 1.8, RunH + 3);
-            }
+            // on top: a bowl of fruit at one end or a plant at the other, and the board where the cooking is done
+            if (s % 2 == 0) KitchenFruit(b, 19.6, 5.5, RunH, KitchenSeen(look, Ramp.Cream));
+            else KitchenHerbs(b, 4, 4.6, RunH);
+            if (!on) KitchenBoard(b, look, 12, 10.2, RunH);      // idle: a loaf on it, so that it is not taken for a mat
             else
             {
-                KBall(b, RMat.Of(Ramp.Yellow), 10.4, 10, RunH + 2, 1.1);
-                KBall(b, RMat.Of(Ramp.Red), 12.6, 10.8, RunH + 2, 1.1);
-                b.S.Dot(K(Ramp.Green, 3), 12.6, 10.8, RunH + 3.1);
+                KBox(b, RMat.Of(look.Top == Ramp.Sand || look.Top == Ramp.White || look.Top == Ramp.Cream ? Ramp.Wood : Ramp.Sand), 8.5, 15.5, 8, 12.4, RunH, RunH + 1);
+                // chopping: half a carrot, the slices cut from it and the knife
+                KRound(b, RMat.Of(Ramp.Orange), 'u', 10.4, RunH + 2, 9, 3, 0.9, 1.2, 8);
+                KBall(b, RMat.Of(Ramp.Green), 9, 10.4, RunH + 2, 1.2);
+                KBox(b, RMat.Of(Ramp.Orange, 1), 12.4, 14, 9.6, 11.4, RunH + 1, RunH + 2);
+                KBox(b, RMat.Of(Ramp.Steel, 1), 14, 15, 8.4, 11.4, RunH + 1.8, RunH + 3.2);
+                KBox(b, RMat.Of(Ramp.Dark, 2), 14, 15, 11.4, 13.2, RunH + 1.8, RunH + 3.2);
             }
             KitchenTopFace(pen, look, w, d, null, 9);          // last, so that nothing standing on it is painted over
         }
