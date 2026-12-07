@@ -237,54 +237,75 @@ namespace ClaudeTogether
                 }
                 return;
             }
-            double[] boards = shape == 1 ? new[] { lo, lo + 8 } : new[] { lo };
-            Ramp wood = shape == 3 ? look.Front : Ramp.Wood;
+            // boards well apart (the things of the lower one stay clear of the upper one), each on two brackets that show below it
+            double[] boards = shape == 1 ? new[] { lo - 1, lo + 13 } : new[] { lo };
+            Ramp wood = shape == 3 && !KitchenPale(look.Front) ? look.Front : Ramp.Wood;
             int part = 0;
             foreach (double z in boards)
             {
-                KBox(b, RMat.Of(wood), 0, len, 0, 4, z, z + 1.2);
-                foreach (double u in new[] { 1.5, len - 2.5 })
-                    KHull(b, RMat.Of(Ramp.Dark, 2), u, 0, z - 2.5, u + 1, 0, z - 2.5, u, 0, z, u + 1, 0, z, u, 3, z, u + 1, 3, z);
-                KitchenShelfThings(b, look, len, z + 1.2, seed / 4 + part * 3, shape == 3);
+                KBox(b, RMat.Of(wood), 0, len, 0, 4.4, z, z + 1.4);
+                foreach (double u in new[] { 2.0, len - 3.6 })
+                {
+                    KBox(b, RMat.Of(Ramp.Dark, 2), u, u + 1.6, 0, 0.8, z - 6, z);                            // the leg on the wall
+                    KHull(b, RMat.Of(Ramp.Dark, 2), u, 0, z - 5.5, u + 1.6, 0, z - 5.5, u, 0, z, u + 1.6, 0, z, u, 4, z, u + 1.6, 4, z);
+                }
+                KitchenShelfThings(b, look, len, z + 1.4, seed / 4 + part * 2, shape == 3);
                 part++;
             }
-            if (shape == 3)                    // a spice shelf: a rail in front
-                KBox(b, RMat.Of(Ramp.Wood, -1), 0, len, 3.6, 4.2, lo + 2.2, lo + 3);
         }
 
-        // a few things with room between them: a set of jars, a pile of plates, a pot of herbs, books
+        const int ShelfJar = 0, ShelfCup = 1, ShelfPlant = 2, ShelfPot = 3;
+
+        // two or three large things with bare board between them: a storing jar, a mug, a pot of herbs, a cooking pot (on a spice shelf: jars of spice)
         static void KitchenShelfThings(HomeBrush b, KitchenLook look, double len, double z, int seed, bool spices)
         {
-            // on a wooden board the things are not brown or dark red as well
-            Ramp enamel = look.Enamel == Ramp.Dark || look.Enamel == Ramp.Terra || look.Enamel == Ramp.Red ? Ramp.White : look.Enamel;
-            double u = 2.5;
+            int count = Math.Max(1, Math.Min(3, (int)(len / 9)));
             int n = Math.Abs(seed);
-            if (spices)                                // a row of like jars
+            Ramp bright = look.Enamel == Ramp.Dark || look.Enamel == Ramp.White || look.Enamel == Ramp.Cream ? Ramp.Red : look.Enamel;
+            for (int k = 0; k < count; k++)
             {
-                for (; u < len - 2; u += 3.8)
+                double u = Math.Round(len * (k + 0.5) / count);
+                if (spices)
                 {
-                    KRound(b, RMat.Of(Ramp.Green), 'z', u, 2.2, z, 2.6, 1.2, 1.2, 8);
-                    KRound(b, RMat.Of(Ramp.White), 'z', u, 2.2, z + 2.6, 1, 1.25, 1.25, 8);
+                    Ramp spice = new[] { Ramp.Red, Ramp.Yellow, Ramp.Green }[(n + k) % 3];
+                    KRound(b, RMat.Of(spice), 'z', u, 2.4, z, 3.6, 2, 2, 10);
+                    KRound(b, RMat.Of(Ramp.White), 'z', u, 2.4, z + 1.2, 1.2, 2.1, 2.1, 10);             // the label
+                    KRound(b, RMat.Of(Ramp.Dark, 2), 'z', u, 2.4, z + 3.6, 1.2, 1.7, 1.7, 10);
+                    continue;
                 }
-                return;
-            }
-            for (; u < len - 3; n++)
-            {
-                switch (n % 4)
+                switch ((n + k) % 4)
                 {
-                    case 0:                            // two jars of a set
-                        if (u + 5 > len - 1) return;
-                        KitchenJar(b, u, 2.2, z, 4, enamel); KitchenJar(b, u + 3.6, 2.2, z, 2.8, enamel); u += 9; break;
-                    case 1:                            // a pile of plates
-                        for (int k = 0; k < 3; k++) KRound(b, RMat.Of(Ramp.White, k == 1 ? -1 : 0), 'z', u + 0.8, 2.2, z + k * 1.1, 1.0, 2.2, 2.4, 10);
-                        u += 8.5; break;
-                    case 2: KitchenHerbs(b, u + 0.4, 2.2, z); u += 8; break;
-                    default:                           // cookery books
-                        if (u + 4 > len - 0.5) return;
-                        KBox(b, RMat.Of(Ramp.Red), u - 0.5, u + 0.9, 0.6, 3.6, z, z + 5.4);
-                        KBox(b, RMat.Of(Ramp.Cream), u + 0.9, u + 2.2, 0.6, 3.6, z, z + 4.6);
-                        KBox(b, RMat.Of(Ramp.Blue), u + 2.2, u + 3.7, 0.6, 3.6, z, z + 6);
-                        u += 8.5; break;
+                    case ShelfJar:                         // a tall jar of pasta or coffee with a cork lid and its knob
+                        Ramp content = (n / 4 + k) % 2 == 0 ? Ramp.Yellow : Ramp.Orange;
+                        KRound(b, RMat.Of(content), 'z', u, 2.4, z, 3.4, 2.4, 2.4, 12);
+                        KRound(b, RMat.Of(Ramp.White), 'z', u, 2.4, z + 3.4, 0.8, 2.4, 2.4, 12);          // the glass above what is in it
+                        KRound(b, RMat.Of(Ramp.Wood, -1), 'z', u, 2.4, z + 4.2, 1.2, 2, 2, 12);
+                        KBall(b, RMat.Of(Ramp.Wood, -1), u, 2.4, z + 5.7, 0.7);
+                        break;
+                    case ShelfCup:                         // a mug with its handle standing out and coffee in it
+                        Ramp mug = bright == Ramp.Red ? Ramp.Blue : Ramp.Red;
+                        KRound(b, RMat.Of(mug), 'z', u - 1.2, 2.4, z, 3.8, 1.9, 1.9, 12);
+                        KRound(b, RMat.Of(Ramp.White, 1), 'z', u - 1.2, 2.4, z + 3.8, 0.9, 2.1, 2.1, 12);       // a white rim
+                        KRound(b, RMat.Of(Ramp.Wood, -2), 'z', u - 1.2, 2.4, z + 4.7, 0.2, 1.3, 1.3, 12);
+                        KBox(b, RMat.Of(Ramp.White), u + 0.6, u + 4, 2.1, 2.9, z + 3, z + 3.8);                // and a white handle
+                        KBox(b, RMat.Of(Ramp.White), u + 3.1, u + 4, 2.1, 2.9, z + 0.8, z + 3);
+                        KBox(b, RMat.Of(Ramp.White), u + 0.6, u + 3.1, 2.1, 2.9, z + 0.8, z + 1.5);
+                        break;
+                    case ShelfPlant:                       // a clay pot with a rim and leaves that stand out unevenly
+                        KRound(b, RMat.Of(Ramp.Terra, 1), 'z', u, 2.4, z, 2.6, 1.5, 2.1, 10);
+                        KRound(b, RMat.Of(Ramp.Terra, 2), 'z', u, 2.4, z + 2.6, 0.9, 2.4, 2.4, 10);
+                        RMat leaf = RMat.Leaf(Ramp.Leaf);
+                        KBall(b, leaf, u - 2, 2.4, z + 5, 1.3); KBall(b, leaf, u + 0.2, 2.4, z + 4.8, 1.5);
+                        KBall(b, leaf, u + 2.1, 2.4, z + 4.2, 1.1); KBall(b, leaf, u - 0.4, 2.4, z + 6.8, 1.2); KBall(b, leaf, u + 1.5, 2.4, z + 6.2, 0.9);
+                        break;
+                    default:                               // a cooking pot with two handles, its lid and knob
+                        Ramp pot = (n / 4) % 2 == 0 ? bright : Ramp.Blue;
+                        KRound(b, RMat.Of(pot), 'z', u, 2.4, z, 3.4, 2.9, 2.9, 12);
+                        KBox(b, RMat.Of(Ramp.Dark, 2), u - 4, u - 2.6, 2, 2.9, z + 2.2, z + 3.2);
+                        KBox(b, RMat.Of(Ramp.Dark, 2), u + 2.6, u + 4, 2, 2.9, z + 2.2, z + 3.2);
+                        KRound(b, RMat.Of(Ramp.Steel, 1), 'z', u, 2.4, z + 3.4, 1.2, 3, 1.8, 12);
+                        KBall(b, RMat.Of(Ramp.Dark, 2), u, 2.4, z + 5.2, 0.8);
+                        break;
                 }
             }
         }

@@ -124,6 +124,13 @@ namespace ClaudeTogether
 
             public bool Sees(int face) { double ni, nj, nz; Normal(face, out ni, out nj, out nz); return ni + nj + nz > 0.5; }
 
+            /// <summary>Where a place of the piece's frame falls in the picture (pixels of the scene).</summary>
+            public void Screen(double u, double v, double z, out double x, out double y)
+            {
+                double i = oi + u * ui + v * vi, j = oj + u * uj + v * vj;
+                x = i - j; y = (i + j) * 0.5 - z;
+            }
+
             /// <summary>The tone the light gives this face: 3 on top, 2 turned to the lower left, 1 turned to the lower right.</summary>
             public int Tone(int face) { double ni, nj, nz; Normal(face, out ni, out nj, out nz); return nz > 0.5 ? 3 : (nj > 0.5 ? 2 : 1); }
 
@@ -583,31 +590,33 @@ namespace ClaudeTogether
 
         // ---------- the cooker ----------
 
-        // where the burners are on a hob (u, v, radius): two large and two small, the small ones at the back
-        static readonly double[][] KitchenBurners = { new[] { 3.4, 6.6, 1.9 }, new[] { 8.8, 6.8, 1.4 }, new[] { 3.2, 2.8, 1.4 }, new[] { 8.6, 2.8, 1.9 } };
+        // where the burners are on a hob (u, v): the first one front left, where the pot stands, the last one back right for the pan or the kettle
+        static readonly double[][] KitchenBurners = { new[] { 3.0, 7.4 }, new[] { 9.0, 7.4 }, new[] { 3.0, 2.6 }, new[] { 9.0, 2.6 } };
 
-        static void KitchenHob(KitchenPen pen, double z, int kind, bool on, Ramp plate)
+        // a hob: a dark plate of its own over the whole top (grey steel for gas, black glass for ceramic) and on it four rings with a dark middle and bare
+        // plate between them. A ring is put down as the same few pixels of the picture, so it is round whichever way the cooker is turned. On a dark
+        // worktop the plate gets a light rim, so that it does not melt into it.
+        static void KitchenHob(KitchenPen pen, double z, bool glass, bool on, bool rim)
         {
-            pen.Paint(KitchenFaceTop, z, 0.6, 11.4, 0.8, 9.2, delegate(double u, double v)
+            int plate = glass ? K(Ramp.Dark, 1) : K(Ramp.Steel, 1), edge = rim ? K(Ramp.Steel, 3) : (glass ? K(Ramp.Dark, 3) : K(Ramp.Steel, 0));
+            pen.Paint(KitchenFaceTop, z, -0.3, 12.3, 0, 10, delegate(double u, double v) { return u < 0.7 || u >= 11.3 || v < 0.9 || v >= 9.1 ? edge : plate; });
+            for (int n = 0; n < KitchenBurners.Length; n++)
             {
-                for (int n = 0; n < KitchenBurners.Length; n++)
+                double cx, cy;
+                pen.Screen(KitchenBurners[n][0], KitchenBurners[n][1], z, out cx, out cy);
+                cx = Math.Floor(cx) + 0.5; cy = Math.Floor(cy) + 0.5;
+                bool lit = on && n == 0;
+                int ring = glass ? (lit ? 0xFF6A30 : K(Ramp.Stone, 3)) : K(Ramp.White, 3);
+                int heart = glass ? (lit ? 0xB83018 : K(Ramp.Dark, 0)) : K(Ramp.Dark, 1);
+                pen.Paint(KitchenFaceTop, z, -0.3, 12.3, 0, 10, delegate(double u, double v)
                 {
-                    double du = u - KitchenBurners[n][0], dv = v - KitchenBurners[n][1], r = KitchenBurners[n][2], d = Math.Sqrt(du * du + dv * dv);
-                    if (kind == 1)                       // black glass with rings
-                    {
-                        if (Math.Abs(d - r) < 0.55) return on && n == 0 ? 0xFF6A30 : K(Ramp.Stone, 2);
-                        if (on && n == 0 && d < r) return 0xB83018;
-                        continue;
-                    }
-                    // a gas burner: the cap in the middle and the iron cross over it
-                    if (d < 0.85) return K(Ramp.Stone, 1);
-                    if ((Math.Abs(du) < 0.55 && Math.Abs(dv) < r) || (Math.Abs(dv) < 0.55 && Math.Abs(du) < r)) return K(Ramp.Dark, 1);
-                }
-                // the glass has a steel trim and a slanting glint
-                if (kind == 1 && (u < 1.4 || u >= 10.6 || v < 1.6 || v >= 8.4)) return K(Ramp.Steel, 3);
-                if (kind == 1) return Math.Abs(u - v - 3.5) < 0.6 ? K(Ramp.Dark, 3) : K(Ramp.Dark, 0);
-                return u < 1.4 || u >= 10.6 || v < 1.6 || v >= 8.4 ? K(plate, 2) : K(plate, 3);
-            });
+                    double x, y;
+                    pen.Screen(u, v, z, out x, out y);
+                    double ax = Math.Abs(x - cx), ay = Math.Abs(y - cy);
+                    if (ay < 0.5) return ax < 1.5 ? heart : (ax < 2.5 ? ring : -1);
+                    return ay < 1.5 && ax < 1.5 ? ring : -1;
+                });
+            }
         }
 
         // the pan on the first burner and what is cooking: only while somebody cooks
@@ -686,7 +695,7 @@ namespace ClaudeTogether
             KBox(b, Flat(Ramp.Dark, 1), -Bleed, w + Bleed, 0, 8, 0, Kick);
             KBox(b, Flat(body), -Bleed, w + Bleed, 0, FaceV, Kick, TopLow);
             // the control panel
-            Ramp panel = s == 1 ? Ramp.Dark : (body == Ramp.Dark ? Ramp.Slate : Ramp.Steel);
+            Ramp panel = body == Ramp.Dark ? Ramp.Slate : Ramp.Dark;          // dark, so that the knobs are seen
             pen.Paint(KitchenFaceFront, FaceV, 0, w, 9, TopLow, delegate(double a, double z)
             {
                 if (a < 1) return K(body, t - 1);
@@ -704,10 +713,9 @@ namespace ClaudeTogether
             // the hob in the worktop
             KitchenTopSlab(b, look, -Bleed, w + Bleed, 0, RunD);
             if (on) KitchenPot(b, pen, RunH, s != 1, look.Enamel == Ramp.Dark ? Ramp.Steel : look.Enamel);
-            else if (s == 3) KitchenKettle(b, KitchenBurners[3][0] - 0.4, KitchenBurners[3][1] + 0.8, RunH, look.Enamel == Ramp.Dark ? Ramp.White : look.Enamel);
-            KitchenUpstand(b, pen, look, w);
-            KitchenTopFace(pen, look, w, RunD, delegate(double u, double v) { return u >= 0.6 && u < 11.4 && v >= 0.8 && v < 9.2; }, 3);
-            KitchenHob(pen, RunH, s == 1 ? 1 : 0, on, s == 3 ? Ramp.Steel : (look.Appliance == Ramp.Dark ? Ramp.Slate : Ramp.Steel));
+            if (pen.Sees(KitchenFaceFront)) KitchenUpstand(b, pen, look, w);        // seen from behind, the strip would hide the back burners
+            KitchenTopFace(pen, look, w, RunD, delegate(double u, double v) { return u >= -0.3 && u < 12.3; }, 3);
+            KitchenHob(pen, RunH, s == 1, on, KitchenDarkTop(look));
         }
 
         // the free standing range of old kitchens: enamel, legs, a back panel with a dial, brass or chrome knobs
@@ -741,8 +749,7 @@ namespace ClaudeTogether
                 return z < 5 ? K(Ramp.Dark, 3) : -1;
             });
             if (on) KitchenPot(b, pen, RunH, true, Ramp.Steel);
-            else KitchenKettle(b, KitchenBurners[3][0] - 0.4, KitchenBurners[3][1] + 0.4, RunH, trim == Ramp.Yellow ? Ramp.Orange : Ramp.Steel);
-            KitchenHob(pen, RunH, 0, on, enamel);
+            KitchenHob(pen, RunH, false, on, false);
         }
 
         // ---------- the sink ----------
@@ -756,15 +763,14 @@ namespace ClaudeTogether
             bool on = (b.State & 1) != 0;
             int s = b.Style, t = pen.Tone(KitchenFaceFront);
             // the bowls: u0, u1, v0, v1
-            double[][] bowls = s == 1 ? new[] { new[] { 1.0, 6.5, 2.0, 8.5 }, new[] { 7.5, 13.0, 2.0, 8.5 } }
-                             : s == 2 ? new[] { new[] { 2.0, 12.0, 2.0, 8.8 } }
-                             : s == 3 ? new[] { new[] { 5.5, 13.0, 2.0, 8.5 } }
-                             : new[] { new[] { 1.0, 8.5, 2.0, 8.5 } };
+            double[][] bowls = s == 1 ? new[] { new[] { 1.2, 6.2, 3.0, 8.6 }, new[] { 7.8, 12.8, 3.0, 8.6 } }
+                             : s == 2 ? new[] { new[] { 2.0, 12.0, 3.0, 8.6 } }
+                             : s == 3 ? new[] { new[] { 5.8, 12.8, 3.0, 8.6 } }
+                             : new[] { new[] { 1.2, 8.0, 3.0, 8.6 } };
             // the fireclay of a farmhouse sink is cream where the doors are white, so that it stands apart from them
             Ramp clay = look.Front == Ramp.White ? Ramp.Cream : Ramp.White;
             // the stone sink is grey on a pale worktop and white on a dark one, so that its edge is always seen
             Ramp stone = KitchenDarkTop(look) ? Ramp.White : Ramp.Stone;
-            Ramp basin = s == 2 ? clay : (s == 3 ? stone : Ramp.Steel);
             KitchenShade(b, w);
             KBox(b, Flat(Ramp.Dark, 1), -Bleed, w + Bleed, 0, 8, 0, Kick);
             KBox(b, Flat(look.Front), -Bleed, w + Bleed, 0, FaceV, Kick, BowlFloor);
@@ -792,16 +798,11 @@ namespace ClaudeTogether
             KBox(b, tap, tu - 0.5, tu + 0.5, 1.8, 5.4, RunH + 6.4, RunH + 7.4);
             KBox(b, tap, tu - 0.5, tu + 0.5, 4.4, 5.4, RunH + 5, RunH + 6.4);
             KBox(b, tap, tu + 0.5, tu + 2.4, 0.8, 1.8, RunH + 2.4, RunH + 3.2);
-            if (on)
-            {
-                KBox(b, RMat.Lamp(0xCFEAFF), tu - 0.4, tu + 0.4, 4.5, 5.3, BowlFloor, RunH + 5);
-                
-            }
-            // soap on the rim, plates in a drainer
-            double su = s == 3 ? 5.6 : (s == 2 || s == 1 ? 11 : 11.6);
-            KRound(b, RMat.Of(b.Colors.Accent == Ramp.Dark ? Ramp.Sea : b.Colors.Accent), 'z', su, 1.4, RunH, 3, 1.1, 1.1, 8);
-            KBox(b, RMat.Of(Ramp.White), su - 0.5, su + 0.5, 1, 2.4, RunH + 3, RunH + 4.2);
-            if (s == 0 && (b.Seed % 16) / 4 % 2 == 0) KitchenRack(b, 11.8, 5.2, RunH);
+            if (on) KBox(b, RMat.Lamp(0xCFEAFF), tu - 0.4, tu + 0.4, 4.5, 5.3, BowlFloor, RunH + 5);
+            // soap on the rim (no plates here: standing so close they hid the bowl and read as nothing)
+            double su = s == 3 ? 2.6 : (s == 2 || s == 1 ? 13 : 11.6);          // in a back corner, clear of the bowls
+            KRound(b, RMat.Of(b.Colors.Accent == Ramp.Dark ? Ramp.Sea : b.Colors.Accent), 'z', su, 1.0, RunH, 3, 1.0, 1.0, 8);
+            KBox(b, RMat.Of(Ramp.White), su - 0.5, su + 0.5, 0.6, 2, RunH + 3, RunH + 4.2);
             if (s == 2) KBox(b, RMat.Of(clay), 1, 13, FaceV - 0.2, RunD, 7, RunH);       // the apron of a farmhouse sink
             // the fronts below
             if (s == 2)
@@ -816,6 +817,7 @@ namespace ClaudeTogether
                 KitchenLeaf(pen, FaceV, w / 2, w, Kick, 10, look, PullLeft);
             }
             KitchenCarcassSides(pen, look, w);
+            if (pen.Sees(KitchenFaceFront)) KitchenUpstand(b, pen, look, w);        // seen from behind, the strip would cut the rims of the bowls
             // the worktop round the holes
             Func<double, double, bool> hole = delegate(double u, double v)
             {
@@ -823,46 +825,28 @@ namespace ClaudeTogether
                 return false;
             };
             KitchenTopFace(pen, look, w, RunD, hole, 5);
-            // inside the bowls: walls, floor, rim and drain
+            // each bowl: one even dark inside with the drain in it, and round it a pale rim that is not broken anywhere (between two bowls it parts them)
+            int rim = s == 2 ? K(clay, 3) : (s == 3 ? K(stone, 3) : K(look.Top == Ramp.White ? Ramp.Steel : Ramp.White, look.Top == Ramp.White ? 3 : 2));
+            int inside = s == 2 ? K(clay, 0) : (s == 3 ? (stone == Ramp.Stone ? K(Ramp.Dark, 3) : K(Ramp.Stone, 1)) : K(Ramp.Steel, 1));
+            int drainDot = s == 2 ? K(Ramp.Dark, 2) : K(Ramp.White, 3);
+            foreach (double[] bw in bowls)
+                pen.Paint(KitchenFaceTop, RunH, bw[0] - 1.2, bw[1] + 1.2, bw[2] - 1.2, Math.Min(RunD, bw[3] + 1.2), delegate(double u, double v) { return rim; });
             foreach (double[] bw in bowls)
             {
                 double a0 = bw[0], a1 = bw[1], c0 = bw[2], c1 = bw[3];
-                // a stone bowl, grey or white, is a clearly darker hole inside its pale rim
-                bool grey = basin == Ramp.Stone, white = s == 3 && !grey;
-                int wallL = grey ? K(Ramp.Stone, 0) : K(basin, white ? 0 : 1);
-                int wallR = grey ? K(Ramp.Dark, 3) : (white ? K(Ramp.Stone, 1) : K(basin, 0));
-                int floor = K(basin, grey || white ? 1 : 2);
-                int water = K(Ramp.Water, 2), waterLight = K(Ramp.Water, 3);
-                pen.Paint(KitchenFaceTop, BowlFloor, a0, a1, c0, c1, delegate(double u, double v)
+                double cx, cy;
+                pen.Screen((a0 + a1) / 2, (c0 + c1) / 2, RunH, out cx, out cy);
+                cx = Math.Round(cx); cy = Math.Floor(cy) + 0.5;
+                pen.Paint(KitchenFaceTop, RunH, a0, a1, c0, c1, delegate(double u, double v)
                 {
-                    double cu = (a0 + a1) / 2, cv = (c0 + c1) / 2;
-                    if (on)
+                    if (on)                                                          // the water and its splash under the spout
                     {
-                        double d = Math.Sqrt((u - cu) * (u - cu) + (v - 4.8) * (v - 4.8));
-                        if (d < 1.2) return K(Ramp.White, 3);
-                        if (Math.Abs(d - 2.6) < 0.45) return waterLight;
-                        return water;
+                        double d = Math.Sqrt((u - tu) * (u - tu) + (v - 5) * (v - 5));
+                        return d < 1.3 ? K(Ramp.White, 3) : (Math.Abs(d - 2.5) < 0.45 ? K(Ramp.Water, 3) : K(Ramp.Water, 2));
                     }
-                    if (Math.Abs(u - cu) < 0.9 && Math.Abs(v - cv) < 0.9) return K(Ramp.Dark, 2);       // the drain
-                    if (Math.Abs(u - cu) < 1.8 && Math.Abs(v - cv) < 1.8) return K(basin, basin == Ramp.White && !white ? 2 : (white ? 0 : 1));
-                    return floor;
-                });
-                foreach (double[] side in new[] { new[] { (double)KitchenFaceFront, c0 }, new[] { (double)KitchenFaceBack, c1 }, new[] { (double)KitchenFaceRight, a0 }, new[] { (double)KitchenFaceLeft, a1 } })
-                {
-                    int face = (int)side[0];
-                    bool along = face == KitchenFaceFront || face == KitchenFaceBack;
-                    int col = pen.Tone(face) >= 2 ? wallL : wallR;
-                    pen.Paint(face, side[1], along ? a0 : c0, along ? a1 : c1, BowlFloor, RunH, delegate(double a, double z)
-                    {
-                        if (z >= RunH - 1) return K(basin, 3);
-                        if (on && z < BowlFloor + 1) return water;
-                        return col;
-                    });
-                }
-                pen.Paint(KitchenFaceTop, RunH, a0 - 1, a1 + 1, c0 - 1, Math.Min(9, c1 + 1), delegate(double u, double v)
-                {
-                    if (u >= a0 && u < a1 && v >= c0 && v < c1) return -1;
-                    return K(basin, 3);
+                    double x, y;
+                    pen.Screen(u, v, RunH, out x, out y);
+                    return Math.Abs(x - cx) < 1 && Math.Abs(y - cy) < 0.5 ? drainDot : inside;
                 });
             }
             if (s == 2)                                   // the face of the apron
@@ -876,18 +860,13 @@ namespace ClaudeTogether
                 });
                 pen.Paint(KitchenFaceFront, FaceV, 0, w, 6, 7, delegate(double a, double z) { return K(look.Front, 0); });      // its shadow on the doors
             }
-            // the drainer beside a single bowl
+            // the drainer beside a single bowl: pale, so that the bowl stays the only dark thing
             if (s == 0 || s == 3)
             {
-                double d0 = s == 0 ? 9.8 : 0.6, d1 = s == 0 ? 13.4 : 4.4;
+                double d0 = s == 0 ? 10.2 : 0.4, d1 = s == 0 ? 13.6 : 4.2;
                 Ramp drain = s == 3 ? stone : Ramp.Steel;
-                pen.Paint(KitchenFaceTop, RunH, d0, d1, 1.6, 8.8, delegate(double u, double v)
-                {
-                    if (u < d0 + 0.5 || u >= d1 - 0.5 || v < 2.2 || v >= 8.2) return K(drain, 3);                 // its raised edge
-                    return K(drain, (u - d0 + 0.5) % 2 < 0.9 ? (s == 3 ? 2 : 1) : (s == 3 ? 3 : 2));                                         // grooves running to the front
-                });
+                pen.Paint(KitchenFaceTop, RunH, d0, d1, 2.4, 9, delegate(double u, double v) { return K(drain, (u - d0) % 2 >= 1 ? 2 : 3); });
             }
-            KitchenUpstand(b, pen, look, w);
         }
 
         // ---------- the fridge ----------
