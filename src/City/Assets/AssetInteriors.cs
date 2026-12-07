@@ -49,6 +49,7 @@ namespace ClaudeTogether
             if (room == InteriorKind.Restaurant) return kind == RestaurantThing.ChairBack;
             if (room == InteriorKind.DriveThru) return kind == DriveThing.ChairBack;
             if (room == InteriorKind.FuelShop) return kind == FuelThing.ChairBack;
+            if (room == InteriorKind.Station) return kind == RailThing.Track || kind == RailThing.BenchBack || kind == RailThing.ChairBack;
             return false;
         }
 
@@ -78,11 +79,12 @@ namespace ClaudeTogether
                 case InteriorKind.Restaurant: return RestaurantInterior.Make(floor);
                 case InteriorKind.DriveThru: return DriveInterior.Make();
                 case InteriorKind.FuelShop: return FuelInterior.Make(floor);
+                case InteriorKind.Station: return StationInterior.Make(floor);
                 default: return BankInterior.Make();
             }
         }
 
-        public static int Floors(InteriorKind room) { return room == InteriorKind.Mall ? MallInterior.Floors : (room == InteriorKind.Hospital ? HospitalPlan.Floors : (room == InteriorKind.Changing ? 2 : (room == InteriorKind.Restaurant ? RestaurantInterior.Variants : (room == InteriorKind.FuelShop ? FuelInterior.Variants : 1)))); }          // the two changing rooms count as floors
+        public static int Floors(InteriorKind room) { return room == InteriorKind.Mall ? MallInterior.Floors : (room == InteriorKind.Hospital ? HospitalPlan.Floors : (room == InteriorKind.Changing ? 2 : (room == InteriorKind.Restaurant ? RestaurantInterior.Variants : (room == InteriorKind.FuelShop ? FuelInterior.Variants : (room == InteriorKind.Station ? StationInterior.Floors : 1))))); }          // the two changing rooms count as floors
 
         /// <summary>The things of a plan that make up one example of a piece: the first of its kind and, with it, whatever of its other numbers is close and in line with it (the back of this seat, not of the one beside it). Empty when the plan has none.</summary>
         public static List<RoomThing> Example(Interior plan, InteriorPiece p)
@@ -388,6 +390,29 @@ namespace ClaudeTogether
             add(FuelThing.Chair, "chair", "Café chair", "Kafe sandalyesi", new[] { FuelThing.ChairBack });
             add(FuelThing.Rack, "snack-rack", "Snack rack", "Atıştırmalık rafı", null);
             add(FuelThing.Plant, "plant", "Plant in a pot", "Saksıda bitki", null);
+
+            room = InteriorKind.Station;
+            add(RailThing.Barrier, "gate-rail", "Glass rail beside the turnstiles", "Turnike yanı cam korkuluk", null);
+            add(RailThing.GatePost, "turnstile", "Turnstile post", "Turnike direği", null);
+            add(RailThing.Counter, "ticket-windows", "Row of ticket windows", "Bilet gişeleri", null);
+            add(RailThing.Machine, "ticket-machine", "Ticket machine", "Bilet makinesi", null);
+            add(RailThing.Info, "information-desk", "Information desk", "Danışma masası", null);
+            add(RailThing.Bench, "waiting-bench", "Waiting bench", "Bekleme bankı", new[] { RailThing.BenchBack });
+            add(RailThing.CafeBar, "cafe-bar", "Café bar", "Kafe tezgâhı", null);
+            add(RailThing.Table, "table", "Round table", "Yuvarlak masa", null);
+            add(RailThing.Chair, "chair", "Café chair", "Kafe sandalyesi", new[] { RailThing.ChairBack });
+            add(RailThing.Kiosk, "newsstand", "Newsstand", "Gazete büfesi", null);
+            add(RailThing.Arch, "security-arch", "Security arch", "Güvenlik kapısı", null);
+            add(RailThing.Scanner, "bag-scanner", "Bag scanner", "Bagaj tarama cihazı", null);
+            add(RailThing.Plant, "plant", "Plant in a pot", "Saksıda bitki", null);
+            add(RailThing.Bin, "bin", "Litter bin", "Çöp kutusu", null);
+            add(RailThing.EscDown, "escalator-down", "Escalator going down", "Aşağı yürüyen merdiven", null);
+            add(RailThing.EscUp, "escalator-up", "Escalator going up", "Yukarı yürüyen merdiven", null);
+            add(RailThing.Stair, "stairs", "Stair", "Merdiven", null);
+            add(RailThing.LiftShaft, "glass-lift", "Glass lift shaft", "Cam asansör kuyusu", null);
+            add(RailThing.Board, "platform-screen", "Platform screen", "Peron ekranı", null);
+            add(RailThing.Vending, "vending", "Vending machine", "Otomat", null);
+            add(RailThing.Help, "help-point", "Help point", "Yardım noktası", null);
 
             room = InteriorKind.Entrance;
             add(HomeThing.Mailboxes, "mailboxes", "Wall of mailboxes", "Posta kutuları", null);

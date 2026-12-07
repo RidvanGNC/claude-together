@@ -18,6 +18,7 @@ namespace ClaudeTogether
                 case "church": ChurchItems(items, g, seconds, f); break;
                 case "civic": CivicItems(items, g, seconds, f); break;
                 case "commerce": CommerceItems(items, g, seconds, f); break;
+                case "transport": TransportItems(items, g, seconds, f); break;
                 default: break;                           // a map that has nothing built on it yet shows only its ground
             }
         }

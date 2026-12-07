@@ -272,7 +272,7 @@ namespace ClaudeTogether
                 for (int b = -margin; b < size + margin; b++)
                 {
                     if (a >= 0 && b >= 0 && a < size && b < size) continue;
-                    if (annexSheet.OnRoad(a + 0.5, b + 0.5) || City.Hash(a, b, 517) % 3 == 0) continue;
+                    if (annexSheet.OnRoad(a + 0.5, b + 0.5) || annexSheet.LaneBeyond(a, b) || City.Hash(a, b, 517) % 3 == 0) continue;
                     double i = a + 0.3 + (City.Hash(a, b, 518) % 40) / 100.0, j = b + 0.3 + (City.Hash(a, b, 519) % 40) / 100.0;
                     int kind = City.Hash(a, b, 520) % 5 < 2 ? 1 : 0, seed = City.Hash(a, b, 521) % 3;
                     Sprite s = GetSprite("tr:" + kind + ":" + seed, delegate { return MakeTree(kind, seed); }, true);

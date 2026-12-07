@@ -33,13 +33,13 @@ static class SheetTests
                 {
                     AnnexGround g = s.GroundAt(a, b);
                     if (s.OnRoad(a + 0.5, b + 0.5) && g != AnnexGround.Road) roads = false;
-                    if (!s.Inside(a + 0.5, b + 0.5) && !s.OnRoad(a + 0.5, b + 0.5) && g != AnnexGround.Grass) around = false;
+                    if (!s.Inside(a + 0.5, b + 0.5) && !s.OnRoad(a + 0.5, b + 0.5) && !s.LaneBeyond(a, b) && g != AnnexGround.Grass) around = false;
                 }
             foreach (AnnexThing t in s.Things)
                 if (t.I1 <= t.I0 || t.J1 <= t.J0 || t.I0 < 0 || t.J0 < 0 || t.I1 > s.Size || t.J1 > s.Size) sound = false;
         }
         Check(sound, "sheets: every map has its own id, a name, a size of 40 to 160 tiles, a place with a sign and nothing off the map");
-        Check(centres && roads && around, "sheets: the signs stand inside their map, the roads cross and go on, and beyond the map there is only grass");
+        Check(centres && roads && around, "sheets: the signs stand inside their map, the roads cross and go on, and beyond the map there is only grass and the drives that leave it");
         Check(AnnexSheets.Get("living").Id == "living" && AnnexSheets.Get("nowhere").Id == all[0].Id && AnnexSheets.Get("main").PlaceCount == 4, "sheets: a map is found by its id, and an unknown id gives the first");
     }
 

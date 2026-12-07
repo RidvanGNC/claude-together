@@ -37,6 +37,9 @@ namespace ClaudeTogether
         /// <summary>The people who walk about on this map; null when the painter of the map has its own.</summary>
         public virtual IList<AnnexWalker> Walkers { get { return null; } }
 
+        /// <summary>True where a drive or lane goes on beyond the map (it is drawn there and no tree stands in it).</summary>
+        public virtual bool LaneBeyond(int i, int j) { return false; }
+
         public bool OnRoad(double i, double j) { return (i >= RoadA && i < RoadB) || (j >= RoadA && j < RoadB); }
 
         public bool Inside(double i, double j) { return i >= 0 && j >= 0 && i < Size && j < Size; }
@@ -117,6 +120,7 @@ namespace ClaudeTogether
             all.Add(new ChurchSheet());
             all.Add(new CivicSheet());
             all.Add(new CommerceSheet());
+            all.Add(new TransportSheet());
         }
 
         public static IList<AnnexSheet> All { get { return all; } }
