@@ -103,54 +103,6 @@ namespace ClaudeTogether
             return delegate(Ramp rr, int tone) { return Stucco(C(rr, tone - 1), C(rr, Math.Min(3, tone + 1))); };
         }
 
-        static void House(Iso g, CityBuilding b, double H)
-        {
-            Ramp wall = WallRamp(b.Wall);
-            Walls(g, b, H, wall, TexFor(wall));
-            Ramp roof = b.Roof == 0x4A4658 || b.Roof == 0x56506A ? Ramp.Slate : (b.Roof == 0x3F6B6B ? Ramp.Green : (b.Roof == 0x6B4A3A ? Ramp.Wood : Ramp.Terra));
-            bool shutters = b.Seed % 3 == 0;
-            for (int f = 0; f < b.Floors; f++)
-            {
-                for (int k = 0; k < 3; k++)
-                {
-                    if (f == 0 && k == 1) continue;
-                    int c0 = (int)Math.Round(b.W * Iso.HW * (k * 2 + 1) / 6.0) - 5;
-                    Window(g, b, true, c0, 10, (int)(f * b.FloorH + 8), 12, b.Seed + k + f * 3, shutters, false);
-                }
-                for (int k = 0; k < 2; k++) Window(g, b, false, (int)Math.Round(b.D * Iso.HW * (k * 2 + 1) / 4.0) - 5, 10, (int)(f * b.FloorH + 8), 12, b.Seed + 20 + k + f * 3, shutters, false);
-            }
-            DoorOnL(g, b, 11, 18, b.Seed % 2 == 0 ? Ramp.Wood : Ramp.Red, false);
-            // a lamp by the door, flower boxes under the upper windows
-            int fx = g.X(b.I0 + 0.15, b.J0 + b.D), fy = g.Y(b.I0 + 0.15, b.J0 + b.D, 0);
-            for (int k = 0; k < 8; k++) g.P.R(fx - 1 + k, fy + k / 2 - (int)b.FloorH - 3, 1, 3, C(Ramp.Wood, 2));
-            for (int k = 0; k < 7; k++) g.P.P(fx + k, fy + k / 2 - (int)b.FloorH - 4, k % 2 == 0 ? C(Ramp.Red, 3) : C(Ramp.Yellow, 3));
-            GableRoof(g, b, H, roof, (int)(b.D * 9) + 2, b.RidgeAlongI);
-        }
-
-        static void Flats(Iso g, CityBuilding b, double H)
-        {
-            Ramp wall = WallRamp(b.Wall);
-            Walls(g, b, H, wall, TexFor(wall), 4, 4);
-            for (int f = 0; f < b.Floors; f++)
-            {
-                WindowsRow(g, b, true, f, 4, 10, 11, 6, false);
-                WindowsRow(g, b, false, f, 4, 10, 11, 6, false);
-                if (f > 0 && f % 2 == 1)                                                      // balconies under some windows
-                {
-                    int xW = g.X(b.I0, b.J0 + b.D), yW = g.Y(b.I0, b.J0 + b.D, 0);
-                    for (int k = 0; k < 4; k++)
-                    {
-                        int c0 = (int)Math.Round(b.W * Iso.HW * (k + 0.5) / 4) - 8;
-                        for (int c = 0; c < 16; c++) { g.P.R(xW + c0 + c, yW + (c0 + c) / 2 - (int)(f * b.FloorH + 4), 1, 2, C(Ramp.Concrete, 3)); g.P.R(xW + c0 + c, yW + (c0 + c) / 2 - (int)(f * b.FloorH + 3) + 2, 1, 1, C(Ramp.Steel, 1)); }
-                    }
-                }
-            }
-            DoorOnL(g, b, 14, 18, Ramp.Steel, true);
-            Awning(g, b, (int)Math.Round((b.DoorI - b.I0) * Iso.HW) - 11, 22, 21, 4, Ramp.Blue, Ramp.White);
-            FlatRoof(g, b, H, wall, true);
-            Antenna(g, b.I0 + 0.5, b.J0 + 2.2, H, 26);
-        }
-
         static void OfficeBlock(Iso g, CityBuilding b, double H)
         {
             Ramp wall = b.Wall == 0xC9C2B0 ? Ramp.Cream : (b.Wall == 0xA9B4A0 ? Ramp.Green : Ramp.Stone);

@@ -168,13 +168,13 @@ static class AssetTests
             bool imp1 = r.ImportPng(pngA, "user.shop.kiosk", ViewDir.PlusI, out f1, out why), imp2 = r.ImportPng(pngB, "user.shop.kiosk", ViewDir.PlusJ, out f2, out why);
             AssetDef kiosk = new AssetDef(); kiosk.Id = "user.shop.kiosk"; kiosk.Name = "My kiosk"; kiosk.Category = "building/commercial"; kiosk.ItemKind = "Building"; kiosk.Source = AssetSource.Png;
             kiosk.Views.Add(new AssetView { Dir = ViewDir.PlusI, Ref = f1 }); kiosk.Views.Add(new AssetView { Dir = ViewDir.PlusJ, Ref = f2 });
-            kiosk.Tags.Add("mine");
+            kiosk.Tags.Add("zzown");
             Check(imp1 && imp2 && r.Add(kiosk, out iss) && r.Get("user.shop.kiosk") != null && !r.Get("user.shop.kiosk").Builtin && !r.Add(kiosk, out iss) && Has(iss, "id.duplicate"), "assets: a user asset with PNG pictures is added, and the same id twice is refused");
             string f3;
             File.WriteAllBytes(Path.Combine(dir, "small.png"), Png(4, 4)); File.WriteAllBytes(Path.Combine(dir, "text.png"), new byte[] { 1, 2, 3 });
             Check(!r.ImportPng(Path.Combine(dir, "small.png"), "x.y", ViewDir.PlusI, out f3, out why) && !r.ImportPng(Path.Combine(dir, "text.png"), "x.y", ViewDir.PlusI, out f3, out why) && !r.ImportPng(Path.Combine(dir, "nothing.png"), "x.y", ViewDir.PlusI, out f3, out why), "assets: pictures that are too small, not PNG, or missing are refused");
             AssetRegistry r3 = new AssetRegistry(dir);
-            Check(r3.Get("user.shop.kiosk") != null && r3.Search("kiosk").Count >= 2 && r3.Search("mine").Count == 1 && r3.InCategory("building", false).Count > 20 && r3.InCategory("building/commercial", false).Any(delegate(AssetDef d) { return d.Id == "user.shop.kiosk"; }), "assets: the user's asset is there after a restart, and search and category lists find it");
+            Check(r3.Get("user.shop.kiosk") != null && r3.Search("kiosk").Count >= 2 && r3.Search("zzown").Count == 1 && r3.InCategory("building", false).Count > 20 && r3.InCategory("building/commercial", false).Any(delegate(AssetDef d) { return d.Id == "user.shop.kiosk"; }), "assets: the user's asset is there after a restart, and search and category lists find it");
             bool inUseBlocks; r.InUse = delegate(string id) { return id == "user.shop.kiosk"; };
             inUseBlocks = !r.Delete("user.shop.kiosk", out why) && r.Get("user.shop.kiosk") != null;
             r.InUse = null;

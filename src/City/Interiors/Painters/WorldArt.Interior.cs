@@ -148,7 +148,7 @@ namespace ClaudeTogether
                 StyleOf(r).Live(bp, g, life, f);
                 List<Item> items = new List<Item>();
                 foreach (RoomThing t in r.Things) AddThing(items, g, life, t, f);
-                AddNearWalls(items, g, life, f.RoomDoor);
+                if (!StyleOf(r).NearWalls(items, g, life, f.RoomDoor)) AddNearWalls(items, g, life, f.RoomDoor);
                 foreach (RoomPerson person in life.People) AddPerson(items, g, life, person, f);
                 sortIn.Clear();
                 foreach (Item it in items) sortIn.Add(it);
@@ -170,10 +170,11 @@ namespace ClaudeTogether
             Sprite s;
             if (roomShells.TryGetValue(key, out s)) return s;
             Iso g; Graphics gr; Px px;
-            s = NewSprite(-r.D * Iso.HW - 8, -WallH - 12, r.W * Iso.HW + 8, (r.W + r.D) * Iso.HH + 8, out g, out gr, out px);
+            int back = (int)Math.Ceiling(r.Behind);                    // room behind the far wall for a stairwell
+            s = NewSprite(-r.D * Iso.HW - 8, -WallH - 12 - back * Iso.HH, (r.W + back) * Iso.HW + 8, (r.W + r.D) * Iso.HH + 8, out g, out gr, out px);
             g.Ox = s.Ax; g.Oy = s.Ay;
             StyleOf(r).Floor(g, r);
-            FarWalls(g, r);
+            if (!StyleOf(r).FarWall(g, r)) FarWalls(g, r);
             foreach (WallThing w in r.Walls) StyleOf(r).Wall(g, r, w);
             FinishSprite(s, gr, px);
             roomShells[key] = s;
@@ -185,6 +186,14 @@ namespace ClaudeTogether
         /// <summary>How one kind of room looks: its walls, floor, things, what moves in it and the clothes of its people.</summary>
         abstract class RoomStyle
         {
+            /// <summary>How many times larger than in the street people are drawn here.</summary>
+            public virtual int FigureScale { get { return 1; } }
+            /// <summary>Draws the two far walls its own way: true when it did.</summary>
+            public virtual bool FarWall(Iso g, Interior r) { return false; }
+            /// <summary>Draws the near walls and the way in its own way: true when it did.</summary>
+            public virtual bool NearWalls(List<Item> items, Iso g, InteriorLife life, double opened) { return false; }
+            /// <summary>What the kept picture of a thing depends on.</summary>
+            public virtual string ThingKey(Interior r, RoomThing t) { return "t" + (int)r.Kind + "_" + r.Variant + "_" + t.Kind + "_" + t.Seed + "_" + (int)((t.I1 - t.I0) * 100) + "x" + (int)((t.J1 - t.J0) * 100) + "x" + (int)t.Z1; }
             public virtual Ramp Upper(Interior r) { return Ramp.Cream; }
             public virtual Ramp Panel(Interior r) { return Ramp.Stone; }
             public virtual Ramp Rail(Interior r) { return Ramp.Wood; }
@@ -278,7 +287,7 @@ namespace ClaudeTogether
             Box3 box = new Box3(t.I0, t.I1, t.J0, t.J1, t.Z0, t.Z1);
             if (style.Moving(items, g, life, t, box, f)) return;
             RoomThing tt = t;
-            Sprite s = RoomSprite("t" + (int)r.Kind + "_" + r.Variant + "_" + t.Kind + "_" + t.Seed + "_" + (int)((t.I1 - t.I0) * 100) + "x" + (int)((t.J1 - t.J0) * 100) + "x" + (int)t.Z1, delegate { return style.Make(r, tt); });
+            Sprite s = RoomSprite(style.ThingKey(r, t), delegate { return style.Make(r, tt); });
             if (s == null) return;
             int sx = g.X(t.I0, t.J0) - s.Ax, sy = g.Y(t.I0, t.J0, 0) - s.Ay;
             items.Add(Mk(ItemKind.Prop, box, sx, sy, sx + s.Bmp.Width, sy + s.Bmp.Height, delegate(Px p) { p.G.DrawImageUnscaled(s.Bmp, sx, sy); }));
@@ -408,30 +417,42 @@ namespace ClaudeTogether
             PoseKind pose = style.Doing(q, f.Ms, out frame);
             int lift = style.SeatLift(q, pose, look), heading = HeadingIn(q);
             int x = g.X(q.I, q.J), y = g.Y(q.I, q.J, q.Lift);
+            int k = style.FigureScale;
             Box3 box = sit ? new Box3(q.I - 0.13, q.I + 0.13, q.J - 0.12, q.J + 0.1, q.Lift + (q.Kid ? 5.1 : 6.1), q.Lift + (q.Kid ? 15 : 20)) : new Box3(q.I - 0.12, q.I + 0.12, q.J - 0.1, q.J + 0.1, q.Lift + 0.5, q.Lift + (q.Kid ? 11 : 16));
+            bool lying = k > 1 && q.Arrived && q.Spot != null && q.Spot.Lie;
+            if (k > 1 && lying)
+            {
+                // on a mattress: a flat box from the head (behind the way they face) to the feet, just above the surface, under the blanket
+                bool alongI = q.Face == Heading.East || q.Face == Heading.West;
+                int s = q.Face == Heading.East || q.Face == Heading.South ? 1 : -1;
+                double a0 = Math.Min(-0.55 * s, 0.4 * s), a1 = Math.Max(-0.55 * s, 0.4 * s), z = q.Spot.SeatZ;
+                box = alongI ? new Box3(q.I + a0, q.I + a1, q.J - 0.12, q.J + 0.12, z + 0.1, z + 0.6) : new Box3(q.I - 0.12, q.I + 0.12, q.J + a0, q.J + a1, z + 0.1, z + 0.6);
+            }
+            else if (k > 1 && sit) box = new Box3(q.I - 0.12, q.I + 0.12, q.J - 0.12, q.J + 0.12, q.Lift + q.Spot.SeatZ + 0.2, q.Lift + q.Spot.SeatZ + (q.Kid ? 18 : 24));
+            else if (k > 1) box = new Box3(q.I - 0.16, q.I + 0.16, q.J - 0.14, q.J + 0.14, q.Lift + 0.5, q.Lift + (q.Kid ? 21 : 30));
             Facing face = q.Walking ? (q.Face == Heading.North || q.Face == Heading.West ? Facing.Up : (q.Face == Heading.East ? Facing.Right : Facing.Left))
                 : (q.Face == Heading.South ? Facing.Down : (q.Face == Heading.East ? Facing.Right : Facing.Up));
             RoomPerson who = q;
             Action<Px, int, int> paint = delegate(Px px, int fx, int fy)
             {
-                DrawFigure(px, look, pose, frame, heading, fx, fy - lift, !sit);
+                DrawFigure(px, look, pose, frame, heading, fx, fy - lift, !sit && !lying, k);
                 if (who.Role == 0 && who.Ticket > 0 && !who.Leaving) { px.R(fx + 4, fy - 10, 3, 4, 0xFFFFFF); px.P(fx + 5, fy - 9, 0x303038); }        // the ticket in the hand
                 style.Held(px, who, fx, fy, face);
             };
-            items.Add(Mk(ItemKind.Walker, box, x - 10, y - 26, x + 10, y + 3, delegate(Px p)
+            items.Add(Mk(ItemKind.Walker, box, x - 10 * k - (k - 1) * 10, y - 26 * k, x + 10 * k + (k - 1) * 10, y + 3 * k + (k - 1) * 8, delegate(Px p)
             {
                 if (who.Alpha >= 0.99) { paint(p, x, y); return; }
-                using (Bitmap tb = new Bitmap(40, 48, PixelFormat.Format32bppPArgb))
+                using (Bitmap tb = new Bitmap(40 * k, 48 * k, PixelFormat.Format32bppPArgb))
                 {
-                    using (Graphics tg = Graphics.FromImage(tb)) using (Px tp = new Px(tg)) paint(tp, 20, 44);
+                    using (Graphics tg = Graphics.FromImage(tb)) using (Px tp = new Px(tg)) paint(tp, 20 * k, 44 * k);
                     System.Drawing.Imaging.ImageAttributes ia = new System.Drawing.Imaging.ImageAttributes();
                     System.Drawing.Imaging.ColorMatrix cm = new System.Drawing.Imaging.ColorMatrix(); cm.Matrix33 = (float)Math.Max(0, who.Alpha);
                     ia.SetColorMatrix(cm);
-                    p.G.DrawImage(tb, new Rectangle(x - 20, y - 44, 40, 48), 0, 0, 40, 48, GraphicsUnit.Pixel, ia);
+                    p.G.DrawImage(tb, new Rectangle(x - 20 * k, y - 44 * k, 40 * k, 48 * k), 0, 0, 40 * k, 48 * k, GraphicsUnit.Pixel, ia);
                     ia.Dispose();
                 }
             }));
-            int head = y - lift - (q.Kid ? 12 : 17) - (sit ? 2 : 0);
+            int head = y - lift - (q.Kid ? 12 : 17) * k - (sit ? 2 : 0);
             items.Add(Mk(ItemKind.Glow, box, x - 14, head - 22, x + 14, head, delegate(Px p) { if (who.Showing != Emote.None && !who.Leaving && who.Alpha >= 0.99) EmoteArt.Draw(p, who.Showing, x, head, who.ShowAge, who.ShowLeft); }));
             if (who.Guest != null && !who.Leaving && f.Following != null && f.Following.Equals(who.Guest, StringComparison.OrdinalIgnoreCase))
             {
@@ -441,7 +462,7 @@ namespace ClaudeTogether
             if (who.Guest != null && !who.Leaving)                  // whose worker this is: its name, in the mosque only a small pointer (the name shows under the mouse)
             {
                 bool quiet = life.Room.Kind == InteriorKind.Mosque || life.Room.Kind == InteriorKind.Church;
-                items.Add(Mk(ItemKind.Glow, box, x - 26, y - 31, x + 26, y - 12, delegate(Px p) { if (quiet) Pointer(p, x, y - 19); else NameTag(p, x, y - (sit ? 18 : 16), who.Guest); }));
+                items.Add(Mk(ItemKind.Glow, box, x - 26, y - 31, x + 26, y - 12, delegate(Px p) { if (quiet) Pointer(p, x, y - 19); else NameTag(p, x, y - (sit ? 18 : 16) * k, who.Guest); }));
             }
         }
     }

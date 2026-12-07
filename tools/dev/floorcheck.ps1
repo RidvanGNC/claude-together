@@ -3,6 +3,7 @@
 $root = Split-Path (Split-Path $PSScriptRoot)
 Set-Location $root
 $work = Join-Path $env:TEMP "ct-dev"
+if ($root -match 'worktrees') { $work = Join-Path $env:TEMP ("ct-dev\wt-" + (Split-Path $root -Leaf)) }     # checkouts side by side do not share a folder
 New-Item -ItemType Directory -Force $work | Out-Null
 $csc = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
 $exe = Join-Path $work "floorcheck.exe"

@@ -220,10 +220,10 @@ static class SiteTests
                 {
                     RoomThing p = r.Things[a], q = r.Things[b];
                     if (!p.Solid || !q.Solid || (p.Kind == HomeThing.Partition && q.Kind == HomeThing.Partition)) continue;
-                    if (p.I0 < q.I1 - 1e-6 && q.I0 < p.I1 - 1e-6 && p.J0 < q.J1 - 1e-6 && q.J0 < p.J1 - 1e-6) overlap += " " + key + ":" + p.Kind + "/" + q.Kind;
+                    if (p.I0 < q.I1 - 1e-6 && q.I0 < p.I1 - 1e-6 && p.J0 < q.J1 - 1e-6 && q.J0 < p.J1 - 1e-6 && p.Z0 < q.Z1 - 1e-6 && q.Z0 < p.Z1 - 1e-6) overlap += " " + key + ":" + p.Kind + "/" + q.Kind;
                 }
             int beds = 0, sofas = 0, cookers = 0, baths = 0;
-            foreach (RoomThing t in r.Things) { if (t.Kind == HomeThing.Bed) beds++; if (t.Kind == HomeThing.Sofa) sofas++; if (t.Kind == HomeThing.Stove) cookers++; if (t.Kind == HomeThing.Bath) baths++; }
+            foreach (RoomThing t in r.Things) { if (t.Part != 0) continue; if (t.Kind == HomeThing.Bed || t.Kind == HomeThing.SingleBed) beds++; if (t.Kind == HomeThing.Sofa) sofas++; if (t.Kind == HomeThing.Stove) cookers++; if (t.Kind == HomeThing.Bath) baths++; }
             if (beds != 2 || sofas != 1 || cookers != 1 || baths != 1) door += " furniture " + key + ":" + beds + sofas + cookers + baths;
         }
         Check(door == "", "sites: a villa has its front door in the right wall, two beds, a sofa, a cooker and a bath" + door);

@@ -70,7 +70,7 @@ namespace ClaudeTogether
                 case InteriorKind.Gates: return GatesInterior.Make();
                 case InteriorKind.Mall: return MallInterior.Make(floor);
                 case InteriorKind.Changing: return ChangingInterior.Make(floor);
-                case InteriorKind.Home: return HomeInterior.Flat(0);
+                case InteriorKind.Home: return HomeInterior.Showcase();
                 case InteriorKind.Entrance: return HomeInterior.Entrance(0);
                 case InteriorKind.Garage: return GarageInterior.Make(4);
                 case InteriorKind.Church: return ChurchInterior.Make();
@@ -208,26 +208,9 @@ namespace ClaudeTogether
             add(MarketThing.Water, "water-bottles", "Water bottles", "Su şişeleri", null);
             add(MarketThing.Plant, "plant", "Potted plant", "Saksı bitkisi", null);
 
-            room = InteriorKind.Home;
-            add(HomeThing.Sofa, "sofa", "Sofa", "Kanepe", null);
-            add(HomeThing.Tv, "tv-unit", "Television on its unit", "Televizyon ünitesi", null);
-            add(HomeThing.CoffeeTable, "coffee-table", "Coffee table", "Orta sehpa", null);
-            add(HomeThing.Dining, "dining-table", "Dining table", "Yemek masası", null);
-            add(HomeThing.Chair, "dining-chair", "Dining chair", "Yemek sandalyesi", new[] { HomeThing.ChairBack });
-            add(HomeThing.Bed, "bed", "Bed", "Yatak", null);
-            add(HomeThing.Wardrobe, "wardrobe", "Wardrobe", "Gardırop", null);
-            add(HomeThing.Nightstand, "nightstand", "Bedside table with a lamp", "Komodin", null);
-            add(HomeThing.Stove, "cooker", "Cooker", "Ocak", null);
-            add(HomeThing.Sink, "kitchen-sink", "Kitchen sink", "Mutfak evyesi", null);
-            add(HomeThing.Fridge, "fridge", "Fridge", "Buzdolabı", null);
-            add(HomeThing.Bath, "bathtub", "Bathtub", "Küvet", null);
-            add(HomeThing.Toilet, "toilet", "Toilet", "Klozet", null);
-            add(HomeThing.Basin, "basin", "Washbasin with a mirror", "Lavabo", null);
-            add(HomeThing.Plant, "plant", "Potted plant", "Saksı bitkisi", null);
-            add(HomeThing.Shelf, "bookshelf", "Bookshelf", "Kitaplık", null);
-            add(HomeThing.Desk, "desk", "Desk with a screen", "Çalışma masası", null);
-            add(HomeThing.Armchair, "armchair", "Armchair", "Berjer koltuk", new[] { HomeThing.ArmBack });
-            add(HomeThing.Washer, "washer", "Washing machine", "Çamaşır makinesi", null);
+            room = InteriorKind.Home;                                    // the homes have a catalogue of their own (Homes/Model/HomePieces*.cs); the parts of a piece share its number
+            foreach (HomePiece h in HomePieces.All.Values)
+                if (h.Group != PieceGroup.Entrance) add(h.Kind, h.Id, h.Name, h.NameTr, new[] { h.Kind });
 
             room = InteriorKind.Garage;
             add(GarageThing.Car, "parked-car", "Parked car", "Park halindeki araba", null);
@@ -479,11 +462,11 @@ namespace ClaudeTogether
             add(ZooThing.Bin, "bin", "Litter bin", "Çöp kutusu", null);
 
             room = InteriorKind.Entrance;
-            add(HomeThing.Mailboxes, "mailboxes", "Wall of mailboxes", "Posta kutuları", null);
+            add(HomeThing.Mailboxes, "mailboxes", "Wall of mailboxes", "Posta kutuları", new[] { HomeThing.Mailboxes });
             add(HomeThing.Stairs, "stairs", "Stair", "Merdiven", null);
             add(HomeThing.Lift, "lift", "Lift", "Asansör", null);
-            add(HomeThing.Reception, "porter-desk", "Porter's desk", "Kapıcı masası", null);
-            add(HomeThing.Bench, "waiting-bench", "Bench", "Bekleme bankı", null);
+            add(HomeThing.Reception, "porter-desk", "Porter's desk", "Kapıcı masası", new[] { HomeThing.Reception });
+            add(HomeThing.Bench, "waiting-bench", "Bench", "Bekleme bankı", new[] { HomeThing.Bench });
             add(HomeThing.Plant, "plant", "Potted plant", "Saksı bitkisi", null);
 
             room = InteriorKind.Library;

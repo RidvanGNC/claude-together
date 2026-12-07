@@ -2,6 +2,7 @@
 param([string]$Out = (Join-Path $env:TEMP "ct-dev\out"))
 $ErrorActionPreference = "Stop"
 $root = Split-Path (Split-Path $PSScriptRoot)
+if (-not $PSBoundParameters.ContainsKey('Out') -and $root -match 'worktrees') { $Out = Join-Path $env:TEMP ("ct-dev\wt-" + (Split-Path $root -Leaf) + "\out") }
 Set-Location $root
 $csc = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
 New-Item -ItemType Directory -Force $Out | Out-Null

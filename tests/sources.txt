@@ -18,3 +18,4 @@ src/City/Annex/Model/*.cs
 src/City/People/Model/*.cs
 src/City/Animals/Model/*.cs
 src/Shared/Talk/*.cs
+src/City/Homes/Model/*.cs

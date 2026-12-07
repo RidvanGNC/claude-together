@@ -13,12 +13,15 @@ namespace ClaudeTogether
         static Dictionary<string, Sprite> figures = new Dictionary<string, Sprite>(), older = new Dictionary<string, Sprite>();
 
         /// <summary>The picture of a person; the anchor is the ground between the feet.</summary>
-        public static Sprite FigureSprite(CharacterLook look, PoseKind pose, int frame, int heading)
+        public static Sprite FigureSprite(CharacterLook look, PoseKind pose, int frame, int heading) { return FigureSprite(look, pose, frame, heading, 1); }
+
+        /// <summary>The same, so many times larger (a home is drawn at a larger scale than the street).</summary>
+        public static Sprite FigureSprite(CharacterLook look, PoseKind pose, int frame, int heading, int scale)
         {
             int n = Posing.Frames(pose);
             frame = ((frame % n) + n) % n;
             heading &= 7;
-            string key = look.Key + "/" + (int)pose + "." + frame + "." + heading + "/" + (int)(Pal.Level * 50) + "." + (int)(Pal.Warmth * 50);
+            string key = look.Key + "/" + (int)pose + "." + frame + "." + heading + "x" + scale + "/" + (int)(Pal.Level * 50) + "." + (int)(Pal.Warmth * 50);
             Sprite s;
             if (figures.TryGetValue(key, out s)) return s;
             if (figures.Count >= FigureRoom)
@@ -29,7 +32,7 @@ namespace ClaudeTogether
                 figures = new Dictionary<string, Sprite>();
             }
             if (older.TryGetValue(key, out s)) older.Remove(key);
-            else s = MakeFigure(FigureBuilder.Build(look, pose, frame), heading);
+            else s = MakeFigure(FigureBuilder.Build(look, pose, frame), heading, scale);
             figures[key] = s;
             return s;
         }
@@ -41,7 +44,7 @@ namespace ClaudeTogether
             figures.Clear(); older.Clear();
         }
 
-        static Sprite MakeFigure(Figure f, int heading)
+        static Sprite MakeFigure(Figure f, int heading, int k0)
         {
             RayScene scene = new RayScene();
             scene.Ring = FigureRing;
@@ -49,7 +52,7 @@ namespace ClaudeTogether
             {
                 double i, j, up;
                 Posing.ToWorld(heading, new P3(u, v, z), out i, out j, out up);
-                return new[] { i, j, up };
+                return new[] { i * k0, j * k0, up * k0 };
             };
             Dictionary<long, RMat> paints = new Dictionary<long, RMat>();
             foreach (FigureSolid s in f.Solids)
@@ -58,17 +61,17 @@ namespace ClaudeTogether
                 RMat m;
                 if (!paints.TryGetValue(k, out m)) { m = RMat.Fix(s.Rgb); m.Bias = s.Bias; m.NoOutline = true; m.Soft = true; paints[k] = m; }
                 double[] p = s.Points;
-                if (s.Kind == SolidKind.Ball) scene.Sphere(m, p[0], p[1], p[2], s.R0, s.Under);
+                if (s.Kind == SolidKind.Ball) scene.Sphere(m, p[0], p[1], p[2], s.R0 * k0, s.Under > -1e8 ? s.Under * k0 : s.Under);
                 else if (s.Kind == SolidKind.Hull) scene.Hull(m, p);
                 else
                 {
                     // a limb is a row of balls from one end to the other: round from every side, and thinner towards the far end
                     double len = new P3(p[3] - p[0], p[4] - p[1], p[5] - p[2]).Length;
-                    int steps = Math.Max(2, (int)Math.Ceiling(len / (Math.Min(s.R0, s.R1) * 0.6)));
+                    int steps = Math.Max(2, (int)Math.Ceiling(len / (Math.Min(s.R0, s.R1) * 0.6))) * (k0 > 1 ? 2 : 1);
                     for (int n = 0; n <= steps; n++)
                     {
                         double t = (double)n / steps;
-                        scene.Sphere(m, p[0] + (p[3] - p[0]) * t, p[1] + (p[4] - p[1]) * t, p[2] + (p[5] - p[2]) * t, s.R0 + (s.R1 - s.R0) * t);
+                        scene.Sphere(m, p[0] + (p[3] - p[0]) * t, p[1] + (p[4] - p[1]) * t, p[2] + (p[5] - p[2]) * t, (s.R0 + (s.R1 - s.R0) * t) * k0);
                     }
                 }
             }
@@ -76,7 +79,9 @@ namespace ClaudeTogether
             {
                 double i, j, z;
                 Posing.ToWorld(heading, eye[1], out i, out j, out z);
-                if ((i + j + z) / Math.Sqrt(3) > 0.2) scene.Dot(Pal.Shift(FigureBuilder.EyeRgb), eye[0].U, eye[0].V, eye[0].Z);          // an eye that looks away is not seen
+                if ((i + j + z) / Math.Sqrt(3) <= 0.2) continue;                                                                      // an eye that looks away is not seen
+                scene.Dot(Pal.Shift(FigureBuilder.EyeRgb), eye[0].U, eye[0].V, eye[0].Z);
+                if (k0 > 1) scene.Dot(Pal.Shift(FigureBuilder.EyeRgb), eye[0].U, eye[0].V, eye[0].Z - 1.0 / k0);                     // two pixels tall when drawn large
             }
             return scene.Render(false);
         }
@@ -91,10 +96,19 @@ namespace ClaudeTogether
         }
 
         /// <summary>Draws a person with the ground between its feet at (fx, fy).</summary>
-        public static void DrawFigure(Px p, CharacterLook look, PoseKind pose, int frame, int heading, int fx, int fy, bool shadow)
+        public static void DrawFigure(Px p, CharacterLook look, PoseKind pose, int frame, int heading, int fx, int fy, bool shadow) { DrawFigure(p, look, pose, frame, heading, fx, fy, shadow, 1); }
+
+        public static void DrawFigure(Px p, CharacterLook look, PoseKind pose, int frame, int heading, int fx, int fy, bool shadow, int scale)
         {
-            if (shadow) FigureShadow(p, look.Body, fx, fy);
-            Sprite s = FigureSprite(look, pose, frame, heading);
+            if (shadow && scale == 1) FigureShadow(p, look.Body, fx, fy);
+            else if (shadow)
+            {
+                int w = (look.Body == BodyKind.Child ? 3 : 4) * scale;
+                p.RA(fx - w + 3, fy - 3, w * 2 - 5, 2, 0x000000, 40);
+                p.RA(fx - w, fy - 1, w * 2 + 1, 3, 0x000000, 50);
+                p.RA(fx - w + 3, fy + 2, w * 2 - 5, 2, 0x000000, 40);
+            }
+            Sprite s = FigureSprite(look, pose, frame, heading, scale);
             p.G.DrawImageUnscaled(s.Bmp, fx - s.Ax, fy - s.Ay);
         }
     }

@@ -57,6 +57,8 @@ namespace ClaudeTogether
         readonly List<RShape> shapes = new List<RShape>();
         public Func<double, double, double, double[]> Xf;       // the model's own numbers (u, v, z) to the world (i, j, z)
         public int Ring;                                        // a soft line round the outside of the picture (ARGB, premultiplied); 0 for none
+        public bool Creases;                                    // a darker line inside the picture where something stands clearly in front of what is behind it
+        public bool LaterWins;                                  // where two solids show the same surface the one added later is seen (a panel flush with a face)
         readonly List<double[]> dots = new List<double[]>();    // single pixels of detail: i, j, z, colour
 
         /// <summary>One pixel of detail at a place (an eye): painted where nothing stands clearly in front of it.</summary>
@@ -301,7 +303,7 @@ namespace ClaudeTogether
             for (int k = 0; k < own.Length; k++) own[k] = -1;
             for (int k = 0; k < who.Length; k++) who[k] = -1;
             double sumDir = 3.0;
-            double[] depth = dots.Count > 0 ? new double[w * h] : null;
+            double[] depth = dots.Count > 0 || Creases ? new double[w * h] : null;
             for (int py = 0; py < h; py++)
                 for (int px = 0; px < w; px++)
                 {
@@ -321,7 +323,7 @@ namespace ClaudeTogether
                             double disc = bq * bq - sumDir * cq;
                             if (disc < 0) continue;
                             t = (-bq - Math.Sqrt(disc)) / sumDir;
-                            if (t < 0 || t >= best) continue;
+                            if (t < 0 || t >= best + (LaterWins ? 1e-6 : 0)) continue;
                             double hz = oz - t;
                             if (hz < s.ClipZ) continue;
                             nx = (oi - t - s.Cx) / s.R; ny = (oj - t - s.Cy) / s.R; nz = (hz - s.Cz) / s.R;
@@ -338,7 +340,7 @@ namespace ClaudeTogether
                                 else if (q > 0) { miss = true; break; }
                                 if (tIn > tOut) { miss = true; break; }
                             }
-                            if (miss || tIn > tOut || tIn >= best) continue;
+                            if (miss || tIn > tOut || tIn >= best + (LaterWins ? 1e-6 : 0)) continue;
                             t = tIn;
                         }
                         best = t; bnx = nx; bny = ny; bnz = nz; bs = si;
@@ -375,6 +377,24 @@ namespace ClaudeTogether
                         if (edge) edged[at] = unchecked((int)0xFF000000) | EdgeOf(m);
                     }
                 pix = edged;
+            }
+            if (Creases)
+            {
+                int[] lined = (int[])pix.Clone();
+                for (int py = 1; py < h - 1; py++)
+                    for (int px = 1; px < w - 1; px++)
+                    {
+                        int at = py * w + px;
+                        if (who[at] < 0 || shapes[who[at]].M.NoOutline || shapes[who[at]].M.Emit) continue;
+                        bool behind = false;
+                        foreach (int n in new[] { at - 1, at + 1, at - w, at + w })
+                            if (who[n] >= 0 && who[n] != who[at] && depth[n] < depth[at] - 1.2) behind = true;
+                        if (!behind) continue;
+                        int c = pix[at], e = EdgeOf(shapes[who[at]].M);
+                        int cr = ((c >> 16) & 255) + ((e >> 16) & 255), cg = ((c >> 8) & 255) + ((e >> 8) & 255), cb = (c & 255) + (e & 255);
+                        lined[at] = unchecked((int)0xFF000000) | ((cr / 2) << 16) | ((cg / 2) << 8) | (cb / 2);
+                    }
+                pix = lined;
             }
             foreach (double[] d in dots)
             {

@@ -16,6 +16,7 @@ namespace ClaudeTogether
         {
             // the same room the catalogue reads the sizes from (AssetInteriors.Plan); the garage with the most bays has everything in it
             InteriorLife life = RoomLives.Make(p.Room, p.Room == InteriorKind.Garage ? 4 : floor, 1);
+            if (p.Room == InteriorKind.Home) { life.Room.Things.Clear(); life.Room.Things.AddRange(AssetInteriors.Plan(p.Room, 0).Things); }      // every piece once
             GymLife hall = life as GymLife;
             if (hall != null && p.Room == InteriorKind.Gym && p.Kind == GymThing.NetPost)              // the net is only there while volleyball is played
                 for (int k = 0; k < 6000 && !hall.NetUp; k++) hall.Step(0.1, 10);

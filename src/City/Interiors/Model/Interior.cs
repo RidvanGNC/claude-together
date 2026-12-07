@@ -17,6 +17,10 @@ namespace ClaudeTogether
         public double I0, J0, I1, J1, Z0, Z1;
         /// <summary>Nobody can walk through it.</summary>
         public bool Solid = true;
+        // a part of a piece of home furniture (see HomePieces): which way its front looks, which part, which shape, and the corner of the whole piece
+        public Heading Front = Heading.South;
+        public int Part, Style;
+        public double PI, PJ;
 
         public double CI { get { return (I0 + I1) / 2; } }
         public double CJ { get { return (J0 + J1) / 2; } }
@@ -50,6 +54,10 @@ namespace ClaudeTogether
         public double I, J, FromI, FromJ;
         public Heading Face;
         public bool Sit;
+        public bool Lie;                            // lying down here (a bed)
+        public double SeatZ;                        // the top of the seat or the mattress (pixels); 0 where the room's style knows it
+        public RoomThing Owner;                     // the piece of furniture the place belongs to
+        public int Side;                            // which of the places of that piece
     }
 
     /// <summary>
@@ -64,6 +72,7 @@ namespace ClaudeTogether
         public int Variant;                                   // which building of this kind: the colours and the goods differ
         public object Data;                                   // what a kind of room keeps for its painter (the rooms of a flat, say)
         public int W, D;
+        public double Behind;                       // how far a recess reaches behind the far wall at j = 0 (tiles): a stairwell
         public double DoorFrom, DoorTo;                       // the gap in the front wall (along i at j = D)
         public readonly List<RoomThing> Things = new List<RoomThing>();
         public readonly List<WallThing> Walls = new List<WallThing>();
@@ -85,6 +94,9 @@ namespace ClaudeTogether
             Things.Add(t); blocked = null;
             return t;
         }
+
+        /// <summary>Call after taking things out of <see cref="Things"/> by hand, so the walking grid is made again.</summary>
+        public void Changed() { blocked = null; }
 
         public WallThing Wall(int kind, bool north, double a, double b, double z0, double z1) { WallThing w = new WallThing(); w.Kind = kind; w.North = north; w.A = a; w.B = b; w.Z0 = z0; w.Z1 = z1; Walls.Add(w); return w; }
 

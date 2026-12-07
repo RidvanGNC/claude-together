@@ -62,7 +62,7 @@ static class HomeTests
                     {
                         RoomThing p = r.Things[a], q = r.Things[b];
                         if (!p.Solid || !q.Solid || (p.Kind == HomeThing.Partition && q.Kind == HomeThing.Partition)) continue;
-                        if (p.I0 < q.I1 - 1e-6 && q.I0 < p.I1 - 1e-6 && p.J0 < q.J1 - 1e-6 && q.J0 < p.J1 - 1e-6) overlap += " " + key + ":" + p.Kind + "/" + q.Kind;
+                        if (p.I0 < q.I1 - 1e-6 && q.I0 < p.I1 - 1e-6 && p.J0 < q.J1 - 1e-6 && q.J0 < p.J1 - 1e-6 && p.Z0 < q.Z1 - 1e-6 && q.Z0 < p.Z1 - 1e-6) overlap += " " + key + ":" + p.Kind + "/" + q.Kind;
                     }
                 // the windows of the plan that look at the two far walls are the windows of the flat
                 BuildingPlan plan = d.Plan;
@@ -91,7 +91,7 @@ static class HomeTests
         for (int unit = 0; unit < 2; unit++)
         {
             Interior r = HomeInterior.Flat(Apartments.Key(0, unit));
-            foreach (RoomThing t in r.Things) { if (t.Kind == HomeThing.Bed) beds++; if (t.Kind == HomeThing.Sofa) sofas++; if (t.Kind == HomeThing.Stove) cookers++; }
+            foreach (RoomThing t in r.Things) { if (t.Part != 0) continue; if (t.Kind == HomeThing.Bed || t.Kind == HomeThing.SingleBed) beds++; if (t.Kind == HomeThing.Sofa) sofas++; if (t.Kind == HomeThing.Stove) cookers++; }      // a piece is as many things as it has parts
         }
         Check(beds == 2 && sofas == 2 && cookers == 2, "homes: a flat has a bed, a sofa and a cooker");
     }
