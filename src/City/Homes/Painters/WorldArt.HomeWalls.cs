@@ -116,12 +116,24 @@ namespace ClaudeTogether
             return cy < 0 || cy >= art.Length || cx < 0 || cx >= art[0].Length ? '.' : art[cy][cx];
         }
 
-        // where the main vein of a slab of marble runs at height y: straight pieces between points that wander up and to the right
-        static double VeinAt(int seed, int y)
+        // The veins of marble, in screen terms (x the column, y the height on the screen): vein k wanders aslant, `apart` columns from the next.
+        static int VeinColumn(int k, int y, int apart, double slope, int salt)
         {
-            int k = y / 6;
-            double a = 3 + seed % 9 + k * 4 + WallHash(seed % 1009, k) % 5 - 2, b = 3 + seed % 9 + (k + 1) * 4 + WallHash(seed % 1009, k + 1) % 5 - 2;
-            return a + (b - a) * (y % 6) / 6.0;
+            int p = y / 6, a = WallHash(k + salt, p) % 7 - 3, b = WallHash(k + salt, p + 1) % 7 - 3;
+            return (int)Math.Floor(k * apart + y * slope + a + (b - a) * (y % 6) / 6.0);
+        }
+
+        // 0 where no vein runs (or it has broken off), else 1 to 3, how strong it is there. A vein covers the columns from where it is in this
+        // row to just before where it is in the next one, so the line holds.
+        static int VeinHit(int x, int y, int apart, double slope, int salt)
+        {
+            int near = (int)Math.Floor((x - y * slope) / apart);
+            for (int k = near - 1; k <= near + 1; k++)
+            {
+                int here = VeinColumn(k, y, apart, slope, salt), next = VeinColumn(k, y + 1, apart, slope, salt);
+                if (next > here ? x >= here && x < next : (next < here ? x <= here && x > next : x == here)) return WallHash(k + salt, y / 9 + 77) % 4;
+            }
+            return 0;
         }
 
         static int Pattern(WallLook look, int c, int z, int top, int s, int b, int m, int t)
@@ -224,23 +236,21 @@ namespace ClaudeTogether
                     }
                 case WallLook.Weave:
                     {
-                        // basket weave: squares of strands lying across and standing up, in turn
+                        // basket weave: squares of strands lying across and standing up, in turn; quiet, so that a room does not buzz
                         bool across = (c / 8 + z / 8) % 2 == 0;
                         int along = across ? c % 8 : z % 8, over = (across ? z : c) % 4;
-                        if (over == 0) return m;                                       // the gap between two strands
-                        int face = over == 2 ? t : b;
-                        if (along == 0 || along == 7) return Outdoor.Mix(face, m, 0.65);        // it dips under at both ends
-                        return across ? face : Pal.Shade(face, 0.05);
+                        int gap = Outdoor.Mix(b, m, 0.5);
+                        if (over == 0) return gap;                                      // the gap between two strands
+                        int face = over == 2 ? Outdoor.Mix(b, t, 0.42) : b;
+                        return along == 0 || along == 7 ? Outdoor.Mix(face, gap, 0.6) : face;      // it dips under at both ends
                     }
                 case WallLook.Brick:
                     {
                         int row = z / 5, off = (row % 2) * 6, k = (c + off) / 12, x = (c + off) % 12, y = z % 5;
-                        if (y == 0 || x == 0) return m;
+                        if (y == 0 || x == 0) return Outdoor.Mix(b, m, 0.7);
                         int h = WallHash(k, row) % 7;
-                        int face = h == 0 ? t : (h == 1 ? Pal.Shade(b, 0.12) : (h == 2 ? Pal.Light(b, 0.08) : b));
-                        if (y == 4) return Pal.Light(face, 0.14);
-                        if (WallHash(c, z) % 17 == 0) return Pal.Shade(face, 0.12);
-                        return face;
+                        int face = h == 0 ? Outdoor.Mix(b, t, 0.4) : (h == 1 ? Pal.Shade(b, 0.06) : (h == 2 ? Pal.Light(b, 0.04) : b));
+                        return y == 4 ? Pal.Light(face, 0.07) : face;
                     }
                 case WallLook.Wainscot:
                     {
@@ -262,28 +272,26 @@ namespace ClaudeTogether
                 case WallLook.Slats:
                     {
                         int k = c / 6, x = c % 6;
-                        if (x >= 4) return x == 4 ? Pal.Shade(t, 0.25) : t;
-                        int face = WallHash(k, 3) % 3 == 0 ? m : b;
-                        if (x == 0) return Pal.Light(face, 0.18);
-                        if (WallHash(k, z / 3) % 6 == 0 && x == 2) return Pal.Shade(face, 0.18);
-                        return x == 3 ? Pal.Shade(face, 0.14) : face;
+                        if (x == 5) return Outdoor.Mix(b, t, 0.6);                      // the shadow gap
+                        int face = WallHash(k, 3) % 3 == 0 ? Outdoor.Mix(b, m, 0.6) : b;
+                        if (x == 0) return Pal.Light(face, 0.09);
+                        if (x == 4) return Pal.Shade(face, 0.09);
+                        return WallHash(k, z / 3) % 7 == 0 && x == 2 ? Pal.Shade(face, 0.08) : face;
                     }
                 case WallLook.Stone:
                     {
                         int row = z / 8, off = WallHash(row, 5) % 17, k = (c + off) / 17, x = (c + off) % 17, y = z % 8;
                         int cut = 5 + WallHash(k, row) % 9;                              // each length of two stones of a different size
-                        if (y == 0 || x == 0 || x == cut) return m;
+                        if (y == 0 || x == 0 || x == cut) return Outdoor.Mix(b, m, 0.4);
                         int h = WallHash(k * 2 + (x > cut ? 1 : 0), row) % 4;
-                        int face = h == 0 ? t : (h == 1 ? Pal.Shade(b, 0.08) : b);
-                        if (y == 7 || x == 1 || x == cut + 1) return Pal.Light(face, 0.16);
-                        if (y == 1) return Pal.Shade(face, 0.1);
-                        return WallHash(c, z) % 13 == 0 ? Pal.Shade(face, 0.07) : face;
+                        int face = h == 0 ? Outdoor.Mix(b, t, 0.5) : (h == 1 ? Pal.Shade(b, 0.04) : b);
+                        return y == 7 || x == 1 || x == cut + 1 ? Pal.Light(face, 0.07) : face;
                     }
                 case WallLook.Subway:
                     {
                         int row = z / 5, off = (row % 2) * 6, k = (c + off) / 12, x = (c + off) % 12, y = z % 5;
                         if (y == 0 || x == 0) return m;
-                        int face = WallHash(k, row) % 6 == 0 ? t : b;
+                        int face = WallHash(k, row) % 7 == 0 ? Outdoor.Mix(b, t, 0.45) : b;
                         if ((y == 4 && x < 5) || (y == 3 && x == 1)) return Pal.Light(face, 0.35);
                         if (y == 1) return Pal.Shade(face, 0.07);
                         return face;
@@ -297,41 +305,38 @@ namespace ClaudeTogether
                             int dx = Math.Abs(c % 8 - 4), dy = Math.Abs(z - 27);
                             return dx / 2 + dy <= 2 ? t : b;
                         }
-                        if (x == 0 || y == 0) return m;
+                        if (x == 0 || y == 0) return Outdoor.Mix(b, m, 0.7);
                         if ((y == 7 && x > 0 && x < 4) || (x == 1 && y > 4)) return Pal.Light(b, 0.4);
                         return WallHash(c / 9, z / 8) % 5 == 0 ? Pal.Shade(b, 0.05) : b;
                     }
                 case WallLook.Mosaic:
                     {
                         int x = c % 5, y = z % 4;
-                        if (x == 0 || y == 0) return Pal.Light(b, 0.55);
-                        int h = WallHash(c / 5, z / 4) % 8;
-                        return h == 0 ? t : (h < 3 ? m : b);
+                        if (x == 0 || y == 0) return Pal.Light(b, 0.28);
+                        int h = WallHash(c / 5, z / 4) % 9;
+                        return h == 0 ? Outdoor.Mix(b, t, 0.5) : (h < 3 ? Outdoor.Mix(b, m, 0.45) : b);
                     }
                 case WallLook.Cini:
                     {
+                        // glazed tiles: joints that run with the wall, in each tile an upright rosette (see Upright), small squares at the corners
                         int x = c % 12, y = z % 11;
-                        if (x == 0 || y == 0) return Pal.Shade(b, 0.18);
-                        int dx = Math.Abs(x - 6), dy = Math.Abs(y - 5), d = (dx + 1) / 2 + dy;
-                        if (d <= 1) return t;
-                        if (d == 3) return m;
-                        if ((x <= 2 || x >= 10) && (y <= 1 || y >= 9)) return m;
-                        return b;
+                        if (x == 0 || y == 0) return Pal.Shade(b, 0.09);
+                        if (top < 20) return (x == 5 || x == 6) && (y == 4 || y == 5) ? Outdoor.Mix(b, t, 0.75) : b;      // low: a small square
+                        int ux = x - 6, uy = y - 5 - s * (c / 2 - (c - ux) / 2);
+                        int d = Math.Abs(ux) + Math.Abs(uy);
+                        if (d <= 1) return Outdoor.Mix(b, t, 0.75);
+                        if (d == 3) return Outdoor.Mix(b, m, 0.6);
+                        return (x <= 1 || x == 11) && (y == 1 || y == 10) ? Outdoor.Mix(b, m, 0.4) : b;
                     }
                 case WallLook.Marble:
                     {
-                        int k = c / 32, row = z / 23, x = c % 32, y = z % 23, seed = WallHash(k, row);
-                        if (x == 0 || y == 0) return Pal.Shade(b, 0.2);
-                        // a strong vein across the slab with its soft edge, a branch leaving it, a warm vein beside it and clouds
-                        double d = x - VeinAt(seed, y);
-                        if (d >= -1 && d < 1) return m;
-                        if (d >= -3 && d < 2) return Outdoor.Mix(b, m, 0.35);
-                        int from = 5 + seed % 6;                                       // the branch forks off flatter and thins out
-                        double fork = x - (VeinAt(seed, from) + (y - from) * 1.7);
-                        if (y > from && y < from + 9 && fork >= -1 && fork < (y < from + 4 ? 1 : 0)) return Outdoor.Mix(b, m, y < from + 6 ? 0.8 : 0.5);
-                        if (y < 16 && Math.Abs(d - 11) < 0.9) return Outdoor.Mix(b, t, 0.8);
-                        if (WallHash((c + z) / 5, (z * 2 - c + 400) / 7) % 7 == 0) return Outdoor.Mix(b, m, 0.1);
-                        return y == 22 || x == 1 ? Pal.Light(b, 0.25) : b;
+                        if (c % 32 == 0 || z % 23 == 0) return Pal.Shade(b, 0.08);        // the joints of the slabs
+                        int tone = WallHash((c + z) / 6, (z * 2 - c + 400) / 8) % 6 == 0 ? Outdoor.Mix(b, m, 0.05) : b;       // faint clouds
+                        // thin pale veins that grow stronger and weaker and break off, and between them a few fainter warm ones
+                        int up = z - s * (c / 2) + 4000;
+                        int vein = VeinHit(c, up, 31, 0.8, 5011);
+                        if (vein > 0) return Outdoor.Mix(tone, m, vein == 1 ? 0.18 : (vein == 2 ? 0.28 : 0.42));
+                        return VeinHit(c + 14, up, 53, 1.5, 7207) > 1 ? Outdoor.Mix(tone, t, 0.34) : tone;
                     }
                 default: return b;
             }
@@ -378,7 +383,7 @@ namespace ClaudeTogether
                 case 9: return Finish(WallLook.Floral, cream, Outdoor.Mix(C(Ramp.Red, 3), cream, 0.35), Outdoor.Mix(C(Ramp.Leaf, 3), cream, 0.3), trim);
                 case 10: return Finish(WallLook.Floral, Outdoor.Mix(white, sky, 0.3), Outdoor.Mix(C(Ramp.Blue, 3), white, 0.25), Outdoor.Mix(C(Ramp.Sea, 3), white, 0.25), trim);
                 case 11: return Finish(WallLook.Scallop, sage, Outdoor.Mix(sage, white, 0.6), Outdoor.Mix(sage, C(Ramp.Leaf, 2), 0.55), walnut);
-                case 12: return Finish(WallLook.Diamonds, butter, Outdoor.Mix(butter, C(Ramp.Yellow, 1), 0.38), Outdoor.Mix(butter, C(Ramp.Orange, 2), 0.4), walnut);
+                case 12: return Finish(WallLook.Diamonds, butter, Outdoor.Mix(butter, C(Ramp.Yellow, 1), 0.24), Outdoor.Mix(butter, C(Ramp.Orange, 2), 0.28), walnut);
                 case 13: return Finish(WallLook.Balloons, Outdoor.Mix(C(Ramp.Glass, 3), white, 0.65), Outdoor.Mix(C(Ramp.Red, 3), white, 0.35), Outdoor.Mix(C(Ramp.Yellow, 2), white, 0.2), trim);
                 case 14: return Finish(WallLook.Dots, mint, Outdoor.Mix(mint, C(Ramp.Sea, 2), 0.45), mint, trim);
                 case 15: return Finish(WallLook.Weave, Outdoor.Mix(sand, C(Ramp.Sand, 2), 0.5), Outdoor.Mix(C(Ramp.Sand, 2), C(Ramp.Sand, 1), 0.3), Outdoor.Mix(sand, white, 0.3), walnut);
@@ -386,17 +391,17 @@ namespace ClaudeTogether
                 case 17: return Finish(WallLook.Brick, Outdoor.Mix(C(Ramp.White, 2), white, 0.6), C(Ramp.White, 1), Outdoor.Mix(C(Ramp.Cream, 2), white, 0.3), C(Ramp.Stone, 1));
                 case 18: return Footed(WallLook.Wainscot, C(Ramp.Wood, 2), Outdoor.Mix(oak, C(Ramp.Wood, 2), 0.5), 0, 19, oak, sage, WallLook.Paint, sage, dark);
                 case 19: return Footed(WallLook.Wainscot, C(Ramp.White, 2), white, 0, 19, white, navy, WallLook.Pinstripe, Outdoor.Mix(navy, C(Ramp.Blue, 2), 0.4), C(Ramp.White, 1));
-                case 20: return Footed(WallLook.Beadboard, white, C(Ramp.White, 1), trim, 22, white, butter, WallLook.Dots, Outdoor.Mix(butter, white, 0.55), C(Ramp.White, 1));
+                case 20: return Footed(WallLook.Beadboard, white, Outdoor.Mix(white, C(Ramp.White, 1), 0.45), trim, 22, white, butter, WallLook.Dots, Outdoor.Mix(butter, white, 0.55), C(Ramp.White, 1));
                 case 21: return Finish(WallLook.Slats, C(Ramp.Wood, 2), Outdoor.Mix(C(Ramp.Wood, 2), oak, 0.5), C(Ramp.Wood, 0), dark);
                 case 22: return Finish(WallLook.Stone, Outdoor.Mix(C(Ramp.Stone, 3), C(Ramp.Concrete, 2), 0.5), C(Ramp.Stone, 1), Outdoor.Mix(C(Ramp.Cream, 2), C(Ramp.Stone, 3), 0.4), C(Ramp.Stone, 1));
                 case 23: return Footed(WallLook.Subway, white, grout, Outdoor.Mix(white, sky, 0.3), 27, C(Ramp.White, 2), sand, WallLook.Paint, sand, C(Ramp.Stone, 2));
-                case 24: return Footed(WallLook.Cini, white, Outdoor.Mix(C(Ramp.Blue, 2), white, 0.15), C(Ramp.Sea, 2), 23, C(Ramp.Blue, 1), cream, WallLook.Paint, cream, C(Ramp.Blue, 1));
+                case 24: return Footed(WallLook.Cini, white, Outdoor.Mix(C(Ramp.Blue, 2), white, 0.15), C(Ramp.Sea, 2), 23, Outdoor.Mix(C(Ramp.Blue, 2), white, 0.35), cream, WallLook.Paint, cream, Outdoor.Mix(C(Ramp.Blue, 2), white, 0.3));
                 case 25: return Finish(WallLook.SquareTile, Outdoor.Mix(white, C(Ramp.White, 2), 0.35), grout, Outdoor.Mix(C(Ramp.Blue, 3), white, 0.35), C(Ramp.Stone, 2));
-                case 26: return Footed(WallLook.SquareTile, mint, Outdoor.Mix(mint, white, 0.55), C(Ramp.Sea, 2), 23, C(Ramp.Sea, 2), white, WallLook.Paint, white, C(Ramp.Sea, 1));
-                case 27: return Finish(WallLook.Mosaic, Outdoor.Mix(C(Ramp.Glass, 3), white, 0.25), Outdoor.Mix(C(Ramp.Sea, 3), white, 0.2), Outdoor.Mix(C(Ramp.Water, 2), white, 0.15), C(Ramp.Water, 1));
+                case 26: return Footed(WallLook.SquareTile, mint, Outdoor.Mix(mint, white, 0.55), C(Ramp.Sea, 2), 23, Outdoor.Mix(C(Ramp.Sea, 2), white, 0.35), white, WallLook.Paint, white, Outdoor.Mix(C(Ramp.Sea, 2), white, 0.3));
+                case 27: return Finish(WallLook.Mosaic, Outdoor.Mix(C(Ramp.Glass, 3), white, 0.25), Outdoor.Mix(C(Ramp.Sea, 3), white, 0.2), Outdoor.Mix(C(Ramp.Water, 2), white, 0.15), Outdoor.Mix(C(Ramp.Water, 2), white, 0.3));
                 case 28: return Finish(WallLook.Marble, Outdoor.Mix(white, C(Ramp.Cream, 3), 0.25), C(Ramp.Stone, 1), C(Ramp.Sand, 1), C(Ramp.Stone, 1));
-                case 29: { int green = Outdoor.Mix(C(Ramp.Green, 3), white, 0.5); return Finish(WallLook.Subway, green, Outdoor.Mix(white, green, 0.25), Outdoor.Mix(green, C(Ramp.Green, 2), 0.35), C(Ramp.Green, 1)); }
-                default: return Footed(WallLook.SquareTile, Outdoor.Mix(C(Ramp.Terra, 3), cream, 0.3), cream, C(Ramp.Terra, 1), 23, C(Ramp.Terra, 2), cream, WallLook.Paint, cream, C(Ramp.Terra, 0));
+                case 29: { int green = Outdoor.Mix(C(Ramp.Green, 3), white, 0.5); return Finish(WallLook.Subway, green, Outdoor.Mix(white, green, 0.25), Outdoor.Mix(green, C(Ramp.Green, 2), 0.35), Outdoor.Mix(C(Ramp.Green, 2), white, 0.3)); }
+                default: return Footed(WallLook.SquareTile, Outdoor.Mix(C(Ramp.Terra, 3), cream, 0.3), cream, C(Ramp.Terra, 1), 23, Outdoor.Mix(C(Ramp.Terra, 2), cream, 0.25), cream, WallLook.Paint, cream, Outdoor.Mix(C(Ramp.Terra, 2), cream, 0.2));
             }
         }
 
