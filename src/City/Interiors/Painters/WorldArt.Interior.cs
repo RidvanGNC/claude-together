@@ -123,7 +123,12 @@ namespace ClaudeTogether
             double top = r.Kind == InteriorKind.Home ? 36 : 30;       // the front door of a flat stands higher than the glass doors
             Point[] outline = { on(a, in_, 0), on(b, in_, 0), on(b, out_, 0), on(b, out_, top), on(a, out_, top), on(a, out_, 0) };
             for (int k = 0; k < outline.Length; k++) outline[k] = new Point(clip.X + outline[k].X * z, clip.Y + outline[k].Y * z);
-            using (System.Drawing.Drawing2D.GraphicsPath path = new System.Drawing.Drawing2D.GraphicsPath()) { path.AddPolygon(outline); return path.IsVisible(at); }
+            using (System.Drawing.Drawing2D.GraphicsPath path = new System.Drawing.Drawing2D.GraphicsPath()) { path.AddPolygon(outline); if (path.IsVisible(at)) return true; }
+            if (r.Kind != InteriorKind.Home || !r.SideDoor) return false;
+            // the doorstep with the mat, outside the front door of a flat
+            Point[] step = { on(a - 2 / 24.0, r.W, 0), on(b, r.W, 0), on(b, r.W + DoorStepDeep, 0), on(a - 2 / 24.0, r.W + DoorStepDeep, 0) };
+            for (int k = 0; k < step.Length; k++) step[k] = new Point(clip.X + step[k].X * z, clip.Y + step[k].Y * z);
+            using (System.Drawing.Drawing2D.GraphicsPath path = new System.Drawing.Drawing2D.GraphicsPath()) { path.AddPolygon(step); return path.IsVisible(at); }
         }
 
         /// <summary>The picture of a room in a moment: the hour sets the light and what one sees through the windows.</summary>

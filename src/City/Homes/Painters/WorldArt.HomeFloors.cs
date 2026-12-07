@@ -651,7 +651,7 @@ namespace ClaudeTogether
             // a border runs round a room of its own only: a room open to another one is laid without
             if (OpenOnASide(lay, h, parts)) { wide = 0; deep = 0; }
             Dictionary<int, int> one = new Dictionary<int, int>(), two = new Dictionary<int, int>();
-            FloorRaster(g, h.I0, h.J0, h.I1, h.J1, delegate(int u, int v)
+            Func<int, int, int> laid = delegate(int u, int v)
             {
                 int col = PatternAt(ink, look, u - ou, v - ov, wide, deep);
                 int shade = FloorShade(r, parts, u, v);
@@ -660,7 +660,19 @@ namespace ClaudeTogether
                 int dim;
                 if (!kept.TryGetValue(col, out dim)) { dim = Pal.Shade(col, shade == 2 ? 0.2 : 0.09); kept[col] = dim; }
                 return dim;
-            });
+            };
+            FloorRaster(g, h.I0, h.J0, h.I1, h.J1, laid);
+            if (h.J0 < 0.01) UnderRightWall(g, h.I0, h.I1, laid);
+        }
+
+        // the columns of the right-hand far wall end one pixel above the first row of the floor: that row is floor too, or the dark behind the room shows through
+        static void UnderRightWall(Iso g, double i0, double i1, Func<int, int, int> laid)
+        {
+            for (int c = (int)Math.Round(i0 * Iso.HW); c < (int)Math.Round(i1 * Iso.HW); c++)
+            {
+                int t = c / 2 + 1;                                         // the first row of the floor in this column, counted from the far corner
+                g.P.P(g.Ox + c, g.Oy + c / 2, laid(c + 2 * t, 2 * t - c - 1));
+            }
         }
 
         // ---------- where rooms meet ----------
@@ -745,25 +757,49 @@ namespace ClaudeTogether
                 }
         }
 
-        // ---------- the mat ----------
+        // ---------- the doorstep ----------
 
-        // The doormat lies on a stone step outside the front door: inside, the closed door and the near wall would hide it. It keeps between the posts of the
-        // door frame (3 pixels at the hinges, 5 at the lock) so that it is seen whole, right before the door.
-        static void DoorMat(Iso g, Interior r, HomeLayout lay)
+        // The mat lies on a stone step outside the front door: inside, the closed door and the near wall would hide it.
+        // how far the doorstep of a flat reaches out from the end of the floor, in tiles (RoomDoorAt takes a click on it too)
+        const double DoorStepDeep = 1.0;
+
+        // the way in from the stair: the sill through the thickness of the near wall and the doorstep outside it, one slab in the stone of the outer wall,
+        // level with the floor of the flat, with sides lit like the wall above them, and the mat on it between the posts of the frame
+        static void DoorStep(Iso g, Interior r, HomeLayout lay)
         {
-            double a = r.DoorFrom, b = r.DoorTo, out0 = r.W + 6.0 / Iso.HW, out1 = Math.Min(r.W + 23.0 / Iso.HW, r.W + Math.Max(0.6, r.D + 0.4 - b));
-            g.Box(out0, a, -3, out1 - out0, b - a, 3, C(Ramp.Stone, 1), C(Ramp.Stone, 0), Blend(Ramp.Stone, 2, Ramp.Concrete, 1, 0.5));
+            // in the units of the low walls (24 to a tile): posts of 3 and 5 stand in the opening g0..g1, so the middle of what is between them is one short of the middle
+            int g0 = (int)Math.Round(r.DoorFrom * 24), g1 = (int)Math.Round(r.DoorTo * 24);
+            int u0 = r.W * 24, v0 = g0 - 2, v1 = g1;
+            int u1 = u0 + (int)(DoorStepDeep * 24);
+            const int high = 4;
+            u1 = Math.Min(u1, Math.Min((r.W + r.D) * 24 + 2 * (8 - high) - v1, u0 + 8 + v0));          // not past the picture of the shell
+            Ramp[] outsides = { Ramp.Stone, Ramp.Sand, Ramp.Concrete, Ramp.Slate };                   // as the outer face of the near walls
+            Ramp outside = outsides[Math.Abs(lay.Design) % outsides.Length];
+            int top = Blend(outside, 2, outside, 3, 0.35), nose = C(outside, 3), joint = C(outside, 1), sill = Blend(outside, 3, Ramp.White, 2, 0.35);
+            double i0 = u0 / 24.0, j0 = v0 / 24.0, w = (u1 - u0) / 24.0, d = (v1 - v0) / 24.0;
+            g.FaceL(i0, j0 + d, -high, w, high, C(outside, 2));
+            g.FaceR(i0 + w, j0 + d, -high, d, high, C(outside, 1));
+            g.FaceL(i0, j0 + d, -high, w, 1, C(outside, 0));                                           // the dark line along its foot
+            g.FaceR(i0 + w, j0 + d, -high, d, 1, C(outside, 0));
+            FloorRaster(g, i0, j0, i0 + w, j0 + d, delegate(int u, int v)
+            {
+                int out_ = u - u0 * 2;                                                                // from the end of the floor, 48 to a tile
+                if (out_ < 2) return joint;
+                if (out_ < 10) return sill;                                                           // the sill under the leaf
+                if (out_ < 12) return joint;
+                if (u >= u1 * 2 - 2 || v >= v1 * 2 - 2) return nose;                                  // the rounded edge of the slab
+                return top;
+            });
             int[] mats =
             {
                 Blend(Ramp.Wood, 2, Ramp.Sand, 0, 0.55), Blend(Ramp.Slate, 2, Ramp.Stone, 1, 0.5), Blend(Ramp.Pine, 1, Ramp.Stone, 1, 0.3), Blend(Ramp.Terra, 1, Ramp.Wood, 2, 0.35)
             };
             int body = mats[(Math.Abs(lay.Theme) + Math.Abs(lay.Unit)) % mats.Length];
             int rim = Pal.Shade(body, 0.45), bristle = Pal.Light(body, 0.16), word = Outdoor.Mix(body, C(Ramp.Cream, 3), 0.65);
-            int u0 = (int)Math.Round((out0 + 2.0 / Iso.HW) * 48), u1 = (int)Math.Round((out1 - 3.0 / Iso.HW) * 48);
-            int v0 = (int)Math.Round((a + 4.0 / Iso.HW) * 48), v1 = (int)Math.Round((b - 6.0 / Iso.HW) * 48);
-            FloorRaster(g, u0 / 48.0, v0 / 48.0, u1 / 48.0, v1 / 48.0, delegate(int u, int v)
+            int mu0 = (u0 + 7) * 2, mu1 = (u1 - 2) * 2, mv0 = (g0 + 4) * 2, mv1 = (g1 - 6) * 2;
+            FloorRaster(g, mu0 / 48.0, mv0 / 48.0, mu1 / 48.0, mv1 / 48.0, delegate(int u, int v)
             {
-                int eu = Math.Min(u - u0, u1 - 1 - u), ev = Math.Min(v - v0, v1 - 1 - v), edge = Math.Min(eu, ev);
+                int eu = Math.Min(u - mu0, mu1 - 1 - u), ev = Math.Min(v - mv0, mv1 - 1 - v), edge = Math.Min(eu, ev);
                 if (edge < 4) return rim;
                 if (edge >= 6 && edge < 8) return word;
                 if (CoverMod(u, 4) < 2 && CoverMod(v, 8) < 4) return bristle;
@@ -785,7 +821,7 @@ namespace ClaudeTogether
                 LayRoom(g, r, lay, h, FloorOf(lay, h), parts);
             }
             if (!entrance) Thresholds(g, r, lay, parts);
-            if (r.SideDoor) DoorMat(g, r, lay);
+            if (r.SideDoor) DoorStep(g, r, lay);
         }
 
         // ---------- every covering side by side, to look at (tools/dev/floorsheet.ps1) ----------
