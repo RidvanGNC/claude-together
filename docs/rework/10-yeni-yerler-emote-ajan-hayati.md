@@ -275,7 +275,7 @@ Araştırma: hayvanat bahçesi türleri (büyük memeliler, otçullar, yırtıc�
 
 **Sınırlar:** Uçan kuş yok (kuşhane kuşları Faz 20'de ayrı ve basit çizilecek), balık ve sürüngen evi hayvanları da orada. Boylar insana göre yaklaşık. Pozlar arasında geçiş karesi yok. Su aygırı ve ayının bacakları gövdenin altında çok az görünür.
 
-## Faz 20 – Hayvanat bahçesi (XL: iki alt faz) — Harita E
+## Faz 20 – Hayvanat bahçesi (XL: iki alt faz) — Harita E (yapıldı)
 
 Araştırma: modern hayvanat bahçelerinin yerleşimi (coğrafi bölgelendirme: Afrika savanı, Asya ormanı, kutup, tropikal yağmur ormanı, çiftlik, kuşhane, sürüngen evi, akvaryum), hayvan refahı ve gerçekçi yaşam alanları (kafes yerine hendek, cam, doğal engel), ziyaretçi yolu, kafe, hediye, küçük tren, bakım ve besleme.
 
@@ -286,6 +286,10 @@ Araştırma: modern hayvanat bahçelerinin yerleşimi (coğrafi bölgelendirme: 
 **20a yapıldı (2026-12-07):** "Hayvanat bahçesi" haritası (104 x 104): duvarlı park, kapı ve bilet kuleleri, ana yol ve iki çapraz yol, on iki yaşam alanı (savan, aslanlar, su aygırları, maymunlar, flamingolar, timsahlar, kaplanlar, ayılar, penguenler, develer, geyikler, kaplumbağalar; 14 tür, 57 hayvan), arkada kaya duvar, önde hendek, cam, çit ya da alçak duvar; ayrı ayrı havuzlar ve süs; her alanın kendi yemleme saati, bakıcılar (yırtıcıların alanına girmez), sabah tırmıklama, ziyaretçi grupları, üç duraklı küçük tren, beş hayvan evinin dışı. Her şey saniyenin saf işlevi; testler `tests/ZooTests.cs`, görüntüler `tools/dev/zoo.ps1`.
 Kaynaklar: https://www.ntu.ac.uk/news/articles/2026/12/what-makes-a-good-zoo-enclosure , https://www.pbs.org/wnet/nature/modern-zoos/2279 , https://world-architects.com/fr/architecture-news/insight/zoos-in-the-21st-century (kafes yerine hendek, cam ve kot farkı; döngü yolları), https://nationalzoo.si.edu/node/9990 , https://wondersofwildlife.org/2019/the-life-of-a-wow-zookeeper/ (bakıcının günü: kontrol, yemleme, temizlik, zenginleştirme).
 **Sınırlar:** Bölgeler iklim adlarıyla değil hayvan adlarıyla ayrılır; yaşam alanlarında kot farkı yok. Her hayvan kendi şeridinde gezer, sürü birlikte yürümez. Tren köşelerde birden döner. Uzaktaki hayvanlar için ayrı basit çizim yok (sprite'lar önbellekte, ölçülen hız yeterli). Veteriner ve evlerin içi 20b'de.
+
+**20b yapıldı (2026-12-07):** Haritadaki beş evin hepsine girilir. **Sürüngen evi** (duvar vitrinleri, parmaklıklı timsah havuzu, kaplumbağa alanı, iki cam sandık), **akvaryum** (duvar boyu büyük cam: balık sürüleri, köpekbalığı, vatoz, kaplumbağa, yem veren dalgıç; küçük tanklar, iki yuvarlak sütun tank, dokunma havuzu), **kuşhane** (ağaçlar, flamingo göleti, tünekler, uçan kuşlar), **klinik** (veteriner, iki yardımcı, bakım bölmeleri, muayene masası, yem hazırlığı; ziyaretçi korkuluğun arkasından izler), **dükkân ve kafe**. Ziyaretçiler, çocuklar, sınıf turları (öğretmen ve altı öğrenci iki durakta dinler), gece yalnız bakıcı. Açık alana da **okul gezisi** eklendi (öğretmen ve sekiz öğrenci, 9.30–14.00, turları sırayla gezer). Testler: `tests/ZooHouseTests.cs` ("zoo houses:"), `tests/ZooTests.cs` (okul gezisi); görüntüler `tools/dev/zoo.ps1`.
+Kaynaklar (bu konuda arama sonuçları zayıftı; yerleşim büyük ölçüde kendi kararımız): https://www.advanced-aquariums.com/?p=1089 , https://mjmurphy.co.nz/ProductsServices/AcrylicTunnels/tabid/304/Default.html (büyük akrilik paneller ve tüneller), https://reptilesmagazine.com/designing-and-building-a-vivarium/ (vitrin düzeni).
+**Sınırlar:** Akvaryumda cam tünel yok (duvar boyu büyük cam var). Evlerde yem saati gösterisi yalnız akvaryumda dalgıçla var; sürüngen ve kuş besleme sahnesi yok. Klinikte muayene masasındaki hayvan sırayla değişir, veteriner onunla ayrı hareket yapmaz. Odalar tek ekrana sığmayabilir (sürükleyerek gezilir). Kafede yiyecek servisi yalnız bardakla gösterilir.
 
 ## Faz 21 – Birleştirme, hız ve son kontrol (M)
 

@@ -69,6 +69,7 @@ namespace ClaudeTogether
                 case InteriorKind.Station: return "Railway station";
                 case InteriorKind.CoachHall: return "Coach terminal";
                 case InteriorKind.Pier: return "Ferry pier";
+                case InteriorKind.ZooHouse: return "Zoo house";
                 case InteriorKind.Restaurant: return "Restaurant";
                 case InteriorKind.Entrance: return "Entrance";
                 default: return "Bank";

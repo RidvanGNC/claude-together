@@ -14,6 +14,42 @@ static class ZooTests
         Keepers(sheet, check);
         Train(sheet, check);
         Visitors(sheet, check);
+        School(sheet, check);
+    }
+
+    static void School(ZooSheet sheet, Action<bool, string> check)
+    {
+        string wrong = "", jump = "";
+        int most = 0, outside = 0, together = 0, looks = 0;
+        double closest = 99;
+        ZooPerson[] last = new ZooPerson[ZooShow.ClassSize + 1];
+        for (double s = 0; s < 24 * 3600; s += 1)
+        {
+            int n = 0;
+            ZooPerson lead = ZooShow.Pupil(0, s);
+            for (int m = 0; m <= ZooShow.ClassSize; m++)
+            {
+                ZooPerson v = ZooShow.Pupil(m, s);
+                if (v.Shown)
+                {
+                    n++;
+                    if (s < ZooShow.SchoolFrom || s > ZooShow.SchoolUntil + 10) outside++;
+                    foreach (Habitat h in ZooSheet.Habitats) if (v.I > h.I0 - 0.3 && v.I < h.I1 + 0.3 && v.J > h.J0 - 0.3 && v.J < h.J1 + 0.3) wrong = "in " + h.Name;
+                    AnnexThing t = Inside(sheet, v.I, v.J, 0);
+                    if (t != null) wrong = "in " + t.Kind + " at " + v.I.ToString("0.0") + "," + v.J.ToString("0.0");
+                    if (last[m].Shown && !Near(v, last[m], 1.7)) jump = "member " + m + At(s);
+                    if (lead.Shown) { looks++; if (Near(v, lead, 8)) together++; }
+                }
+                last[m] = v;
+            }
+            most = Math.Max(most, n);
+            for (int a = 0; a <= ZooShow.ClassSize; a++)
+                for (int b = a + 1; b <= ZooShow.ClassSize; b++)
+                    if (last[a].Shown && last[b].Shown) closest = Math.Min(closest, Math.Max(Math.Abs(last[a].I - last[b].I), Math.Abs(last[a].J - last[b].J)));
+        }
+        check(closest > 0.35, "zoo: nobody of the class stands in anybody else (" + closest.ToString("0.00") + ")");
+        check(wrong == "" && jump == "", "zoo: a class on a school trip keeps to the paths and never jumps " + wrong + jump);
+        check(most == ZooShow.ClassSize + 1 && outside == 0 && looks > 0 && together > looks * 0.98, "zoo: a teacher and eight pupils walk together in school hours (" + most + ")");
     }
 
     static double Over(double a0, double a1, double b0, double b1) { return Math.Min(a1, b1) - Math.Max(a0, b0); }

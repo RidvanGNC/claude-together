@@ -23,6 +23,11 @@ namespace ClaudeTogether
                     ZooPerson p = ZooShow.Visitor(party, member, seconds);
                     if (p.Shown && ZooSees(g, p.I, p.J, 40)) ZooVisitorItem(items, g, p, seconds);
                 }
+            for (int member = 0; member <= ZooShow.ClassSize; member++)
+            {
+                ZooPerson p = ZooShow.Pupil(member, seconds);
+                if (p.Shown && ZooSees(g, p.I, p.J, 40)) ZooVisitorItem(items, g, p, seconds);
+            }
             for (int car = 0; car < ZooShow.Cars; car++) ZooTrainItem(items, g, car, seconds);
         }
 

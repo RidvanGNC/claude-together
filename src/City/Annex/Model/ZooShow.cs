@@ -424,6 +424,14 @@ namespace ClaudeTogether
             // everybody of a party keeps one place beside the way, walking or standing, so that nobody hops when the way turns
             double asideI = ((party % 3) - 1) * 0.12 + (member == 0 ? 0 : member == 1 ? 0.34 : -0.34);
             double asideJ = ((party % 2) * 2 - 1) * 0.1 + (member == 0 ? 0 : member == 1 ? 0.24 : -0.24);
+            Along(ref p, tour, local, asideI, asideJ);
+            if (p.Shown && !p.Moving) p.Doing = p.Sort == Casting.Kid && ((int)(local / 3.0) + party) % 3 == 0 ? 5 : 4;
+            return p;
+        }
+
+        // where one is who has walked a tour for some seconds: on the way, or standing at one of its places
+        static void Along(ref ZooPerson p, Tour tour, double local, double asideI, double asideJ)
+        {
             double gone = 0;
             for (int k = 0; k < tour.At.Length; k++)
             {
@@ -439,7 +447,7 @@ namespace ClaudeTogether
                         p.Di = len > 0 ? (a[0] - from[0]) / len : 0; p.Dj = len > 0 ? (a[1] - from[1]) / len : 1;
                         p.I = from[0] + (a[0] - from[0]) * f + asideI; p.J = from[1] + (a[1] - from[1]) * f + asideJ;
                         p.Walked = gone + len * f;
-                        return p;
+                        return;
                     }
                     local -= lasts;
                     gone += len;
@@ -447,10 +455,37 @@ namespace ClaudeTogether
                 if (local < a[2])
                 {
                     p.Shown = true; p.I = a[0] + asideI; p.J = a[1] + asideJ; p.Di = a[3]; p.Dj = a[4];
-                    p.Doing = p.Sort == Casting.Kid && ((int)(local / 3.0) + party) % 3 == 0 ? 5 : 4;
-                    return p;
+                    p.Doing = 4;
+                    return;
                 }
                 local -= a[2];
+            }
+        }
+
+        // ---------- the school trips ----------
+
+        public const int ClassSize = 8;                    // pupils; with the teacher in front one more walk
+        public const double SchoolFrom = 9.5 * 3600, SchoolUntil = 14 * 3600, SchoolEvery = 900;
+
+        /// <summary>One of a class on a school trip (0 the teacher). They keep together as a block of three by three, so that nobody stands in anybody; each class takes the next of the tours.</summary>
+        public static ZooPerson Pupil(int member, double seconds)
+        {
+            ZooPerson p = new ZooPerson();
+            p.Style = City.Hash(31, member, 6211);
+            p.Sort = member == 0 ? Casting.Manager : Casting.Kid;
+            double t = DayClock(seconds) - SchoolFrom;
+            if (t < 0) return p;
+            double local = Mod(t, SchoolEvery), start = t - local;
+            Tour tour = Tours[(int)Math.Round(start / SchoolEvery) % Tours.Count];
+            if (local >= tour.Length || SchoolFrom + start + tour.Length > SchoolUntil) return p;
+            // each has one place in the block, a little out of line; the teacher is at its corner
+            double nudgeI = (City.Hash(member, 1, 6217) % 9 - 4) * 0.015, nudgeJ = (City.Hash(member, 2, 6217) % 9 - 4) * 0.015;
+            Along(ref p, tour, local, (member % 3 - 1) * 0.55 + nudgeI, (member / 3 - 1) * 0.55 + nudgeJ);
+            if (p.Shown && !p.Moving)
+            {
+                // the teacher turns round to the class and tells; now and then one of the pupils is delighted
+                if (member == 0) { p.Di = 0.7; p.Dj = 0.7; }
+                else if (((int)(local / 2.5) + member) % 5 == 0) p.Doing = 5;
             }
             return p;
         }

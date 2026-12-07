@@ -52,6 +52,7 @@ namespace ClaudeTogether
             if (room == InteriorKind.Station) return kind == RailThing.Track || kind == RailThing.BenchBack || kind == RailThing.ChairBack;
             if (room == InteriorKind.CoachHall) return kind == CoachThing.BenchBack || kind == CoachThing.ChairBack;
             if (room == InteriorKind.Pier) return kind == PierThing.BenchBack || kind == PierThing.ChairBack;
+            if (room == InteriorKind.ZooHouse) return kind == ZooThing.ChairBack;
             return false;
         }
 
@@ -84,11 +85,12 @@ namespace ClaudeTogether
                 case InteriorKind.Station: return StationInterior.Make(floor);
                 case InteriorKind.CoachHall: return CoachInterior.Make();
                 case InteriorKind.Pier: return PierInterior.Make();
+                case InteriorKind.ZooHouse: return ZooHouseInterior.Make(floor);
                 default: return BankInterior.Make();
             }
         }
 
-        public static int Floors(InteriorKind room) { return room == InteriorKind.Mall ? MallInterior.Floors : (room == InteriorKind.Hospital ? HospitalPlan.Floors : (room == InteriorKind.Changing ? 2 : (room == InteriorKind.Restaurant ? RestaurantInterior.Variants : (room == InteriorKind.FuelShop ? FuelInterior.Variants : (room == InteriorKind.Station ? StationInterior.Floors : 1))))); }          // the two changing rooms count as floors
+        public static int Floors(InteriorKind room) { return room == InteriorKind.Mall ? MallInterior.Floors : (room == InteriorKind.Hospital ? HospitalPlan.Floors : (room == InteriorKind.Changing ? 2 : (room == InteriorKind.Restaurant ? RestaurantInterior.Variants : (room == InteriorKind.FuelShop ? FuelInterior.Variants : (room == InteriorKind.Station ? StationInterior.Floors : (room == InteriorKind.ZooHouse ? ZooHouseInterior.Variants : 1)))))); }          // the two changing rooms count as floors
 
         /// <summary>The things of a plan that make up one example of a piece: the first of its kind and, with it, whatever of its other numbers is close and in line with it (the back of this seat, not of the one beside it). Empty when the plan has none.</summary>
         public static List<RoomThing> Example(Interior plan, InteriorPiece p)
@@ -449,6 +451,32 @@ namespace ClaudeTogether
             add(PierThing.Cat, "cat", "Cat of the pier", "İskele kedisi", null);
             add(PierThing.Plant, "plant", "Plant in a pot", "Saksıda bitki", null);
             add(PierThing.Bin, "bin", "Litter bin", "Çöp kutusu", null);
+
+            room = InteriorKind.ZooHouse;
+            add(ZooThing.Tank, "glass-case", "Glass case with a snake", "Yılanlı cam dolap", null);
+            add(ZooThing.Pool, "animal-pool", "Pool with animals", "Hayvanlı havuz", null);
+            add(ZooThing.Column, "round-tank", "Round fish tank", "Silindir akvaryum", null);
+            add(ZooThing.Tree, "indoor-tree", "Tree of the aviary", "Kuşhane ağacı", null);
+            add(ZooThing.Perch, "bird-perch", "Perch with parrots", "Papağan tüneği", null);
+            add(ZooThing.Rock, "rock", "Rock", "Kaya", null);
+            add(ZooThing.Sign, "information-sign", "Information sign", "Bilgi levhası", null);
+            add(ZooThing.Bench, "bench", "Bench", "Bank", null);
+            add(ZooThing.Rail, "viewing-rail", "Viewing rail", "Seyir korkuluğu", null);
+            add(ZooThing.ExamTable, "examining-table", "Examining table", "Muayene masası", null);
+            add(ZooThing.Pen, "recovery-pen", "Recovery pen", "Bakım bölmesi", null);
+            add(ZooThing.Scale, "animal-scale", "Animal scale", "Hayvan kantarı", null);
+            add(ZooThing.Cabinet, "medicine-cabinet", "Medicine cabinet", "İlaç dolabı", null);
+            add(ZooThing.Desk, "vet-desk", "Vet's desk", "Veteriner masası", null);
+            add(ZooThing.FoodBench, "food-bench", "Food preparation bench", "Yem hazırlama tezgâhı", null);
+            add(ZooThing.Shelf, "toy-shelf", "Shelf of soft animals", "Peluş hayvan rafı", null);
+            add(ZooThing.Rack, "card-rack", "Postcard rack", "Kartpostal standı", null);
+            add(ZooThing.Till, "till", "Shop till", "Dükkân kasası", null);
+            add(ZooThing.Toy, "soft-giraffe", "Great soft giraffe", "Dev peluş zürafa", null);
+            add(ZooThing.Bar, "cafe-bar", "Café bar", "Kafe tezgâhı", null);
+            add(ZooThing.Table, "table", "Café table", "Kafe masası", null);
+            add(ZooThing.Chair, "chair", "Café chair", "Kafe sandalyesi", new[] { ZooThing.ChairBack });
+            add(ZooThing.Plant, "plant", "Plant in a pot", "Saksıda bitki", null);
+            add(ZooThing.Bin, "bin", "Litter bin", "Çöp kutusu", null);
 
             room = InteriorKind.Entrance;
             add(HomeThing.Mailboxes, "mailboxes", "Wall of mailboxes", "Posta kutuları", null);

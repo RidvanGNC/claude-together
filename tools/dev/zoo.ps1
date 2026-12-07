@@ -48,6 +48,12 @@ At 12 100; Pan 85 72 2; Shot 'tortoises'
 At 12 20; Pan 8 80 2; Shot 'train-west'
 At 12 70; Pan 46 8 1; Shot 'train-north'
 At 8 0; Pan 34 14 2; Shot 'morning'
+# the class on its trip, followed to wherever its teacher is
+$show = $asm.GetType('ClaudeTogether.ZooShow')
+foreach ($after in 60, 140) {
+  $when = 9.5 * 3600 + $after; $who = $show.GetMethod('Pupil', $bf).Invoke($null, @([int]0, [double]$when))
+  At 0 $when; Pan ([double]$who.GetType().GetField('I', $bf).GetValue($who)) ([double]$who.GetType().GetField('J', $bf).GetValue($who)) 3; Shot "school-$after"
+}
 Pan 27 24 0; $watch.Restart()
 for ($k = 0; $k -lt 20; $k++) { At 12 (30 + $k * 0.07); Compose }
 "20 pictures of the zoo, zoomed out: $($watch.ElapsedMilliseconds) ms"
@@ -56,4 +62,17 @@ for ($k = 0; $k -lt 20; $k++) { At 12 (30 + $k * 0.07); Compose }
 "20 pictures of the zoo, usual: $($watch.ElapsedMilliseconds) ms"
 At 21.5 0; Pan 52 52 0; Shot 'far-night'
 At 21.5 0; Pan 62 74 1; Shot 'houses-night'
+# the houses from inside (a window large enough for the whole room)
+$v.Width = 2000; $v.Height = 1160
+$names = 'reptiles', 'aquarium', 'aviary', 'clinic', 'shop'
+for ($k = 0; $k -lt 5; $k++) {
+  At 12 20; $watch.Restart(); $v.ShowRoom("zoohouse:$k"); $v.Simulate(25); Compose
+  "inside $($names[$k]): $($watch.ElapsedMilliseconds) ms"
+  Shot "inside-$($names[$k])"
+  $v.Simulate(20); Shot "inside-$($names[$k])-later"
+  # dragged down so that the far walls are in view
+  $wa.GetField('roomPanY', $bf).SetValue($null, [double](-150)); Shot "inside-$($names[$k])-walls"
+  $wa.GetField('roomPanY', $bf).SetValue($null, [double]0)
+}
+At 21.5 0; $v.ShowRoom('zoohouse:1'); $v.Simulate(20); Shot 'inside-aquarium-night'
 "pictures $Out-*.png"

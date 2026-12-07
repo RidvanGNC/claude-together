@@ -262,11 +262,10 @@ namespace ClaudeTogether
 
         void Houses()
         {
-            // the houses of the south east; what is inside them comes with the second half of the zoo
-            string[] names = { "Reptile house", "Aquarium", "Aviary", "Animal clinic", "Zoo shop and café" };
+            // the houses of the south east; each leads into its room (ZooHouseInterior)
             double[][] at = { new[] { 53.0, 68.0, 64.0, 75.0, 52.0 }, new[] { 68.0, 68.0, 82.0, 76.0, 58.0 }, new[] { 74.0, 80.0, 86.0, 90.0, 64.0 }, new[] { 53.0, 80.0, 62.0, 86.0, 44.0 }, new[] { 64.0, 80.0, 71.0, 88.0, 40.0 } };
-            for (int k = 0; k < names.Length; k++)
-                Put(AnnexKind.ZooHouse, at[k][0], at[k][1], at[k][2], at[k][3], at[k][4], k, true);
+            for (int k = 0; k < ZooHouseInterior.Variants; k++)
+                Put(AnnexKind.ZooHouse, at[k][0], at[k][1], at[k][2], at[k][3], at[k][4], k, true).Enter = "zoohouse:" + k;
             // the tortoise garden sits among them; tables outside the café
             for (int k = 0; k < 4; k++) Spot(AnnexKind.Cafe, 64.8 + (k % 2) * 2.6, 89.0 + (k / 2) * 1.8, 1.2, 20, k);
             foreach (double i in new[] { 66.0, 85.0 }) Spot(AnnexKind.Lamp, i, 66.8, 0.4, 44, 0);
