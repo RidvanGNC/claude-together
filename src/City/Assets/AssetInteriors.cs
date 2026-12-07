@@ -61,6 +61,7 @@ namespace ClaudeTogether
                 case InteriorKind.Changing: return ChangingInterior.Make(floor);
                 case InteriorKind.Home: return HomeInterior.Flat(0);
                 case InteriorKind.Entrance: return HomeInterior.Entrance(0);
+                case InteriorKind.Garage: return GarageInterior.Make(4);
                 default: return BankInterior.Make();
             }
         }
@@ -203,6 +204,18 @@ namespace ClaudeTogether
             add(HomeThing.Desk, "desk", "Desk with a screen", "Çalışma masası", null);
             add(HomeThing.Armchair, "armchair", "Armchair", "Berjer koltuk", new[] { HomeThing.ArmBack });
             add(HomeThing.Washer, "washer", "Washing machine", "Çamaşır makinesi", null);
+
+            room = InteriorKind.Garage;
+            add(GarageThing.Car, "parked-car", "Parked car", "Park halindeki araba", null);
+            add(GarageThing.Bench, "workbench", "Workbench with a vice", "Çalışma tezgâhı", null);
+            add(GarageThing.Shelf, "steel-shelves", "Steel shelves", "Çelik raflar", null);
+            add(GarageThing.Chest, "tool-trolley", "Tool trolley", "Alet arabası", null);
+            add(GarageThing.Bike, "bicycle", "Bicycle", "Bisiklet", null);
+            add(GarageThing.Boxes, "boxes", "Stack of boxes", "Koli yığını", null);
+            add(GarageThing.Washer, "washer", "Washing machine", "Çamaşır makinesi", null);
+            add(GarageThing.Freezer, "chest-freezer", "Chest freezer", "Derin dondurucu", null);
+            add(GarageThing.Mower, "lawn-mower", "Lawn mower", "Çim biçme makinesi", null);
+            add(GarageThing.Barrel, "barrel", "Barrel", "Varil", null);
 
             room = InteriorKind.Entrance;
             add(HomeThing.Mailboxes, "mailboxes", "Wall of mailboxes", "Posta kutuları", null);

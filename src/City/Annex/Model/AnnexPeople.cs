@@ -11,9 +11,12 @@ namespace ClaudeTogether
         public double Speed, Offset;
         public int Style, Kind;                  // Kind: the clothes (0 anybody, 14 a soldier, 15 a technician, 16 a factory worker)
         public bool LeavesForLaunch;             // nobody stays near the pad when the engines are about to start
+        public double From = 0, To = 24;         // the hours of the day somebody is about
 
         public bool Away(double seconds)
         {
+            double hour = (seconds / 3600.0) % 24.0;
+            if (hour < From || hour >= To) return true;
             if (!LeavesForLaunch) return false;
             double u = AnnexShow.Launch(seconds).Into;
             return u >= 160 && u < 264;
@@ -47,7 +50,8 @@ namespace ClaudeTogether
             for (int n = 0; n < count; n++)
             {
                 AnnexWalker w = new AnnexWalker();
-                w.Way = way; w.Kind = kind; w.Style = City.Hash(style, n, 4099);        // the bits of a style choose skin, hair and clothes: it must be a mixed number w.LeavesForLaunch = leaves;
+                w.Way = way; w.Kind = kind; w.Style = City.Hash(style, n, 4099);        // the bits of a style choose skin, hair and clothes: it must be a mixed number
+                w.LeavesForLaunch = leaves;
                 w.Speed = speed * (1 + 0.04 * (n % 3));
                 w.Offset = total * n / count + n * 0.7;
                 list.Add(w);

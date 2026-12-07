@@ -356,6 +356,8 @@ namespace ClaudeTogether
             { "Show what the agents are doing", "Ajanların ne yaptığını göster" },
             { "To the entrance", "Girişe" }, { "To the flat", "Daireye" }, { "Flat", "Daire" }, { "Entrance", "Giriş" }, { "Plaster block", "Sıvalı apartman" }, { "Brick terrace", "Tuğla sıra apartman" }, { "Tower block", "Kule apartman" }, { "Garden residence", "Bahçeli rezidans" },
             { "Show feelings in speech bubbles", "Duyguları konuşma baloncuklarında göster" },
+            { "Gated sites", "Kapılı siteler" }, { "Villa park", "Villa sitesi" }, { "Townhouse court", "Sıra ev sitesi" }, { "Modern villa", "Modern villa" }, { "Classic villa", "Klasik villa" }, { "White villa", "Beyaz villa" }, { "Garage", "Garaj" }, { "Car park", "Otopark" }, { "Villa", "Villa" },
+            { "Villas, blocks of flats, pools, garages and tennis courts behind gates", "Kapıların ardında villalar, apartmanlar, havuzlar, garajlar ve tenis kortları" },
             { "Switching the hooks on...", "Kancalar açılıyor..." },
             { "Switching the hooks off...", "Kancalar kapatılıyor..." },
             { "Sign in again", "Yeniden giriş yap" },

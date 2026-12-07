@@ -822,6 +822,7 @@ static class FloorTests
         LightTests.Run(Check);
         AirportTests.Run(Check);
         InteriorTests.Run(Check);
+        SiteTests.Run(Check);
         HomeTests.Run(Check);
         AnnexTests.Run(Check);
         SheetTests.Run(Check);

@@ -8,7 +8,7 @@ namespace ClaudeTogether
     enum AnnexPlace { Clock, Shuttle, Factory, Military }
 
     /// <summary>What the ground of the map of new places is made of.</summary>
-    enum AnnexGround { Grass, Road, Pavement, Plaza, PlazaRing, Concrete, Gravel, Dirt, Asphalt, Trench, Drill }
+    enum AnnexGround { Grass, Road, Pavement, Plaza, PlazaRing, Concrete, Gravel, Dirt, Asphalt, Trench, Drill, Water, Deck, Court, Path, Lawn }
 
     /// <summary>What stands on the map of new places (the numbers the painter knows).</summary>
     static class AnnexKind
@@ -22,6 +22,8 @@ namespace ClaudeTogether
         // the military zone
         // the homes
         public const int Apartment = 80, House = 81, Pool = 82, Church = 83, Grave = 84;
+        // the gated sites
+        public const int SiteWall = 85, Gatehouse = 86, Barrier = 87, Villa = 88, Garage = 89, PoolHouse = 90, Loungers = 91, Court = 92, Playground = 93, Umbrella = 94, GardenPool = 95;
         public const int Fence = 60, Gate = 61, Watchtower = 62, Barracks = 63, Command = 64, Hangar = 65, Radome = 66, RadarHut = 67, ArmyTruck = 68, Jeep = 69, SentryBox = 70, Sandbags = 71;
     }
 

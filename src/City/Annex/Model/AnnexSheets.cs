@@ -34,6 +34,9 @@ namespace ClaudeTogether
         public abstract AnnexGround GroundAt(int i, int j);
         public abstract IList<AnnexThing> Things { get; }
 
+        /// <summary>The people who walk about on this map; null when the painter of the map has its own.</summary>
+        public virtual IList<AnnexWalker> Walkers { get { return null; } }
+
         public bool OnRoad(double i, double j) { return (i >= RoadA && i < RoadB) || (j >= RoadA && j < RoadB); }
 
         public bool Inside(double i, double j) { return i >= 0 && j >= 0 && i < Size && j < Size; }
@@ -110,6 +113,7 @@ namespace ClaudeTogether
         {
             all.Add(new MainSheet());
             all.Add(new LivingSheet());
+            all.Add(new SitesSheet());
         }
 
         public static IList<AnnexSheet> All { get { return all; } }

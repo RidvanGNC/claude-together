@@ -25,6 +25,8 @@ namespace ClaudeTogether
         static string AnnexEnterName(AnnexThing t)
         {
             if (t.Kind == AnnexKind.Apartment) return Apartments.Get(t.Seed).Name;
+            if (t.Kind == AnnexKind.Villa) return Apartments.Get(Apartments.VillaBase + t.Seed).Name;
+            if (t.Kind == AnnexKind.Garage) return t.Seed > 1 ? "Car park" : "Garage";
             return "Enter";
         }
 

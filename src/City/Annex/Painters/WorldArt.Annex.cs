@@ -173,6 +173,7 @@ namespace ClaudeTogether
                 Sprite ground = AnnexGroundSprite();
                 bg.DrawImageUnscaled(ground.Bmp, ox - ground.Ax, oy - ground.Ay);
                 if (AnnexIsMain) AnnexGroundLive(bp, g, seconds, f);
+                else if (annexSheet.Id == "sites") SitesGroundLive(bp, g, seconds, f);
                 List<Item> items = new List<Item>();
                 if (AnnexIsMain)
                 {
@@ -296,6 +297,7 @@ namespace ClaudeTogether
                 }
             AnnexRoadMarks(g, px);
             if (AnnexIsMain) AnnexMarks(g, px);
+            else if (annexSheet.Id == "sites") SitesMarks(g, px);
             FinishSprite(s, gr, px);
             annexGround = s; annexGroundKey = key;
             return s;
@@ -317,6 +319,11 @@ namespace ClaudeTogether
                 case AnnexGround.Asphalt: ramp = Ramp.Asphalt; tone = 2; speck = 3; specks = 4; break;
                 case AnnexGround.Trench: ramp = Ramp.Dark; tone = 1; speck = 2; specks = 6; break;
                 case AnnexGround.Drill: ramp = Ramp.Sand; tone = 1; speck = 2; specks = 12; break;
+                case AnnexGround.Water: ramp = Ramp.Sea; tone = 2; speck = 3; specks = 3; break;
+                case AnnexGround.Deck: ramp = ((i + j) & 1) == 0 ? Ramp.Cream : Ramp.Stone; tone = 3; speck = 2; specks = 2; break;
+                case AnnexGround.Court: ramp = Ramp.Blue; tone = ((i / 3 + j / 3) & 1) == 0 ? 1 : 2; speck = 0; specks = 3; break;
+                case AnnexGround.Path: ramp = Ramp.Sand; tone = 3; speck = 2; specks = 4; break;
+                case AnnexGround.Lawn: ramp = Ramp.Grass; tone = ((i / 2 + j) & 1) == 0 ? 2 : 3; speck = 1; specks = 8; break;
                 default: tone = City.Hash(i, j, 23) % 6 == 0 ? 1 : 2; speck = 3; specks = 6; break;
             }
             g.Top(i, j, 0, 1, 1, Pal.C(ramp, tone));
@@ -326,7 +333,7 @@ namespace ClaudeTogether
                 double a = (City.Hash(i * 31 + k, j, 41) % 100) / 100.0, b = (City.Hash(i, j * 17 + k, 43) % 100) / 100.0;
                 p.R(g.X(i + a, j + b), g.Y(i + a, j + b, 0), kind == AnnexGround.Grass ? 1 : 2, 1, c);
             }
-            if (kind == AnnexGround.Pavement || kind == AnnexGround.Concrete)
+            if (kind == AnnexGround.Pavement || kind == AnnexGround.Concrete || kind == AnnexGround.Deck || kind == AnnexGround.Path)
             {
                 Point n = g.Pt(i, j, 0), e = g.Pt(i + 1, j, 0), w = g.Pt(i, j + 1, 0);
                 int joint = Pal.C(ramp, tone - 1);

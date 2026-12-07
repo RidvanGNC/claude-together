@@ -217,5 +217,39 @@ namespace ClaudeTogether
             }
             return p;
         }
+
+        /// <summary>
+        /// A detached one-storey house for the gated sites: bedrooms and bath at the back, living room, kitchen and the hall with the front door at the front.
+        /// The front door is in the +i wall, in the hall (a door to the outside, B = -1).
+        /// </summary>
+        public static BuildingPlan Villa()
+        {
+            BuildingPlan p = new BuildingPlan();
+            p.Name = "Villa"; p.Floors = 1; p.Width = 10; p.Depth = 8;
+            int bed1 = p.AddRoom(0, PlanRoomKind.Bedroom, "Bedroom", 0, 0, 3.5, 4, 0);
+            int bed2 = p.AddRoom(0, PlanRoomKind.Bedroom, "Bedroom", 3.5, 0, 6.5, 4, 0);
+            int bath = p.AddRoom(0, PlanRoomKind.Bath, "Bath", 6.5, 0, 10, 4, 0);
+            int living = p.AddRoom(0, PlanRoomKind.Living, "Living room", 0, 4, 4.5, 8, 0);
+            int kitchen = p.AddRoom(0, PlanRoomKind.Kitchen, "Kitchen", 4.5, 4, 7, 8, 0);
+            int hall = p.AddRoom(0, PlanRoomKind.Hall, "Hall", 7, 4, 10, 8, 0);
+            p.AddWindow(0, living, PlanFace.PlusJ, 1.2, 1.2, true);
+            p.AddWindow(0, living, PlanFace.PlusJ, 3.4, 0.8, false);
+            p.AddWindow(0, living, PlanFace.MinusI, 6, 1.2, false);
+            p.AddWindow(0, kitchen, PlanFace.PlusJ, 5.75, 1.0, false);
+            p.AddWindow(0, bed1, PlanFace.MinusJ, 1.5, 1.2, false);
+            p.AddWindow(0, bed1, PlanFace.MinusI, 2, 1.2, false);
+            p.AddWindow(0, bed2, PlanFace.MinusJ, 5, 1.2, false);
+            p.AddWindow(0, bath, PlanFace.MinusJ, 8.2, 0.8, false);
+            p.AddWindow(0, bath, PlanFace.PlusI, 2, 0.8, false);
+            p.AddDoor(0, hall, kitchen, 6, PlanFace.PlusJ);
+            p.AddDoor(0, kitchen, living, 6, PlanFace.PlusJ);
+            p.AddDoor(0, hall, bath, 8.5, PlanFace.PlusJ);
+            p.AddDoor(0, living, bed1, 2, PlanFace.PlusJ);
+            p.AddDoor(0, kitchen, bed2, 5.5, PlanFace.PlusJ);
+            p.AddDoor(0, bed1, bed2, 2, PlanFace.PlusJ);
+            p.AddDoor(0, bath, bed2, 2, PlanFace.PlusJ);
+            p.AddDoor(0, hall, -1, 6, PlanFace.PlusI);                 // the front door
+            return p;
+        }
     }
 }

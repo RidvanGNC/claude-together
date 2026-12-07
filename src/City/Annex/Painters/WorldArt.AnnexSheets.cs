@@ -14,6 +14,7 @@ namespace ClaudeTogether
             switch (annexSheet.Id)
             {
                 case "living": LivingItems(items, g, seconds, f); break;
+                case "sites": SitesItems(items, g, seconds, f); break;
                 default: break;                           // a map that has nothing built on it yet shows only its ground
             }
         }

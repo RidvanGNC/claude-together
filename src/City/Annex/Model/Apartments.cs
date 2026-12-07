@@ -11,7 +11,9 @@ namespace ClaudeTogether
         public string Name = "";
         public int Style;                       // 0 plaster, 1 brick with a pitched roof, 2 tall with a glass lobby, 3 dark residence with a roof garden
         public BuildingPlan Plan;
-        public int Units { get { return Plan.Floors * 2; } }
+        public int UnitCount;                   // how many flats it has (0: two on each floor, a block)
+        public bool IsVilla { get { return Style >= 10; } }
+        public int Units { get { return UnitCount > 0 ? UnitCount : Plan.Floors * 2; } }
     }
 
     /// <summary>
@@ -53,7 +55,36 @@ namespace ClaudeTogether
             return d;
         }
 
-        public static ApartmentDesign Get(int id) { return All[Math.Max(0, Math.Min(All.Length - 1, id))]; }
+        public const int VillaBase = 4;
+
+        /// <summary>The detached houses of the gated sites (designs 4, 5 and 6): one flat each, the front door in the right wall.</summary>
+        public static ApartmentDesign[] Villas
+        {
+            get
+            {
+                if (villas == null)
+                {
+                    villas = new ApartmentDesign[3];
+                    for (int k = 0; k < 3; k++)
+                    {
+                        ApartmentDesign d = new ApartmentDesign();
+                        d.Id = VillaBase + k; d.Style = 10 + k; d.UnitCount = 1;
+                        d.Name = k == 0 ? "Modern villa" : (k == 1 ? "Classic villa" : "White villa");
+                        d.Plan = BuildingPlan.Villa();
+                        d.Plan.Name = d.Name; d.Plan.FloorHeight = 40;
+                        villas[k] = d;
+                    }
+                }
+                return villas;
+            }
+        }
+        static ApartmentDesign[] villas;
+
+        public static ApartmentDesign Get(int id)
+        {
+            if (id >= VillaBase) return Villas[Math.Min(Villas.Length - 1, id - VillaBase)];
+            return All[Math.Max(0, Math.Min(All.Length - 1, id))];
+        }
 
         public static int Key(int design, int unit) { return design * 100 + unit; }
         public static int DesignOf(int key) { return key / 100; }

@@ -76,7 +76,8 @@ namespace ClaudeTogether
             // the front door: from the hall to the stair, in the right wall
             foreach (PlanDoor dr in plan.Doors)
             {
-                if (dr.Floor != floor || !byIndex.ContainsKey(dr.A) || dr.B < 0 || plan.Rooms[dr.B].Kind != PlanRoomKind.Stair) continue;
+                if (dr.Floor != floor || !byIndex.ContainsKey(dr.A)) continue;
+                if (!(dr.B == -1 && d.IsVilla) && (dr.B < 0 || plan.Rooms[dr.B].Kind != PlanRoomKind.Stair)) continue;
                 double at = Y(dr.At);
                 r0.SideDoor = true; r0.DoorFrom = at - 0.55; r0.DoorTo = at + 0.55;
                 break;
@@ -117,7 +118,7 @@ namespace ClaudeTogether
             }
             foreach (HomeRoom h in lay.Rooms) { cur = h; Furnish(r0, h, key); }
             cur = null;
-            r0.DoorPortal(InteriorKind.Entrance, d.Id);                    // the front door of a flat leads to the entrance of the block
+            if (!d.IsVilla) r0.DoorPortal(InteriorKind.Entrance, d.Id);   // the front door of a flat leads to the entrance of the block; that of a house to the garden
             return r0;
         }
 
